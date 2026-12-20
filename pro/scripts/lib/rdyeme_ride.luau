@@ -780,6 +780,7 @@ local function start_ride(cab: string, p: Plan)
     local _, _, meters = planned(p)
     local ticket = Pay.accept(cab, p.quote, meters :: number, p.info.surge)
     if ticket == nil then dismissed = "booking unavailable" return end
+    Stats.offer("accept")
     job = {
         ticket = ticket, info = p.info,
         record = Journal.begin(ticket,p.info,math.max(p.pick.length or 0,distance(here,pickup)),Stats.now.stars,Stats.now.reviews),
@@ -891,6 +892,7 @@ local function offer_tick(sh: Shift, dt: number)
         if not Services.active then Marks.clear_all() end
         log("stale offer skipped: vehicle, seat or service changed")
     end
+    if answer=="expired" or answer=="decline" then Stats.offer(answer) end
     Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="decline" then "Booking declined" else "Booking unavailable","No rating penalty")
     plan_cancel(p)
     -- a run of rides in a row takes every offer (user 12-15)
@@ -1916,7 +1918,7 @@ local function step(j: Job, dt: number)
                 j.door_after = dest.front
                 j.no_way_after = dest.no_way_in
             end
-            hud(11, Text.income(fare_price, tip, in_cash), 3)
+            hud(11, Text.income(fare_price + result.reward + result.incentive, tip, in_cash), 3)
             Marks.clear()
             j.phase = "leave"
             j.timer = 0

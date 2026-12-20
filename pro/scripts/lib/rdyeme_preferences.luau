@@ -2,7 +2,7 @@
 -- Presentation changes immediately. Driving policy is copied into each job.
 local P={}
 P.items={
-    {"braking","Rapid slowing",false,"Advisory only. No rating or comfort loss"},
+    {"hitDetails","Impact details",true,"Show total damage on the comfort meter"},
     {"speed","Speeding",true,"Sustained speed above the limit"},
     {"turns","Cornering",true,"Sustained lateral acceleration"},
     {"damage","Damage penalties",true,"Severe damage still ends the ride"},

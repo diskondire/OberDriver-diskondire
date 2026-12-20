@@ -161,11 +161,14 @@ function M.finish(ticket: any, cab: string, area: number, record: any?): any
     local gross, rawTip, rawStars = amounts(r)
     local fare, tip, stars, late, damage = Journal.net(record,gross,rawTip,rawStars)
     local reward=Journey.reward(record,fare)
-    local paid, cash = credit(fare + tip + reward)
+    local incentive,day=Stats.incentive()
+    local total=fare+tip+reward+incentive
+    local paid, cash = credit(total)
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(ticket.meters, fare + tip + reward, area, stars)
+    Stats.add(ticket.meters,total,area,stars,day)
+    if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { fare = fare, tip = tip, reward = reward, cash = cash, stars = stars, late = late, damage = damage }
+    return { fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
 end
 
 return M

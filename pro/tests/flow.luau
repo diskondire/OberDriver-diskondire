@@ -261,7 +261,19 @@ for i=1,10000 do frame(1/60) end
 check(probes==natives["VEHICLE::GET_VEHICLE_CLASS"],"offline native regression")
 print(string.format("Lifecycle checks %d passed | 10000 idle ticks %.2f ms",checks,(os.clock()-began)*1000))
 
-
-
-
-
+health=1 x=0 spawned=false seated=false
+local heat=0
+loaded.vise_helpers.get_wanted_level=function() return true,heat end
+open() selectRow() close()
+accept() board()
+local during=Ride.trip()
+heat=1 frame(.6)
+check(not Ride.busy() and not Offer.pending() and credits==3,"wanted stops shift")
+check(during.record.row.status=="Interrupted" and not Pay.finish(during.ticket,cab,0,during.record),"interrupted ticket invalidated")
+open() selectRow() close()
+check(not Ride.on_shift(),"no wanted dispatch")
+heat=0 frame(.6)
+paused=true frame(30) paused=false
+check(require("rdyeme_career").status():find("01:00")~=nil,"paused cooldown")
+for i=1,61 do frame(1) end
+check(not Ride.busy() and not require("rdyeme_career").status(),"cooldown does not auto start")

@@ -1,6 +1,11 @@
 --!strict
 -- Edit with the game closed. Names are stable preference keys.
 return {
+    -- Trips for each membership level and seconds off Standard Priority wait.
+    career = {
+        levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
+        daily={5,25}, weekly={20,100}, cooldown=60,
+    },
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
@@ -26,7 +31,7 @@ return {
         quiet={1,25,45,"Low"},
     },
     pickup = {base=60, perKm=90, radius=25, grace=30, minimumRating=4.50, cancelAfter=30, latePercent=10},
-    safety = {brake=8.5, lateral=11.0, recovery=1.5, speedSeconds=8, turnSeconds=1.5, bikeMinimum=60},
+    safety = {lateral=11.0, recovery=1.5, speedSeconds=8, turnSeconds=1.5, bikeMinimum=60},
     bookingCard = true,
     -- Left inset relative to viewport HEIGHT and bottom edge as fraction of height.
     cardX = 0.030, cardY = 0.742, cardScale = 1.0,

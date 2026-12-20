@@ -109,7 +109,8 @@ function M.events(j: any)
             local n=math.clamp(s.comfort,0,100)
             local tone=if n>=90 then GREEN elseif n>=75 then LIGHT elseif n>=50 then AMBER
                 elseif n>=25 then ORIGIN else RED
-            local detail=if s.feedback and U.clock<(s.feedbackUntil or 0) then s.feedback
+            local detail=if Pref.values.hitDetails and s.hitDetail and U.clock<(s.hitUntil or 0) then s.hitDetail
+                elseif s.feedback and U.clock<(s.feedbackUntil or 0) then s.feedback
                 else s.row.service.."  /  "..Pref.feeling(n)
             panel(y,string.format("Comfort   %d%%",math.floor(n)),detail,tone)
             Draw.rect(x+18,y+69,W-36,3,TRACK)

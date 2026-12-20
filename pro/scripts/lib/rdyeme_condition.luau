@@ -31,6 +31,9 @@ end
 local function changed(s,before,reason)
     s.minComfort=math.min(s.minComfort or 100,s.comfort)
     local delta=math.floor(before-s.comfort+0.5)
+    if reason=="Impact" or reason=="Damage" then
+        s.hitUntil=U.clock+3
+    elseif U.clock<(s.hitUntil or 0) then return end
     s.feedback=string.format("-%d%%  %s",delta,reason)
     s.feedbackUntil=U.clock+3
     s.meterUntil=U.clock+7
@@ -66,7 +69,6 @@ function M.motion(s,t,v,h)
     s.velocity=v
     s.heading=h
     if dt>0.65 or not v or not prev then
-        s.slowTime,s.slowSamples=0,0
         s.fast=0
         s.turn=0
         return
@@ -86,22 +88,6 @@ function M.motion(s,t,v,h)
         end
     else
         s.fast=0
-    end
-    -- Deceleration alone cannot establish brake input.
-    local decel=(prev-v)/dt
-    local hard=p.braking and prev>=14 and v>=4 and decel>=S.brake and decel<22 and t>=s.brakeAt
-    if hard then
-        s.slowTime=(s.slowTime or 0)+dt
-        if s.slowTime>=0.50 and (s.slowSamples or 0)>=1 then
-            s.brakeAt=t+6
-            s.feedback="Rapid slowing  /  No penalty"
-            s.feedbackUntil=t+2.5
-            s.meterUntil=t+4
-            U.log(string.format("rapid slowing advisory %.1f m/s2",decel))
-        end
-        s.slowSamples=(s.slowSamples or 0)+1
-    else
-        s.slowTime,s.slowSamples=0,0
     end
     local turn=0
     if p.turns and h and oldH and math.min(v,prev)>9 then
@@ -176,9 +162,7 @@ function M.start(s,cab)
     s.fast=0
     s.turn=0
     s.sampleAt=U.clock
-    s.brakeAt=0
     s.turnAt=0
-    s.lastBrake=-60
     s.calmAt=0
     s.body,s.engine=health(cab)
     s.prevBody,s.prevEngine=s.body,s.engine
@@ -204,7 +188,7 @@ function M.tick(s,cab,force)
     local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
     local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
     local oldBody,oldEngine=s.prevBody,s.prevEngine
-    s.prevBody,s.prevEngine=a,b
+    s.prevBody,s.prevEngine=a or oldBody,b or oldEngine
     if a and s.body or b and s.engine then s.worstLoss=math.max(loss,s.worstLoss or 0) end
     local stage=0
     for i,band in ipairs(C.bands) do if loss>=band[1] then stage=i end end
@@ -223,11 +207,14 @@ function M.tick(s,cab,force)
             s.majors=(s.majors or 0)+1
             s.majorCounted=true
         end
+        if Pref.values.hitDetails and p.damage then
+            s.hitDetail=string.format("Impact  /  %.1f pts total damage",loss)
+            s.hitUntil=U.clock+3
+            s.meterUntil=U.clock+7
+        end
         s.impactAt=U.clock+C.quiet
-        s.brakeAt=U.clock+2
-        s.slowTime,s.slowSamples=0,0
         s.sampleAt,s.velocity,s.heading=U.clock,nil,nil
-        U.log(string.format("impact %.2f total %.2f major %d",step,loss,s.majors or 0))
+        U.log(string.format("impact %.2f total %.2f major %d burst %.2f fresh=%s",step,loss,s.majors or 0,burst,tostring(fresh)))
     end
     if loss>=s.cancelLoss or (s.majors or 0)>=2 then
         s.ceiling,s.comfort,s.minComfort,s.pull=0,0,0,true

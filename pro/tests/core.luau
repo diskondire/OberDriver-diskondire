@@ -10,7 +10,7 @@ check(inspect().rank=="Premium" and #inspect().enabled==3,"Schafter")
 model=xl seats=6
 check(inspect().rank=="Premium XL" and #inspect().enabled==5,"Aleutian")
 model="0xDFEDAFE6AF0544CA"
-check(inspect().rank=="Executive" and #inspect().enabled==6,"Jubilee")
+check(inspect().rank=="Executive" and #inspect().enabled==4,"Jubilee")
 doors=4
 check(inspect().rank=="Economy","two door cap")
 model="unknown" class=8 doors=0 seats=1 bike=true
@@ -117,6 +117,3 @@ local v={model=xl,class=2,doors=6,usable=6,free=3,bike=false}
 local mark=os.clock()
 for i=1,10000 do Tiers.classify(v) end
 print(string.format("Offline checks %d passed | 10000 classifications %.2f ms", checks,1000*(os.clock()-mark)))
-
-
-

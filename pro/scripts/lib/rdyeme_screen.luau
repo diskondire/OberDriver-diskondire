@@ -1,5 +1,6 @@
 --!strict
 -- Native phone surface. The borrowed Settings page supplies navigation events.
+local Career=require("rdyeme_career")
 local Services = require("rdyeme_services")
 local Demand = require("rdyeme_demand")
 local H = require("vise_helpers")
@@ -282,9 +283,10 @@ local function dashboard(a: number)
         label(414,498,string.format("%.2fx surge",d.rate),29,216,tone,a)
         label(64,548,d.reason,26,552,tone,a)
         label(64,596,string.format("%s   /   Dispatch wait %d-%ds",level,d.low+delay,d.high+delay),23,555,GREY,a)
-        label(LEFT,677,if not view.online then (if profile.reason then "Check vehicle on Drive" else "Ready to drive?") elseif Services.paused() then "Requests paused" else "Searching for riders",32,610,GREEN,a)
+        local hold=Career.status()
+        label(LEFT,677,hold or (if not view.online then (if profile.reason then "Check vehicle on Drive" else "Ready to drive?") elseif Services.paused() then "Requests paused" else "Searching for riders"),32,610,if hold then RED else GREEN,a)
         label(LEFT,745,if Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name elseif Stats.last=="" then (if Pref.values.humour then "The city never sleeps. Neither do our rates." else "No reviews this session") else Stats.last,25,610,GREY,a)
-        button(859,if view.online then "Go offline" else "Go online",cursor==1,false,a)
+        button(859,if hold then "Dispatch suspended" elseif view.online then "Go offline" else "Go online",cursor==1,hold~=nil,a)
         button(975,"Nearby Services",cursor==2,false,a)
         label(LEFT,1084,if U.clock<messageUntil then inline else "Up / Down   Choose      Left / Right   Pages",23,610,GREY,a)
         return
@@ -354,7 +356,8 @@ local function report(a: number)
     benefit(787,"Service access",if s.rides<10 then (10-s.rides).." trial trips left" else "See Drive",s.rides>=10)
     label(LEFT,872,if Stats.last=="" then "Complete a job to see your review" else Stats.last,25,610,WHITE,a)
     label(LEFT,937,if level=="Low Priority" then "Decline early to avoid a cancellation review" else "Protect your rating with smooth, on-time trips",23,610,GREY,a)
-    button(1052,"Partner programme   /   Preview",true,false,a)
+    local member=Career.membership(s)
+    button(1052,Career.status() or ("Partner programme   /   "..member),true,Career.status()~=nil,a)
 end
 
 local stages: {[string]: string} = {
@@ -545,7 +548,9 @@ local function historyPage(a: number)
         end
         amount(635,if (r.surge or 1)>1 then string.format("Fare incl. %.2fx (+$%d)",r.surge,r.bonus or 0) else "Quoted fare","$"..r.gross,WHITE)
         amount(691,"Tip","+$"..r.tip,GREEN)
-        if r.journey and r.status=="Completed" then amount(853,"Journey bonus","+$"..(r.reward or 0),GREEN) end
+        if (r.incentive or 0)>0 then
+            amount(853,if (r.reward or 0)>0 then "Journey + partner bonuses" else "Partner bonus","+$"..((r.reward or 0)+r.incentive),GREEN)
+        elseif r.journey and r.status=="Completed" then amount(853,"Journey bonus","+$"..(r.reward or 0),GREEN) end
         amount(747,"Late pickup","-$"..r.late,GREY)
         amount(803,"Vehicle damage","-$"..r.damage,GREY)
         Phone.rect(LEFT,882,610,2,GREY,a)
@@ -584,12 +589,30 @@ local function app(a: number)
     if submenu and (page==1 or page==2) then services(a) return end
     if submenu and page==4 then
         label(LEFT,185,"PARTNER PROGRAMME",33,610,WHITE,a)
-        label(LEFT,264,"Proposal   /   No active benefits",26,610,GREEN,a)
-        label(LEFT,401,"Driver rating",24,610,GREY,a)
-        label(LEFT,475,Stats.rating(),45,610,WHITE,a)
-        label(LEFT,632,"Vehicle decals and loyalty rewards",28,610,WHITE,a)
-        label(LEFT,701,"Eligibility and perks are under review",24,610,GREY,a)
-        button(990,"Back to Career",true,false,a)
+        local s,c=Stats.now,Config.career
+        local member,goal,discount=Career.membership(s)
+        local daily,weekly=Stats.progress()
+        local requests=s.accepted+s.declined+s.expired
+        local function rate(n:number,total:number):string
+            return if total>0 then string.format("%.0f%%",n*100/total) else "--"
+        end
+        label(LEFT,252,member.."   /   "..s.rides.." trips",40,610,GREEN,a)
+        label(LEFT,311,goal,26,610,WHITE,a)
+        label(LEFT,361,Career.status() or ("Standard Priority   /   "..discount.."s saved per wait"),24,610,if Career.status() then RED else GREY,a)
+        Phone.round_rect(LEFT,408,610,170,22,CARD,a)
+        local function target(y:number,name:string,n:number,rule:any)
+            label(65,y,string.format("%s   %d / %d trips",name,n,rule[1]),26,365,WHITE,a)
+            Phone.line(624,y,"+$"..rule[2]..(if n>=rule[1] then " done" else ""),"semibold",25,GREEN,a,"right")
+        end
+        target(457,"Today",daily,c.daily)
+        target(528,"This week",weekly,c.weekly)
+        label(LEFT,628,"REQUESTS SINCE v0.2.3",22,610,PINK,a)
+        label(LEFT,686,string.format("%d accepted   /   %d declined   /   %d missed",s.accepted,s.declined,s.expired),26,610,WHITE,a)
+        label(LEFT,743,"Acceptance "..rate(s.accepted,requests).."   /   Driver cancellations "..rate(s.cancelled,s.accepted),25,610,WHITE,a)
+        label(LEFT,822,"ACHIEVEMENTS",22,610,PINK,a)
+        label(LEFT,880,(if s.rides>0 then "First fare earned" else "Finish your first fare").."   /   "..(if s.best>=5 then "Five in a row earned" else "Best streak "..s.best.." / 5"),25,610,GREEN,a)
+        label(LEFT,936,if s.meters>=100000 then "100 km club earned" else string.format("Distance   /   %d of 100 km",s.meters//1000),25,610,GREY,a)
+        button(1044,"Back to Career",true,false,a)
         return
     end
     if page==5 then settings(a) return end

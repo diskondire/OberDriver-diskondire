@@ -6,12 +6,18 @@ import tempfile
 from types import ModuleType
 import unittest
 import build
+import subprocess
 
 
 class Update(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.old = build.previous()
+        def snapshot(commit,version):
+            ref = commit+":pro/scripts/"
+            paths = json.loads((build.ROOT/f"tools/baselines/{version}.json").read_bytes())
+            return {n:subprocess.check_output(["git","-C",str(build.ROOT.parent),"show",ref+n]) for n in paths}
+        cls.old = snapshot("f6cebcecb847008792dc545e4385bcd391eceafb","0.1.5.2")
+        cls.base = snapshot("20a3920cfcbfe31b4a43ebf1aa8e9ced6c92413a","0.2.0")
         cls.files = {n:build.digest(data) for n,data in cls.old.items()}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"installer.py"
@@ -31,6 +37,7 @@ class Update(unittest.TestCase):
         (self.s/self.tool.OLD).write_bytes(json.dumps({"files":self.files,"original":"parked","priority_receipt":"retain"}).encode())
         (self.s/"ober_driver.luau.pro-off").write_bytes(b"upstream")
         (self.s/"lib/ober_app.luau").write_bytes(b"not managed")
+        (self.s/"lib/vise_helpers.luau").write_bytes(b"stub")
         (self.root/"save.sav").write_bytes(b"untouched")
         self.a,self.b = self.s/self.tool.OLD_DATA,self.s/self.tool.NEW_DATA
 
@@ -96,7 +103,7 @@ class Update(unittest.TestCase):
         p = self.s/self.tool.NEW
         original=p.read_bytes()
         data=json.loads(original)
-        data["previous"]=base64.b64encode(b'{}').decode()
+        data["receipt"]=base64.b64encode(b'{}').decode()
         p.write_text(json.dumps(data))
         self.blocked("3")
         p.write_bytes(original)
@@ -123,6 +130,41 @@ class Update(unittest.TestCase):
                 self.tool.replace=original
                 self.assertEqual(before,self.snapshot())
             self.act(direction)
+
+    def clear_fixture(self):
+        for name in [*self.old,self.tool.OLD]:
+            (self.s/name).unlink()
+
+    def test_fresh(self):
+        self.clear_fixture()
+        initial=self.snapshot()
+        self.act("1")
+        self.act("2")
+        self.act("3")
+        self.assertEqual(initial,self.snapshot())
+
+    def test_overlapping_install(self):
+        self.clear_fixture()
+        for name,data in self.base.items():
+            (self.s/name).write_bytes(data)
+        hashes={n:build.digest(d) for n,d in self.base.items()}
+        (self.s/".rdyeme-0.2.0.json").write_bytes(json.dumps({"files":hashes}).encode())
+        self.b.parent.mkdir()
+        self.b.write_bytes(b'{"pro_history_count":{"n":14}}')
+        initial=self.snapshot()
+        self.act("1")
+        self.act("2")
+        self.act("3")
+        self.assertEqual(initial,self.snapshot())
+
+    def test_reparse_guard(self):
+        from unittest.mock import patch
+        import stat
+        from types import SimpleNamespace
+        info=SimpleNamespace(st_mode=stat.S_IFDIR,st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        with patch.object(Path,"lstat",return_value=info):
+            with self.assertRaises(ValueError):
+                self.tool.inspect(self.s)
 
     def test_link_refusal(self):
         try:

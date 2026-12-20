@@ -1,5 +1,16 @@
 # RdyeMe Partner
 
+## 0.2.3 · Release candidate
+
+- Added membership, goals, achievements, request statistics and wanted-level suspensions.
+- Added a fresh installer and reversible updates from 0.1.5.2, 0.2.0 and 0.2.1.
+- Preserved the current layout and service names. No separate 0.2.2 build.
+
+## 0.2.1 · Included fixes
+
+- Removed rapid-slowing advisories. Protected impact details during overlapping driving events.
+- Required model approval for XL and retained the last valid health sample across transient gaps.
+
 ## 0.2.0 · Development build
 
 - Renamed the driver, phone app, modules, media and logs. Kept existing VISE save and preference keys for compatibility.

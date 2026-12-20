@@ -28,6 +28,7 @@ local call, log = U.call, U.log
 local BACK_SECONDS, BACK_SHARE = 20, 0.7
 
 local noticeFault = false
+local Career=require("rdyeme_career")
 local ready = false
 local start_at: number? = nil
 local had_shift = false
@@ -44,6 +45,9 @@ local function on_mission(): boolean
 end
 
 local function refusal(): string?
+    Career.poll(true)
+    local hold=Career.status()
+    if hold then return hold end
     local ped = H.player_ped()
     local veh = if ped ~= nil then H.current_vehicle(ped) else nil
     if veh == nil or not Ride.at_wheel() then
@@ -292,6 +296,7 @@ vise.on_tick(function(dt)
         last_at = nil
         Services.stop(true)
         Demand.reset()
+        Career.reset()
         Marks.forget()
         Prompt.forget()
         Voice.clear()
@@ -312,6 +317,19 @@ vise.on_tick(function(dt)
         end
         jump_until = nil
         log("no save was loaded: on as usual")
+    end
+    if not held then
+        local change=Career.poll(false)
+        if change=="wanted" and (ready or Ride.busy()) then
+            local trip=Ride.trip()
+            if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
+            go_offline("Wanted level",Ride.offline_text())
+            Journal.notify("Dispatch suspended","Lose your wanted level",true)
+        elseif change=="cooldown" then
+            Journal.notify("Dispatch suspended",Career.status(),true)
+        elseif change=="clear" then
+            Journal.notify("Suspension ended","Go online when ready")
+        end
     end
     guard_tick()
     App.tick()
@@ -355,4 +373,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("rdyeme_diagnostics").write(string.format("v0.2.0 loaded (armaku base 0.5.0), session %d", Pick.session), true)
+require("rdyeme_diagnostics").write(string.format("v0.2.3 loaded (armaku base 0.5.0), session %d", Pick.session), true)

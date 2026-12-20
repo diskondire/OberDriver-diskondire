@@ -40,6 +40,12 @@ function J.notify(title, detail, warning)
             if name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
         end
     end
+    -- Keep the impact and fare cap readable if cornering triggers on the next sample.
+    if title=="Passenger concerned" then
+        for _,pending in q do
+            if pending.title=="Vehicle damaged" or pending.title=="One major hit left" then return end
+        end
+    end
     local last = q[#q]
     if last and last.title == title and last.detail == detail then return end
     if warning and title~="History storage unavailable" then
@@ -183,7 +189,8 @@ function J.finish(s,status,reason,result,review,rating)
     row.stars=review or 0
     if result then
         row.reward=result.reward or 0
-        row.total=result.fare+result.tip+row.reward
+        row.incentive=result.incentive or 0
+        row.total=result.fare+result.tip+row.reward+row.incentive
         row.tip=result.tip
         row.late=result.late
         row.damage=result.damage
@@ -193,7 +200,8 @@ function J.finish(s,status,reason,result,review,rating)
     persist(row,false)
     local detail=reason
     if result then
-        detail=if row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
+        detail=if row.incentive>0 then string.format("$%d paid / Partner +$%d",row.total,row.incentive)
+            elseif row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
             else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage)
     end
     J.notify(status,detail,not result)

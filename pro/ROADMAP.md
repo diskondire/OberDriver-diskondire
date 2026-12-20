@@ -1,14 +1,18 @@
 # Roadmap
 
-## Confirmed priorities
+## Current candidate · 0.2.3
 
-- **0.2.0** is the RdyeMe Partner migration. Check phone and HUD readability on HDR and ultrawide displays, inspect frame times around traffic and compare collision behaviour with 0.1.5.2.
-- **After live validation** investigate the reported crash and any repeatable stutters before adding new systems.
-- Later milestones cover career progression, airport and hotel pickups, nightlife, longer trips, simulated roadside assistance, demand maps and passenger expansion.
+Validate the combined vehicle, collision and career changes in live play. Investigate passenger creation hitches and traffic crashes. The UI redesign, icon changes and service renaming are on hold.
 
-## Proposals
+## Proposed next milestone · 0.3
 
-### RdyeMe Wallet (on hold)
+Airport transfers, hotel and nightlife pickups, longer journeys and distance bonuses. Check route availability and lifecycle stability first.
+
+## Later ideas
+
+Insured rentals, personal vehicle registration, maintenance, towing, partner decals, demand heatmaps, VIP passengers, scheduling, multi-stop and multi-passenger travel, support calls and localisation. Verify VISE support before committing these features.
+
+## RdyeMe Wallet (on hold)
 
 Give drivers a business balance with a transaction history. Show fares, tips, bonuses, deductions, rental fees, insurance, maintenance and net earnings. Allow withdrawals to the character's in-game account.
 
@@ -16,11 +20,3 @@ Give drivers a business balance with a transaction history. Show fares, tips, bo
 - Credit each completed ride once. A wallet credit must never also pay the character directly.
 - Keep balances separate by save. Show pending and failed withdrawals and reconcile interrupted transfers before allowing a retry.
 - Decide which expenses can be deducted automatically and whether negative balances are allowed.
-
-### Career and vehicle progression
-
-Explore wanted-level suspensions with a countdown, membership rewards, registered vehicles, insured rentals, partner decals and perks. Verify vehicle identification and decal support first.
-
-### Later experiments
-
-Two-passenger boarding, demand maps, destination filters, multi-stop and scheduled journeys.

@@ -52,6 +52,7 @@ function M.classify(v: any): any
                 if v.doors <= 4 then why = "Rear doors"
                 elseif v.usable < (if xl then Config.xlSeats else 3) then
                     why = if xl then "Needs " .. Config.xlSeats .. " seats" else "Needs 3 seats"
+                elseif xl and not (record and record.xl==true) then why = "Model not XL"
                 elseif level < need then why = "Higher tier" end
             end
         end

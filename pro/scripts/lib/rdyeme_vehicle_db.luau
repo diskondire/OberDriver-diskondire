@@ -30,22 +30,22 @@ return {
     ["0x3E06C57806FDECD2"] = { name = "Karin Asterope GZ", rank = "Economy" }, -- vise-validate: model-hash
     ["0xF859BABFBA9680C7"] = { name = "Karin Intruder", rank = "Economy" }, -- vise-validate: model-hash
     ["0xAFB9906D03F76A66"] = { name = "Bravado Sojourn", rank = "Economy" }, -- vise-validate: model-hash
-    ["0x1226EFAFEE3CCE80"] = { name = "Declasse Granger", rank = "Economy" }, -- vise-validate: model-hash
-    ["0xBCAF15C845737BDD"] = { name = "Karin Vivanite", rank = "Economy" }, -- vise-validate: model-hash
+    ["0x1226EFAFEE3CCE80"] = { name = "Declasse Granger", xl = true, rank = "Economy" }, -- vise-validate: model-hash
+    ["0xBCAF15C845737BDD"] = { name = "Karin Vivanite", xl = true, rank = "Economy" }, -- vise-validate: model-hash
     ["0xD955DFF62D34D472"] = { name = "'20 Declasse Impaler", rank = "Comfort" }, -- vise-validate: model-hash
     ["0xBF0A70C52349C98F"] = { name = "Vapid Stanier G2", rank = "Comfort" }, -- vise-validate: model-hash
-    ["0x0969E976D376E60B"] = { name = "Dundreary Landstalker XL", rank = "Comfort" }, -- vise-validate: model-hash
+    ["0x0969E976D376E60B"] = { name = "Dundreary Landstalker XL", xl = true, rank = "Comfort" }, -- vise-validate: model-hash
     ["0x879E06ECBD2569E2"] = { name = "Bravado Gresley XT", rank = "Comfort" }, -- vise-validate: model-hash
     ["0xF6A2671DB763F034"] = { name = "Karin Allander", rank = "Comfort" }, -- vise-validate: model-hash
     ["0x973E6181F0D879DD"] = { name = "Obey Tailgater S", rank = "Comfort" }, -- vise-validate: model-hash
     ["0xF2126B1FE8E6E83C"] = { name = "Coil Raiden", rank = "Comfort" }, -- vise-validate: model-hash
     ["0x109C27150483CB0F"] = { name = "Bravado Dorado", rank = "Comfort" }, -- vise-validate: model-hash
-    ["0x96CED66C211414ED"] = { name = "Vapid Aleutian", rank = "Premium" }, -- vise-validate: model-hash
+    ["0x96CED66C211414ED"] = { name = "Vapid Aleutian", xl = true, rank = "Premium" }, -- vise-validate: model-hash
     ["0xAC66DA55BED1EB5F"] = { name = "Gallivanter Baller", rank = "Premium" }, -- vise-validate: model-hash
     ["0x40992EE4E6B8203D"] = { name = "Gallivanter Baller ST-D", rank = "Premium" }, -- vise-validate: model-hash
-    ["0xE10EC77986103679"] = { name = "Albany Cavalcade XL", rank = "Premium" }, -- vise-validate: model-hash
-    ["0xEAA63C6E490A96D5"] = { name = "Declasse Granger 3600LX", rank = "Premium" }, -- vise-validate: model-hash
-    ["0xA50F1E0137DD851F"] = { name = "Vapid Montagne XL", rank = "Premium" }, -- vise-validate: model-hash
+    ["0xE10EC77986103679"] = { name = "Albany Cavalcade XL", xl = true, rank = "Premium" }, -- vise-validate: model-hash
+    ["0xEAA63C6E490A96D5"] = { name = "Declasse Granger 3600LX", xl = true, rank = "Premium" }, -- vise-validate: model-hash
+    ["0xA50F1E0137DD851F"] = { name = "Vapid Montagne XL", xl = true, rank = "Premium" }, -- vise-validate: model-hash
     ["0x233129AD7F008CCF"] = { name = "Pfister Astron", rank = "Premium" }, -- vise-validate: model-hash
     ["0x910B1F8191B0BE04"] = { name = "Ocelot Jugular", rank = "Premium" }, -- vise-validate: model-hash
     ["0xE37CF089BDAFE9F0"] = { name = "Pfister Neon", rank = "Premium" }, -- vise-validate: model-hash

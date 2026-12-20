@@ -7,16 +7,17 @@ local U = require("rdyeme_util")
 
 local Rating = require("rdyeme_rating")
 local Config = require("rdyeme_config")
+local Career=require("rdyeme_career")
 local M = {}
 M.last = "" -- session-only receipt, no save format change
 
 -- `day`: the game date of `day_rides`/`day_money` (year * 10000 + month * 100 + day); `areas`: rides per area
 -- label of the drop-off.
 export type Stats = { stars: number, reviews: number, rides: number, meters: number, money: number, best: number, day: number, day_rides: number,
-    day_money: number, areas: { [number]: number } }
+    day_money: number, accepted: number, declined: number, expired: number, cancelled: number, goalDay: number, daily: number, week: number, weekly: number, areas: { [number]: number } }
 
 local function empty(): Stats
-    return { stars = 0, reviews = 0, rides = 0, meters = 0, money = 0, best = 0, day = 0, day_rides = 0, day_money = 0, areas = {} }
+    return { stars = 0, reviews = 0, rides = 0, meters = 0, money = 0, best = 0, day = 0, day_rides = 0, day_money = 0, accepted=0, declined=0, expired=0, cancelled=0, goalDay=0, daily=0, week=0, weekly=0, areas = {} }
 end
 
 M.now = empty()
@@ -28,7 +29,7 @@ local save_gen: number? = nil
 local not_read = false
 
 -- A save keeps at most 4096 bytes of ours: the areas with the fewest rides are left out past AREAS_BYTES.
-local AREAS_BYTES = 3500
+local AREAS_BYTES = 3330
 
 local function text_of(s: Stats): string
     type Entry = { label: number, n: number }
@@ -49,7 +50,8 @@ local function text_of(s: Stats): string
         table.insert(areas, item)
     end
     return string.format('{"v":3,"stars":%d,"reviews":%d,"rides":%d,"meters":%d,"money":%d,"best":%d,"day":%d,"day_rides":%d,"day_money":%d,'
-        .. '"areas":"%s"}', s.stars, s.reviews, s.rides, math.floor(s.meters + 0.5), s.money, s.best, s.day, s.day_rides, s.day_money,
+        .. '"accepted":%d,"declined":%d,"expired":%d,"cancelled":%d,"goalDay":%d,"daily":%d,"week":%d,"weekly":%d,"areas":"%s"}', s.stars, s.reviews, s.rides, math.floor(s.meters + 0.5), s.money, s.best, s.day, s.day_rides, s.day_money,
+        s.accepted, s.declined, s.expired, s.cancelled, s.goalDay, s.daily, s.week, s.weekly,
         table.concat(areas, ","))
 end
 
@@ -60,6 +62,18 @@ local function from_text(text: string?): Stats
     end
     local function num(key: string): number
         return tonumber(string.match(text, '"' .. key .. '":(%-?[%d%.]+)')) or 0
+    end
+    s.accepted = math.max(0,math.floor(num("accepted")))
+    s.declined = math.max(0,math.floor(num("declined")))
+    s.expired = math.max(0,math.floor(num("expired")))
+    s.cancelled = math.max(0,math.floor(num("cancelled")))
+    s.goalDay = math.max(0,math.floor(num("goalDay")))
+    s.daily = math.max(0,math.floor(num("daily")))
+    s.week = math.max(0,math.floor(num("week")))
+    s.weekly = math.max(0,math.floor(num("weekly")))
+    if not string.find(text,'"goalDay":',1,true) then
+        s.goalDay,s.daily=num("day"),num("day_rides")
+        s.week,s.weekly=Career.week(s.goalDay),s.daily
     end
     s.stars, s.reviews = num("stars"), num("reviews")
     if s.reviews < 0 or s.stars < s.reviews or s.stars > s.reviews * 5 then
@@ -131,6 +145,26 @@ function M.current(expected: number?): boolean
     return ok and type(gen) == "number" and gen == expected
 end
 
+function M.offer(answer: string)
+    local s=M.now
+    if answer=="accept" then s.accepted+=1
+    elseif answer=="decline" then s.declined+=1
+    elseif answer=="expired" then s.expired+=1
+    else return end
+    save()
+end
+
+function M.progress(): (number,number)
+    local d,w=Career.progress(M.now,game_day())
+    return d,w
+end
+
+function M.incentive(): (number,number)
+    local day=game_day()
+    local _,_,reward=Career.progress(M.now,day)
+    return if save_gen and not not_read then reward else 0,day
+end
+
 function M.dispatch(): (string, number)
     local s = M.now
     local d = Config.dispatch
@@ -138,7 +172,10 @@ function M.dispatch(): (string, number)
     -- Compare the same two-decimal score shown on the phone.
     local avg = tonumber(string.format("%.2f", s.stars / s.reviews)) or 0
     if avg >= d.priority then return "High Priority", 0 end
-    if avg >= d.standard then return "Standard Priority", d.standardDelay end
+    if avg >= d.standard then
+        local _,_,discount=Career.membership(s)
+        return "Standard Priority", math.max(0,d.standardDelay-discount)
+    end
     return "Low Priority", d.lowDelay
 end
 
@@ -153,6 +190,7 @@ end
 
 function M.cancelled(aboard: boolean)
     local s = M.now
+    s.cancelled+=1
     local stars = M.cancelStars(aboard)
     s.stars += stars
     s.reviews += 1
@@ -170,7 +208,7 @@ function M.failed()
     save()
 end
 
-function M.add(meters: number, money: number, area_label: number, stars: number)
+function M.add(meters: number, money: number, area_label: number, stars: number, settledDay: number?)
     local s = M.now
     s.stars += stars
     s.reviews += 1
@@ -179,7 +217,8 @@ function M.add(meters: number, money: number, area_label: number, stars: number)
     s.rides += 1
     s.meters += meters
     s.money += money
-    local day = game_day()
+    local day = settledDay or game_day()
+    Career.advance(s,day)
     if day ~= s.day then
         s.day, s.day_rides, s.day_money = day, 0, 0
     end
