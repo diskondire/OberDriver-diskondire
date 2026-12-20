@@ -1,14 +1,30 @@
-<img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RdyeMe Partner">
+<img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RydeME Partner">
 
-# RdyeMe Partner v0.2.3
+# RydeME Partner
 
-A single-passenger ride-hailing career for GTA VI. Choose eligible services, answer requests from the HUD and track driver progress in the in-game phone.
+*Go online. Accept a ride. Build your reputation.*
 
-**Release candidate** · Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target
+Make a living driving around Leonida in **GTA VI**. RydeME Partner is an independent ride-hailing career mod built with the VISE scripting framework. Inspired by Uber and Grab, it brings the rhythms of a driver's shift to GTA, from picking your first fare to earning Diamond status in the partner programme.
 
-[Download the Windows installer](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Install and roll back](pro/README.md) · [Changelog](CHANGELOG.md)
+**Early development · Experimental**  
+The current build is **v0.2.3**, a release candidate. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
 
-## Start driving
+[Download the Windows installer](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
+
+## A shift in Leonida
+
+- **Choose your services.** Open **Drive** on your in-game phone to see which services your vehicle qualifies for. XL requires an approved model, suitable seats and rear-door access.
+- **Take a fare.** Go online, accept a request from the HUD, pick up your passenger and drive them to their destination. The current build supports one passenger per trip.
+- **Track your earnings.** Fares vary by trip and service. Daily and weekly bonuses are included in your regular fare payment.
+- **Build your reputation.** Your service affects your driver rating. Open **Career → Partner programme** to review goals, achievements and request statistics as you progress from Bronze to Diamond.
+
+The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Names in the experimental build may differ.
+
+## Install v0.2.3
+
+**Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target**
+
+The installer and in-game app still use the spelling **RdyeMe Partner**.
 
 1. Close the game and launcher. Run the Python file from any folder.
 2. Check the game folder and press **1**. Use **F** to change the path.
@@ -16,14 +32,28 @@ A single-passenger ride-hailing career for GTA VI. Choose eligible services, ans
 
 The installer supports a clean VISE setup and managed 0.1.5.2, 0.2.0 or 0.2.1 installs. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
 
-## In this build
+[Installation and rollback](pro/README.md) · [Known limitations](pro/README.md#verification) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
 
-- Climb from Bronze to Diamond. Review goals, achievements and request statistics in **Career → Partner programme**.
-- Earn daily and weekly bonuses in the regular fare payment. Wanted drivers must clear their stars and wait 60 seconds before returning.
-- XL requires model approval and seat checks. Impact details replace rapid-slowing notices.
+## Gameplay showcase
 
-The [main branch](https://github.com/diskondire/OberDriver-diskondire/tree/main) retains the previous Ober Driver Pro v0.1.5.2 baseline while this candidate is tested on develop.
+**YouTube showcase coming soon · Release date TBD**
 
-[Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification)
+We'll share gameplay once the core mechanics and driver interface are ready to demonstrate.
 
-Based on [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver) under the [MIT license](LICENSE). Adapted destination data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Full credits](pro/README.md#credits).
+## Community feedback
+
+Suggestions and bug reports are welcome in [GitHub Issues](https://github.com/diskondire/OberDriver-diskondire/issues). For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
+
+## AI usage disclosure
+
+The project uses AI tools to assist with coding, refactoring, debugging, technical research, documentation, interface design, graphical assets, gameplay planning, code analysis and automated testing.
+
+People set the creative direction, choose features and decide development priorities. AI-assisted implementations are subject to review, refinement and in-game testing. They may still contain errors or cause compatibility issues and unexpected behaviour.
+
+## Credits
+
+RydeME Partner began as a fork of [OberDriver by armaku-mods](https://github.com/armaku-mods/OberDriver). The original developer's work provided the foundation for this independent project, which focuses on expanding ride-hailing into a driver career.
+
+Credit remains with the original creators, including armaku-mods, the VISE developers and contributors from the wider modding community.
+
+[MIT license](LICENSE) · Adapted destination data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [full credits](pro/README.md#credits).
