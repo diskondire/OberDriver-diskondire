@@ -4,6 +4,7 @@ local U=require("pro_ober_util")
 local C=require("pro_ober_config").stops
 local Marks=require("pro_ober_marks")
 local places=require("pro_ober_facilities")
+local Condition=require("pro_ober_condition")
 local J=require("pro_ober_journal")
 local M={mode=1,modes={"Smart","Pause bookings","Allow all"}}
 local checkAt=0
@@ -24,6 +25,10 @@ end
 function M.start(cab,p)
     if not cab or not p then return false end
     M.active={cab=cab,point=p}
+    if p.kind=="Repair" then
+        M.active.low=Condition.percent(cab)
+        U.log("repair route / initial "..tostring(M.active.low))
+    end
     checkAt=U.clock+1
     Marks.target(Marks.STYLE_PLACE,p,nil,nil)
     J.notify("Going to "..string.lower(p.kind),p.name)
@@ -58,7 +63,26 @@ function M.tick(cab,here)
     end
     if not cab then return false end
     here=here or U.position(cab)
-    if here and U.distance(here,a.point)<=C.radius and U.speed(cab)<4 then
+    local near=here and U.distance(here,a.point)<=C.radius
+    if a.point.kind=="Repair" then
+        local health=Condition.percent(cab)
+        if health then a.low=math.min(health,a.low or 100) end
+        if not near then a.waiting=false return false end
+        -- Check the same vehicle on both sides of service, including a repair
+        -- completed during the garage transition before a stopped sample.
+        if health and (health==100 or health>=a.low+1) then
+            M.stop()
+            U.log(string.format("repair verified %d -> %d",a.low,health))
+            J.notify(if a.low==100 then "Vehicle healthy" else "Repair detected",a.point.name)
+            return true
+        end
+        if not a.waiting and U.speed(cab)<4 then
+            a.waiting=true
+            J.notify("Awaiting repair",if health then "Repair here or skip in Ober" else "No reading / Skip in Ober")
+        end
+        return false
+    end
+    if near and U.speed(cab)<4 then
         M.stop()
         J.notify("Service stop reached",a.point.name)
         return true

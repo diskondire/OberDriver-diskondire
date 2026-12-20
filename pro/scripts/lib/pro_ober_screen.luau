@@ -219,13 +219,13 @@ local function settings(a: number)
     label(LEFT,165,"DRIVING SETTINGS",31,610,WHITE,a)
     label(LEFT,218,"Driving changes apply to the next booking",24,610,GREY,a)
     for i,item in Pref.items do
-        local y=301+89*(i-1)
+        local y=285+81*(i-1)
         local selected=i==cursor
         Phone.round_rect(LEFT,y-38,610,76,19,if selected then SELECTED else CARD,a)
         label(68,y,item[2],29,377,WHITE,a)
         Phone.line(623,y,Pref.label(item[1]),"semibold",26,if selected then GREEN else WHITE,a,"right")
     end
-    label(LEFT,1005,Pref.items[cursor][4],25,610,GREEN,a)
+    label(LEFT,1018,Pref.items[cursor][4],25,610,GREEN,a)
     label(LEFT,1092,"Up / Down   Choose      Select   Change",23,610,GREY,a)
 end
 
@@ -246,7 +246,7 @@ local function services(a:number)
     end
     button(684,"Requests   /   "..Services.modes[Services.mode],cursor==3,false,a)
     label(LEFT,766,if Services.mode==1 then "Smart skips long detours" elseif Services.mode==2 then "Requests resume at the stop" else "All offers allowed with limited extra time",24,610,WHITE,a)
-    label(LEFT,822,if Services.active then "GPS   /   "..Services.active.point.name else "Select a location to start GPS",25,610,GREEN,a)
+    label(LEFT,822,if Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name else "Select a location to start GPS",25,610,GREEN,a)
     button(929,if Services.active then "End navigation" else "Return Home",cursor==4,false,a)
     label(LEFT,1027,if U.clock<messageUntil then inline else "A stop can add up to "..Config.stops.maximum.."s to pickup",24,610,GREY,a)
     label(LEFT,1090,"Up / Down   Choose      Back   Home",23,610,WHITE,a)
@@ -281,7 +281,7 @@ local function dashboard(a: number)
         label(64,530,d.reason,26,552,tone,a)
         label(64,575,string.format("%s   /   Dispatch wait %d-%ds",level,d.low+delay,d.high+delay),23,555,GREY,a)
         label(LEFT,677,if not view.online then "You are offline" elseif Services.paused() then "Requests paused" else "Searching for riders",32,610,GREEN,a)
-        label(LEFT,745,if Services.active then "GPS   /   "..Services.active.point.name elseif Stats.last=="" then "No reviews this session" else Stats.last,25,610,GREY,a)
+        label(LEFT,745,if Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name elseif Stats.last=="" then "No reviews this session" else Stats.last,25,610,GREY,a)
         button(859,if view.online then "Go offline" else "Go online",cursor==1,false,a)
         button(975,"Nearby Services",cursor==2,false,a)
         label(LEFT,1084,if U.clock<messageUntil then inline else "Up / Down   Choose      Left / Right   Pages",23,610,GREY,a)
@@ -306,24 +306,44 @@ local function dashboard(a: number)
 end
 
 local function report(a: number)
-    local level, delay = Stats.dispatch()
-    local d = Config.dispatch
-    label(LEFT, 174, "DRIVER RATING", 24, 540, GREY, a)
-    label(LEFT, 260, Stats.rating(), 64, 600, WHITE, a)
-    label(LEFT, 338, string.format("%d reviews   /   %s   /   +%ds", Stats.now.reviews, level, delay), 29, 600, GREEN, a)
-    Phone.round_rect(LEFT, 399, 610, 294, 26, CARD, a)
-    label(68, 450, "EXTRA WAIT FOR OFFERS", 23, 550, GREY, a)
-    label(68, 510, string.format("Until %d reviews   /   No delay", d.minimumReviews), 27, 550, WHITE, a)
-    label(68, 563, string.format("%.2f and above   /   Priority   +0s", d.priority), 27, 550, GREEN, a)
-    label(68, 615, string.format("From %.2f   /   Standard   +%ds", d.standard, d.standardDelay), 27, 550, WHITE, a)
-    label(68, 666, string.format("Below %.2f   /   Recovery   +%ds", d.standard, d.lowDelay), 27, 550, WHITE, a)
-    label(LEFT, 750, "LAST REVIEW THIS SESSION", 23, 580, GREY, a)
-    label(LEFT, 810, if Stats.last == "" then "No reviews yet" else Stats.last, 31, 610, WHITE, a)
-    local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
-    label(LEFT,900,if grace>0 then "Pickup grace   /   "..grace.."s available"
-        else string.format("No grace   /   %.2f rating required",Config.pickup.minimumRating),
-        27,610,if grace>0 then GREEN else WHITE,a)
-    label(LEFT,964,if Stats.now.rides<10 then (10-Stats.now.rides).." trips until rating limits apply" else "Rating limits active   /   See Vehicle",26,610,WHITE,a)
+    local level=Stats.dispatch()
+    local d,s=Config.dispatch,Stats.now
+    local rating=if s.reviews>0 then tonumber(string.format("%.2f",s.stars/s.reviews)) or 0 else 0
+    local grace=Journal.grace(s.stars,s.reviews)
+    local qualified=s.reviews>=d.minimumReviews
+    label(LEFT,165,"DRIVER RATING",23,600,GREY,a)
+    label(LEFT,241,Stats.rating(),53,357,WHITE,a)
+    label(407,225,level,32,235,GREEN,a)
+    label(407,273,s.reviews.." reviews",23,235,GREY,a)
+    Phone.round_rect(LEFT,321,610,196,26,CARD,a)
+    local nextGoal,progress="Priority unlocked",1
+    if not qualified then
+        nextGoal=string.format("Build your profile   /   %d of %d reviews",s.reviews,d.minimumReviews)
+        progress=s.reviews/d.minimumReviews
+    elseif rating<d.standard then
+        nextGoal=string.format("Standard dispatch at %.2f",d.standard)
+        progress=rating/d.standard
+    elseif grace==0 then
+        nextGoal=string.format("Pickup protection at %.2f",Config.pickup.minimumRating)
+        progress=rating/Config.pickup.minimumRating
+    elseif rating<d.priority then
+        nextGoal=string.format("Priority dispatch at %.2f",d.priority)
+        progress=rating/d.priority
+    end
+    label(67,362,if level=="Priority" then "MILESTONE REACHED" else "NEXT MILESTONE",22,550,GREY,a)
+    label(67,416,nextGoal,32,550,WHITE,a)
+    Phone.rect(68,466,550,10,PILL,a)
+    if progress>0 then Phone.rect(68,466,550*math.min(1,progress),10,GREEN,a) end
+    label(LEFT,577,"DRIVER BENEFITS",23,610,GREY,a)
+    local function benefit(y:number,title:string,word:string,active:boolean)
+        label(LEFT,y,title,26,330,WHITE,a)
+        Phone.line(RIGHT,y,word,"semibold",Phone.fit(word,"semibold",25,260),if active then GREEN else GREY,a,"right")
+    end
+    benefit(645,"Dispatch",level,level=="Priority" or level=="Standard")
+    benefit(716,"Pickup protection",if grace>0 then "+"..grace.."s active" else string.format("Unlock at %.2f",Config.pickup.minimumRating),grace>0)
+    benefit(787,"Service access",if s.rides<10 then (10-s.rides).." trial trips left" else "See Vehicle",s.rides>=10)
+    label(LEFT,872,if Stats.last=="" then "Complete a job to see your review" else Stats.last,25,610,WHITE,a)
+    label(LEFT,937,if level=="Recovery" then "Decline early to avoid a cancellation review" else "Protect your rating with smooth, on-time trips",23,610,GREY,a)
     button(1052,"Partner programme   /   Preview",true,false,a)
 end
 
@@ -338,7 +358,9 @@ local function booking(a: number)
     local info = b.info
     local incoming = b == Offer.peek()
     local remaining = if incoming then Offer.visible(b) else 0
-    local heading = if incoming then "NEW REQUEST" elseif confirm then "CANCEL JOB?" else stages[b.phase] or "Trip"
+    local heading = if incoming then "NEW REQUEST" elseif confirm then "CANCEL JOB?"
+        elseif Services.active and Services.active.waiting then "Awaiting repair"
+        elseif Services.active then Services.active.point.kind.." stop" else stages[b.phase] or "Trip"
     label(LEFT, 172, heading, 28, 476, if confirm then RED else GREEN, a)
     if incoming then
         label(546, 172, tostring(remaining) .. "s", 34, 102, if remaining <= 3 then RED else WHITE, a)
@@ -346,7 +368,14 @@ local function booking(a: number)
         Phone.rect(LEFT, 214, 610 * math.clamp(remaining / math.max(1,Config.window), 0, 1), 6, GREEN, a)
     end
     label(LEFT, 274, info.title, 43, 610, WHITE, a)
-    if info.note then label(LEFT,324,info.note,24,610,GREEN,a) end
+    local caption=info.note
+    if b.record and b.record.journey and not b.record.closed then
+        caption="Journey   /   "..b.record.journey.status
+        if b.record.journey.traffic>=1 then caption..="   /   Traffic adjusted" end
+    elseif incoming and Pref.values.journey then
+        caption=(if caption then caption.."   /   " else "").."Journey up to +15%"
+    end
+    if caption then label(LEFT,324,caption,24,610,GREEN,a) end
     Phone.round_rect(LEFT, 352, 610, 336, 26, CARD, a)
     label(68, 404, "PICKUP    /    " .. info.near, 24, 550, GREY, a)
     label(68, 466, info.pickup, 37, 550, WHITE, a)
@@ -481,7 +510,9 @@ local function historyPage(a: number)
         stat(4,"Hard turns / speeding",(if r.corners then tostring(r.corners) else "--").." / "..(if r.fast then r.fast.."s" else "--"))
         stat(5,"Tip / deductions","$"..r.tip.." / -$"..(r.damage+r.late))
         stat(6,"Take home",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total)
-        label(LEFT,965,"NEXT RIDE",22,610,GREY,a)
+        local summary=if r.journey and r.status=="Completed" then
+            string.format("%s   /   +$%d bonus   /   %ds traffic",r.journey,r.reward or 0,r.traffic or 0) else "NEXT RIDE"
+        label(LEFT,965,summary,22,610,GREY,a)
         label(LEFT,1020,Journal.advice(r),26,610,GREEN,a)
         label(LEFT,1092,"Up / Down   Browse       Select   Back",23,610,WHITE,a)
         return
@@ -504,10 +535,11 @@ local function historyPage(a: number)
         end
         amount(635,if (r.surge or 1)>1 then string.format("Fare incl. %.2fx (+$%d)",r.surge,r.bonus or 0) else "Quoted fare","$"..r.gross,WHITE)
         amount(691,"Tip","+$"..r.tip,GREEN)
+        if r.journey and r.status=="Completed" then amount(853,"Journey bonus","+$"..(r.reward or 0),GREEN) end
         amount(747,"Late pickup","-$"..r.late,GREY)
         amount(803,"Vehicle damage","-$"..r.damage,GREY)
-        Phone.rect(LEFT,849,610,2,GREY,a)
-        amount(897,"Paid",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total,GREEN)
+        Phone.rect(LEFT,882,610,2,GREY,a)
+        amount(921,"Paid",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total,GREEN)
         label(LEFT,974,r.reason,26,606,WHITE,a)
         local stars=if r.stars>0 then r.stars.." / 5 stars" else "No review"
         label(LEFT,1023,stars..(if r.comfort then "    /    Comfort "..r.comfort.."%" else ""),25,600,GREY,a)

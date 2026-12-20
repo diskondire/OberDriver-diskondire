@@ -10,6 +10,7 @@ P.items={
     {"recover","Comfort recovery",true,"Smooth driving restores comfort"},
     {"strict","Sensitivity",false,"Strict restores the original driving limits"},
     {"card","Booking card",true,"Off uses the standard text offer"},
+    {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
 }
 local key="pro_settings_v1"
 local ok,t=pcall(function() return vise.storage.get(key) end)

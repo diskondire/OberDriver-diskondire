@@ -4,9 +4,14 @@ return {
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
-        major=10, quiet=1.5, cancel=25,
+        major=8, quiet=1.2, cancel=22,
+        limits={Saver=30,Moto=15,Economy=25,["Economy XL"]=25,Comfort=22,
+            Premium=20,["Premium XL"]=20,Executive=15},
         -- Loss in percentage points, comfort ceiling, fare deduction %, star cap
         bands={{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}},
+    journey = {base=30,perKm=65,peak=0.15,rain=0.10,heavy=0.20,
+        progress=50,stopLimit=16,maxTraffic=0.25,speed=190/3.6,speedSeconds=8,
+        excellent=0.15,onTime=0.10,slight=0.05},
     stops = {Fuel=60,Repair=90,perKm=90,maximum=240,radius=40},
     demand = {
         refresh=15, cap=2.5, rampMinutes=10,

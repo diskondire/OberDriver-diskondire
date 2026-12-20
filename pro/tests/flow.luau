@@ -76,7 +76,7 @@ move(39) back()
 check(lines["Nearby Services"],"vehicle back home")
 move(37) move(37) selectRow()
 check(lines["PARTNER PROGRAMME"],"career preview")
-back() check(lines["DRIVER RATING"] and not lines["Nearby Services"],"back from career preview")
+back() check(lines["DRIVER RATING"] and lines["NEXT MILESTONE"] and lines["Pickup protection"] and not lines["Nearby Services"],"back from career preview")
 back() check(lines["Go online"],"back home")
 back() check(not lines["Go online"],"back exits at home")
 close() open()
@@ -195,6 +195,59 @@ frame()
 health=1
 open() selectRow() close()
 check(not Ride.busy(),"offline after surge")
+-- Exercise the full opt-in path. Repair must hold the route until health improves.
+local pref=require("ober_preferences")
+open() move(37) move(38) selectRow()
+check(lines["Journey performance"] and pref.values.journey,"enable challenge")
+back() close()
+x=0 spawned=false health=.90
+local shop={x=-180,y=0,z=0,kind="Repair",name="Mock shop"}
+services.mode=1
+services.start(cab,shop)
+open() selectRow() close()
+accept()
+x=-180
+for i=1,13 do frame() end
+check(services.active and services.active.waiting and routed==shop and not spawned,"repair still required")
+health=1
+for i=1,6 do frame() end
+check(not services.active and routed==pickup,"repair switches to pickup")
+x=-90 frame()
+board()
+check(Ride.trip().record.journey and Ride.trip().record.journey.base==160,"journey starts at drop route")
+pref.toggle(9)
+local before=money
+for i=200,2100,100 do x=i frame() end
+local receipt=Ride.trip().record.row
+check(receipt.reward==6 and receipt.total==69 and money==before+69 and credits==3,"challenge paid once after changing setting")
+frame()
+open() move(39) move(39) selectRow()
+check(lines["Journey bonus"] and lines["+$6"],"receipt reflects bonus")
+back() back() selectRow() close()
+check(not Ride.busy(),"offline after challenge")
+-- Run the skip action through the phone and check that two real impacts
+-- consume the payment token before the drop-off callback.
+x=0 spawned=false health=.92
+services.start(cab,shop)
+open() selectRow() close()
+accept()
+open() selectRow() close()
+check(not services.active and routed==pickup,"manual skip")
+health=1
+if Ride.trip().phase=="pickup" then board()
+else
+    x=100
+    for i=1,8 do if Ride.trip().phase=="ride" then break end frame() end
+end
+check(Ride.trip().phase=="ride","board after skip")
+local interrupted=Ride.trip()
+health=.92
+for i=1,16 do frame() end
+health=.84
+for i=1,4 do frame() end
+check(interrupted.record.row.status=="Damage cancellation" and interrupted.record.row.stars==1,"two hits recorded")
+check(not Ride.on_ride() and credits==3 and not Pay.finish(interrupted.ticket,cab,0,interrupted.record),"exit with no credit")
+open() selectRow() close()
 local probes=natives["VEHICLE::GET_VEHICLE_CLASS"]
 local began=os.clock()
 for i=1,10000 do frame(1/60) end

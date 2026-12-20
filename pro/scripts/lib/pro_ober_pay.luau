@@ -5,6 +5,7 @@
 local U = require("pro_ober_util")
 local call, log = U.call, U.log
 
+local Journey = require("pro_ober_journey")
 local Journal = require("pro_ober_journal")
 local Stats = require("pro_ober_stats")
 local Rating = require("pro_ober_rating")
@@ -144,6 +145,10 @@ function M.finish(ticket: any, cab: string, area: number, record: any?): any
     end
     -- Consume before calling any native or persistence callback, including reentrant ones.
     active = nil
+    if record and (record.pull or record.closed) then
+        log("settlement refused: cancelled or closed receipt")
+        return nil
+    end
     if not Stats.current(ticket.generation) then
         log("settlement refused: save changed or unavailable")
         return nil
@@ -155,11 +160,12 @@ function M.finish(ticket: any, cab: string, area: number, record: any?): any
     end
     local gross, rawTip, rawStars = amounts(r)
     local fare, tip, stars, late, damage = Journal.net(record,gross,rawTip,rawStars)
-    local paid, cash = credit(fare + tip)
+    local reward=Journey.reward(record,fare)
+    local paid, cash = credit(fare + tip + reward)
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(ticket.meters, fare + tip, area, stars)
+    Stats.add(ticket.meters, fare + tip + reward, area, stars)
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { fare = fare, tip = tip, cash = cash, stars = stars, late = late, damage = damage }
+    return { fare = fare, tip = tip, reward = reward, cash = cash, stars = stars, late = late, damage = damage }
 end
 
 return M

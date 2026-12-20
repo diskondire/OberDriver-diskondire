@@ -2,12 +2,13 @@
 
 ## Confirmed priorities
 
-- **0.1.5** includes the planned 0.1.4.4 work. Verify [the combined build](UPDATE-0.1.5.md) in game, especially GPS entrances, back navigation, rain levels and damage tuning.
-- **0.1.6** — Airport, hotel and nightlife trips. Test extended route ranges before enabling cross-map journeys and distance bonuses.
+- **0.1.5.1** combines Career, collision tolerance, workshop detection and opt-in Journey Performance. [Test in game](UPDATE-0.1.5.1.md#what-to-test) before the rebrand.
+- **0.2.0** is the planned RdyeMe Partner transition. Keep the Vice Neon design, credits, legacy data and rollback compatibility. Verify artwork and spelling before migration.
+- Later milestones cover career progression, airport and hotel pickups, nightlife, longer trips, simulated roadside assistance, demand maps and passenger expansion.
 
 ## Proposals
 
-### Ober Wallet
+### Ober Wallet (on hold)
 
 Give drivers a business balance with a transaction history. Show fares, tips, bonuses, deductions, rental fees, insurance, maintenance and net earnings. Allow withdrawals to the character's in-game account.
 

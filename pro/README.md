@@ -1,12 +1,12 @@
 # Ober Driver Pro
 
-Windows Luau ride-hailing mod for GTA VI build 1.0.2.1 and VISE 0.9.0. The 0.1.5 build combines explicit bookings, tiered fares, driver ratings and the in-game phone with passenger and routing updates from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
+Windows Luau ride-hailing mod for GTA VI build 1.0.2.1 and VISE 0.9.0. The 0.1.5.1 build combines explicit bookings, tiered fares, driver ratings and the in-game phone with passenger and routing updates from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
 
-[Install, roll back, configure and test 0.1.5](UPDATE-0.1.5.md)
+[Install and test 0.1.5.1](UPDATE-0.1.5.1.md) · [Previous update and surge settings](UPDATE-0.1.5.md)
 
 ## Development
 
-Use Node.js 22 or newer. Run `npm ci --ignore-scripts` and then `npm test`. The tests compile all 54 Luau scripts and simulate bookings, payments, the phone, damage and reloads in memory. Live gameplay still needs verification.
+Use Node.js 22 or newer. Run `npm ci --ignore-scripts` and then `npm test`. The tests compile all 55 Luau scripts and simulate bookings, payments, the phone, damage and reloads in memory. Live gameplay still needs verification.
 
 The scripts directory stores the exact Pro installation files. Keep line endings intact for updater verification. For an installed copy use the versioned Python updater, which also manages rollback receipts. Copying the source over a managed installation would invalidate the receipt.
 

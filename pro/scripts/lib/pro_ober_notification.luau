@@ -87,7 +87,8 @@ function M.events(j: any)
     local timing = s and not s.arrived and not s.closed
     local pull = s and s.pull
     local comfort = s and s.comfort and not s.closed and not pull and not timing and Pref.values.hud and U.clock<(s.meterUntil or 0)
-    if not event and not timing and not pull and not comfort then return end
+    local journey=s and s.journey and not s.closed and not pull and U.clock<s.journey.showUntil and not comfort
+    if not event and not timing and not pull and not comfort and not journey then return end
     if U.clock >= refreshAt then
         ratio, refreshAt = aspect(), U.clock + 3
     end
@@ -101,7 +102,7 @@ function M.events(j: any)
             Draw.line(x+66,top+26,title,"bold",Draw.fit(title,"bold",19,224),tone)
             Draw.line(x+66,top+51,detail,"medium",Draw.fit(detail,"medium",17,224),LIGHT)
         end
-        if event then panel(if timing or pull or comfort then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
+        if event then panel(if timing or pull or comfort or journey then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
         if pull then
             panel(y,"Ride cancelled","Pull over for a safe exit",RED)
         elseif comfort then
@@ -113,10 +114,13 @@ function M.events(j: any)
             panel(y,string.format("Comfort   %d%%",math.floor(n)),detail,tone)
             Draw.rect(x+18,y+69,W-36,3,TRACK)
             if n>0 then Draw.rect(x+18,y+69,(W-36)*n/100,3,tone) end
+        elseif journey then
+            panel(y,s.journey.status,if s.journey.traffic>=1 then "Journey / Traffic adjusted" else "Journey performance",
+                if s.journey.status=="On time" or s.journey.status=="Ahead of schedule" then GREEN else AMBER)
         elseif timing then
             local tone = if s.left<=30 then RED elseif s.left<=60 then AMBER else GREEN
             local stop=Services.active
-            panel(y,Journal.timer(s),if stop then stop.point.kind.." then "..s.row.pickup else s.row.pickup,tone)
+            panel(y,Journal.timer(s),if stop and stop.waiting then "Awaiting repair" elseif stop then stop.point.kind.." then "..s.row.pickup else s.row.pickup,tone)
             local ratioLeft = s.left/math.max(1,s.row.limit)
             if s.left < 0 then
                 ratioLeft = if s.late>0 then (s.left+s.graceTime+s.cancelTime)/s.cancelTime
@@ -128,7 +132,7 @@ function M.events(j: any)
     end)
     if not ok and U.clock >= fallbackTick then
         fallbackTick = U.clock + 3
-        local msg = if pull then "Pull over safely" elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" else ""
+        local msg = if pull then "Pull over safely" elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
         if event then msg = msg .. "  " .. event.title .. "  " .. event.detail end
         U.hud(6,msg,3)
     end

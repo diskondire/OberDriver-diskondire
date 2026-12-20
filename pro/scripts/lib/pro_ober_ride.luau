@@ -2,6 +2,7 @@
 -- A shift and its rides: one fare after another, from the pickup to the stop.
 
 local Services = require("pro_ober_services")
+local Journey = require("pro_ober_journey")
 local Demand = require("pro_ober_demand")
 local H = require("vise_helpers")
 local Pick = require("pro_ober_pick")
@@ -1087,10 +1088,14 @@ local function make_fare(j: Job): boolean
             before[p] = true
         end
         j.before = before
+        local heading=street_heading(j,born)
         local t2 = vise.time.clock()
-        local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,
-            street_heading(j, born))
+        local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
         local t3 = vise.time.clock()
+        if t3-t2>0.016 then
+            log(string.format("spawn hitch / native %.1f ms / other %.1f ms / attempt %d",
+                (t3-t2)*1000,(t2-t0)*1000,j.tries+1))
+        end
         if t3 - t0 > 0.004 then
             log(string.format("making the fare took %.1f ms: whose clothes %.1f, where to appear %.1f, who is there %.1f, VISE's create %.1f",
                 (t3 - t0) * 1000, (ta - t0) * 1000, (t1 - ta) * 1000, (t2 - t1) * 1000, (t3 - t2) * 1000))
@@ -1317,7 +1322,8 @@ local function step(j: Job, dt: number)
         return
     end
     local record = j.record
-    if Services.active and (Services.tick(cab,at) or (in_cab and distance(at,j.pickup)<=Pickup.radius)) then
+    if Services.active and (Services.tick(cab,at) or (Services.active and Services.active.point.kind=="Fuel"
+        and in_cab and distance(at,j.pickup)<=Pickup.radius)) then
         Services.stop()
         Marks.target(Marks.STYLE_PLACE,j.pickup,nil,Marks.NAME_PICKUP)
         leg_line(j)
@@ -1343,7 +1349,7 @@ local function step(j: Job, dt: number)
         return
     end
     if not record.arrived then
-        local reached = in_cab and (distance(at,j.pickup)<=Pickup.radius
+        local reached = not Services.active and in_cab and (distance(at,j.pickup)<=Pickup.radius
             or (j.spot ~= nil and distance(at,j.spot :: Point)<=Pickup.radius) or j.phase=="board")
         if Journal.approach(record,reached) then
             local rated = Pay.driverCancel(j.ticket,false)
@@ -1754,6 +1760,7 @@ local function step(j: Job, dt: number)
         Condition.start(j.record,cab)
         Pay.start(j.ticket)
         j.route_m = c.length or distance(at, dest)
+        Journey.start(j.record,j.route_m or j.ticket.meters,distance(at,dest))
         ride_begins(j)
         if not j.dest_marked then
             Pick.mark(dest)
@@ -1784,6 +1791,7 @@ local function step(j: Job, dt: number)
         local okSpeed, measured = call("ENTITY::GET_ENTITY_SPEED", "h->f32", cab)
         local velocity = if okSpeed and type(measured) == "number" and measured >= 0 then measured else math.huge
         Pay.tick(dt, velocity)
+        if record.journey then Journey.tick(record,dt,velocity,distance(at,dest),in_cab) end
         if Seat.inside == (j.loose == true) then
             j.loose, j.loose_at = not Seat.inside, U.clock
             call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", fare, not j.loose)

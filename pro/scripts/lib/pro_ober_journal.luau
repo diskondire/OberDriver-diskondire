@@ -160,13 +160,20 @@ function J.finish(s,status,reason,result,review,rating)
         row.fast=if s.policy.speed then s.speedSeconds or 0 else nil
         row.cap=s.ceiling
     end
+    if s.journey then
+        row.journey=s.journey.status
+        row.traffic=math.floor(s.journey.traffic)
+        row.target=s.journey.base
+        row.reward=0
+    end
     row.status=status
     row.reason=reason
     row.duration=math.floor(U.clock-s.start)
     if not s.arrived then row.wait=row.duration end
     row.stars=review or 0
     if result then
-        row.total=result.fare+result.tip
+        row.reward=result.reward or 0
+        row.total=result.fare+result.tip+row.reward
         row.tip=result.tip
         row.late=result.late
         row.damage=result.damage
@@ -174,13 +181,19 @@ function J.finish(s,status,reason,result,review,rating)
         row.gross=result.fare+row.late+row.damage
     end
     persist(row,false)
-    J.notify(status,result and string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage) or reason,not result)
+    local detail=reason
+    if result then
+        detail=if row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
+            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage)
+    end
+    J.notify(status,detail,not result)
     if row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
 end
 function J.advice(r)
     if r.status=="Damage cancellation" or (r.loss or 0)>=1 then return "Leave more space to avoid collisions" end
     if r.reason=="Pickup deadline exceeded" or (r.late or 0)>0 then return "Head directly to pickup to avoid late fees" end
     if (r.fast or 0)>0 then return "Ease off earlier on long straights" end
+    if r.journey and r.reward==0 and r.status=="Completed" and r.journey~="On time" then return "Stay on route and keep a steady pace" end
     if (r.corners or 0)>0 then return "Slow down before turning" end
     if (r.impacts or 0)>0 then return "Give traffic a wider gap" end
     if r.status=="Driver cancelled" then return "Decline before accepting to protect rating" end

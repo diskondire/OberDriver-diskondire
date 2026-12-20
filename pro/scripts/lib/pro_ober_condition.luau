@@ -185,6 +185,8 @@ function M.start(s,cab)
     s.meterUntil=U.clock+4
     s.minComfort=100
     s.stage=0
+    s.cancelLoss=C.limits[s.row and s.row.service or ""] or C.cancel
+    U.log(string.format("tolerance %s %d points / major %d",s.row and s.row.service or "unknown",s.cancelLoss,C.major))
     U.log("damage baseline body="..tostring(s.body).." engine="..tostring(s.engine))
     if not s.body and not s.engine then J.notify("Condition unavailable","Damage cancellation disabled",true) end
 end
@@ -201,6 +203,7 @@ function M.tick(s,cab,force)
     local a,b=health(cab)
     local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
     local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
+    local oldBody,oldEngine=s.prevBody,s.prevEngine
     s.prevBody,s.prevEngine=a,b
     if a and s.body or b and s.engine then s.worstLoss=math.max(loss,s.worstLoss or 0) end
     local stage=0
@@ -212,8 +215,11 @@ function M.tick(s,cab,force)
         if fresh then
             s.impacts=(s.impacts or 0)+1
             s.majorCounted=false
+            s.burstBody,s.burstEngine=oldBody,oldEngine
         end
-        if step+0.0001>=C.major and not s.majorCounted then
+        local burst=math.max(step,100*math.max((a and s.burstBody and s.burstBody-a) or 0,
+            (b and s.burstEngine and s.burstEngine-b) or 0))
+        if burst+0.0001>=C.major and not s.majorCounted then
             s.majors=(s.majors or 0)+1
             s.majorCounted=true
         end
@@ -223,9 +229,9 @@ function M.tick(s,cab,force)
         s.sampleAt,s.velocity,s.heading=U.clock,nil,nil
         U.log(string.format("impact %.2f total %.2f major %d",step,loss,s.majors or 0))
     end
-    if loss>=C.cancel or (s.majors or 0)>=2 then
+    if loss>=s.cancelLoss or (s.majors or 0)>=2 then
         s.ceiling,s.comfort,s.minComfort,s.pull=0,0,0,true
-        s.damageReason=if loss>=C.cancel then "Severe vehicle damage" else "Two major impacts"
+        s.damageReason=if loss>=s.cancelLoss then "Severe vehicle damage" else "Two major impacts"
         U.log("safety cancellation / "..s.damageReason)
         return true
     end
@@ -243,7 +249,8 @@ function M.tick(s,cab,force)
             return true
         end
         local fee=if s.damage>0 then " / -"..s.damage.."% fare" else ""
-        J.notify("Vehicle damaged","Comfort cap "..s.ceiling.."%"..fee,true)
+        J.notify(if s.majors==1 then "One major hit left" else "Vehicle damaged",
+            "Comfort cap "..s.ceiling.."%"..fee,true)
     elseif p.damage and fresh then
         lose(s,math.clamp(math.ceil(step*3),2,9),"Impact")
     elseif s.movingPhase then sampleMotion(s,cab)
