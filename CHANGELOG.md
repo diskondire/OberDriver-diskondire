@@ -1,4 +1,16 @@
-# Changelog
+# Ober Driver Pro changelog
+
+## v0.1.5.2
+
+- Set the Premium and Premium XL cancellation threshold to 18 vehicle health points lost after boarding. Retained the two-impact rule.
+- Clarified Career priority levels and Late Pickup Protection.
+- Simplified the updater menu and removed the installer checklist.
+
+[Update and rollback](pro/README.md#update-from-v0151) · [v0.1.5.1 notes](pro/UPDATE-0.1.5.1.md) · [v0.1.5 notes](pro/UPDATE-0.1.5.md)
+
+---
+
+# Original Ober Driver history by armaku
 
 ## 0.4.1
 

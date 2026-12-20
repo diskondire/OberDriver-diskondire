@@ -2,8 +2,8 @@
 
 ## Confirmed priorities
 
-- **0.1.5.1** combines Career, collision tolerance, workshop detection and opt-in Journey Performance. [Test in game](UPDATE-0.1.5.1.md#what-to-test) before the rebrand.
-- **0.2.0** is the planned RdyeMe Partner transition. Keep the Vice Neon design, credits, legacy data and rollback compatibility. Verify artwork and spelling before migration.
+- **v0.1.5.2** is the current main release. [View changes](../CHANGELOG.md).
+- **RdyeMe Partner v0.2.0** is available for testing on [develop](https://github.com/diskondire/OberDriver-diskondire/tree/develop). Verify the new phone layout, HUD, profile migration and rollback in game.
 - Later milestones cover career progression, airport and hotel pickups, nightlife, longer trips, simulated roadside assistance, demand maps and passenger expansion.
 
 ## Proposals

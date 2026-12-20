@@ -1,68 +1,28 @@
-**Ober Driver Pro** lives in [pro/](pro/README.md) on this branch. See the [roadmap](pro/ROADMAP.md). The root scripts are the original Ober Driver 0.4.1. Do not enable both drivers together.
+# Ober Driver Pro v0.1.5.2
 
-<p align="center"><img src="docs/ober_icon.png" width="256" alt="Ober"></p>
+Drive for hire in GTA VI. Choose the services your car qualifies for, accept requests from the HUD and track earnings, ride history and driver ratings on your phone.
 
-# Ober Driver
+**Windows · GTA VI 1.0.2.1 · VISE 0.9.0**
 
-**v0.4.1.** A ride-hailing job on the phone: start a shift in the Ober Driver app and drive fares in almost any
-vehicle.
+[Upgrade and rollback](pro/README.md#update-from-v0151) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Roadmap](pro/ROADMAP.md)
 
-This started as a revival of the old taxi job. A ride-hailing app suits today better, so it became Ober.
+| Branch | Version | Purpose |
+| --- | --- | --- |
+| `main` | **Ober Driver Pro v0.1.5.2** | Current release |
+| [`develop`](https://github.com/diskondire/OberDriver-diskondire/tree/develop) | RdyeMe Partner v0.2.0 | Testing the redesigned phone and HUD |
 
-## Features
+## What's new in v0.1.5.2
 
-- **Own Ober Driver app** on the phone: today's earnings, your totals and records, one button to start or end a
-  shift.
-- **Ride offers** with pickup and destination: accept or decline.
-- **1,375 pickup and drop-off points** all over the map: 480 houses and 895 places (shops, bars, clubs, offices and
-  more).
-- **Fares that act like people in the game:** they wait outside or come out of the door, greet you, find their way
-  to your car and back home, and react to what happens around them and to how you treat them.
-- **Mixed rides** from 0.5 to 7 km, with route, map marks and turn indicators above the minimap, like a mission.
-- **Pay and tips** for a quick and careful ride, to your BuckMe account or in cash.
-- **Stats per save:** totals, today's rides, best run of rides in a row, most visited area.
+- Premium and Premium XL riders cancel after 18 points of vehicle health loss since boarding. The two-impact rule still applies.
+- Career shows Low, Standard or High Priority and Late Pickup Protection.
+- The updater has a simpler install, verify and rollback menu.
 
-## How to play
+## Before installing
 
-1. At the wheel, open the phone, open **Ober Driver**, press **Start**, close the phone.
-2. Take or decline the offer. Drive to the marker, stop beside the fare, then drive to the destination.
-3. The next offer follows until you end the shift in the app.
+The Pro code lives in **[pro/scripts](pro/scripts/)**. The top-level `scripts/` folder contains the original Ober Driver. Keep only one driver enabled.
 
-Stay near your car: leave it for too long and you lose the ride, walk too far away and your shift ends.
-A wrecked car ends the shift too, and so does pulling a fare out.
+The v0.1.5.2 updater requires a managed v0.1.5.1 installation. Keep your previous installer and receipts for rollback. The source archive does not include the standalone updater.
 
-## Known issues
+## Acknowledgements
 
-- The Ober Driver tile sits behind the Settings tile on the phone.
-- Fares only appear where other people are around.
-
-## Requirements
-
-- **VISE 0.9.0 or newer**, from [letilav0/VISE](https://github.com/letilav0/VISE/releases/latest).
-- Game build 1.0.2.1.
-- Tested on Windows only.
-
-## Install
-
-1. Install VISE from the link above as its readme describes.
-2. Copy this repository's `scripts` folder over VISE's `scripts` folder.
-
-Uninstall: delete `scripts/ober_driver.luau`, `scripts/lib/ober_*.luau`, `scripts/media/ober_*.png`,
-`scripts/media/Inter-LICENSE.txt`, `scripts/media/NotoSansCJK-LICENSE.txt` and `scripts/.data/ober_driver.json`.
-
-## Credits and licenses
-
-- Code: [MIT](LICENSE).
-- Drop point list (`scripts/lib/ober_drops_*.luau`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). You may
-  use it in your own mods, but credit "Ober Driver by armaku" with a link to this page on your mod page or in your
-  README.
-- The app's lettering and the icon use the **Inter** typeface by The Inter Project Authors
-  ([rsms/inter](https://github.com/rsms/inter)), under the SIL Open Font License 1.1
-  ([scripts/media/Inter-LICENSE.txt](scripts/media/Inter-LICENSE.txt)).
-- Chinese, Japanese and Korean text uses **Noto Sans CJK**, under the SIL Open Font License 1.1
-  ([scripts/media/NotoSansCJK-LICENSE.txt](scripts/media/NotoSansCJK-LICENSE.txt)).
-- Some place positions: [gtadb.org](https://gtadb.org) and all contributors,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Drawing into the phone's own display follows the way Sylvester404's
-  [VICEHUSTLING](https://github.com/Sylvester404/VICEHUSTLING) showed.
-- Runs on [VISE](https://github.com/letilav0/VISE) by letilav0.
+Built on [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver). [MIT license](LICENSE) · [Destination data under CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Full credits and asset licenses](pro/README.md#credits) · [Original upstream README](UPSTREAM.md)

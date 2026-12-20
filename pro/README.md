@@ -1,12 +1,19 @@
-# Ober Driver Pro
+# Ober Driver Pro v0.1.5.2
 
-Windows Luau ride-hailing mod for GTA VI build 1.0.2.1 and VISE 0.9.0. The 0.1.5.2 build combines explicit bookings, tiered fares, driver ratings and the in-game phone with passenger and routing updates from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
+Windows · GTA VI build 1.0.2.1 · VISE 0.9.0
 
-[Install and test 0.1.5.1](UPDATE-0.1.5.1.md) · [Previous update and surge settings](UPDATE-0.1.5.md)
+This build incorporates passenger and routing updates from [Ober Driver v0.5.0 by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
 
-## 0.1.5.2 tuning
+## Update from v0.1.5.1
 
-Premium and Premium XL now cancel at 18 health points lost since boarding. The two-impact rule is unchanged. Career uses Low, Standard and High Priority and Late Pickup Protection. Close the game and launcher, run OberDriverPro-0.1.5.2.py on managed 0.1.5.1 and use 1 to install, 2 to verify or 3 to restore 0.1.5.1. The installer checklist has been removed.
+1. Close GTA VI and the launcher. Back up your scripts folder, including hidden files.
+2. Run `OberDriverPro-0.1.5.2.py` from any folder. This separate updater requires a managed v0.1.5.1 installation.
+3. Check the game folder. The default is `L:\VODKA`. Press **F** to change it.
+4. Press **1** to install. Restart the game and check `vise.log` for `v0.1.5.2 / Ober 0.5.0 loaded`.
+
+Use **2** to verify without making changes. To roll back, close the game and launcher, run the same updater and choose **3** to restore v0.1.5.1.
+
+[Current changelog](../CHANGELOG.md) · [Earlier v0.1.5.1 notes](UPDATE-0.1.5.1.md) · [Surge settings](UPDATE-0.1.5.md)
 
 ## Development
 
