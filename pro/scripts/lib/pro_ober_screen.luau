@@ -3,6 +3,8 @@
 -- the status, the day's earnings, the totals as cards and one button that starts or ends the shift. The borrowed
 -- Settings screen stays underneath for the phone's buttons.
 
+local Services = require("pro_ober_services")
+local Demand = require("pro_ober_demand")
 local H = require("vise_helpers")
 local Text = require("pro_ober_text")
 local Cabs = require("pro_ober_cabs")
@@ -67,6 +69,14 @@ local Journal = require("pro_ober_journal")
 local Pref = require("pro_ober_preferences")
 local pages={"Home","Vehicle","Activity","Career","Settings"}
 local page=1
+local submenu=false
+local nearby:any={}
+local insights:any=nil
+local inline=""
+local messageUntil=0
+local function feedback(text:string)
+    inline,messageUntil=text,U.clock+2.5
+end
 local history = false
 local detailMode=1
 local listRows: any={}
@@ -93,6 +103,8 @@ local shown: any = nil
 local rendered = false
 
 local function switchPage(n: number)
+    submenu=false
+    messageUntil=0
     page=(n-1)%#pages+1
     cursor=1
     history,confirm,second=false,false,false
@@ -217,6 +229,29 @@ local function settings(a: number)
     label(LEFT,1092,"Up / Down   Choose      Select   Change",23,610,GREY,a)
 end
 
+local function button(y: number, words: string, focus: boolean, danger: boolean, a: number)
+    Phone.round_rect(LEFT, y - 44, 610, 88, 36, if focus then SELECTED else CARD, a)
+    if focus then Phone.rect(67, y - 14, 5, 28, GREEN, a) end
+    label(92, y, words, 32, 510, if danger then RED elseif focus then GREEN else WHITE, a)
+end
+
+local function services(a:number)
+    label(LEFT,172,"NEARBY SERVICES",27,610,GREEN,a)
+    label(LEFT,234,"Nearest by straight-line distance",25,610,GREY,a)
+    for i,kind in ipairs({"Fuel","Repair"}) do
+        local hit=nearby[kind]
+        local y=337+175*(i-1)
+        button(y,if hit then string.format("%s   /   %.1f km",kind,hit.meters/1000) else kind.." unavailable",cursor==i,false,a)
+        label(LEFT+25,y+82,if hit then hit.point.name else "Get in the driver seat",26,564,GREY,a)
+    end
+    button(684,"Requests   /   "..Services.modes[Services.mode],cursor==3,false,a)
+    label(LEFT,766,if Services.mode==1 then "Smart skips long detours" elseif Services.mode==2 then "Requests resume at the stop" else "All offers allowed with limited extra time",24,610,WHITE,a)
+    label(LEFT,822,if Services.active then "GPS   /   "..Services.active.point.name else "Select a location to start GPS",25,610,GREEN,a)
+    button(929,if Services.active then "End navigation" else "Return Home",cursor==4,false,a)
+    label(LEFT,1027,if U.clock<messageUntil then inline else "A stop can add up to "..Config.stops.maximum.."s to pickup",24,610,GREY,a)
+    label(LEFT,1090,"Up / Down   Choose      Back   Home",23,610,WHITE,a)
+end
+
 local function dashboard(a: number)
     local rides, money = Stats.today()
     label(LEFT, 155, "TODAY   /   " .. rides .. (if rides == 1 then " trip" else " trips"), 23, 300, GREY, a)
@@ -238,15 +273,18 @@ local function dashboard(a: number)
         24,551,if profile.reason then RED else GREEN,a)
     if page==1 then
         local level,delay=Stats.dispatch()
-        label(LEFT,485,"DISPATCH",23,610,GREY,a)
-        label(LEFT,545,level.."   /   +"..delay.."s wait",35,610,WHITE,a)
-        label(LEFT,636,if view.online then "Waiting for a request" else "You are offline",32,610,GREEN,a)
-        label(LEFT,712,if Stats.last=="" then "No reviews this session" else Stats.last,25,610,GREY,a)
-        label(LEFT,824,"Vehicle   /   Choose services and check health",25,610,WHITE,a)
-        label(LEFT,880,"Activity   /   View trip receipts",25,610,WHITE,a)
-        Phone.round_rect(LEFT,956,610,94,46,SELECTED,a)
-        Phone.line(345,1003,if view.online then "Go offline" else "Go online","bold",37,GREEN,a,"center")
-        label(LEFT,1097,"Left / Right   Pages      Select   Change status",23,610,GREY,a)
+        local d=Demand.current()
+        local tone=if d.rate>=2 then RED elseif d.rate>=1.5 then {235,90,8} elseif d.rate>=1.25 then {235,175,25} elseif d.rate>1 then GREEN else GREY
+        Phone.round_rect(LEFT,434,610,178,24,CARD,a)
+        label(64,476,d.level.." demand",30,328,WHITE,a)
+        label(414,476,string.format("%.2fx surge",d.rate),29,216,tone,a)
+        label(64,530,d.reason,26,552,tone,a)
+        label(64,575,string.format("%s   /   Dispatch wait %d-%ds",level,d.low+delay,d.high+delay),23,555,GREY,a)
+        label(LEFT,677,if not view.online then "You are offline" elseif Services.paused() then "Requests paused" else "Searching for riders",32,610,GREEN,a)
+        label(LEFT,745,if Services.active then "GPS   /   "..Services.active.point.name elseif Stats.last=="" then "No reviews this session" else Stats.last,25,610,GREY,a)
+        button(859,if view.online then "Go offline" else "Go online",cursor==1,false,a)
+        button(975,"Nearby Services",cursor==2,false,a)
+        label(LEFT,1084,if U.clock<messageUntil then inline else "Up / Down   Choose      Left / Right   Pages",23,610,GREY,a)
         return
     end
     label(LEFT, 432, "SERVICES", 24, 200, GREY, a)
@@ -264,13 +302,7 @@ local function dashboard(a: number)
         local state = if profile.rank == "Unavailable" then "-" else row.why or (if row.on then "ON" else "OFF")
         label(390, y, state, 23, 243, if row.on then GREEN elseif focus then WHITE else GREY, a)
     end
-    label(LEFT,1090,if shown then "Changes apply to future requests" elseif #profile.enabled==0 then "Enable an eligible service to go online" else "Left / Right   Change page",24,610,GREY,a)
-end
-
-local function button(y: number, words: string, focus: boolean, danger: boolean, a: number)
-    Phone.round_rect(LEFT, y - 44, 610, 88, 36, if focus then SELECTED else CARD, a)
-    if focus then Phone.rect(67, y - 14, 5, 28, GREEN, a) end
-    label(92, y, words, 32, 510, if danger then RED elseif focus then GREEN else WHITE, a)
+    label(LEFT,1090,if U.clock<messageUntil then inline elseif shown then "Changes apply to future requests" elseif #profile.enabled==0 then "Enable an eligible service to go online" else "Left / Right   Change page",24,610,GREY,a)
 end
 
 local function report(a: number)
@@ -292,8 +324,7 @@ local function report(a: number)
         else string.format("No grace   /   %.2f rating required",Config.pickup.minimumRating),
         27,610,if grace>0 then GREEN else WHITE,a)
     label(LEFT,964,if Stats.now.rides<10 then (10-Stats.now.rides).." trips until rating limits apply" else "Rating limits active   /   See Vehicle",26,610,WHITE,a)
-    label(LEFT,1021,"Decline free   /   Cancel for a low review",25,610,GREY,a)
-    label(LEFT,1092,"Select   Back to Home",23,610,GREEN,a)
+    button(1052,"Partner programme   /   Preview",true,false,a)
 end
 
 local stages: {[string]: string} = {
@@ -314,7 +345,8 @@ local function booking(a: number)
         Phone.rect(LEFT, 214, 610, 6, CARD, a)
         Phone.rect(LEFT, 214, 610 * math.clamp(remaining / math.max(1,Config.window), 0, 1), 6, GREEN, a)
     end
-    label(LEFT, 284, info.title, 43, 610, WHITE, a)
+    label(LEFT, 274, info.title, 43, 610, WHITE, a)
+    if info.note then label(LEFT,324,info.note,24,610,GREEN,a) end
     Phone.round_rect(LEFT, 352, 610, 336, 26, CARD, a)
     label(68, 404, "PICKUP    /    " .. info.near, 24, 550, GREY, a)
     label(68, 466, info.pickup, 37, 550, WHITE, a)
@@ -366,7 +398,7 @@ local function booking(a: number)
         return
     else
         local why = Ride.cancelReason(b)
-        button(886, if confirm then "Keep job" else "Driver rating", not second, false, a)
+        button(886, if confirm then "Keep job" elseif Services.active then "Skip stop and go to pickup" else "Driver rating", not second, false, a)
         button(998, why or (if confirm then "Confirm cancellation" else "Cancel job"), second, not why, a)
     end
     label(LEFT, 1096, "Up / Down    Select       Left / Right    Pages", 25, 605, GREY, a)
@@ -409,6 +441,28 @@ end
 
 local function historyPage(a: number)
     if detailMode==2 then overview(a) return end
+    if detailMode==4 then
+        local v=insights
+        label(LEFT,173,"DRIVING INSIGHTS   /   ALL SAVES",27,610,GREEN,a)
+        label(LEFT,236,"Last "..v.n..(if v.n==1 then " job" else " jobs").."   /   "..v.done.." completed",31,610,WHITE,a)
+        local function metric(i:number,title:string,value:string)
+            local y=335+i*88
+            Phone.round_rect(LEFT,y-36,610,72,17,CARD,a)
+            label(62,y,title,25,320,GREY,a)
+            label(390,y,value,26,240,WHITE,a)
+        end
+        metric(0,"Average rating",if v.reviews>0 then string.format("%.2f / 5",v.stars/v.reviews) else "--")
+        metric(1,"On time before grace",if v.pickups>0 then v.onTime.." / "..v.pickups else "--")
+        metric(2,"Damage free",if v.samples>0 then v.clean.." / "..v.samples else "--")
+        metric(3,"Highest earnings",v.top or "--")
+        metric(4,"Surge before fees","+$"..v.bonus)
+        metric(5,"Deductions","-$"..v.fees)
+        metric(6,"Take home","$"..v.paid)
+        label(LEFT,964,v.tip or "No recurring issues recorded",24,610,GREEN,a)
+        label(LEFT,1030,"Some older trips lack driving data",22,610,GREY,a)
+        label(LEFT,1092,"Select   Back to Activity",23,610,WHITE,a)
+        return
+    end
     if detailMode==3 and receipt then
         local r=receipt
         label(LEFT,168,"RIDE PERFORMANCE   /   #"..r.id,27,610,GREEN,a)
@@ -421,14 +475,14 @@ local function historyPage(a: number)
             label(410,y,v,25,217,WHITE,a)
         end
         stat(0,"Passenger rating",if r.stars>0 then r.stars.." / 5" else "--")
-        stat(1,"Final comfort",if r.comfort then r.comfort.."%" else "--")
-        stat(2,"Lowest comfort",if r.minimum then r.minimum.."%" else "--")
-        stat(3,"Comfort penalties",if r.incidents then tostring(r.incidents) else "--")
-        stat(4,"Pickup time / target",Journal.time(r.wait).." / "..Journal.time(r.limit))
-        stat(5,"Time after pickup",Journal.time(math.max(0,r.duration-r.wait)))
-        stat(6,"Tip / deductions","$"..r.tip.." / -$"..(r.damage+r.late))
-        stat(7,"Paid per planned km",if r.status=="Completed" and r.km>0 then string.format("$%.2f",r.total/r.km) else "--")
-        label(LEFT,1034,r.reason,23,610,GREY,a)
+        stat(1,"Pickup",r.arrival or "--")
+        stat(2,"Lowest / final comfort",if r.minimum and r.comfort then r.minimum.."% / "..r.comfort.."%" else "--")
+        stat(3,"Impacts / damage",if r.loss then r.impacts.." / "..r.loss.."%" else "--")
+        stat(4,"Hard turns / speeding",(if r.corners then tostring(r.corners) else "--").." / "..(if r.fast then r.fast.."s" else "--"))
+        stat(5,"Tip / deductions","$"..r.tip.." / -$"..(r.damage+r.late))
+        stat(6,"Take home",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total)
+        label(LEFT,965,"NEXT RIDE",22,610,GREY,a)
+        label(LEFT,1020,Journal.advice(r),26,610,GREEN,a)
         label(LEFT,1092,"Up / Down   Browse       Select   Back",23,610,WHITE,a)
         return
     end
@@ -448,7 +502,7 @@ local function historyPage(a: number)
             label(LEFT,y,title,27,386,WHITE,a)
             Phone.line(RIGHT,y,value,"semibold",29,tone,a,"right")
         end
-        amount(635,"Quoted fare","$"..r.gross,WHITE)
+        amount(635,if (r.surge or 1)>1 then string.format("Fare incl. %.2fx (+$%d)",r.surge,r.bonus or 0) else "Quoted fare","$"..r.gross,WHITE)
         amount(691,"Tip","+$"..r.tip,GREEN)
         amount(747,"Late pickup","-$"..r.late,GREY)
         amount(803,"Vehicle damage","-$"..r.damage,GREY)
@@ -485,6 +539,17 @@ local function app(a: number)
 
     tabs(a)
     if history then historyPage(a) return end
+    if submenu and page==1 then services(a) return end
+    if submenu and page==4 then
+        label(LEFT,185,"PARTNER PROGRAMME",33,610,WHITE,a)
+        label(LEFT,264,"Proposal   /   No active benefits",26,610,GREEN,a)
+        label(LEFT,401,"Driver rating",24,610,GREY,a)
+        label(LEFT,475,Stats.rating(),45,610,WHITE,a)
+        label(LEFT,632,"Vehicle decals and loyalty rewards",28,610,WHITE,a)
+        label(LEFT,701,"Eligibility and perks are under review",24,610,GREY,a)
+        button(990,"Back to Career",true,false,a)
+        return
+    end
     if page==5 then settings(a) return end
     if page==4 then report(a) return end
     if page==1 and shown then booking(a) return end
@@ -513,13 +578,13 @@ local function app(a: number)
     card(LEFT + cw + gap, gy, cw, ch, "money", earned, cs, Text.money(s.money), a)
     card(LEFT, gy + ch + gap, cw, ch, "way", driven, cs, Text.distance(s.meters), a)
     card(LEFT + cw + gap, gy + ch + gap, cw, ch, "streak", streak, cs, tostring(s.best), a)
+    button(710,"Ride history",cursor==1,false,a)
+    button(808,"Ride summary",cursor==2,false,a)
+    button(906,"Ride performance",cursor==3,false,a)
+    button(1004,"Driving insights",cursor==4,false,a)
     local top=Stats.top_area()
     local place=if top~=0 then Text.words_of(top) else nil
-    label(LEFT,678,"Most visited   /   "..(place or "-"),24,610,GREY,a)
-    button(765,"Ride history",cursor==1,false,a)
-    button(866,"Ride summary",cursor==2,false,a)
-    button(967,"Ride performance",cursor==3,false,a)
-    label(LEFT,1070,"Up / Down   Choose      Select   Open",24,610,GREY,a)
+    label(LEFT,1092,"Most visited   /   "..(place or "-").."     Select   Open",23,610,GREY,a)
 end
 
 -- Asked for while the logo shows, the game's pictures are there when it goes.
@@ -589,7 +654,7 @@ local function bookingSelect()
         Offer.respond(b, if second then "decline" else "accept")
     elseif b.phase ~= "leave" then
         if not second then
-            if confirm then confirm = false else switchPage(4) end
+            if confirm then confirm = false elseif Services.active then Ride.skipStop(b) else switchPage(4) end
         elseif not Ride.cancelReason(b) then
             if confirm and b.phase == confirmPhase then
                 Ride.driverCancel(b)
@@ -601,16 +666,46 @@ local function bookingSelect()
     end
 end
 
+function M.back(): boolean
+    if not view.open then return false end
+    if confirm then confirm,second=false,false
+    elseif history and fromList then detailMode,fromList=2,false loadList()
+    elseif history then history=false
+    elseif submenu then submenu=false cursor=if page==1 then 2 else 1
+    elseif page~=1 then switchPage(1)
+    else return false end
+    nextPress=U.clock+0.2
+    return true
+end
+
+local function chooseService()
+    if Offer.pending() or Ride.trip() then feedback("Respond on Home first") return end
+    if cursor==3 then Services.mode=Services.mode%#Services.modes+1 return end
+    if cursor==4 then Services.stop() switchPage(1) return end
+    local cab=Ride.serviceCab()
+    local hit=nearby[if cursor==1 then "Fuel" else "Repair"]
+    if not cab or not hit or Services.mission then feedback("Navigation unavailable") return end
+    Services.start(cab,hit.point)
+    switchPage(1)
+end
+
 -- Menu model shared with the phone event handler. Select is consumed once.
 function M.select(toggle: () -> ())
     if not view.open or U.clock < nextPress or U.paused() then return end
     if current() ~= shown or (shown and not rendered) then return end
     nextPress = U.clock + 0.2
     if page==1 then
-        if shown then bookingSelect() else toggle() end
+        if shown then bookingSelect()
+        elseif submenu then chooseService()
+        elseif cursor==2 then
+            if Offer.pending() then feedback("Request pending") return end
+            local cab=Ride.serviceCab()
+            nearby=Services.nearest(if cab then U.position(cab) else nil)
+            cursor,submenu=1,true
+        else toggle() end
         return
     end
-    if page==4 then switchPage(1) return end
+    if page==4 then submenu=not submenu return end
     if page==5 then
         local item=Pref.items[cursor]
         local saved=Pref.toggle(cursor)
@@ -622,8 +717,8 @@ function M.select(toggle: () -> ())
     if page==3 then
         if not history then
             history,detailMode,index,fromList=true,cursor,Journal.count,false
-            receipt=if index>0 then Journal.read(index) else nil
-            if detailMode==2 then loadList() end
+            receipt=if index>0 and cursor~=2 and cursor~=4 then Journal.read(index) else nil
+            if detailMode==2 then loadList() elseif detailMode==4 then insights=Journal.insights() end
         elseif detailMode==2 and index>0 then
             receipt=listRows[index]
             detailMode,fromList=3,true
@@ -633,15 +728,13 @@ function M.select(toggle: () -> ())
         else history=false end
         return
     end
-    if shown and shown==Offer.peek() then Journal.notify("Request pending","Respond on Home first") return end
-    refresh(true)
+    if Offer.pending() then feedback("Respond on Home first") return end
+    refresh(false)
     local row = profile.rows[cursor]
-    if row.why then
-        Journal.notify("Service unavailable",row.why,true)
-        return
-    end
+    if not row then return end
+    if row.why then feedback(row.why) return end
     Tiers.toggle(row)
-    Journal.notify(row.name,if row.on then "Service disabled" else "Service enabled")
+    messageUntil=0
     refresh(true)
 end
 
@@ -651,17 +744,25 @@ end
 
 local function navigate()
     sync()
-    if history and (pressed(37,"DPAD_LEFT") or pressed(39,"DPAD_RIGHT")) then
-        history=false
+    if (history or submenu) and (pressed(37,"DPAD_LEFT") or pressed(39,"DPAD_RIGHT")) then
+        history,submenu=false,false
+        if page==1 then cursor=2 end
         return
     end
     if pressed(37,"DPAD_LEFT") then switchPage(page-1)
     elseif pressed(39,"DPAD_RIGHT") then switchPage(page+1) end
-    if page==1 or page==2 then refresh(false) end
+    if page==1 and submenu then
+        if U.clock>=checkedAt then
+            local cab=Ride.serviceCab()
+            nearby=Services.nearest(if cab then U.position(cab) else nil)
+            checkedAt=U.clock+1.5
+        end
+    elseif page==1 or page==2 then refresh(false) end
     local up=pressed(38,"DPAD_UP")
     local down=pressed(40,"DPAD_DOWN")
     if not up and not down then return end
     if history then
+        if detailMode==4 then return end
         local before=index
         if up then index=math.min(index+1,Journal.count)
         elseif index>1 then index-=1 end
@@ -670,8 +771,9 @@ local function navigate()
                 if index>newest or index<=newest-8 then loadList() end
             else receipt=Journal.read(index) end
         end
-    elseif page==3 then
-        cursor=(cursor-1+(if up then -1 else 1))%3+1
+    elseif page==3 or (page==1 and submenu) then
+        cursor=(cursor-1+(if up then -1 else 1))%4+1
+    elseif page==1 and not shown then cursor=3-cursor
     elseif page==1 and shown then
         second=not second
     elseif page==2 or page==5 then

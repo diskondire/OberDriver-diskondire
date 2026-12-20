@@ -4,7 +4,22 @@ return {
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
-        warn=5,minor=10,major=20,cancel=30},
+        major=10, quiet=1.5, cancel=25,
+        -- Loss in percentage points, comfort ceiling, fare deduction %, star cap
+        bands={{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}},
+    stops = {Fuel=60,Repair=90,perKm=90,maximum=240,radius=40},
+    demand = {
+        refresh=15, cap=2.5, rampMinutes=10,
+        -- Start hour, additive premium, name, ordered from midnight
+        periods={{0,0.30,"Nightlife"},{3,0,"Quiet hours"},{6,0.35,"Morning peak"},
+            {10,0,"Daytime"},{12,0.15,"Lunch"},{14,0,"Afternoon"},
+            {17,0.50,"Evening peak"},{21,0.20,"Night"}},
+        rain={{0.05,0.15,"Light rain"},{0.25,0.25,"Rain"},{0.55,0.40,"Heavy rain"},
+            {0.80,0.60,"Downpour"},{0.95,0.70,"Intense rain"}},
+        -- Minimum multiplier, min/max seconds until dispatch, demand level
+        waits={{1,12,25,"Normal"},{1.10,8,15,"Increased"},{1.25,4,10,"High"},{1.5,2,6,"Very high"}},
+        quiet={1,25,45,"Low"},
+    },
     pickup = {base=60, perKm=90, radius=25, grace=30, minimumRating=4.50, cancelAfter=30, latePercent=10},
     safety = {brake=8.5, lateral=11.0, recovery=1.5, speedSeconds=8, turnSeconds=1.5, bikeMinimum=60},
     bookingCard = true,

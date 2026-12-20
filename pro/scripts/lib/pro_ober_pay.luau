@@ -26,13 +26,15 @@ function M.estimate(meters: number, rate: number): number
     return math.floor((BASE + meters / 1000 * PER_KM) * rate + 0.5)
 end
 
-function M.accept(cab: string, quote: any, meters: number): any
+function M.accept(cab: string, quote: any, meters: number, premium: number?): any
+    local surge=premium or 1
+    if not (surge>=1 and surge<=require("pro_ober_config").demand.cap) then return nil end
     if active or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
     serial += 1
-    local ticket = table.freeze({ id = serial, cab = cab, name = quote.name, rate = quote.rate,
+    local ticket = table.freeze({ id = serial, cab = cab, name = quote.name, rate = quote.rate, surge = surge,
         meters = meters, generation = Stats.generation() })
     active = { ticket = ticket, accepted = U.clock, t = 0, risky = 0, reboarded = false }
-    log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate, M.estimate(meters, ticket.rate)))
+    log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate*ticket.surge, M.estimate(meters, ticket.rate*ticket.surge)))
     return ticket
 end
 
@@ -85,7 +87,7 @@ end
 local function amounts(r: any): (number, number, number)
     local ticket = r.ticket
     local cab = ticket.cab
-    local fare = M.estimate(ticket.meters, ticket.rate)
+    local fare = M.estimate(ticket.meters, ticket.rate*ticket.surge)
     local target = ticket.meters / REF_SPEED + PULL_AWAY
     local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, TIP_MAX) else 0
     local body, engine = health(cab)

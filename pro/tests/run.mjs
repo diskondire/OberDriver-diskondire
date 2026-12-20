@@ -13,7 +13,7 @@ end
 try {
   const files = ['scripts/ober_driver_pro.luau', ...fs.readdirSync('scripts/lib')
     .filter(n => /^pro_ober_\w+\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
-  if (files.length !== 51) throw Error('Unexpected module count')
+  if (files.length !== 54) throw Error('Unexpected module count')
   for (const path of files) {
     const src = fs.readFileSync(path,'utf8')
     vm.loadstring(src,path,true)
@@ -22,7 +22,7 @@ try {
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
-  for (const name of ['modules','core','flow','patience','notification','events']) {
+  for (const name of ['modules','core','flow','patience','notification','events','combined']) {
     const test = fs.readFileSync('tests/'+name+'.luau','utf8')
     await vm.loadstring(bundle+host+'\n'+test,name,true)()
     log(name,'passed')

@@ -55,19 +55,44 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
+local services=require("ober_services")
+local demand=require("ober_demand")
+local function back()
+    table.clear(lines)
+    event(0x728E4B44)
+end
 open()
+move(40) selectRow()
+check(lines["NEARBY SERVICES"] and lines["Requests   /   Smart"],"service menu")
+move(40) move(40) selectRow()
+check(services.mode==2,"pause mode")
+selectRow() selectRow()
+check(services.mode==1,"cycle all modes")
+move(38) selectRow()
+check(services.active and services.active.point.kind=="Repair","repair gps")
+move(40) selectRow() move(38) selectRow()
+check(not services.active,"cancel gps")
+move(39) back()
+check(lines["Nearby Services"],"vehicle back home")
+move(37) move(37) selectRow()
+check(lines["PARTNER PROGRAMME"],"career preview")
+back() check(lines["DRIVER RATING"] and not lines["Nearby Services"],"back from career preview")
+back() check(lines["Go online"],"back home")
+back() check(not lines["Go online"],"back exits at home")
+close() open()
 check(lines["Go online"] and lines["New driver"],"Home")
 move(39) check(lines["Economy"] and lines["Saver"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
+check(#require("ober_journal").queue==0,"quiet service changes")
 move(39) check(lines["Ride summary"] and lines["Ride performance"] and lines["Ride history"],"activity")
 move(40) selectRow() check(lines["No trips yet"],"empty")
 selectRow() move(37) move(37)
 selectRow() close()
 check(Ride.on_shift(),"online")
 local function waitPrompt()
-    for i=1,260 do
+    for i=1,400 do
         frame()
         if Offer.peek() and Offer.peek().started then
             check(natives["HUD::_UI_PROMPT_REGISTER_BEGIN"],"HUD prompts registered")
@@ -109,8 +134,13 @@ frame()
 check(not Ride.on_ride() and Stats.now.best==1 and Stats.now.rides==1,"complete")
 open() move(39) move(39) move(40) selectRow()
 check(lines["RIDE SUMMARY   /   ALL SAVES"],"table")
-selectRow() check(lines["Paid per planned km"],"detail")
-selectRow() move(37) move(37) move(37) move(37)
+selectRow() check(lines["Impacts / damage"],"detail")
+back() check(lines["RIDE SUMMARY   /   ALL SAVES"],"return to list")
+back() check(lines["Driving insights"],"return to activity")
+move(40) move(40) selectRow()
+check(lines["DRIVING INSIGHTS   /   ALL SAVES"] and lines["Last 1 job   /   1 completed"],"insights")
+back() back()
+move(37)
 selectRow()
 check(not logs[#logs]:find("notice Rapid"),"quiet settings")
 close()
@@ -130,6 +160,41 @@ unload("reload")
 check(not Ride.busy() and credits==1,"unload cancelled")
 loaders.ober_driver_pro() frame()
 check(not Ride.busy() and credits==1,"restarted offline")
+spawned=false hour=18 rain=0.3 demand.reset()
+local stop={x=-180,y=0,z=0,kind="Fuel",name="Mock fuel"}
+local routed=nil
+loaded.ober_marks.target=function(_,p) routed=p end
+loaded.ober_marks.clear=function() routed=nil end
+services.start(cab,stop)
+services.mode=2
+open() selectRow() close()
+for i=1,300 do frame() end
+check(not Offer.pending() and routed==stop,"pause keeps GPS")
+services.mode=1
+x=-90
+waitPrompt()
+local info=Offer.peek().info
+check(info.surge==1.75 and info.bonus==32 and info.extra==77,"peak detour quote")
+check(lines["Surge 1.75x +$32 / Stop +77s"],"quoted on HUD")
+hour=11 rain=0 demand.reset()
+frame() buttons[1]=true frame() buttons[1]=false
+check(Ride.trip().ticket.surge==1.75 and Ride.trip().record.row.extra==77 and routed==stop,"keep detour")
+open() move(40) selectRow() back()
+check(lines["Skip stop and go to pickup"] and Ride.on_ride(),"back aborts cancellation")
+close()
+x=-180
+for i=1,8 do frame() end
+check(not services.active and routed==pickup,"GPS resumes")
+x=-90 frame()
+board()
+health=.88
+for i=200,2100,100 do x=i frame() end
+local gain=Ride.trip().record.row
+check(gain.gross==74 and gain.bonus==32 and gain.damage==11 and gain.stars<=3 and credits==2,"discount locked surged fare")
+frame()
+health=1
+open() selectRow() close()
+check(not Ride.busy(),"offline after surge")
 local probes=natives["VEHICLE::GET_VEHICLE_CLASS"]
 local began=os.clock()
 for i=1,10000 do frame(1/60) end

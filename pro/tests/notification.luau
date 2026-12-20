@@ -48,6 +48,7 @@ local function frame(dt,tag)
     record=false
     return result
 end
+card.note="Surge 2.20x +$144 / Stop +240s"
 for i,size in sizes do
     view=size
     begin()

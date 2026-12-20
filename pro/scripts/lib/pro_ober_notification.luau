@@ -5,6 +5,7 @@ local Config = require("pro_ober_config")
 local Draw = require("pro_ober_phone")
 local U = require("pro_ober_util")
 local Pref = require("pro_ober_preferences")
+local Services = require("pro_ober_services")
 local M = {}
 local PANEL, WELL, TRACK = {16, 19, 24}, {25, 30, 36}, {80, 86, 95}
 local WHITE, LIGHT = {255, 255, 255}, {226, 230, 235}
@@ -50,8 +51,9 @@ function M.draw(card: any, left: number, duration: number, quick: boolean?): boo
     local accent = if fraction <= 0.2 then RED elseif fraction <= 0.4 then AMBER else GREEN
     local scale = math.min(math.clamp(Config.cardScale, 0.7, 1.6), 1080 * card.aspect / (W + 24))
     local ok, why = Draw.on_screen(card.aspect, scale, function(sw: number, sh: number)
-        local x,y = anchor(sw,sh,H)
-        Draw.round_rect(x,y,W,H,18,PANEL,0.93)
+        local more=if info.note then 24 else 0
+        local x,y = anchor(sw,sh,H+more)
+        Draw.round_rect(x,y,W,H+more,18,PANEL,0.93)
         Draw.circle(x+33,y+27,19,WELL)
         Draw.ring(x+11,y+5,44,63,TRACK)
         Draw.ring(x+11,y+5,44,math.max(1,math.ceil(63*fraction)),accent)
@@ -66,7 +68,10 @@ function M.draw(card: any, left: number, duration: number, quick: boolean?): boo
         Draw.line(x+W-12,y+60,info.near,"semibold",Draw.fit(info.near,"semibold",16,54),LIGHT,1,"right")
         Draw.line(x+W-12,y+85,info.far,"semibold",Draw.fit(info.far,"semibold",16,54),LIGHT,1,"right")
         local hint = if quick then "Use prompts or open Ober" else "Open Ober on your phone"
-        Draw.line(x+W/2,y+113,hint,"semibold",16,GREEN,1,"center")
+        if info.note then
+            Draw.line(x+W/2,y+111,info.note,"semibold",Draw.fit(info.note,"semibold",16,W-20),AMBER,1,"center")
+        end
+        Draw.line(x+W/2,y+113+more,hint,"semibold",16,GREEN,1,"center")
     end)
     if not ok then U.log("booking card failed, using objective: " .. tostring(why)) end
     return ok
@@ -96,7 +101,7 @@ function M.events(j: any)
             Draw.line(x+66,top+26,title,"bold",Draw.fit(title,"bold",19,224),tone)
             Draw.line(x+66,top+51,detail,"medium",Draw.fit(detail,"medium",17,224),LIGHT)
         end
-        if event then panel(if timing or pull or comfort then y-92 elseif j then y else y-146,event.title,event.detail,if event.warning then AMBER else GREEN) end
+        if event then panel(if timing or pull or comfort then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
         if pull then
             panel(y,"Ride cancelled","Pull over for a safe exit",RED)
         elseif comfort then
@@ -110,7 +115,8 @@ function M.events(j: any)
             if n>0 then Draw.rect(x+18,y+69,(W-36)*n/100,3,tone) end
         elseif timing then
             local tone = if s.left<=30 then RED elseif s.left<=60 then AMBER else GREEN
-            panel(y,Journal.timer(s),s.row.pickup,tone)
+            local stop=Services.active
+            panel(y,Journal.timer(s),if stop then stop.point.kind.." then "..s.row.pickup else s.row.pickup,tone)
             local ratioLeft = s.left/math.max(1,s.row.limit)
             if s.left < 0 then
                 ratioLeft = if s.late>0 then (s.left+s.graceTime+s.cancelTime)/s.cancelTime

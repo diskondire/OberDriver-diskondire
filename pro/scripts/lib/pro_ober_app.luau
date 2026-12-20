@@ -362,7 +362,10 @@ local function phone_tick()
         phone_closed()
 
     elseif in_ours and kind == MSG_ACTION and arg == ACTION_BACK then
-        -- Presses in our screen are popped, so it never goes deeper: back is the way home.
+        if Screen.available() and Screen.back() then
+            call("UIEVENTS::EVENTS_UI_POP_MESSAGE", "u32->", PHONE_CHANNEL)
+            return
+        end
         in_ours = false
         log("our screen left (back)")
         set_screen_ours(false)

@@ -1,0 +1,68 @@
+--!nonstrict
+-- Shares the ride marker. Only one service stop can precede a pickup.
+local U=require("pro_ober_util")
+local C=require("pro_ober_config").stops
+local Marks=require("pro_ober_marks")
+local places=require("pro_ober_facilities")
+local J=require("pro_ober_journal")
+local M={mode=1,modes={"Smart","Pause bookings","Allow all"}}
+local checkAt=0
+
+function M.nearest(here)
+    local result={}
+    if here then
+        for _,p in ipairs(places) do
+            local d=U.distance(here,p)
+            if not result[p.kind] or result[p.kind].meters>d then
+                result[p.kind]={point=p,meters=d}
+            end
+        end
+    end
+    return result
+end
+
+function M.start(cab,p)
+    if not cab or not p then return false end
+    M.active={cab=cab,point=p}
+    checkAt=U.clock+1
+    Marks.target(Marks.STYLE_PLACE,p,nil,nil)
+    J.notify("Going to "..string.lower(p.kind),p.name)
+    U.log(string.format("service %s at %.1f %.1f mode=%s",p.kind,p.x,p.y,M.modes[M.mode]))
+    return true
+end
+function M.stop(forget)
+    if M.active and not forget then Marks.clear() end
+    M.active=nil
+end
+function M.paused() return M.active~=nil and M.mode==2 end
+
+function M.allowance(here,pickup)
+    local a=M.active
+    if not a then return 0 end
+    if M.paused() or not here then return nil end
+    local p=a.point
+    local extra=math.max(0,U.distance(here,p)+U.distance(p,pickup)-U.distance(here,pickup))
+    local seconds=C[p.kind]+math.ceil(extra*C.perKm/1000)
+    if M.mode==1 and seconds>C.maximum then return nil end
+    return math.min(seconds,C.maximum)
+end
+
+function M.tick(cab,here)
+    local a=M.active
+    if not a or U.clock<checkAt then return false end
+    checkAt=U.clock+0.5
+    if cab and cab~=a.cab then
+        M.stop()
+        J.notify("Route ended","Vehicle changed",true)
+        return true
+    end
+    if not cab then return false end
+    here=here or U.position(cab)
+    if here and U.distance(here,a.point)<=C.radius and U.speed(cab)<4 then
+        M.stop()
+        J.notify("Service stop reached",a.point.name)
+        return true
+    end
+    return false
+end
+return M

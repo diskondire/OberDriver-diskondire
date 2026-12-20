@@ -1,5 +1,6 @@
 --!strict
 -- Explicit offers retain the original deadline across phone and pump interruptions.
+local Services = require("pro_ober_services")
 local U = require("pro_ober_util")
 local Line = require("pro_ober_line")
 local Marks = require("pro_ober_marks")
@@ -28,7 +29,7 @@ end
 local function take_down(c: Choice)
     Prompt.clear()
     c.shortcuts = nil
-    Marks.clear()
+    if not Services.active then Marks.clear() end
     Marks.second(nil)
     c.up = false
     c.last = nil
@@ -54,11 +55,12 @@ end
 
 local function put_up(c: Choice)
     c.up, c.started = true, true
-    Marks.spot(Marks.STYLE_PLACE, c.pickup, Marks.NAME_PICKUP)
+    if not Services.active then Marks.spot(Marks.STYLE_PLACE, c.pickup, Marks.NAME_PICKUP) end
     Marks.second(c.dest, Marks.NAME_DEST)
 end
 
 -- The phone and HUD reference the same offer object and the same deadline.
+function M.pending(): boolean return now~=nil end
 function M.peek(): any
     local c = now
     if not c or not c.info or not c.ready then return nil end

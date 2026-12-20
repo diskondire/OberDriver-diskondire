@@ -13,15 +13,15 @@ print("60 seconds calm, HUD draws",draws)
 check(draws==240,"hide after boarding")
 health=0.9845
 C.tick(s,cab)
-check(s.comfort==95 and s.incidents==1 and s.stage==0,"small impact")
+check(s.comfort==90 and s.incidents==1 and s.stage==1,"small impact")
 N.events(j)
 check(draws==241,"impact draws")
 U.clock+=0.3 C.tick(s,cab)
-check(s.comfort==95,"same sample")
+check(s.comfort==90,"same sample")
 U.clock+=8 N.events(j)
 check(draws==241,"hide after event")
 health=0.89 C.tick(s,cab)
-check(s.stage==2 and s.damage==10 and s.comfort==70 and s.incidents==2,"stage only")
+check(s.stage==3 and s.damage==15 and s.comfort==60 and s.incidents==2,"stage only")
 health=0.69
 check(C.tick(s,cab,true) and s.pull,"severe at settlement")
 P.values.braking=true

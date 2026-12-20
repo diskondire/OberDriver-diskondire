@@ -67,7 +67,7 @@ selectRow() move(37) move(37)
 selectRow() close()
 check(Ride.on_shift(),"online")
 local function waitPrompt()
-    for i=1,260 do
+    for i=1,400 do
         frame()
         if Offer.peek() and Offer.peek().started then
             check(natives["HUD::_UI_PROMPT_REGISTER_BEGIN"],"HUD prompts registered")

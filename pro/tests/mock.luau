@@ -13,6 +13,7 @@ local low, high, xl = "0xE72C86983FEF4C16", "0x503D4B6178ED53FF", "0x96CED66C211
 local model, class, doors, seats, bike, blocked, dead, full = low, 1, 6, 3, false, false, false, false
 local cab, x, seated, spawned, phone, paused, warp = "cab", 0, false, false, false, false, false
 local action, opened, pending, outcome, tick, unload, reenter, failedWrites
+local hour,minute,rain=11,30,0
 local natives = {}
 local function native(name,sig,a,b,c,d)
     natives[name] = (natives[name] or 0)+1
@@ -45,6 +46,9 @@ local function native(name,sig,a,b,c,d)
     elseif name=="MISC::_REQUEST_OUTFIT_COLLECTION" or name=="PED::GET_PED_RELATIONSHIP_GROUP_HASH" then return 1
     elseif string.find(name,"OUTFIT") then return true
     elseif string.find(name,"_HEALTH") then return health
+    elseif name=="CLOCK::GET_CLOCK_HOURS" then return hour
+    elseif name=="CLOCK::GET_CLOCK_MINUTES" then return minute
+    elseif name=="MISC::GET_RAIN_LEVEL" then return rain
     elseif string.find(name,"CLOCK::") then return 1
     elseif name=="UIEVENTS::EVENTS_UI_IS_PENDING" then return pending
     elseif name=="UIEVENTS::EVENTS_UI_PEEK_MESSAGE" then

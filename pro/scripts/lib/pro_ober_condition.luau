@@ -1,5 +1,5 @@
 --!nonstrict
--- Test build. Unsupported readings cannot create penalties. Never infer
+-- Unsupported readings cannot create penalties. Never infer
 -- cosmetic damage. Compare the same sensor at boarding and during travel.
 local U=require("pro_ober_util")
 local J=require("pro_ober_journal")
@@ -37,6 +37,7 @@ local function changed(s,before,reason)
 end
 local function lose(s,points,reason)
     s.incidents=(s.incidents or 0)+1
+    if reason=="Cornering" then s.corners=(s.corners or 0)+1 end
     local before=s.comfort
     local p=policy(s)
     s.comfort=math.max(0,before-math.max(1,math.floor(points*p.factor+0.5)))
@@ -199,60 +200,54 @@ function M.tick(s,cab,force)
     s.healthAt=U.clock+0.2
     local a,b=health(cab)
     local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
-    local stage=0
-    if loss>=C.cancel then stage=4 elseif loss>=C.major then stage=3
-    elseif loss>=C.minor then stage=2 elseif loss>=C.warn then stage=1 end
-    -- Detect a sudden loss, not normal accumulated wear or a missing sample.
     local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
     s.prevBody,s.prevEngine=a,b
-    if step>=0.1 then
+    if a and s.body or b and s.engine then s.worstLoss=math.max(loss,s.worstLoss or 0) end
+    local stage=0
+    for i,band in ipairs(C.bands) do if loss>=band[1] then stage=i end end
+    -- A burst of nearby samples counts as a single impact, even if both sensors move.
+    local impact=step>=0.25
+    local fresh=impact and U.clock>=(s.impactAt or 0)
+    if impact then
+        if fresh then
+            s.impacts=(s.impacts or 0)+1
+            s.majorCounted=false
+        end
+        if step+0.0001>=C.major and not s.majorCounted then
+            s.majors=(s.majors or 0)+1
+            s.majorCounted=true
+        end
+        s.impactAt=U.clock+C.quiet
         s.brakeAt=U.clock+2
         s.slowTime,s.slowSamples=0,0
-        U.log(string.format("damage sample step %.3f total %.3f stage %d",step,loss,stage))
+        s.sampleAt,s.velocity,s.heading=U.clock,nil,nil
+        U.log(string.format("impact %.2f total %.2f major %d",step,loss,s.majors or 0))
     end
-    if p.damage and stage<=s.stage and step>=0.25 and U.clock>=(s.impactAt or 0) then
-        s.impactAt=U.clock+1.5
-        s.sampleAt=U.clock
-        s.velocity=nil
-        s.heading=nil
+    if loss>=C.cancel or (s.majors or 0)>=2 then
+        s.ceiling,s.comfort,s.minComfort,s.pull=0,0,0,true
+        s.damageReason=if loss>=C.cancel then "Severe vehicle damage" else "Two major impacts"
+        U.log("safety cancellation / "..s.damageReason)
+        return true
+    end
+    if p.damage and stage>s.stage then
+        local band=C.bands[stage]
+        local before=s.comfort
+        s.stage,s.ceiling,s.damage,s.starCap=stage,band[2],band[3],band[4]
+        s.comfort=math.min(before,s.ceiling)
+        s.incidents=(s.incidents or 0)+1
+        changed(s,before,"Damage")
+        s.calmAt=U.clock+5
+        U.log(string.format("condition loss %.1f%% cap %d fee %d%%",loss,s.ceiling,s.damage))
+        if s.comfort<p.floor then
+            s.pull,s.comfortExit=true,true
+            return true
+        end
+        local fee=if s.damage>0 then " / -"..s.damage.."% fare" else ""
+        J.notify("Vehicle damaged","Comfort cap "..s.ceiling.."%"..fee,true)
+    elseif p.damage and fresh then
         lose(s,math.clamp(math.ceil(step*3),2,9),"Impact")
-        return s.pull==true
-    end
-    if (not p.damage and stage<4) or stage<=s.stage then
-        if s.movingPhase then sampleMotion(s,cab)
-        else s.sampleAt=U.clock s.velocity=nil s.heading=nil end
-        return s.pull==true
-    end
-    s.brakeAt=U.clock+2
-    s.sampleAt=U.clock
-    s.velocity=nil
-    s.heading=nil
-    local cap=({90,75,50,0})[stage]
-    local before=s.comfort
-    s.comfort=math.max(0,s.comfort-(s.ceiling-cap))
-    s.incidents=(s.incidents or 0)+1
-    changed(s,before,"Damage")
-    s.calmAt=U.clock+5
-    s.ceiling=cap
-    if s.comfort<p.floor and stage<4 then
-        s.pull=true
-        s.comfortExit=true
-        return true
-    end
-    s.stage=stage
-    U.log(string.format("condition loss %.1f%% stage %d",loss,stage))
-    if stage==4 then
-        s.pull=true
-        return true
-    elseif stage==3 then
-        s.damage=25
-        J.notify("Major damage","25% fare deduction / No tip",true)
-    elseif stage==2 then
-        s.damage=10
-        J.notify("Vehicle damaged","10% fare deduction",true)
-    else
-        J.notify("Passenger concerned","Please drive carefully",true)
-    end
-    return false
+    elseif s.movingPhase then sampleMotion(s,cab)
+    else s.sampleAt=U.clock s.velocity=nil s.heading=nil end
+    return s.pull==true
 end
 return M

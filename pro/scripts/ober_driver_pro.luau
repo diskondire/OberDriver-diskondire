@@ -1,6 +1,8 @@
 --!strict
 -- Ober Driver: drive fares in any road vehicle; the phone app signs the driver in and out.
 
+local Services = require("pro_ober_services")
+local Demand = require("pro_ober_demand")
 local H = require("vise_helpers")
 local GameUI = require("game_ui")
 local U = require("pro_ober_util")
@@ -70,8 +72,6 @@ local function toggle_ready()
         end
     end
     ready = not ready
-    if ready then Journal.notify("Online","Close phone to start your shift")
-    else Journal.notify("Offline","Shift ended") end
     start_at = nil
     log(if ready then "ready" else "signed out")
     if not ready and Ride.busy() then
@@ -191,11 +191,13 @@ local player_model: string? = nil
 local mission_was = false
 local function guard_tick()
     local mission = on_mission()
+    Services.mission=mission
     if mission ~= mission_was then
         mission_was = mission
         log("mission flag " .. (if mission then "on" else "off"))
         if mission then
             Marks.mission_started()
+            Services.stop()
         else
             Marks.mission_over()
         end
@@ -288,6 +290,8 @@ vise.on_tick(function(dt)
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
         jump_until = nil
         last_at = nil
+        Services.stop(true)
+        Demand.reset()
         Marks.forget()
         Prompt.forget()
         Voice.clear()
@@ -339,6 +343,7 @@ vise.on_unload(function(_reason)
     log("unload: discard any unsettled booking")
     pcall(Ride.stop_shift, nil)
     pcall(Pick.release_routes)
+    Services.stop(true)
     pcall(Marks.clear_all)
     pcall(Voice.clear)
     pcall(Fare.let_all_go)
@@ -350,4 +355,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("pro_ober_diagnostics").write(string.format("v0.1.4.3 / Ober 0.5.0 loaded, session %d", Pick.session), true)
+require("pro_ober_diagnostics").write(string.format("v0.1.5 / Ober 0.5.0 loaded, session %d", Pick.session), true)

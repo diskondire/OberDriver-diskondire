@@ -1,6 +1,8 @@
 --!strict
 -- A shift and its rides: one fare after another, from the pickup to the stop.
 
+local Services = require("pro_ober_services")
+local Demand = require("pro_ober_demand")
 local H = require("vise_helpers")
 local Pick = require("pro_ober_pick")
 local Peds = require("pro_ober_peds")
@@ -206,9 +208,9 @@ type Job = {
 
 local job: Job? = nil
 local NEXT_DELAY = 6
-local NEXT_AFTER_DROP = 1.5
+local NEXT_AFTER_DROP = 0
 local NEXT_AFTER_FAIL = 9
--- Added to NEXT_AFTER_DROP or NEXT_AFTER_FAIL, and once the driver sits again after a ride that ended with
+-- Short jitter once the driver sits again after a ride that ended with
 -- them out: an offer never comes at a fixed moment nor the instant the driver sits down. After a drop-off it
 -- counts once more from the end of the stop's goodbye: the ride ends before the fare is out of the cab and speaks.
 local NEXT_MORE_MIN, NEXT_MORE_MAX = 1, 2
@@ -223,7 +225,7 @@ type Plan = { info: any?, quote: any?, pick: Pick.Choice, dest: Pick.Choice?, wi
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
 type Shift = { cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
-local DECLINE_PAUSE = 3
+local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
 local dismissed: string? = nil
 
@@ -387,6 +389,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
         return
     end
     phone_off(j)
+    Services.stop(true)
     Marks.clear_all()
     Line.off("leg")
     Line.off("stop")
@@ -442,7 +445,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
             plan_cancel(sh.choosing)
             sh.choosing = nil
         end
-        sh.next_at = U.clock + (if failed then NEXT_AFTER_FAIL else NEXT_AFTER_DROP) + next_more() + Stats.delay()
+        sh.next_at = U.clock + (if failed then NEXT_AFTER_FAIL else NEXT_AFTER_DROP) + Demand.delay() + Stats.delay()
         sh.parting = if failed then nil else U.clock
     end
 end
@@ -458,6 +461,7 @@ local function stop_shift(text: string?, failed: boolean?)
         plan_cancel(sh.ready)
         plan_cancel(sh.offered)
         Offer.stop()
+        Services.stop(true)
         Marks.clear_all()
     end
     end_job(nil, failed)
@@ -773,7 +777,7 @@ local function start_ride(cab: string, p: Plan)
         return
     end
     local _, _, meters = planned(p)
-    local ticket = Pay.accept(cab, p.quote, meters :: number)
+    local ticket = Pay.accept(cab, p.quote, meters :: number, p.info.surge)
     if ticket == nil then dismissed = "booking unavailable" return end
     job = {
         ticket = ticket, info = p.info,
@@ -801,8 +805,8 @@ local function start_ride(cab: string, p: Plan)
     cab_light(cab, true)
     log(string.format("ride at %.1f %.1f, pickup %s at %.1f %.1f %.1f", here.x, here.y, pickup.name, pickup.x,
         pickup.y, pickup.z))
-    Marks.target(Marks.STYLE_PLACE, pickup, nil, Marks.NAME_PICKUP)
-    Line.leg(Text.go_to(pickup, here))
+    if not Services.active then Marks.target(Marks.STYLE_PLACE, pickup, nil, Marks.NAME_PICKUP) end
+    Line.leg(if Services.active then "Service stop / "..Services.active.point.name else Text.go_to(pickup, here))
 end
 
 local function begin_pickup(sh: Shift, from: Point)
@@ -819,6 +823,13 @@ local function offer(sh: Shift, p: Plan)
     local here = position(sh.cab)
     local pickup, dest, length = planned(p)
     local q, d = pickup :: Place, dest :: Place
+    local extra=Services.allowance(here,q)
+    if not extra then
+        plan_cancel(p)
+        sh.next_at=U.clock+5
+        log("smart dispatch skipped long detour")
+        return
+    end
     local profile = Tiers.check(sh.cab)
     local quote = Tiers.choose(profile)
     if not quote then
@@ -835,10 +846,20 @@ local function offer(sh: Shift, p: Plan)
     log(string.format("offer: ride %.1f km to %s at %.1f %.1f, pickup %s at %.1f %.1f (%s from the cab)",
         (length :: number) / 1000, d.name, d.x, d.y, q.name, q.x, q.y,
         if p.pick.length ~= nil then string.format("%.1f km", (p.pick.length :: number) / 1000) else "?"))
-    local price = Pay.estimate(length :: number, quote.rate)
+    local demand=Demand.current()
+    local base=Pay.estimate(length :: number, quote.rate)
+    local price=Pay.estimate(length :: number,quote.rate*demand.rate)
     local pickup_m = p.pick.length or (if here then distance(here, q) else nil)
     local route, card = Text.offer(q, pickup_m, d, length :: number)
     card.car = profile.name
+    card.surge,card.bonus,card.demand,card.extra=demand.rate,price-base,demand.reason,extra
+    local note=if demand.rate>1 then string.format("Surge %.2fx +$%d",demand.rate,price-base) else ""
+    if extra>0 then note=note..(if note=="" then "" else " / ").."Stop +"..extra.."s" end
+    if note~="" then
+        card.note=note
+        route=route.."~n~"..note
+    end
+    log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
     card.title = string.format("%s  Est. $%d", quote.name, price)
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
@@ -866,7 +887,7 @@ local function offer_tick(sh: Shift, dt: number)
         return
     end
     if answer == "accept" then
-        Marks.clear_all()
+        if not Services.active then Marks.clear_all() end
         log("stale offer skipped: vehicle, seat or service changed")
     end
     Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="decline" then "Booking declined" else "Booking unavailable","No rating penalty")
@@ -876,7 +897,7 @@ local function offer_tick(sh: Shift, dt: number)
         log(string.format("the run of %d rides in a row ends", sh.streak))
         sh.streak = 0
     end
-    sh.offer_at = U.clock + DECLINE_PAUSE + Stats.delay()
+    sh.offer_at = U.clock + math.max(DECLINE_PAUSE,Demand.delay()) + Stats.delay()
     sh.alt = nil
     if alt ~= nil and planned(alt) ~= nil then
         sh.ready = alt
@@ -919,7 +940,7 @@ local function start_shift()
     end
     local check = Tiers.check(cab)
     if check.reason then dismissed = check.reason return end
-    shift = { cab = cab, streak = 0, next_at = U.clock + FIRST_FARE_DELAY + Stats.delay() }
+    shift = { cab = cab, streak = 0, next_at = U.clock + math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay() }
     -- 6 s of title dragged (user 12-18)
     hud(6, Text.TITLE, 4)
     Line.hold(4.5)
@@ -957,6 +978,7 @@ local function shift_tick(dt: number)
         offer_tick(sh, dt)
         return
     end
+    if Services.paused() then Line.off("search") return end
     if sh.ready ~= nil then
         if Seat.sits and U.clock >= (sh.offer_at or 0) then
             local r = sh.ready :: Plan
@@ -1230,7 +1252,8 @@ local function leg_line(j: Job)
         return
     end
     local here = position(j.cab)
-    if j.phase == "ride" then
+    if Services.active then Line.leg("Service stop / "..Services.active.point.name)
+    elseif j.phase == "ride" then
         Line.leg(Text.ride_to(j.dest :: Place, here))
     elseif j.phase == "pickup" or j.phase == "find" or j.phase == "wait" then
         Line.leg(Text.go_to(j.pickup, here))
@@ -1294,12 +1317,17 @@ local function step(j: Job, dt: number)
         return
     end
     local record = j.record
+    if Services.active and (Services.tick(cab,at) or (in_cab and distance(at,j.pickup)<=Pickup.radius)) then
+        Services.stop()
+        Marks.target(Marks.STYLE_PLACE,j.pickup,nil,Marks.NAME_PICKUP)
+        leg_line(j)
+    end
     record.movingPhase = j.phase == "ride" and in_cab
     if j.phase ~= "leave" and j.boarded and Condition.tick(record,cab) then
         if not record.closed then
             local rated = Pay.driverCancel(j.ticket,true)
             Journal.finish(record,if record.comfortExit then "Passenger cancelled" else "Damage cancellation",
-                if record.comfortExit then "Unsafe driving" else "Severe vehicle damage",nil,
+                if record.comfortExit then "Unsafe driving" else (record.damageReason or "Severe vehicle damage"),nil,
                 if rated then Stats.cancelStars(true) else nil,Stats.rating())
             Marks.clear_all()
             Line.off("leg")
@@ -1326,6 +1354,7 @@ local function step(j: Job, dt: number)
             return
         end
     end
+    if Services.active then return end
     if j.choice ~= nil and j.phase ~= "choose_dest" then
         Pick.choose_tick(j.choice :: Pick.Choice, dt)
     end
@@ -1984,6 +2013,21 @@ function M.back()
     end
 end
 
+function M.serviceCab(): string?
+    local cab=current_cab()
+    if job or Offer.pending() or (shift and cab~=(shift :: Shift).cab) then return nil end
+    return cab
+end
+
+function M.skipStop(j: any)
+    if j==job and Services.active and j.phase=="pickup" then
+        Services.stop()
+        Marks.target(Marks.STYLE_PLACE,j.pickup,nil,Marks.NAME_PICKUP)
+        leg_line(j)
+        Journal.notify("Stop skipped","Drive to pickup")
+    end
+end
+
 function M.can_start(): boolean
     return current_cab() ~= nil
 end
@@ -2002,6 +2046,16 @@ M.offline_text = offline_text
 function M.shift_tick(dt: number)
     U.real_tick()
     Tiers.monitor(M.cab())
+    if Services.active and not job and dt>0 then
+        if not shift then Marks.tick(dt) end
+        if U.clock>=(Services.driverCheck or 0) then
+            Services.driverCheck=U.clock+0.5
+            local cab=current_cab()
+            if not U.exists(Services.active.cab) then Services.stop()
+            elseif not shift and not cab then Services.stop()
+            else Services.tick(cab) end
+        end
+    end
     if shift and not Seat.inside then
         local other = current_cab()
         if other and other ~= (shift :: Shift).cab then

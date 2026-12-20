@@ -2,8 +2,7 @@
 
 ## Confirmed priorities
 
-- **0.1.4.4** — Quieter notifications, hierarchical Back navigation, Nearby Services with detour-aware booking times, damage-based comfort caps, cancellation at 25% trip damage, driver reports and performance profiling.
-- **0.1.5** — Surge pricing, peak-hour demand and weather support. Verify weather signals, display the premium and lock the accepted quote.
+- **0.1.5** includes the planned 0.1.4.4 work. Verify [the combined build](UPDATE-0.1.5.md) in game, especially GPS entrances, back navigation, rain levels and damage tuning.
 - **0.1.6** — Airport, hotel and nightlife trips. Test extended route ranges before enabling cross-map journeys and distance bonuses.
 
 ## Proposals
