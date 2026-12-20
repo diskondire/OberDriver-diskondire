@@ -4,7 +4,7 @@ Windows with GTA VI 1.0.2.1 and VISE 0.9.0. The target launcher is VODKA 0.7.7.
 
 ## Installation
 
-Download [RdyeMePartner-0.2.3.py](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py). Use Python 3.10 or newer. No pip packages are required.
+Download [RdyeMePartner-0.2.3.py](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py). Use Python 3.10 or newer. No pip packages are required.
 
 1. Finish any trip and close the game and launcher. Back up scripts, including hidden files and profiles.
 2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1 in place for automatic migration.
