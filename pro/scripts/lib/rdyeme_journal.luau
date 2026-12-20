@@ -1,0 +1,256 @@
+--!nonstrict
+-- Activity archive. Each row is a separate flat storage value, independent of
+-- the limited story blob. Receipt IDs are never payable trip tickets.
+local U = require("rdyeme_util")
+local C = require("rdyeme_config").pickup
+local Pref=require("rdyeme_preferences")
+local J = { queue = {}, count = 0 }
+local memory = {}
+local head = "pro_history_count"
+local writable = true
+local function get(k)
+    local ok,v = pcall(function() return vise.storage.get(k) end)
+    if not ok then writable = false end
+    return ok and v or nil
+end
+local meta = get(head)
+if type(meta) == "table" and type(meta.n) == "number" and meta.n >= 0 and meta.n % 1 == 0 then
+    J.count = meta.n
+elseif meta ~= nil then
+    writable = false
+end
+function J.notify(title, detail, warning)
+    -- Never rewrite financial amounts, warnings or directions.
+    if Pref.values.humour and not warning then
+        if title=="Booking missed" and detail=="No rating penalty" then
+            detail="They walked. No rating penalty"
+        elseif title=="Booking declined" and detail=="No rating penalty" then
+            detail="Freedom. No rating penalty"
+        elseif title=="At pickup" and detail=="Wait for the passenger" then
+            detail="Wait for rider. Time is free, right?"
+        end
+    end
+    local q = J.queue
+    -- Discard obsolete notices if a trip ends or a new urgent event supersedes them.
+    if title=="At pickup" or title=="Passenger onboard" or title=="Completed" or title=="Driver cancelled"
+        or title=="Damage cancellation" or title=="Passenger cancelled" or title=="Interrupted"
+        or title=="Grace period" or title=="Late pickup" or title=="Job accepted" or title=="Unconfirmed" then
+        for i=#q,1,-1 do
+            local name=q[i].title
+            if name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
+        end
+    end
+    -- Keep the impact and fare cap readable if cornering triggers on the next sample.
+    if title=="Passenger concerned" then
+        for _,pending in q do
+            if pending.title=="Vehicle damaged" or pending.title=="One major hit left" then return end
+        end
+    end
+    local last = q[#q]
+    if last and last.title == title and last.detail == detail then return end
+    if warning and title~="History storage unavailable" then
+        for i=#q,1,-1 do
+            local t=q[i].title
+            if t~="History storage unavailable" and t~="Driver rating" and t~="Completed" then table.remove(q,i) end
+        end
+    end
+    if #q >= 4 then table.remove(q,1) end
+    q[#q+1] = {title=title,detail=detail or "",warning=warning,untilAt=0}
+    U.log("notice " .. title .. " / " .. (detail or ""))
+end
+function J.current()
+    local q = J.queue
+    if q[1] and q[1].untilAt > 0 and U.clock >= q[1].untilAt then table.remove(q,1) end
+    if q[1] and q[1].untilAt == 0 then q[1].untilAt = U.clock + 2.7 end
+    return q[1]
+end
+local function key(n) return "pro_trip_" .. tostring(n) end
+local function store(k, v)
+    if not writable then return false end
+    local ok, done = pcall(function() return vise.storage.set(k, v) end)
+    return ok and done == true
+end
+local function persist(row, first)
+    local n = row.id
+    local k = key(n)
+    if first and writable and get(k) ~= nil then writable = false end
+    if not store(k,row) or (first and not store(head,{n=n})) then
+        writable = false
+        memory[n] = row
+        J.notify("History storage unavailable","New receipts are session only",true)
+    end
+end
+function J.read(n)
+    local row = memory[n] or get(key(n))
+    if type(row) ~= "table" or row.id ~= n or type(row.status) ~= "string" then return nil end
+    return row
+end
+local function clock(field)
+    local ok,v=U.call(field,"->i32")
+    if ok and type(v)=="number" then return v end
+    return 0
+end
+function J.grace(stars,reviews)
+    if reviews>0 and (tonumber(string.format("%.2f",stars/reviews)) or 0)>=C.minimumRating then return C.grace end
+    return 0
+end
+function J.begin(ticket, info, meters,stars,reviews)
+    J.count = J.count + 1
+    local limit = math.ceil(C.base + math.max(0,meters)*C.perKm/1000) + (info.extra or 0)
+    local date = string.format("%04d-%02d-%02d   %02d:%02d",clock("CLOCK::GET_CLOCK_YEAR"),
+        clock("CLOCK::GET_CLOCK_MONTH")+1,clock("CLOCK::GET_CLOCK_DAY_OF_MONTH"),
+        clock("CLOCK::GET_CLOCK_HOURS"),clock("CLOCK::GET_CLOCK_MINUTES"))
+    local row = {id=J.count, service=ticket.name, rate=ticket.rate, km=ticket.meters/1000,
+        car=info.car or "Vehicle", pickup=info.pickup, drop=info.destination,
+        date=date, status="Interrupted", reason="No final receipt", total=0,
+        gross=math.floor((12+15*ticket.meters/1000)*ticket.rate*(ticket.surge or 1)+0.5),
+        surge=ticket.surge or 1, bonus=info.bonus or 0, demand=info.demand or "", extra=info.extra or 0,
+        tip=0, late=0, damage=0, stars=0, duration=0, wait=0, limit=limit}
+    local state={policy=Pref.policy(ticket.name),graceTime=J.grace(stars or 0,reviews or 0),cancelTime=C.cancelAfter,row=row, start=U.clock, left=limit, late=0, damage=0}
+    row.grace=state.graceTime
+    persist(row,true)
+    J.notify("Job accepted",info.pickup)
+    return state
+end
+function J.time(t)
+    local n=math.ceil(math.abs(t))
+    return string.format("%02d:%02d",math.floor(n/60),n%60)
+end
+function J.timer(s)
+    local left=s.left
+    if left >= 0 then return "Pickup in "..J.time(left) end
+    if -left<=s.graceTime then return "Grace "..J.time(s.graceTime+left) end
+    return string.format("Late -%d%%  /  Cancel in %s",s.late,J.time(math.max(0,s.graceTime+s.cancelTime+left)))
+end
+function J.approach(s, arrived)
+    if s.arrived then return false end
+    local elapsed=U.clock-s.start
+    local late=elapsed-s.row.limit
+    s.left=-late
+    if late>=s.graceTime+s.cancelTime then return true end
+    local fee=0
+    if late>s.graceTime then fee=C.latePercent end
+    if fee~=s.late then
+        s.late=fee
+        J.notify("Late pickup",string.format("-%d%% fare / %ds to cancel",fee,math.ceil(s.graceTime+s.cancelTime-late)),true)
+    elseif not arrived and late>0 and late<=s.graceTime and not s.grace then
+        s.grace=true
+        J.notify("Grace period","Reach pickup to avoid a deduction",true)
+    elseif not arrived and late>=-30 and late<=0 and not s.warned then
+        s.warned=true
+        J.notify("Pickup due soon",J.time(-late).." left",true)
+    end
+    if arrived then
+        s.arrived=true
+        s.row.wait=math.floor(elapsed)
+        J.notify("At pickup",s.late>0 and ("Late / -"..s.late.."% fare") or "Wait for the passenger",s.late>0)
+    end
+    return false
+end
+function J.net(s,gross,tip,stars)
+    if not s then return gross,tip,stars,0,0 end
+    local late=math.floor(gross*s.late/100+0.5)
+    local damage=math.floor(gross*s.damage/100+0.5)
+    if s.damage>=25 then tip=0 end
+    stars=math.min(stars,s.starCap or 5)
+    if s.comfort and (not s.row or s.row.service~="Saver") then
+        if s.comfort<50 then stars=math.min(stars,3) end
+        if s.comfort<25 then stars=math.min(stars,2) end
+    end
+    return math.max(0,gross-late-damage),tip,stars,late,damage
+end
+function J.finish(s,status,reason,result,review,rating)
+    if not s or s.closed then return end
+    s.closed=true
+    local row=s.row
+    if s.comfort then row.comfort=math.floor(s.comfort) end
+    if s.minComfort then
+        row.minimum=math.floor(s.minComfort)
+        row.incidents=s.incidents or 0
+    end
+    row.arrival=if s.arrived then (if s.late>0 then "Late" elseif row.wait>row.limit or (s.left or 0)<0 then "Grace" else "On time") else "Not reached"
+    if s.baseline then
+        row.loss=if s.worstLoss then math.floor(s.worstLoss*10)/10 else nil
+        row.impacts=if s.worstLoss then s.impacts or 0 else nil
+        row.corners=if s.policy.turns then s.corners or 0 else nil
+        row.fast=if s.policy.speed then s.speedSeconds or 0 else nil
+        row.cap=s.ceiling
+    end
+    if s.journey then
+        row.journey=s.journey.status
+        row.traffic=math.floor(s.journey.traffic)
+        row.target=s.journey.base
+        row.reward=0
+    end
+    row.status=status
+    row.reason=reason
+    row.duration=math.floor(U.clock-s.start)
+    if not s.arrived then row.wait=row.duration end
+    row.stars=review or 0
+    if result then
+        row.reward=result.reward or 0
+        row.incentive=result.incentive or 0
+        row.total=result.fare+result.tip+row.reward+row.incentive
+        row.tip=result.tip
+        row.late=result.late
+        row.damage=result.damage
+        row.stars=result.stars
+        row.gross=result.fare+row.late+row.damage
+    end
+    persist(row,false)
+    local detail=reason
+    if result then
+        detail=if row.incentive>0 then string.format("$%d paid / Partner +$%d",row.total,row.incentive)
+            elseif row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
+            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage)
+    end
+    J.notify(status,detail,not result)
+    if row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
+end
+function J.advice(r)
+    if r.status=="Damage cancellation" or (r.loss or 0)>=1 then return "Leave more space to avoid collisions" end
+    if r.reason=="Pickup deadline exceeded" or (r.late or 0)>0 then return "Head directly to pickup to avoid late fees" end
+    if (r.fast or 0)>0 then return "Ease off earlier on long straights" end
+    if r.journey and r.reward==0 and r.status=="Completed" and r.journey~="On time" then return "Stay on route and keep a steady pace" end
+    if (r.corners or 0)>0 then return "Slow down before turning" end
+    if (r.impacts or 0)>0 then return "Give traffic a wider gap" end
+    if r.status=="Driver cancelled" then return "Decline before accepting to protect rating" end
+    if r.status~="Completed" or not r.arrival then return r.reason or r.status end
+    return "Keep a steady pace and protect your tip"
+end
+
+-- Fetch at most ten flat receipts once when the driver opens Insights.
+function J.insights()
+    local v={n=0,done=0,stars=0,reviews=0,paid=0,fees=0,bonus=0,onTime=0,pickups=0,clean=0,samples=0}
+    local issues,earnings={},{}
+    local worst,best=0,-1
+    for i=J.count,math.max(1,J.count-9),-1 do
+        local r=J.read(i)
+        if not r then continue end
+        v.n+=1
+        if (r.stars or 0)>0 then v.stars+=r.stars v.reviews+=1 end
+        if r.arrival and r.arrival~="Not reached" or r.reason=="Pickup deadline exceeded" then
+            v.pickups+=1
+            if r.arrival=="On time" then v.onTime+=1 end
+        end
+        if r.loss then
+            v.samples+=1
+            if r.loss<0.25 and r.impacts==0 then v.clean+=1 end
+        end
+        if r.status=="Completed" then
+            v.done+=1
+            v.fees+=(r.damage or 0)+(r.late or 0)
+            v.bonus+=r.bonus or 0
+            v.paid+=r.total
+            earnings[r.service]=(earnings[r.service] or 0)+r.total
+            if earnings[r.service]>best then best=earnings[r.service] v.top=r.service end
+        end
+        if (r.impacts or 0)+(r.fast or 0)+(r.corners or 0)+(r.late or 0)>0 or r.reason=="Pickup deadline exceeded" or r.status=="Damage cancellation" then
+            local hint=J.advice(r)
+            issues[hint]=(issues[hint] or 0)+1
+            if issues[hint]>worst then worst=issues[hint] v.tip=hint end
+        end
+    end
+    return v
+end
+return J

@@ -80,10 +80,10 @@ vise.gameui={save_get=function(k) return gen,blobs[k],status end,
         label_show=yes,app_lock=yes, label_watch=yes,label_rows=yes}}
 loaded.vise_helpers={player_ped=function() return "player" end,current_vehicle=function() return cab end,
     entity_exists=yes,entity_coords=function(p) return true,if p=="cab" or p=="player" then x else 100,0,0 end}
-loaded.ober_pump={at=function() return false end}
-loaded.ober_marks=stub()
-local U, Stats, Tiers, Pay, Offer, Line = require("ober_util"), require("ober_stats"),require("ober_tiers"),
-    require("ober_pay"),require("ober_offer"),require("ober_line")
+loaded.rdyeme_pump={at=function() return false end}
+loaded.rdyeme_marks=stub()
+local U, Stats, Tiers, Pay, Offer, Line = require("rdyeme_util"), require("rdyeme_stats"),require("rdyeme_tiers"),
+    require("rdyeme_pay"),require("rdyeme_offer"),require("rdyeme_line")
 local function draw()
     Offer.start("test",{}, {},{title="Offer",pickup="P",destination="D",near="1",far="2"})
     Offer.tick(0,true,cab)

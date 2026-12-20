@@ -10,7 +10,7 @@ check(inspect().rank=="Premium" and #inspect().enabled==3,"Schafter")
 model=xl seats=6
 check(inspect().rank=="Premium XL" and #inspect().enabled==5,"Aleutian")
 model="0xDFEDAFE6AF0544CA"
-check(inspect().rank=="Executive" and #inspect().enabled==6,"Jubilee")
+check(inspect().rank=="Executive" and #inspect().enabled==4,"Jubilee")
 doors=4
 check(inspect().rank=="Economy","two door cap")
 model="unknown" class=8 doors=0 seats=1 bike=true
@@ -26,7 +26,7 @@ dead=false
 local quote=Tiers.choose(inspect())
 Tiers.toggle(inspect().rows[3])
 check(Tiers.choose(inspect())==nil and not Tiers.valid(cab,quote),"disabled")
-check(loaders.ober_tiers().check(cab).reason=="Check Vehicle services","stored filter")
+check(loaders.rdyeme_tiers().check(cab).reason=="Check Drive services","stored filter")
 Tiers.toggle(inspect().rows[3])
 check(Tiers.valid(cab,quote),"re-enable")
 buttons[1]=true
@@ -41,7 +41,7 @@ buttons[2]=true check(Offer.tick(.1,true,cab)=="decline","HUD decline")
 buttons[2]=false
 draw()
 Offer.tick(5.3,true,cab)
-loaded.ober_pump.at=yes
+loaded.rdyeme_pump.at=yes
 buttons[1]=true
 check(Offer.tick(.1,true,cab)==nil and Offer.peek(),"fuel control does not accept or hide")
 phone=true Offer.tick(4,true,cab)
@@ -53,7 +53,7 @@ phone=false
 draw()
 Offer.respond(same,"accept")
 check(Offer.tick(1,true,cab)==nil,"stale response")
-loaded.ober_pump.at=function() return false end
+loaded.rdyeme_pump.at=function() return false end
 Offer.tick(.1,true,cab)
 check(Offer.tick(.1,true,cab)==nil,"held after leaving pump")
 buttons[1]=false
@@ -66,7 +66,7 @@ Offer.respond(Offer.peek(),"accept")
 phone=false buttons[1]=true check(Offer.tick(1,true,cab)=="expired","deadline before input")
 buttons[1]=false
 local rates={25,32,42,59,67,84,105,126}
-for i,row in require("ober_config").services do
+for i,row in require("rdyeme_config").services do
     local ticket=Pay.accept(cab,row,2000)
     check(not pcall(function() ticket.rate=888 end),"frozen")
     check(not Pay.finish(ticket,cab,1),"no boarding")
@@ -77,10 +77,10 @@ for i,row in require("ober_config").services do
     reenter=nil
     check(result.fare==rates[i] and result.tip==0 and credits==before+1,"rate "..row.name)
     check(not Pay.finish(ticket,cab,1) and credits==before+1,"duplicate")
-    check(not loaders.ober_pay().finish(ticket,cab,1),"reload")
+    check(not loaders.rdyeme_pay().finish(ticket,cab,1),"reload")
 end
 check(Stats.now.rides==20 and Stats.now.reviews==8 and blobs["Ober Stats"]==legacy,"migration and review count")
-local restart=loaders.ober_stats() restart.tick()
+local restart=loaders.rdyeme_stats() restart.tick()
 check(restart.now.rides==20 and restart.rating()=="5.00 / 5" and restart.top_area()==0xABC,"roundtrip")
 local function trip()
     health=1
@@ -117,6 +117,3 @@ local v={model=xl,class=2,doors=6,usable=6,free=3,bike=false}
 local mark=os.clock()
 for i=1,10000 do Tiers.classify(v) end
 print(string.format("Offline checks %d passed | 10000 classifications %.2f ms", checks,1000*(os.clock()-mark)))
-
-
-

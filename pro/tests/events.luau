@@ -1,8 +1,8 @@
-local C=require("ober_condition")
-local J=require("ober_journal")
-local N=require("ober_notification")
-local D=require("ober_phone")
-local P=require("ober_preferences")
+local C=require("rdyeme_condition")
+local J=require("rdyeme_journal")
+local N=require("rdyeme_notification")
+local D=require("rdyeme_phone")
+local P=require("rdyeme_preferences")
 local draws=0
 D.on_screen=function() draws+=1 return true end
 local s={row={service="Comfort"},arrived=true,movingPhase=true}
@@ -32,7 +32,7 @@ local function step(v) U.clock+=0.25 C.motion(b,U.clock,v,0) end
 step(30) step(27) step(25) step(24)
 check(b.feedback==nil,"isolated slowdown")
 step(21) step(18)
-check(b.feedback and b.comfort==100 and b.meterUntil>U.clock,"advisory")
+check(b.feedback==nil and b.comfort==100,"silent slowdown")
 local a={row={service="Comfort"}}
 C.start(a,cab)
 health=0.999 C.tick(a,cab)
@@ -46,3 +46,23 @@ health=0.9 C.tick(z,cab)
 check(z.comfort==100 and z.stage==0,"disabled penalties")
 health=0.65 check(C.tick(z,cab,true),"severe still cancels")
 print("Event checks",checks)
+
+for i,id in ipairs({"0x81C17FD1616D25F4","0xB30F87FE30CA5AC0"}) do
+ local v=Tiers.classify({model=id,class=i-1,doors=6,usable=6,free=3,bike=false,condition=100})
+ check(v.rank=="Economy","unknown class 0/1 cannot qualify XL")
+end
+health=1
+P.values.damage=true; local hit={row={service="Comfort"},arrived=true,movingPhase=true}
+C.start(hit,cab)
+health=nil U.clock+=0.3 C.tick(hit,cab,true)
+health=0.92 U.clock+=0.3 C.tick(hit,cab,true)
+check(hit.majors==1 and hit.hitDetail and hit.damage==5,"impact across gap")
+health=0.918 U.clock+=0.3 C.tick(hit,cab,true)
+check(hit.majors==1 and hit.hitUntil>U.clock,"no repeat")
+print("Extra checks passed")
+table.clear(J.queue)
+J.notify("Vehicle damaged","-15% fare",true)
+J.notify("Passenger concerned","Cornering",true)
+check(#J.queue==1 and J.queue[1].title=="Vehicle damaged","impact takes priority")
+J.notify("Final warning","Pull over",true)
+check(J.queue[1].title=="Final warning","critical warning wins")

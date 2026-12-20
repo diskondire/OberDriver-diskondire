@@ -1,0 +1,55 @@
+--!strict
+-- Edit with the game closed. Names are stable preference keys.
+return {
+    -- Trips for each membership level and seconds off Standard Priority wait.
+    career = {
+        levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
+        daily={5,25}, weekly={20,100}, cooldown=60,
+    },
+    window = 30, -- seconds of active game time after the offer is first shown
+    -- Health in percent. Safety thresholds in m/s^2 and seconds.
+    condition = {minimum=60,comfort=75,premium=85,executive=95,
+        major=8, quiet=1.2, cancel=22,
+        limits={Saver=30,Moto=15,Economy=25,["Economy XL"]=25,Comfort=22,
+            Premium=18,["Premium XL"]=18,Executive=15},
+        -- Loss in percentage points, comfort ceiling, fare deduction %, star cap
+        bands={{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}},
+    journey = {base=30,perKm=65,peak=0.15,rain=0.10,heavy=0.20,
+        progress=50,stopLimit=16,maxTraffic=0.25,speed=190/3.6,speedSeconds=8,
+        excellent=0.15,onTime=0.10,slight=0.05},
+    stops = {Fuel=60,Repair=90,perKm=90,maximum=240,radius=40},
+    demand = {
+        refresh=15, cap=2.5, rampMinutes=10,
+        -- Start hour, additive premium, name, ordered from midnight
+        periods={{0,0.30,"Nightlife"},{3,0,"Quiet hours"},{6,0.35,"Morning peak"},
+            {10,0,"Daytime"},{12,0.15,"Lunch"},{14,0,"Afternoon"},
+            {17,0.50,"Evening peak"},{21,0.20,"Night"}},
+        rain={{0.05,0.15,"Light rain"},{0.25,0.25,"Rain"},{0.55,0.40,"Heavy rain"},
+            {0.80,0.60,"Downpour"},{0.95,0.70,"Intense rain"}},
+        -- Minimum multiplier, min/max seconds until dispatch, demand level
+        waits={{1,12,25,"Normal"},{1.10,8,15,"Increased"},{1.25,4,10,"High"},{1.5,2,6,"Very high"}},
+        quiet={1,25,45,"Low"},
+    },
+    pickup = {base=60, perKm=90, radius=25, grace=30, minimumRating=4.50, cancelAfter=30, latePercent=10},
+    safety = {lateral=11.0, recovery=1.5, speedSeconds=8, turnSeconds=1.5, bikeMinimum=60},
+    bookingCard = true,
+    -- Left inset relative to viewport HEIGHT and bottom edge as fraction of height.
+    cardX = 0.030, cardY = 0.742, cardScale = 1.0,
+    -- Dispatch delays are additional seconds, never fare deductions.
+    dispatch = { minimumReviews = 3, priority = 4.80, standard = 4.20,
+        standardDelay = 3, lowDelay = 7 },
+    cancelBefore = 2, cancelAboard = 1, -- one review, integer stars 1..5
+    services = {
+        { name = "Moto",       rate = 0.6 },
+        { name = "Saver",      rate = 0.75 },
+        { name = "Economy",    rate = 1.0 },
+        { name = "Economy XL", rate = 1.4 },
+        { name = "Comfort",    rate = 1.6 },
+        { name = "Premium",    rate = 2.0 },
+        { name = "Premium XL", rate = 2.5 },
+        { name = "Executive",  rate = 3.0 },
+    },
+    xlSeats = 5, -- passenger positions, excluding driver. One rider per job.
+    maxSafeSpeed = 190 / 3.6, -- m/s. Set to 0 to disable the sustained speed penalty.
+    diagnostics = true,
+}

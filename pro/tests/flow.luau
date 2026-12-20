@@ -1,6 +1,6 @@
 -- Exercise the real entry point, phone event reader, navigation, offer, seat,
 -- ride phases, settlement and save-generation handling with a fake world.
-local phoneDraw=require("ober_phone")
+local phoneDraw=require("rdyeme_phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
@@ -25,19 +25,19 @@ local dest=place(2100,"Hotel")
 local Pick=stub({session=1,RIDE_MIN=500,RIDE_MAX=7000,
     pickup_choice=function() return {done=true,result=pickup,length=100} end,
     destination_choice=function() return {done=true,result=dest,length=2000,starts={pickup}} end})
-loaded.ober_pick=Pick
+loaded.rdyeme_pick=Pick
 loaded.game_ui=stub()
-loaded.ober_fare=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
-loaded.ober_board=stub({side_of=function() return "right",true end})
-loaded.ober_spot=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
-loaded.ober_peds=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
+loaded.rdyeme_fare=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
+loaded.rdyeme_board=stub({side_of=function() return "right",true end})
+loaded.rdyeme_spot=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
+loaded.rdyeme_peds=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
     ours=yes,describe=function() return "rider" end})
-loaded.ober_exit=stub({start=function() seated=false end})
-for _,k in {"doors","voice","mind","donor","nav","walk"} do loaded["ober_"..k]=stub() end
-loaded.ober_voice.DRIVER_GREETS={1,2}
-loaded.ober_mind.who=function() return "mock" end
-local Ride=require("ober_ride")
-loaders.ober_driver_pro()
+loaded.rdyeme_exit=stub({start=function() seated=false end})
+for _,k in {"doors","voice","mind","donor","nav","walk"} do loaded["rdyeme_"..k]=stub() end
+loaded.rdyeme_voice.DRIVER_GREETS={1,2}
+loaded.rdyeme_mind.who=function() return "mock" end
+local Ride=require("rdyeme_ride")
+loaders.rdyeme_partner()
 local function frame(dt)
     tick(dt or 0.1)
     table.clear(keys)
@@ -55,8 +55,8 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-local services=require("ober_services")
-local demand=require("ober_demand")
+local services=require("rdyeme_services")
+local demand=require("rdyeme_demand")
 local function back()
     table.clear(lines)
     event(0x728E4B44)
@@ -72,7 +72,9 @@ move(38) selectRow()
 check(services.active and services.active.point.kind=="Repair","repair gps")
 move(40) selectRow() move(38) selectRow()
 check(not services.active,"cancel gps")
-move(39) back()
+move(39) move(38) selectRow()
+check(lines["NEARBY SERVICES"],"Drive links to fuel and repair")
+back() back()
 check(lines["Nearby Services"],"vehicle back home")
 move(37) move(37) selectRow()
 check(lines["PARTNER PROGRAMME"],"career preview")
@@ -85,7 +87,7 @@ move(39) check(lines["Economy"] and lines["Saver"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
-check(#require("ober_journal").queue==0,"quiet service changes")
+check(#require("rdyeme_journal").queue==0,"quiet service changes")
 move(39) check(lines["Ride summary"] and lines["Ride performance"] and lines["Ride history"],"activity")
 move(40) selectRow() check(lines["No trips yet"],"empty")
 selectRow() move(37) move(37)
@@ -158,13 +160,13 @@ check(not Ride.busy() and credits==1,"load abort")
 open() selectRow() close() accept()
 unload("reload")
 check(not Ride.busy() and credits==1,"unload cancelled")
-loaders.ober_driver_pro() frame()
+loaders.rdyeme_partner() frame()
 check(not Ride.busy() and credits==1,"restarted offline")
 spawned=false hour=18 rain=0.3 demand.reset()
 local stop={x=-180,y=0,z=0,kind="Fuel",name="Mock fuel"}
 local routed=nil
-loaded.ober_marks.target=function(_,p) routed=p end
-loaded.ober_marks.clear=function() routed=nil end
+loaded.rdyeme_marks.target=function(_,p) routed=p end
+loaded.rdyeme_marks.clear=function() routed=nil end
 services.start(cab,stop)
 services.mode=2
 open() selectRow() close()
@@ -196,8 +198,13 @@ health=1
 open() selectRow() close()
 check(not Ride.busy(),"offline after surge")
 -- Exercise the full opt-in path. Repair must hold the route until health improves.
-local pref=require("ober_preferences")
-open() move(37) move(38) selectRow()
+local pref=require("rdyeme_preferences")
+open() move(37) move(38)
+check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
+local pendingBefore=#require("rdyeme_journal").queue
+selectRow()
+check(not pref.values.humour and #require("rdyeme_journal").queue<=pendingBefore,"quiet tone preference")
+move(38) selectRow()
 check(lines["Journey performance"] and pref.values.journey,"enable challenge")
 back() close()
 x=0 spawned=false health=.90
@@ -254,7 +261,19 @@ for i=1,10000 do frame(1/60) end
 check(probes==natives["VEHICLE::GET_VEHICLE_CLASS"],"offline native regression")
 print(string.format("Lifecycle checks %d passed | 10000 idle ticks %.2f ms",checks,(os.clock()-began)*1000))
 
-
-
-
-
+health=1 x=0 spawned=false seated=false
+local heat=0
+loaded.vise_helpers.get_wanted_level=function() return true,heat end
+open() selectRow() close()
+accept() board()
+local during=Ride.trip()
+heat=1 frame(.6)
+check(not Ride.busy() and not Offer.pending() and credits==3,"wanted stops shift")
+check(during.record.row.status=="Interrupted" and not Pay.finish(during.ticket,cab,0,during.record),"interrupted ticket invalidated")
+open() selectRow() close()
+check(not Ride.on_shift(),"no wanted dispatch")
+heat=0 frame(.6)
+paused=true frame(30) paused=false
+check(require("rdyeme_career").status():find("01:00")~=nil,"paused cooldown")
+for i=1,61 do frame(1) end
+check(not Ride.busy() and not require("rdyeme_career").status(),"cooldown does not auto start")

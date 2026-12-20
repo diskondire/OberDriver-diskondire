@@ -1,30 +1,29 @@
-# Ober Driver Pro v0.1.5.2
+<img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RdyeMe Partner">
 
-Drive for hire in GTA VI. Choose the services your car qualifies for, accept requests from the HUD and track earnings, ride history and driver ratings on your phone.
+# RdyeMe Partner v0.2.3
 
-**Windows · GTA VI 1.0.2.1 · VISE 0.9.0**
+A single-passenger ride-hailing career for GTA VI. Choose eligible services, answer requests from the HUD and track driver progress in the in-game phone.
 
-[Upgrade and rollback](pro/README.md#update-from-v0151) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Roadmap](pro/ROADMAP.md)
+**Release candidate** · Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target
 
-| Branch | Version | Purpose |
-| --- | --- | --- |
-| `main` | **Ober Driver Pro v0.1.5.2** | Current release |
-| [`develop`](https://github.com/diskondire/OberDriver-diskondire/tree/develop) | [RdyeMe Partner v0.2.3](https://github.com/diskondire/OberDriver-diskondire/tree/develop/releases/v0.2.3) | Release candidate with career progression and XL fixes |
+[Download the Windows installer](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Install and roll back](pro/README.md) · [Changelog](CHANGELOG.md)
 
-[RdyeMe Partner v0.2.3 installer and test notes](https://github.com/diskondire/OberDriver-diskondire/tree/develop/releases/v0.2.3) · [Development roadmap](https://github.com/diskondire/OberDriver-diskondire/tree/develop/pro/ROADMAP.md)
+## Start driving
 
-## What's new in v0.1.5.2
+1. Close the game and launcher. Run the Python file from any folder.
+2. Check the game folder and press **1**. Use **F** to change the path.
+3. Open RdyeMe Partner in the game. Select **Drive** to enable services, then **Home → Go online**.
 
-- Premium and Premium XL riders cancel after 18 points of vehicle health loss since boarding. The two-impact rule still applies.
-- Career shows Low, Standard or High Priority and Late Pickup Protection.
-- The updater has a simpler install, verify and rollback menu.
+The installer supports a clean VISE setup and managed 0.1.5.2, 0.2.0 or 0.2.1 installs. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
 
-## Before installing
+## In this build
 
-The Pro code lives in **[pro/scripts](pro/scripts/)**. The top-level `scripts/` folder contains the original Ober Driver. Keep only one driver enabled.
+- Climb from Bronze to Diamond. Review goals, achievements and request statistics in **Career → Partner programme**.
+- Earn daily and weekly bonuses in the regular fare payment. Wanted drivers must clear their stars and wait 60 seconds before returning.
+- XL requires model approval and seat checks. Impact details replace rapid-slowing notices.
 
-The v0.1.5.2 updater requires a managed v0.1.5.1 installation. Keep your previous installer and receipts for rollback. The source archive does not include the standalone updater.
+The [main branch](https://github.com/diskondire/OberDriver-diskondire/tree/main) retains the previous Ober Driver Pro v0.1.5.2 baseline while this candidate is tested on develop.
 
-## Acknowledgements
+[Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification)
 
-Built on [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver). [MIT license](LICENSE) · [Destination data under CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Full credits and asset licenses](pro/README.md#credits) · [Original upstream README](UPSTREAM.md)
+Based on [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver) under the [MIT license](LICENSE). Adapted destination data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Full credits](pro/README.md#credits).
