@@ -1,0 +1,145 @@
+--!strict
+-- Explicit offers retain the original deadline across phone and pump interruptions.
+local U = require("pro_ober_util")
+local Line = require("pro_ober_line")
+local Marks = require("pro_ober_marks")
+
+local Notice = require("pro_ober_notification")
+local Prompt = require("pro_ober_prompt")
+local Pump = require("pro_ober_pump")
+local log = U.log
+
+local M = {}
+
+local SECONDS = math.clamp(math.floor(require("pro_ober_config").window), 1, 120)
+
+type Point = { x: number, y: number, z: number }
+type Choice = { shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
+local now: Choice? = nil
+
+function M.start(words: string, pickup: Point, dest: Point, details: any?)
+    local ok, card = pcall(Notice.prepare, details)
+    if not ok then log("booking card unavailable: " .. tostring(card)) end
+    now = { info = details, started = false, words = words, card = if ok then card else nil,
+        pickup = pickup, dest = dest, up = false, t = 0 }
+    log(string.format("booking %s: %s (%ds)", if ok and card then "HUD" else "text", words, SECONDS))
+end
+
+local function take_down(c: Choice)
+    Prompt.clear()
+    c.shortcuts = nil
+    Marks.clear()
+    Marks.second(nil)
+    c.up = false
+    c.last = nil
+end
+
+-- Without an answer.
+function M.stop()
+    if now ~= nil then
+        take_down(now :: Choice)
+        Line.off("offer")
+        now = nil
+    end
+end
+
+local function phone_out(): boolean
+    local gameui = (vise :: any).gameui
+    if gameui == nil or gameui.phone == nil or gameui.phone.is_open == nil then
+        return false
+    end
+    local ok, open = pcall(gameui.phone.is_open)
+    return ok and open == true
+end
+
+local function put_up(c: Choice)
+    c.up, c.started = true, true
+    Marks.spot(Marks.STYLE_PLACE, c.pickup, Marks.NAME_PICKUP)
+    Marks.second(c.dest, Marks.NAME_DEST)
+end
+
+-- The phone and HUD reference the same offer object and the same deadline.
+function M.peek(): any
+    local c = now
+    if not c or not c.info or not c.ready then return nil end
+    return c
+end
+
+function M.visible(c: any): number
+    if c == now and not c.started then c.started = true end
+    return math.max(0, math.ceil(SECONDS - c.t))
+end
+
+function M.respond(c: any, answer: string)
+    if c ~= now or not c or not c.started or c.phoneAnswer or c.t >= SECONDS then return end
+    if answer == "accept" or answer == "decline" then c.phoneAnswer = answer end
+end
+
+function M.tick(dt: number, sits: boolean, cab: string): string?
+    local c = now
+    if c == nil then return nil end
+    if U.paused() or U.stood > 0 then
+        Line.off("offer")
+        c.last, c.phoneAnswer = nil, nil
+        if c.up or c.shortcuts~=nil then take_down(c) end
+        return nil
+    end
+    if c.started then
+        c.t += dt
+        if c.t >= SECONDS then
+            M.stop()
+            log(string.format("offer expired after %.1fs", c.t))
+            return "expired"
+        end
+    end
+    c.ready = sits and Line.offer_ready()
+    local phone = phone_out()
+    local reply = c.phoneAnswer
+    c.phoneAnswer = nil
+    -- Keep refuelling independent of visibility and the shared deadline.
+    local canPrompt = c.ready and not phone and not Pump.at(cab)
+    if not canPrompt and c.shortcuts ~= nil then
+        Prompt.clear()
+        c.shortcuts = nil
+    end
+    if not reply and canPrompt and c.shortcuts and c.up then
+        reply = Prompt.answer()
+    end
+    if reply and c.ready then
+        log(string.format("booking %s after %.1fs",reply,c.t))
+        M.stop()
+        if reply == "accept" then Marks.second(c.dest, Marks.NAME_DEST) end
+        return reply
+    end
+    if not c.ready or (phone and c.started) then
+        Line.off("offer")
+        c.last = nil
+        if c.up then take_down(c) end
+        return nil
+    end
+    if canPrompt and c.shortcuts == nil then
+        c.shortcuts = Prompt.offer()
+        log("booking shortcuts=" .. tostring(c.shortcuts))
+    end
+    local left = SECONDS - c.t
+    if c.card then
+        if Notice.draw(c.card, left, SECONDS, c.shortcuts == true) then
+            if not c.up then
+                Line.off("note")
+                put_up(c)
+            end
+            return nil
+        end
+        c.card = nil
+        if c.up then take_down(c) end
+    end
+    local n = math.ceil(left)
+    if n ~= c.last then
+        Line.set("offer", string.format("%s  (%ds)  %s", c.words, n, if c.shortcuts then "Accept / Decline" else "Use Ober on phone"))
+        c.last = n
+    end
+    if not c.up and Line.shows("offer") then put_up(c) end
+    return nil
+end
+
+return M

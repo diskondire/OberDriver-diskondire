@@ -1,3 +1,5 @@
+**Ober Driver Pro** lives in [pro/](pro/README.md) on this branch. See the [roadmap](pro/ROADMAP.md). The root scripts are the original Ober Driver 0.4.1. Do not enable both drivers together.
+
 <p align="center"><img src="docs/ober_icon.png" width="256" alt="Ober"></p>
 
 # Ober Driver

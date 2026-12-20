@@ -1,0 +1,258 @@
+--!nonstrict
+-- Test build. Unsupported readings cannot create penalties. Never infer
+-- cosmetic damage. Compare the same sensor at boarding and during travel.
+local U=require("pro_ober_util")
+local J=require("pro_ober_journal")
+local C=require("pro_ober_config").condition
+local M={}
+local function sample(native,cab)
+    local ok,n=U.call(native,"h->f32",cab)
+    if ok and type(n)=="number" and n>=0 and n<=1 then return n end
+    return nil
+end
+local function health(cab)
+    return sample("VEHICLE::GET_VEHICLE_BODY_HEALTH",cab),sample("VEHICLE::GET_VEHICLE_ENGINE_HEALTH",cab)
+end
+function M.percent(cab)
+    local a,b=health(cab)
+    if a or b then return math.floor(100*math.min(a or 1,b or 1)+0.0001) end
+    return nil
+end
+-- All rates are per active second. Sample motion at 4 Hz. A single hard
+-- stop does not establish a pattern. Impacts already scored by condition
+-- do not generate a second deceleration penalty.
+local Config=require("pro_ober_config")
+local Pref=require("pro_ober_preferences")
+local S=Config.safety
+local function policy(s)
+    if not s.policy then s.policy=Pref.policy(s.row and s.row.service) end
+    return s.policy
+end
+local function changed(s,before,reason)
+    s.minComfort=math.min(s.minComfort or 100,s.comfort)
+    local delta=math.floor(before-s.comfort+0.5)
+    s.feedback=string.format("-%d%%  %s",delta,reason)
+    s.feedbackUntil=U.clock+3
+    s.meterUntil=U.clock+7
+end
+local function lose(s,points,reason)
+    s.incidents=(s.incidents or 0)+1
+    local before=s.comfort
+    local p=policy(s)
+    s.comfort=math.max(0,before-math.max(1,math.floor(points*p.factor+0.5)))
+    changed(s,before,reason)
+    s.calmAt=U.clock+5
+    if s.comfort<p.floor then
+        s.pull=true
+        s.comfortExit=true
+    elseif p.floor>0 and before>=p.floor+15 and s.comfort<p.floor+15 then
+        J.notify("Final warning","Slow down or the rider will cancel",true)
+    elseif before>=60 and s.comfort<60 then
+        J.notify("Passenger upset","Please drive smoothly",true)
+    elseif (s.warnAt or 0)<=U.clock then
+        J.notify("Passenger concerned",reason,true)
+    end
+    s.warnAt=U.clock+6
+    U.log(string.format("comfort %.1f -> %.1f (%s)",before,s.comfort,reason))
+end
+
+function M.motion(s,t,v,h)
+    local dt=t-s.sampleAt
+    if dt<0.25 then return end
+    local prev=s.velocity
+    local oldH=s.heading
+    s.sampleAt=t
+    s.velocity=v
+    s.heading=h
+    if dt>0.65 or not v or not prev then
+        s.slowTime,s.slowSamples=0,0
+        s.fast=0
+        s.turn=0
+        return
+    end
+    local p=policy(s)
+    local limit=p.strict and 45 or Config.maxSafeSpeed
+    local seconds=p.strict and 4 or S.speedSeconds
+    local lateral=p.strict and 8 or S.lateral
+    local fast=p.speed and Config.maxSafeSpeed>0 and v>limit
+    if fast and prev>limit then
+        s.fast=s.fast+dt
+        if s.fast>=seconds then
+            s.fast=0
+            s.speedSeconds=(s.speedSeconds or 0)+seconds
+            lose(s,p.strict and 13 or 4,"Speeding")
+            if s.pull then return end
+        end
+    else
+        s.fast=0
+    end
+    -- Deceleration alone cannot establish brake input.
+    local decel=(prev-v)/dt
+    local hard=p.braking and prev>=14 and v>=4 and decel>=S.brake and decel<22 and t>=s.brakeAt
+    if hard then
+        s.slowTime=(s.slowTime or 0)+dt
+        if s.slowTime>=0.50 and (s.slowSamples or 0)>=1 then
+            s.brakeAt=t+6
+            s.feedback="Rapid slowing  /  No penalty"
+            s.feedbackUntil=t+2.5
+            s.meterUntil=t+4
+            U.log(string.format("rapid slowing advisory %.1f m/s2",decel))
+        end
+        s.slowSamples=(s.slowSamples or 0)+1
+    else
+        s.slowTime,s.slowSamples=0,0
+    end
+    local turn=0
+    if p.turns and h and oldH and math.min(v,prev)>9 then
+        local yaw=math.abs((h-oldH+math.pi)%(2*math.pi)-math.pi)
+        if yaw<1.25 then turn=yaw*math.min(v,prev)/dt end
+    end
+    if turn>=lateral and t>=s.turnAt then
+        s.turn=s.turn+dt
+        if s.turn>=(p.strict and 0.5 or S.turnSeconds) then
+            s.turnAt=t+3
+            s.turn=0
+            lose(s,p.strict and 10 or 3,"Cornering")
+        end
+    else
+        s.turn=0
+    end
+    if p.recover and not fast and turn<lateral and v>=3 and t>=s.calmAt then
+        s.comfort=math.min(s.ceiling,s.comfort+(p.strict and 0.65 or S.recovery)*dt)
+    end
+end
+
+local function sampleMotion(s,cab)
+    if U.clock-s.sampleAt<0.25 then return end
+    local a,v=U.call("ENTITY::GET_ENTITY_SPEED","h->f32",cab)
+    local b,h=false,nil
+    if policy(s).turns then b,h=U.call("ENTITY::GET_ENTITY_HEADING","h->f32",cab) end
+    if not (a and type(v)=="number" and v>=0 and v<150) then v=nil end
+    if not (b and type(h)=="number" and math.abs(h)<=6.284) then h=nil end
+    M.motion(s,U.clock,v,h)
+end
+
+local function points(n)
+    if n then return math.floor(n*100+0.0001) end
+    return nil
+end
+function M.inspect(cab)
+    local body,engine=health(cab)
+    if not body and not engine then return nil,nil,nil end
+    return points(math.min(body or 1,engine or 1)),points(body),points(engine)
+end
+
+local nextWatch=0
+local lastCab=nil
+local prior=nil
+function M.watch(cab,band)
+    if not cab then lastCab=nil prior=nil return end
+    if lastCab~=cab then lastCab=cab prior=nil nextWatch=0 end
+    if U.clock<nextWatch then return end
+    nextWatch=U.clock+1
+    local n=M.percent(cab)
+    if not n then return end
+    local services=band(n)
+    if prior and services~=prior then
+        J.notify("Vehicle eligibility",services,true)
+    end
+    prior=services
+end
+
+function M.restrict(percent,service)
+    if not percent then return nil end
+    if percent<(service=="Moto" and S.bikeMinimum or C.minimum) then return "Repair required" end
+    if service=="Executive" and percent<C.executive then return "Repair for Executive" end
+    if (service=="Premium" or service=="Premium XL") and percent<C.premium then return "Repair for Premium" end
+    if service=="Comfort" and percent<C.comfort then return "Repair for Comfort" end
+    return nil
+end
+function M.start(s,cab)
+    if s.baseline then return end
+    s.baseline=true
+    s.comfort=100
+    s.ceiling=100
+    s.fast=0
+    s.turn=0
+    s.sampleAt=U.clock
+    s.brakeAt=0
+    s.turnAt=0
+    s.lastBrake=-60
+    s.calmAt=0
+    s.body,s.engine=health(cab)
+    s.prevBody,s.prevEngine=s.body,s.engine
+    s.meterUntil=U.clock+4
+    s.minComfort=100
+    s.stage=0
+    U.log("damage baseline body="..tostring(s.body).." engine="..tostring(s.engine))
+    if not s.body and not s.engine then J.notify("Condition unavailable","Damage cancellation disabled",true) end
+end
+function M.tick(s,cab,force)
+    if s.pull then return true end
+    if not s.baseline or s.closed then return false end
+    local p=policy(s)
+    if not force and s.healthAt and U.clock<s.healthAt then
+        if s.movingPhase then sampleMotion(s,cab)
+        else s.sampleAt=U.clock s.velocity=nil s.heading=nil end
+        return s.pull==true
+    end
+    s.healthAt=U.clock+0.2
+    local a,b=health(cab)
+    local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
+    local stage=0
+    if loss>=C.cancel then stage=4 elseif loss>=C.major then stage=3
+    elseif loss>=C.minor then stage=2 elseif loss>=C.warn then stage=1 end
+    -- Detect a sudden loss, not normal accumulated wear or a missing sample.
+    local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
+    s.prevBody,s.prevEngine=a,b
+    if step>=0.1 then
+        s.brakeAt=U.clock+2
+        s.slowTime,s.slowSamples=0,0
+        U.log(string.format("damage sample step %.3f total %.3f stage %d",step,loss,stage))
+    end
+    if p.damage and stage<=s.stage and step>=0.25 and U.clock>=(s.impactAt or 0) then
+        s.impactAt=U.clock+1.5
+        s.sampleAt=U.clock
+        s.velocity=nil
+        s.heading=nil
+        lose(s,math.clamp(math.ceil(step*3),2,9),"Impact")
+        return s.pull==true
+    end
+    if (not p.damage and stage<4) or stage<=s.stage then
+        if s.movingPhase then sampleMotion(s,cab)
+        else s.sampleAt=U.clock s.velocity=nil s.heading=nil end
+        return s.pull==true
+    end
+    s.brakeAt=U.clock+2
+    s.sampleAt=U.clock
+    s.velocity=nil
+    s.heading=nil
+    local cap=({90,75,50,0})[stage]
+    local before=s.comfort
+    s.comfort=math.max(0,s.comfort-(s.ceiling-cap))
+    s.incidents=(s.incidents or 0)+1
+    changed(s,before,"Damage")
+    s.calmAt=U.clock+5
+    s.ceiling=cap
+    if s.comfort<p.floor and stage<4 then
+        s.pull=true
+        s.comfortExit=true
+        return true
+    end
+    s.stage=stage
+    U.log(string.format("condition loss %.1f%% stage %d",loss,stage))
+    if stage==4 then
+        s.pull=true
+        return true
+    elseif stage==3 then
+        s.damage=25
+        J.notify("Major damage","25% fare deduction / No tip",true)
+    elseif stage==2 then
+        s.damage=10
+        J.notify("Vehicle damaged","10% fare deduction",true)
+    else
+        J.notify("Passenger concerned","Please drive carefully",true)
+    end
+    return false
+end
+return M

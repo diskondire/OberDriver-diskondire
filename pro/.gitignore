@@ -1,0 +1,14 @@
+node_modules/
+*.log
+*.ini
+*.exe
+*.dll
+*.asi
+.env*
+scripts/.data/
+scripts/.ober-pro-*.json
+*.pro-off
+*.sav
+*.bak
+*.ober-tmp
+dist/
