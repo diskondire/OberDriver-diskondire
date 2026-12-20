@@ -355,4 +355,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("pro_ober_diagnostics").write(string.format("v0.1.5.1 / Ober 0.5.0 loaded, session %d", Pick.session), true)
+require("pro_ober_diagnostics").write(string.format("v0.1.5.2 / Ober 0.5.0 loaded, session %d", Pick.session), true)

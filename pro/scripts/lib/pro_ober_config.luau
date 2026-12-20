@@ -6,7 +6,7 @@ return {
     condition = {minimum=60,comfort=75,premium=85,executive=95,
         major=8, quiet=1.2, cancel=22,
         limits={Saver=30,Moto=15,Economy=25,["Economy XL"]=25,Comfort=22,
-            Premium=20,["Premium XL"]=20,Executive=15},
+            Premium=18,["Premium XL"]=18,Executive=15},
         -- Loss in percentage points, comfort ceiling, fare deduction %, star cap
         bands={{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}},
     journey = {base=30,perKm=65,peak=0.15,rain=0.10,heavy=0.20,

@@ -316,21 +316,21 @@ local function report(a: number)
     label(407,225,level,32,235,GREEN,a)
     label(407,273,s.reviews.." reviews",23,235,GREY,a)
     Phone.round_rect(LEFT,321,610,196,26,CARD,a)
-    local nextGoal,progress="Priority unlocked",1
+    local nextGoal,progress="High Priority unlocked",1
     if not qualified then
         nextGoal=string.format("Build your profile   /   %d of %d reviews",s.reviews,d.minimumReviews)
         progress=s.reviews/d.minimumReviews
     elseif rating<d.standard then
-        nextGoal=string.format("Standard dispatch at %.2f",d.standard)
+        nextGoal=string.format("Standard Priority at %.2f",d.standard)
         progress=rating/d.standard
     elseif grace==0 then
-        nextGoal=string.format("Pickup protection at %.2f",Config.pickup.minimumRating)
+        nextGoal=string.format("Late Pickup Protection at %.2f",Config.pickup.minimumRating)
         progress=rating/Config.pickup.minimumRating
     elseif rating<d.priority then
-        nextGoal=string.format("Priority dispatch at %.2f",d.priority)
+        nextGoal=string.format("High Priority at %.2f",d.priority)
         progress=rating/d.priority
     end
-    label(67,362,if level=="Priority" then "MILESTONE REACHED" else "NEXT MILESTONE",22,550,GREY,a)
+    label(67,362,if level=="High Priority" then "MILESTONE REACHED" else "NEXT MILESTONE",22,550,GREY,a)
     label(67,416,nextGoal,32,550,WHITE,a)
     Phone.rect(68,466,550,10,PILL,a)
     if progress>0 then Phone.rect(68,466,550*math.min(1,progress),10,GREEN,a) end
@@ -339,11 +339,11 @@ local function report(a: number)
         label(LEFT,y,title,26,330,WHITE,a)
         Phone.line(RIGHT,y,word,"semibold",Phone.fit(word,"semibold",25,260),if active then GREEN else GREY,a,"right")
     end
-    benefit(645,"Dispatch",level,level=="Priority" or level=="Standard")
-    benefit(716,"Pickup protection",if grace>0 then "+"..grace.."s active" else string.format("Unlock at %.2f",Config.pickup.minimumRating),grace>0)
+    benefit(645,"Dispatch",level,level=="High Priority" or level=="Standard Priority")
+    benefit(716,"Late Pickup Protection",if grace>0 then "+"..grace.."s active" else string.format("Unlock at %.2f",Config.pickup.minimumRating),grace>0)
     benefit(787,"Service access",if s.rides<10 then (10-s.rides).." trial trips left" else "See Vehicle",s.rides>=10)
     label(LEFT,872,if Stats.last=="" then "Complete a job to see your review" else Stats.last,25,610,WHITE,a)
-    label(LEFT,937,if level=="Recovery" then "Decline early to avoid a cancellation review" else "Protect your rating with smooth, on-time trips",23,610,GREY,a)
+    label(LEFT,937,if level=="Low Priority" then "Decline early to avoid a cancellation review" else "Protect your rating with smooth, on-time trips",23,610,GREY,a)
     button(1052,"Partner programme   /   Preview",true,false,a)
 end
 
@@ -386,7 +386,7 @@ local function booking(a: number)
     local detail = Stats.rating() .. "    /    " .. level
     if incoming then
         local bonus = Journal.grace(Stats.now.stars,Stats.now.reviews)
-        detail = detail .. (if bonus>0 then "   /   +"..bonus.."s grace" else "   /   No grace")
+        detail = detail .. (if bonus>0 then "   /   +"..bonus.."s grace" else "   /   No protection")
     end
     if b.record and not b.record.arrived then detail = Journal.timer(b.record)
     elseif b.record and b.record.late>0 then detail = "Late pickup   /   -"..b.record.late.."%" end

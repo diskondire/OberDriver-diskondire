@@ -12,7 +12,7 @@ local function init(service)
     return s
 end
 for name,limit in pairs({Economy=25,["Economy XL"]=25,Saver=30,Moto=15,Comfort=22,
-    Premium=20,["Premium XL"]=20,Executive=15}) do
+    Premium=18,["Premium XL"]=18,Executive=15}) do
     local s=init(name)
     health=1-(limit-0.1)/100
     check(not C.tick(s,cab,true),name.." below")

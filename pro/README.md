@@ -1,8 +1,12 @@
 # Ober Driver Pro
 
-Windows Luau ride-hailing mod for GTA VI build 1.0.2.1 and VISE 0.9.0. The 0.1.5.1 build combines explicit bookings, tiered fares, driver ratings and the in-game phone with passenger and routing updates from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
+Windows Luau ride-hailing mod for GTA VI build 1.0.2.1 and VISE 0.9.0. The 0.1.5.2 build combines explicit bookings, tiered fares, driver ratings and the in-game phone with passenger and routing updates from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver/tree/v0.5.0).
 
 [Install and test 0.1.5.1](UPDATE-0.1.5.1.md) · [Previous update and surge settings](UPDATE-0.1.5.md)
+
+## 0.1.5.2 tuning
+
+Premium and Premium XL now cancel at 18 health points lost since boarding. The two-impact rule is unchanged. Career uses Low, Standard and High Priority and Late Pickup Protection. Close the game and launcher, run OberDriverPro-0.1.5.2.py on managed 0.1.5.1 and use 1 to install, 2 to verify or 3 to restore 0.1.5.1. The installer checklist has been removed.
 
 ## Development
 

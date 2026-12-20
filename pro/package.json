@@ -3,7 +3,7 @@
     "luau-web": "^1.5.1"
   },
   "name": "ober-driver-pro",
-  "version": "0.1.5-1",
+  "version": "0.1.5-2",
   "private": true,
   "scripts": {
     "test": "node tests/run.mjs"

@@ -137,9 +137,9 @@ function M.dispatch(): (string, number)
     if s.reviews == 0 or s.reviews < d.minimumReviews then return "New driver", 0 end
     -- Compare the same two-decimal score shown on the phone.
     local avg = tonumber(string.format("%.2f", s.stars / s.reviews)) or 0
-    if avg >= d.priority then return "Priority", 0 end
-    if avg >= d.standard then return "Standard", d.standardDelay end
-    return "Recovery", d.lowDelay
+    if avg >= d.priority then return "High Priority", 0 end
+    if avg >= d.standard then return "Standard Priority", d.standardDelay end
+    return "Low Priority", d.lowDelay
 end
 
 function M.delay(): number
