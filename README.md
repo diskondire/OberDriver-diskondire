@@ -9,7 +9,9 @@ Drive for hire in GTA VI. Choose the services your car qualifies for, accept req
 | Branch | Version | Purpose |
 | --- | --- | --- |
 | `main` | **Ober Driver Pro v0.1.5.2** | Current release |
-| [`develop`](https://github.com/diskondire/OberDriver-diskondire/tree/develop) | RdyeMe Partner v0.2.0 | Testing the redesigned phone and HUD |
+| [`develop`](https://github.com/diskondire/OberDriver-diskondire/tree/develop) | [RdyeMe Partner v0.2.3](https://github.com/diskondire/OberDriver-diskondire/tree/develop/releases/v0.2.3) | Release candidate with career progression and XL fixes |
+
+[RdyeMe Partner v0.2.3 installer and test notes](https://github.com/diskondire/OberDriver-diskondire/tree/develop/releases/v0.2.3) · [Development roadmap](https://github.com/diskondire/OberDriver-diskondire/tree/develop/pro/ROADMAP.md)
 
 ## What's new in v0.1.5.2
 
