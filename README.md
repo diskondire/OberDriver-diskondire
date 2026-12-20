@@ -9,7 +9,7 @@ Make a living driving around Leonida in **GTA VI**. RydeME Partner is an indepen
 **Early development · Experimental**  
 The current build is **v0.2.3**, a release candidate. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
 
-[Download the Windows installer](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
+[Download the Windows installer](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
 
 ## A shift in Leonida
 
@@ -42,7 +42,7 @@ We'll share gameplay once the core mechanics and driver interface are ready to d
 
 ## Community feedback
 
-Suggestions and bug reports are welcome in [GitHub Issues](https://github.com/diskondire/OberDriver-diskondire/issues). For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
+Suggestions and bug reports are welcome. [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues) is currently disabled. For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
 
 ## AI usage disclosure
 
