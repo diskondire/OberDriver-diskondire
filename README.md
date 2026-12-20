@@ -6,7 +6,7 @@ A single-passenger ride-hailing career for GTA VI. Choose eligible services, ans
 
 **Release candidate** · Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target
 
-[Download the Windows installer](https://github.com/diskondire/OberDriver-diskondire/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Install and roll back](pro/README.md) · [Changelog](CHANGELOG.md)
+[Download the Windows installer](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Install and roll back](pro/README.md) · [Changelog](CHANGELOG.md)
 
 ## Start driving
 
@@ -22,7 +22,7 @@ The installer supports a clean VISE setup and managed 0.1.5.2, 0.2.0 or 0.2.1 in
 - Earn daily and weekly bonuses in the regular fare payment. Wanted drivers must clear their stars and wait 60 seconds before returning.
 - XL requires model approval and seat checks. Impact details replace rapid-slowing notices.
 
-The [main branch](https://github.com/diskondire/OberDriver-diskondire/tree/main) retains the previous Ober Driver Pro v0.1.5.2 baseline while this candidate is tested on develop.
+The [main branch](https://github.com/diskondire/RydeME-Partner/tree/main) also contains the v0.2.3 release candidate.
 
 [Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification)
 
