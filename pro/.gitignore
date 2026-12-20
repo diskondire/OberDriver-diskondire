@@ -12,3 +12,7 @@ scripts/.ober-pro-*.json
 *.bak
 *.ober-tmp
 dist/
+
+__pycache__/
+scripts/.rdyeme-*.json
+*.rdyeme-tmp

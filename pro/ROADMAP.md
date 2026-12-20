@@ -2,13 +2,13 @@
 
 ## Confirmed priorities
 
-- **0.1.5.1** combines Career, collision tolerance, workshop detection and opt-in Journey Performance. [Test in game](UPDATE-0.1.5.1.md#what-to-test) before the rebrand.
-- **0.2.0** is the planned RdyeMe Partner transition. Keep the Vice Neon design, credits, legacy data and rollback compatibility. Verify artwork and spelling before migration.
+- **0.2.0** is the RdyeMe Partner migration. Check phone and HUD readability on HDR and ultrawide displays, inspect frame times around traffic and compare collision behaviour with 0.1.5.2.
+- **After live validation** investigate the reported crash and any repeatable stutters before adding new systems.
 - Later milestones cover career progression, airport and hotel pickups, nightlife, longer trips, simulated roadside assistance, demand maps and passenger expansion.
 
 ## Proposals
 
-### Ober Wallet (on hold)
+### RdyeMe Wallet (on hold)
 
 Give drivers a business balance with a transaction history. Show fares, tips, bonuses, deductions, rental fees, insurance, maintenance and net earnings. Allow withdrawals to the character's in-game account.
 

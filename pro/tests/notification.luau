@@ -17,7 +17,7 @@ vise.native.call=function(name,sig,...)
         local key,hash,x,y,w,h,rot,r,g,b,a,u,v,uu,vv=...
         calls+=1
         assert(x-w/2>=0 and y-h/2>=0 and x+w/2<=1 and y+h/2<=1,"HUD outside screen")
-        if key=="ober_timer" then
+        if key=="rdyeme_timer" then
             assert(math.abs(w*view[1]-h*view[2])<0.1,"ellipse")
             ring={frame=u*8+v*64,r=r,g=g,b=b}
         end
@@ -28,10 +28,10 @@ vise.native.call=function(name,sig,...)
     end
     return nativeCall(name,sig,...)
 end
-loaded.ober_phone=loaders.ober_phone()
-loaded.ober_notification=loaders.ober_notification()
-Offer=loaders.ober_offer()
-local Draw=loaded.ober_phone
+loaded.rdyeme_phone=loaders.rdyeme_phone()
+loaded.rdyeme_notification=loaders.rdyeme_notification()
+Offer=loaders.rdyeme_offer()
+local Draw=loaded.rdyeme_phone
 Draw.load()
 local words="Premium XL  Est. $88"
 local card={title=words,pickup="JDM International",destination="Frogswater",near="1.1 km",far="1.5 km"}
@@ -80,7 +80,7 @@ begin() frame(0) fault=true frame(1) fault=false
 check(string.find(outcome,"29s",1,true),"fallback on draw error")
 frame(1) check(calls==0 and string.find(outcome,"28s",1,true),"fallback has same deadline")
 check(frame(28)=="expired","fallback expiry")
-local cfg=require("ober_config")
+local cfg=require("rdyeme_config")
 cfg.bookingCard=false
 begin() frame(0) check(calls==0,"configured fallback") Offer.stop()
 cfg.bookingCard=true

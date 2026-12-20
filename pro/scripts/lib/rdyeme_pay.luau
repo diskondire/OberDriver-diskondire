@@ -1,0 +1,171 @@
+--!strict
+-- What a ride pays: a base fare and a price per km of the planned route (a detour pays nothing), and a tip for a
+-- fast ride that the cab's damage on the way cuts down (fast alone would be too cheap).
+
+local U = require("rdyeme_util")
+local call, log = U.call, U.log
+
+local Journey = require("rdyeme_journey")
+local Journal = require("rdyeme_journal")
+local Stats = require("rdyeme_stats")
+local Rating = require("rdyeme_rating")
+local M = {}
+
+local BASE, PER_KM = 12, 15
+-- The ride's target time: the route at this speed plus some seconds to pull away (rides of 1.8-3.6 km took
+-- 93-127 s, 19-28 m/s).
+local REF_SPEED, PULL_AWAY = 20, 15
+local TIP_MAX = 0.5
+-- Body + engine health lost that takes the whole tip. Both read 0..1 (1 whole).
+local DAMAGE_ALL = 0.3
+
+-- The token is never serialized. A hot reload starts offline with no payable trip.
+local active: any = nil
+local serial = 0
+
+function M.estimate(meters: number, rate: number): number
+    return math.floor((BASE + meters / 1000 * PER_KM) * rate + 0.5)
+end
+
+function M.accept(cab: string, quote: any, meters: number, premium: number?): any
+    local surge=premium or 1
+    if not (surge>=1 and surge<=require("rdyeme_config").demand.cap) then return nil end
+    if active or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
+    serial += 1
+    local ticket = table.freeze({ id = serial, cab = cab, name = quote.name, rate = quote.rate, surge = surge,
+        meters = meters, generation = Stats.generation() })
+    active = { ticket = ticket, accepted = U.clock, t = 0, risky = 0, reboarded = false }
+    log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate*ticket.surge, M.estimate(meters, ticket.rate*ticket.surge)))
+    return ticket
+end
+
+local function health(cab: string): (number, number)
+    local okb, body = call("VEHICLE::GET_VEHICLE_BODY_HEALTH", "h->f32", cab)
+    local oke, engine = call("VEHICLE::GET_VEHICLE_ENGINE_HEALTH", "h->f32", cab)
+    return if okb and type(body) == "number" then body else -1, if oke and type(engine) == "number" then engine else -1
+end
+
+-- The fare named the destination: the clock runs from here.
+function M.start(ticket: any)
+    local r = active
+    if not r or ticket ~= r.ticket or r.started then return end
+    r.body, r.engine = health(ticket.cab)
+    r.waitTime = U.clock - r.accepted
+    r.started = true
+    log(string.format("meter #%d pickup %.1fs", ticket.id, r.waitTime))
+end
+
+function M.tick(dt: number, _velocity: number)
+    local r = active
+    if r and r.started then
+        r.t += dt
+        -- Condition.motion owns continuous speeding, including the setting.
+    end
+end
+
+function M.reboard()
+    if active then active.reboarded = true end
+end
+
+-- Claim exactly once, before logging, persistence or passenger cleanup.
+function M.driverCancel(ticket: any, aboard: boolean): boolean
+    local r = active
+    if not r or r.ticket ~= ticket or not Stats.current(ticket.generation) or active ~= r then return false end
+    active = nil
+    Stats.cancelled(aboard or r.started == true)
+    log("driver cancelled #" .. ticket.id)
+    return true
+end
+
+function M.cancel(ticket: any, failed: boolean?)
+    local r = active
+    if not r or ticket ~= r.ticket then return end
+    active = nil
+    log("cancel #" .. ticket.id)
+    if failed and r.started and Stats.current(ticket.generation) then Stats.failed() end
+end
+
+local function amounts(r: any): (number, number, number)
+    local ticket = r.ticket
+    local cab = ticket.cab
+    local fare = M.estimate(ticket.meters, ticket.rate*ticket.surge)
+    local target = ticket.meters / REF_SPEED + PULL_AWAY
+    local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, TIP_MAX) else 0
+    local body, engine = health(cab)
+    local damage = 0
+    if r.body >= 0 and body >= 0 then
+        damage += math.max(0, r.body - body)
+    end
+    if r.engine >= 0 and engine >= 0 then
+        damage += math.max(0, r.engine - engine)
+    end
+    if r.ignoreDamage then damage=0 end
+    local kept = math.clamp(1 - damage / DAMAGE_ALL, 0, 1)
+    local tip = math.floor(fare * share * kept + 0.5)
+    log(string.format("pay: %d $ + tip %d $ (%.0f s for a target of %.0f s, speed share %.2f; body %.3f, engine %.3f, "
+        .. "damage %.3f, kept %.2f)", fare, tip, r.t, target, share, body, engine, damage, kept))
+    return fare, tip, Rating.score(true, damage, r.t, target, r.waitTime, r.reboarded, if ticket.name=="Saver" then 0 else r.risky)
+end
+
+-- The pay goes to the bank account (the shared account the pay app's income notice stands for).
+local BANK, WALLET = 0x545AA73A, 0x96F2DE61
+
+-- Books `amount` to the player's BuckMe account; before the story opens it (no account item: -1) as cash in hand.
+-- False when VISE lacks VISE::_ADD_CASH or neither is found; second, whether it went to the cash in hand.
+local function credit(amount: number): (boolean, boolean)
+    local n = math.floor(amount + 0.5)
+    local ok, balance = call("VISE::_ADD_CASH", "u32,i64->i64", BANK, n)
+    if not ok then
+        log("pay not booked: no VISE::_ADD_CASH")
+        return false, false
+    end
+    if type(balance) == "number" and balance >= 0 then
+        log(string.format("pay booked: %d, bank %d", n, balance))
+        return true, false
+    end
+    -- Only a definite refusal permits a second bucket. An ambiguous return may have paid.
+    if balance ~= -1 then
+        log("ambiguous bank response, no retry")
+        return false, false
+    end
+    local okw, cash = call("VISE::_ADD_CASH", "u32,i64->i64", WALLET, n)
+    if okw and type(cash) == "number" and cash >= 0 then
+        log(string.format("pay booked: %d, paid in cash (no BuckMe account), cash %d", n, cash))
+        return true, true
+    end
+    log(string.format("pay not booked: bank %s, cash %s", tostring(balance), tostring(if okw then cash else "?")))
+    return false, false
+end
+
+function M.finish(ticket: any, cab: string, area: number, record: any?): any
+    local r = active
+    if not r or r.ticket ~= ticket or not r.started or ticket.cab ~= cab then
+        log("settlement refused: stale, cancelled or unboarded trip")
+        return nil
+    end
+    -- Consume before calling any native or persistence callback, including reentrant ones.
+    active = nil
+    if record and (record.pull or record.closed) then
+        log("settlement refused: cancelled or closed receipt")
+        return nil
+    end
+    if not Stats.current(ticket.generation) then
+        log("settlement refused: save changed or unavailable")
+        return nil
+    end
+    if record then r.waitTime = 0 end -- pickup lateness is scored once against the actual route
+    if record and record.policy then
+        r.ignoreDamage = not record.policy.damage
+        r.risky = record.speedSeconds or 0
+    end
+    local gross, rawTip, rawStars = amounts(r)
+    local fare, tip, stars, late, damage = Journal.net(record,gross,rawTip,rawStars)
+    local reward=Journey.reward(record,fare)
+    local paid, cash = credit(fare + tip + reward)
+    if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
+    Stats.add(ticket.meters, fare + tip + reward, area, stars)
+    log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
+    return { fare = fare, tip = tip, reward = reward, cash = cash, stars = stars, late = late, damage = damage }
+end
+
+return M

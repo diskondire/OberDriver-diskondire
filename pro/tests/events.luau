@@ -1,8 +1,8 @@
-local C=require("ober_condition")
-local J=require("ober_journal")
-local N=require("ober_notification")
-local D=require("ober_phone")
-local P=require("ober_preferences")
+local C=require("rdyeme_condition")
+local J=require("rdyeme_journal")
+local N=require("rdyeme_notification")
+local D=require("rdyeme_phone")
+local P=require("rdyeme_preferences")
 local draws=0
 D.on_screen=function() draws+=1 return true end
 local s={row={service="Comfort"},arrived=true,movingPhase=true}

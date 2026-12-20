@@ -1,0 +1,188 @@
+r"""RdyeMe Partner 0.2.0 | Update from Ober Driver Pro 0.1.5.2
+Close GTA VI, VISE and your launcher first. Keep this file for rollback.
+Your mod preferences and ride history follow the active version.
+No game saves or launcher settings are edited.
+"""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import zlib
+
+OLD = ".ober-pro-0.1.5.2.json"
+NEW = ".rdyeme-0.2.0.json"
+OLD_DATA = ".data/ober_driver_pro.json"
+NEW_DATA = ".data/rdyeme_partner.json"
+CREDITS = @CREDITS@
+PACKAGE = (
+@PACKAGE@
+)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def inspect(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError(f"Redirected path: {path}")
+    return info
+
+
+def read(path):
+    st = inspect(path)
+    if st is None:
+        return None
+    if not stat.S_ISREG(st.st_mode):
+        raise ValueError(f"Expected a normal file: {path}")
+    return path.read_bytes()
+
+
+def replace(path, before, after):
+    if read(path) != before:
+        raise ValueError(f"File changed during update: {path}")
+    if after is None:
+        path.unlink()
+        return
+    temp = tempfile.NamedTemporaryFile(dir=path.parent, suffix=".rdyeme-tmp", delete=False)
+    name = Path(temp.name)
+    try:
+        with temp:
+            temp.write(after)
+            temp.flush()
+            os.fsync(temp.fileno())
+        # Every write creates a new file. Never overwrite a racing destination.
+        if os.name == "nt":
+            os.rename(name, path)
+        else:
+            os.link(name, path)
+    finally:
+        name.unlink(missing_ok=True)
+
+
+def plan(root):
+    scripts = Path(os.path.abspath(root)) / "scripts"
+    for folder in [*reversed(scripts.parents), scripts, scripts/"lib", scripts/"media", scripts/".data"]:
+        info = inspect(folder)
+        if info is None and folder == scripts/".data":
+            continue
+        if info is None or not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"Missing folder: {folder}")
+    if inspect(scripts/"ober_driver.luau") is not None:
+        raise ValueError("Original OberDriver is enabled. Disable it before updating.")
+    receipts = [p.name for p in scripts.iterdir() if p.name.lower().startswith((".ober-pro-", ".rdyeme-")) and p.name.lower().endswith(".json")]
+    if len(receipts) != 1 or receipts[0] not in (OLD, NEW):
+        raise ValueError("Expected one managed 0.1.5.2 or 0.2.0 installation.")
+    package = base64.b64decode(PACKAGE, validate=True)
+    if digest(package) != "@SHA@":
+        raise ValueError("Corrupt download")
+    old, new, content = json.loads(zlib.decompress(package))
+    reverse = receipts[0] == NEW
+    first, last, src, dst, data_from, data_to = (
+        (NEW, OLD, new, old, NEW_DATA, OLD_DATA) if reverse else
+        (OLD, NEW, old, new, OLD_DATA, NEW_DATA))
+    current = read(scripts/first)
+    record = json.loads(current)
+    if record["files"] != src or inspect(scripts/last) is not None:
+        raise ValueError("File manifest mismatch")
+    if reverse:
+        target = base64.b64decode(record["previous"], validate=True)
+        if digest(target) != record["previous_hash"] or json.loads(target)["files"] != dst:
+            raise ValueError("Damaged rollback receipt")
+    else:
+        target = json.dumps(dict(files=dst, previous=base64.b64encode(current).decode(),
+                                 previous_hash=digest(current)), indent=2).encode()
+
+    files = {}
+    remove = []
+    create = []
+    for name, expected in src.items():
+        path = scripts/name
+        data = read(path)
+        if data is None or digest(data) != expected:
+            raise ValueError(f"Missing or locally edited file: {path}")
+        files[expected] = data
+        remove.append((path, data, None))
+    for name, expected in dst.items():
+        path = scripts/name
+        if inspect(path) is not None:
+            raise ValueError(f"Destination already exists: {path}")
+        data = files.get(expected)
+        if data is None:
+            data = base64.b64decode(content[expected], validate=True)
+        if digest(data) != expected:
+            raise ValueError(f"Bad payload: {name}")
+        create.append((path, None, data))
+    migrate = []
+    data = read(scripts/data_from)
+    if inspect(scripts/data_to) is not None:
+        raise ValueError(f"Two possible profiles. Preserve and check {scripts/data_to} first.")
+    if data is not None:
+        if not isinstance(json.loads(data), dict):
+            raise ValueError(f"Invalid VISE profile: {data_from}")
+        migrate = [(scripts/data_to, None, data), (scripts/data_from, data, None)]
+    # Stage assets while the old version is intact. Activate only after migration.
+    create.sort(key=lambda step: step[0].parent == scripts)
+    remove.sort(key=lambda step: step[0].parent != scripts)
+    steps = create[:-1] + [(scripts/last, None, target)] + remove[:1] + migrate
+    steps += remove[1:] + [(scripts/first, current, None), create[-1]]
+    return reverse, steps
+
+
+def apply(root, action):
+    reverse, changes = plan(root)
+    version = "0.2.0" if reverse else "0.1.5.2"
+    if action == "2":
+        return f"Verified {version} and its transition files. Nothing changed."
+    if action != ("3" if reverse else "1"):
+        raise ValueError(f"Already on {version}. Nothing changed.")
+    completed = []
+    try:
+        for path, before, after in changes:
+            replace(path, before, after)
+            completed.append((path, before, after))
+        if plan(root)[0] == reverse:
+            raise ValueError("Post-install verification failed")
+    except BaseException as error:
+        failed = []
+        for path, before, after in reversed(completed):
+            try:
+                replace(path, after, before)
+            except BaseException:
+                failed.append(str(path))
+        if failed:
+            raise RuntimeError("Incomplete recovery. Keep game closed and check: " + ", ".join(failed)) from error
+        raise
+    return "Restored and verified 0.1.5.2." if reverse else "Installed and verified RdyeMe Partner 0.2.0."
+
+
+def main():
+    print(__doc__)
+    root = Path(r"L:\VODKA")
+    while True:
+        print("Game folder", root)
+        choice = input("\n1  Install 0.2.0\n2  Verify only\n3  Roll back to 0.1.5.2\nF  Change folder\nEnter to quit\n> ").strip().lower()
+        if choice == "f":
+            folder = input("Game folder > ").strip().strip('"')
+            if folder:
+                root = Path(folder)
+        elif choice in ("1", "2", "3"):
+            try:
+                print(apply(root, choice))
+            except Exception as error:
+                print("Stopped.", error)
+            input("Press Enter to close.")
+            return
+        elif not choice:
+            return
+
+
+if __name__ == "__main__":
+    main()
