@@ -35,14 +35,15 @@ end
 
 function M.prepare(info: any): any
     if not Pref.values.card or not Config.bookingCard or not info or not Draw.ready() then return nil end
-    local title = fit(info.title, "bold", 19, 181)
+    local title = fit(info.heading or info.title, "bold", 19, 181)
     local a = fit(info.pickup, "medium", 17, 198)
     local b = fit(info.destination, "medium", 17, 198)
-    if not (title and a and b) then
+    local via = if info.via then fit(info.via,"medium",17,198) else 0
+    if not (title and a and b and via) then
         U.log("booking: using native text for long or unsupported labels")
         return nil
     end
-    return { info = info, aspect = aspect(), title = title, a = a, b = b }
+    return { info = info, aspect = aspect(), title = title, a = a, b = b, via = via }
 end
 
 function M.draw(card: any, left: number, duration: number, quick: boolean?): boolean
@@ -51,27 +52,39 @@ function M.draw(card: any, left: number, duration: number, quick: boolean?): boo
     local accent = if fraction <= 0.2 then RED elseif fraction <= 0.4 then AMBER else GREEN
     local scale = math.min(math.clamp(Config.cardScale, 0.7, 1.6), 1080 * card.aspect / (W + 24))
     local ok, why = Draw.on_screen(card.aspect, scale, function(sw: number, sh: number)
-        local more=if info.note then 24 else 0
+        local gap=if info.via then 25 else 0
+        local more=gap+(if info.note then 24 else 0)
         local x,y = anchor(sw,sh,H+more)
         Draw.round_rect(x,y,W,H+more,18,PANEL,0.93)
         Draw.circle(x+33,y+27,19,WELL)
         Draw.ring(x+11,y+5,44,63,TRACK)
         Draw.ring(x+11,y+5,44,math.max(1,math.ceil(63*fraction)),accent)
         Draw.drawing("mark",x+18,y+12,30,30,WHITE)
-        Draw.line(x+64,y+27,info.title,"bold",card.title,WHITE)
-        Draw.line(x+W-12,y+27,math.ceil(left).."s","bold",17,accent,1,"right")
-        Draw.rect(x+21,y+63,2,19,TRACK)
-        Draw.circle(x+22,y+60,4,ORIGIN)
-        Draw.circle(x+22,y+85,4,DEST)
-        Draw.line(x+35,y+60,info.pickup,"medium",card.a,LIGHT)
-        Draw.line(x+35,y+85,info.destination,"medium",card.b,LIGHT)
-        Draw.line(x+W-12,y+60,info.near,"semibold",Draw.fit(info.near,"semibold",16,54),LIGHT,1,"right")
-        Draw.line(x+W-12,y+85,info.far,"semibold",Draw.fit(info.far,"semibold",16,54),LIGHT,1,"right")
-        local hint = if quick then "Use prompts or open RdyeMe" else "Open RdyeMe on your phone"
-        if info.note then
-            Draw.line(x+W/2,y+111,info.note,"semibold",Draw.fit(info.note,"semibold",16,W-20),AMBER,1,"center")
+        if info.heading then
+            Draw.line(x+64,y+16,info.heading,"bold",card.title,WHITE)
+            Draw.line(x+64,y+39,"Est. "..info.amount,"semibold",16,GREEN)
+        else
+            Draw.line(x+64,y+27,info.title,"bold",card.title,WHITE)
         end
-        Draw.line(x+W/2,y+113+more,hint,"semibold",16,GREEN,1,"center")
+        Draw.line(x+W-12,y+27,math.ceil(left).."s","bold",17,accent,1,"right")
+        Draw.rect(x+21,y+63,2,19+gap,TRACK)
+        Draw.circle(x+22,y+60,4,ORIGIN)
+        Draw.circle(x+22,y+85+gap,4,DEST)
+        if info.via then
+            Draw.circle(x+22,y+85,4,ORIGIN)
+            Draw.line(x+35,y+85,info.via,"medium",card.via,LIGHT)
+            Draw.line(x+W-12,y+85,info.leg,"semibold",Draw.fit(info.leg,"semibold",16,54),LIGHT,1,"right")
+        end
+        Draw.line(x+35,y+60,info.pickup,"medium",card.a,LIGHT)
+        Draw.line(x+35,y+85+gap,info.destination,"medium",card.b,LIGHT)
+        Draw.line(x+W-12,y+60,info.near,"semibold",Draw.fit(info.near,"semibold",16,54),LIGHT,1,"right")
+        Draw.line(x+W-12,y+85+gap,info.far,"semibold",Draw.fit(info.far,"semibold",16,54),LIGHT,1,"right")
+        local hint = if quick then "Use prompts or open RdyeMe" else "Open RdyeMe on your phone"
+        if info.footer then hint=info.footer..(if quick then "" else " / Open phone") end
+        if info.note then
+            Draw.line(x+W/2,y+111+gap,info.note,"semibold",Draw.fit(info.note,"semibold",16,W-20),AMBER,1,"center")
+        end
+        Draw.line(x+W/2,y+113+more,hint,"semibold",Draw.fit(hint,"semibold",16,W-20),GREEN,1,"center")
     end)
     if not ok then U.log("booking card failed, using objective: " .. tostring(why)) end
     return ok
@@ -88,7 +101,15 @@ function M.events(j: any)
     local pull = s and s.pull
     local comfort = s and s.comfort and not s.closed and not pull and not timing and Pref.values.hud and U.clock<(s.meterUntil or 0)
     local journey=s and s.journey and not s.closed and not pull and U.clock<s.journey.showUntil and not comfort
-    if not event and not timing and not pull and not comfort and not journey then return end
+    local tracker=nil
+    if s and not timing and not pull and j.info and j.info.kind then
+        if j.phase=="leave" then tracker=j.tracker or "Exiting"
+        elseif not s.closed and (j.phase=="find" or j.phase=="pickup" or j.phase=="wait" or j.phase=="board") then
+            local state=if j.phase=="board" then "Boarding" elseif j.walking or j.meeting then "Approaching" else "Waiting"
+            tracker=j.tracker or (if j.first then "1 Seated / 2 "..state else state)
+        end
+    end
+    if not event and not timing and not pull and not comfort and not journey and not tracker then return end
     if U.clock >= refreshAt then
         ratio, refreshAt = aspect(), U.clock + 3
     end
@@ -102,9 +123,12 @@ function M.events(j: any)
             Draw.line(x+66,top+26,title,"bold",Draw.fit(title,"bold",19,224),tone)
             Draw.line(x+66,top+51,detail,"medium",Draw.fit(detail,"medium",17,224),LIGHT)
         end
-        if event then panel(if timing or pull or comfort or journey then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
+        if event then panel(if timing or pull or comfort or journey or tracker then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
         if pull then
             panel(y,"Ride cancelled","Pull over for a safe exit",RED)
+        elseif tracker then
+            local head=if j.phase=="leave" then "Drop-off" else "Pickup"
+            panel(y,head.." / "..(s.row.riders or 1).." PAX",tracker,GREEN)
         elseif comfort then
             local n=math.clamp(s.comfort,0,100)
             local tone=if n>=90 then GREEN elseif n>=75 then LIGHT elseif n>=50 then AMBER
@@ -121,7 +145,8 @@ function M.events(j: any)
         elseif timing then
             local tone = if s.left<=30 then RED elseif s.left<=60 then AMBER else GREEN
             local stop=Services.active
-            panel(y,Journal.timer(s),if stop and stop.waiting then "Awaiting repair" elseif stop then stop.point.kind.." then "..s.row.pickup else s.row.pickup,tone)
+            local at=if s.row.via then (if s.pickupStart then "2/2  "..s.row.via else "1/2  "..s.row.pickup) else s.row.pickup
+            panel(y,Journal.timer(s),if stop and stop.waiting then "Awaiting repair" elseif stop then stop.point.kind.." then "..at else at,tone)
             local ratioLeft = s.left/math.max(1,s.row.limit)
             if s.left < 0 then
                 ratioLeft = if s.late>0 then (s.left+s.graceTime+s.cancelTime)/s.cancelTime
@@ -133,7 +158,7 @@ function M.events(j: any)
     end)
     if not ok and U.clock >= fallbackTick then
         fallbackTick = U.clock + 3
-        local msg = if pull then "Pull over safely" elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
+        local msg = if pull then "Pull over safely" elseif tracker then tracker elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
         if event then msg = msg .. "  " .. event.title .. "  " .. event.detail end
         U.hud(6,msg,3)
     end

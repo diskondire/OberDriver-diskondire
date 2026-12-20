@@ -319,6 +319,22 @@ vise.on_tick(function(dt)
         log("no save was loaded: on as usual")
     end
     if not held then
+        local cab=Ride.cab()
+        local trip=Ride.trip()
+        local incident=Career.inspect(cab)
+        if cab and trip and trip.boarded and trip.phase~="leave" and not trip.record.closed and U.exists(cab) then
+            local ok,dead=call("ENTITY::IS_ENTITY_DEAD","h->b",cab)
+            if ok and dead==true then incident="Vehicle destroyed" end
+        end
+        if incident then
+            if Ride.safety(incident) then
+                Career.suspend(incident)
+                go_offline(incident,Ride.offline_text(),true)
+                Journal.notify(incident,Career.status() or "Dispatch suspended",true)
+            elseif not trip or not trip.boarded then
+                Journal.notify("Rollover warning","Drive carefully  /  No penalty",true)
+            end
+        end
         local change=Career.poll(false)
         if change=="wanted" and (ready or Ride.busy()) then
             local trip=Ride.trip()
@@ -359,6 +375,7 @@ end)
 
 vise.on_unload(function(_reason)
     log("unload: discard any unsettled booking")
+    pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
     pcall(Pick.release_routes)
     Services.stop(true)
@@ -373,4 +390,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("rdyeme_diagnostics").write(string.format("v0.2.3 loaded (armaku base 0.5.0), session %d", Pick.session), true)
+require("rdyeme_diagnostics").write(string.format("v0.3.3 loaded (armaku base 0.5.0), session %d", Pick.session), true)

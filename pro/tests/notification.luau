@@ -68,6 +68,23 @@ for i,size in sizes do
     check(frame(4)=="expired" and calls==0,"close before key")
     buttons[1]=false
 end
+card.heading="Economy XL / 2 PAX"
+card.amount="$125"
+card.footer="Group booking / 1 pickup"
+for _,size in sizes do
+    view=size begin() frame(0)
+    check(ring and calls>65 and not outcome,"new group quote with surge")
+    Offer.stop() frame(0)
+end
+card.footer="Shared booking / 2 pickups"
+card.via="Red Rocks Meditation"
+card.leg="0.7 km"
+for _,size in sizes do
+    view=size begin() frame(0)
+    check(ring and calls>65 and not outcome,"group card with surge and two stops")
+    Offer.stop() frame(0)
+end
+card.via,card.leg,card.heading,card.amount,card.footer=nil,nil,nil,nil,nil
 for k,answer in {"accept","decline"} do
     begin() frame(0) frame(0.1)
     Offer.respond(Offer.peek(),answer)

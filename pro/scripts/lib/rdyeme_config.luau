@@ -5,7 +5,16 @@ return {
     career = {
         levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
         daily={5,25}, weekly={20,100}, cooldown=60,
+        rollover=120, destroyed=180, maxHold=600, repeatWindow=1800, invertedTime=0.7,
     },
+    -- Route metres between the two pickup locations and seconds for boarding at each stop.
+    groups = {enabled=true, minGap=150, maxRoute=3000, boardLimit=90,
+        approach=175, spawnGap=1.5, retry=12, stalled=4, recover=25, enterSpeed=1.5,
+        -- Relative weights: solo, group (one pickup), shared (two pickups).
+        weights={Moto={100,0,0}, Saver={25,20,55}, Economy={45,30,25},
+            ["Economy XL"]={10,70,20}, Comfort={65,35,0}, Premium={70,30,0},
+            ["Premium XL"]={10,90,0}, Executive={85,15,0}}},
+    fares={base=5, perKm=8, minimum=8},
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
@@ -49,7 +58,7 @@ return {
         { name = "Premium XL", rate = 2.5 },
         { name = "Executive",  rate = 3.0 },
     },
-    xlSeats = 5, -- passenger positions, excluding driver. One rider per job.
+    xlSeats = 5, -- passenger positions, excluding driver.
     maxSafeSpeed = 190 / 3.6, -- m/s. Set to 0 to disable the sustained speed penalty.
     diagnostics = true,
 }

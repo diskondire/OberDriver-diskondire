@@ -1,4 +1,4 @@
-r"""RdyeMe Partner 0.2.3 | Fresh install or update from 0.1.5.2, 0.2.0 or 0.2.1
+r"""RdyeMe Partner 0.3.3 | Fresh install or managed update through 0.3.2
 Close GTA VI, VISE and your launcher first. Keep this file for rollback.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
@@ -13,7 +13,7 @@ import tempfile
 import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
-NEW = ".rdyeme-0.2.3.json"
+NEW = ".rdyeme-0.3.3.json"
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -90,7 +90,7 @@ def plan(root):
         if info is None or not stat.S_ISDIR(info.st_mode):
             raise ValueError(f"Missing VISE folder: {folder}")
     if not (scripts/"lib/vise_helpers.luau").is_file():
-        raise ValueError("VISE helpers missing. Choose the game folder with VISE 0.9.0 installed.")
+        raise ValueError("VISE helpers missing. Choose the game folder with VISE 0.9.1 installed.")
     if inspect(scripts/"ober_driver.luau") is not None:
         raise ValueError("Disable original OberDriver before installing.")
     manifests, current = package()
@@ -175,6 +175,12 @@ def plan(root):
 def apply(root, action):
     reverse, changes, first, last = plan(root)
     version = first or "clean install target"
+    if action == "1":
+        manifest = read(Path(root) / "vise-bundle.json")
+        if manifest is not None:
+            bundle = json.loads(manifest)
+            if bundle.get("version") != "0.9.1" or bundle.get("target_build") != "1.0.2.1":
+                raise ValueError("This test build targets VISE 0.9.1 and game 1.0.2.1. Check the selected folder.")
     if action == "2":
         return f"Verified {version} and its transition files. Nothing changed."
     if action != ("3" if reverse else "1"):
@@ -198,7 +204,7 @@ def apply(root, action):
         raise
     if reverse:
         return f"Restored and verified {last}" if last else "Uninstalled. Driver data retained."
-    return "Installed and verified RdyeMe Partner 0.2.3."
+    return "Installed and verified RdyeMe Partner 0.3.3."
 
 
 def main():
@@ -206,7 +212,7 @@ def main():
     root = Path(r"L:\VODKA")
     while True:
         print("Game folder", root)
-        choice = input("\n1  Install 0.2.3\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
+        choice = input("\n1  Install 0.3.3\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
         if choice == "f":
             folder = input("Game folder > ").strip().strip('"')
             if folder:

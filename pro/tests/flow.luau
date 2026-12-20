@@ -1,66 +1,4 @@
--- Exercise the real entry point, phone event reader, navigation, offer, seat,
--- ride phases, settlement and save-generation handling with a fake world.
-local phoneDraw=require("rdyeme_phone")
-local lines={}
-vise.gameui.picture_load=function(_,name) return name end
-phoneDraw.load()
-local ringDraw=phoneDraw.ring
-local rings=0
-phoneDraw.ring=function(...)
-    rings+=1
-    ringDraw(...)
-end
-phoneDraw.ready=yes
-phoneDraw.frame=function(_,paint) paint() return true end
-phoneDraw.load=noop
-phoneDraw.line=function(_,_,s) lines[s]=true return #s*17 end
-for _,name in {"circle","drawing","round_rect","game_image","game_ready","rect","game_release","detach"} do
-    phoneDraw[name]=noop
-end
-local function place(px,name)
-    return {x=px,y=0,z=0,name=name,area=0,traffic=0}
-end
-local pickup=place(100,"Cafe")
-local dest=place(2100,"Hotel")
-local Pick=stub({session=1,RIDE_MIN=500,RIDE_MAX=7000,
-    pickup_choice=function() return {done=true,result=pickup,length=100} end,
-    destination_choice=function() return {done=true,result=dest,length=2000,starts={pickup}} end})
-loaded.rdyeme_pick=Pick
-loaded.game_ui=stub()
-loaded.rdyeme_fare=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
-loaded.rdyeme_board=stub({side_of=function() return "right",true end})
-loaded.rdyeme_spot=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
-loaded.rdyeme_peds=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
-    ours=yes,describe=function() return "rider" end})
-loaded.rdyeme_exit=stub({start=function() seated=false end})
-for _,k in {"doors","voice","mind","donor","nav","walk"} do loaded["rdyeme_"..k]=stub() end
-loaded.rdyeme_voice.DRIVER_GREETS={1,2}
-loaded.rdyeme_mind.who=function() return "mock" end
-local Ride=require("rdyeme_ride")
-loaders.rdyeme_partner()
-local function frame(dt)
-    tick(dt or 0.1)
-    table.clear(keys)
-end
-local function event(e)
-    action=e pending=true frame(0.25)
-end
-local function selectRow() event(0xE4985CC2) end
-local function open()
-    phone=true event(0xE15DE0A1) frame(0.6)
-end
-local function close()
-    phone=false event(0xDE4D21CB)
-end
-local function move(key)
-    keys[key]=true frame(0.25)
-end
-local services=require("rdyeme_services")
-local demand=require("rdyeme_demand")
-local function back()
-    table.clear(lines)
-    event(0x728E4B44)
-end
+require("rdyeme_config").groups.enabled=false
 open()
 move(40) selectRow()
 check(lines["NEARBY SERVICES"] and lines["Requests   /   Smart"],"service menu")
@@ -104,7 +42,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["Economy  Est. $42"] and lines["30s"] and rings>0,"HUD quote")
+check(lines["Economy / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end
@@ -131,7 +69,7 @@ end
 accept() board()
 check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
-check(Ride.doing()=="ride: leave" and credits==1 and money==63 and not seated,"paid and exit")
+check(Ride.doing()=="ride: leave" and credits==1 and money==32 and not seated,"paid and exit")
 frame()
 check(not Ride.on_ride() and Stats.now.best==1 and Stats.now.rides==1,"complete")
 open() move(39) move(39) move(40) selectRow()
@@ -151,6 +89,13 @@ accept() board()
 dead=true frame()
 check(not Ride.busy() and credits==1 and Stats.now.reviews==2,"wreck after boarding")
 dead=false x=0 spawned=false
+local career=require("rdyeme_career")
+check(career.status():find("03:00") and career.reason()=="Vehicle destroyed","wreck hold")
+open() selectRow() frame()
+check(lines["SAFETY HISTORY"] and lines["Vehicle destroyed   /   180s"],"safety history via home")
+close()
+for i=1,181 do frame(1) end
+check(not career.status() and not Ride.on_shift(),"wreck timer ends offline")
 open() selectRow() close() accept()
 cab="other" frame()
 check(not Ride.busy() and credits==1,"vehicle change")
@@ -176,8 +121,8 @@ services.mode=1
 x=-90
 waitPrompt()
 local info=Offer.peek().info
-check(info.surge==1.75 and info.bonus==32 and info.extra==77,"peak detour quote")
-check(lines["Surge 1.75x +$32 / Stop +77s"],"quoted on HUD")
+check(info.surge==1.75 and info.bonus==16 and info.extra==77,"peak detour quote")
+check(lines["Surge 1.75x +$16 / Stop +77s"],"quoted on HUD")
 hour=11 rain=0 demand.reset()
 frame() buttons[1]=true frame() buttons[1]=false
 check(Ride.trip().ticket.surge==1.75 and Ride.trip().record.row.extra==77 and routed==stop,"keep detour")
@@ -192,14 +137,19 @@ board()
 health=.88
 for i=200,2100,100 do x=i frame() end
 local gain=Ride.trip().record.row
-check(gain.gross==74 and gain.bonus==32 and gain.damage==11 and gain.stars<=3 and credits==2,"discount locked surged fare")
+check(gain.gross==37 and gain.bonus==16 and gain.damage==6 and gain.stars<=3 and credits==2,"discount locked surged fare")
 frame()
 health=1
 open() selectRow() close()
 check(not Ride.busy(),"offline after surge")
 -- Exercise the full opt-in path. Repair must hold the route until health improves.
 local pref=require("rdyeme_preferences")
-open() move(37) move(38)
+open() move(37)
+check(not lines["Shared bookings"],"outside settings")
+move(37) selectRow() selectRow() move(40)
+check(lines["Shared bookings"] and lines["Gold required"],"shared control locked")
+selectRow() check(pref.values.shared,"cannot skip before Gold")
+back() back() move(39) move(38)
 check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
 local pendingBefore=#require("rdyeme_journal").queue
 selectRow()
@@ -226,10 +176,10 @@ pref.toggle(9)
 local before=money
 for i=200,2100,100 do x=i frame() end
 local receipt=Ride.trip().record.row
-check(receipt.reward==6 and receipt.total==69 and money==before+69 and credits==3,"challenge paid once after changing setting")
+check(receipt.reward==3 and receipt.total==35 and money==before+35 and credits==3,"challenge paid once after changing setting")
 frame()
 open() move(39) move(39) selectRow()
-check(lines["Journey bonus"] and lines["+$6"],"receipt reflects bonus")
+check(lines["Journey bonus"] and lines["+$3"],"receipt reflects bonus")
 back() back() selectRow() close()
 check(not Ride.busy(),"offline after challenge")
 -- Run the skip action through the phone and check that two real impacts
@@ -277,3 +227,37 @@ paused=true frame(30) paused=false
 check(require("rdyeme_career").status():find("01:00")~=nil,"paused cooldown")
 for i=1,61 do frame(1) end
 check(not Ride.busy() and not require("rdyeme_career").status(),"cooldown does not auto start")
+
+x=0 spawned=false seated=false
+open() selectRow() close() accept() board()
+local live=Ride.trip()
+local reviews=Stats.now.reviews
+local airborne=true
+local roll=175
+vise.native.call=function(n,s,...)
+    if n=="ENTITY::IS_ENTITY_IN_AIR" then return airborne end
+    if n=="ENTITY::GET_ENTITY_ROTATION" then return 0,roll,0 end
+    return native(n,s,...)
+end
+for i=1,10 do frame(.2) end
+check(Ride.on_ride(),"airborne stunt")
+airborne=false
+for i=1,3 do frame(.2) end
+roll=55
+for i=1,8 do frame(.2) end
+check(Ride.on_ride(),"brief inversion or steep corner")
+roll=180 health=.60
+for i=1,6 do frame(.2) end
+check(not Ride.busy() and live.record.row.reason=="Rollover" and live.record.row.stars==1,"rollover")
+check(Stats.now.reviews==reviews+1 and not Pay.finish(live.ticket,cab,0,live.record) and credits==3,"one review, zero payout")
+check(career.status():find("04:00")~=nil,"repeat within thirty minutes")
+career.flush()
+local restored=loaders.rdyeme_career()
+check(restored.status()==career.status() and #restored.history()>=2,"reload safety")
+for i=1,241 do frame(1) end
+roll=0 health=1 x=0 spawned=false seated=false
+open() selectRow() close()
+roll=180
+for i=1,8 do frame(.2) end
+check(Ride.on_shift() and not career.status() and Stats.now.reviews==reviews+1,"empty cab warning only")
+print("Safety and lifecycle checks",checks)

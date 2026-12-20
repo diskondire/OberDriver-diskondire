@@ -1,5 +1,27 @@
 # RdyeMe Partner
 
+## 0.3.3 · Development build
+
+- Added Main, Profile 2 and Developer under Career. Added offline switching, preset names, confirmation for reset and a delete option for Profile 2.
+- Separated booking preferences, enabled services and trip histories. Normal profiles share suspension enforcement. Developer uses session-only test data and simulated fares.
+- Added test controls for membership, rating, booking type, service, distance, demand, dispatch delay and timing logs.
+
+## 0.3.2
+
+- Moved booking preferences to the Partner programme. Added membership perks, staggered group spawns, proximity-based seat assignment and independent retries. Targeted VISE 0.9.1.
+
+## 0.3.1
+
+- Added two-rider groups at one pickup, service weights, Gold opt-out, revised pricing and individual spawn timings.
+
+## 0.3.0
+
+- Added shared rides with two pickups, one destination and one fare.
+
+## 0.2.4
+
+- Added rollover and destruction holds with a safety history.
+
 ## 0.2.3 · Release candidate
 
 - Added membership, goals, achievements, request statistics and wanted-level suspensions.

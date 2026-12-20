@@ -1,29 +1,27 @@
 <img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RdyeMe Partner">
 
-# RdyeMe Partner v0.2.3
+# RdyeMe Partner v0.3.3
 
-A single-passenger ride-hailing career for GTA VI. Choose eligible services, answer requests from the HUD and track driver progress in the in-game phone.
+**Development build** · Windows · GTA VI 1.0.2.1 · VISE 0.9.1 · VODKA 0.7.7 target
 
-**Release candidate** · Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target
+Drive solo, pick up two friends together, or collect two riders at separate stops. Choose services on the phone, accept a fare from the HUD and track your rating and earnings.
 
-[Download the Windows installer](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Install and roll back](pro/README.md) · [Changelog](CHANGELOG.md)
+## Try driver profiles
 
-## Start driving
+Go offline and open **Career → Driver profiles**.
 
-1. Close the game and launcher. Run the Python file from any folder.
-2. Check the game folder and press **1**. Use **F** to change the path.
-3. Open RdyeMe Partner in the game. Select **Drive** to enable services, then **Home → Go online**.
+| Profile | What happens |
+| --- | --- |
+| Main | Continues the existing career for the current story save. Selected on script startup. |
+| Profile 2 | Starts a second career across story saves. Normal profiles share safety holds and pay the current character. |
+| Developer | Starts at Gold with a 5.00 rating. Test rides simulate earnings and never credit the game account. |
 
-The installer supports a clean VISE setup and managed 0.1.5.2, 0.2.0 or 0.2.1 installs. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
+Select **Developer** to open the test controls. To test the Gold benefit, press Back twice, select **Partner programme → Booking preferences** and disable Shared bookings.
 
-## In this build
+## Run the development build
 
-- Climb from Bronze to Diamond. Review goals, achievements and request statistics in **Career → Partner programme**.
-- Earn daily and weekly bonuses in the regular fare payment. Wanted drivers must clear their stars and wait 60 seconds before returning.
-- XL requires model approval and seat checks. Impact details replace rapid-slowing notices.
+Start with the [setup and rollback guide](pro/README.md). From the repository root run `python pro/tools/build.py` with Python 3.10 or newer to build a local installer. The GitHub source archive is a development checkout. A ready-to-extract release ZIP is planned for v0.4.
 
-The [main branch](https://github.com/diskondire/RydeME-Partner/tree/main) also contains the v0.2.3 release candidate.
-
-[Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification)
+[Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification) · [Previous candidate](releases/v0.2.3/)
 
 Based on [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver) under the [MIT license](LICENSE). Adapted destination data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Full credits](pro/README.md#credits).

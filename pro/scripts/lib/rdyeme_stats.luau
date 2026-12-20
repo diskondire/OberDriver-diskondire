@@ -8,6 +8,7 @@ local U = require("rdyeme_util")
 local Rating = require("rdyeme_rating")
 local Config = require("rdyeme_config")
 local Career=require("rdyeme_career")
+local P=require("rdyeme_profiles")
 local M = {}
 M.last = "" -- session-only receipt, no save format change
 
@@ -116,8 +117,15 @@ local function log_failure(why: any)
     end
 end
 
+local slots:any={}
 local function save()
     local s = M.now
+    if P.dev() then return true end
+    if P.id==2 then
+        local done=P.update({stats=text_of(s)})
+        if not done then U.log("Profile 2 storage unavailable") end
+        return done
+    end
     local g = gameui()
     if save_gen == nil or not_read or g == nil or g.save_set == nil then
         return
@@ -126,6 +134,52 @@ local function save()
     if not (ok and done) then
         U.log("stats not handed to the save: " .. tostring(if ok then err else done))
     end
+    return ok and done==true
+end
+
+function M.activate(id:number,action:string?):boolean
+    if id<1 or id>3 then return false end
+    local old=P.id
+    local reset=action=="reset" or action=="delete"
+    if action=="delete" and old~=2 then return false end
+    if reset and old~=3 then
+        local blank=empty()
+        local revision=P.revision(old)
+        local changes:any={["rev"..old]=revision+1}
+        if old==2 then
+            changes.stats=text_of(blank)
+            changes.created=action~="delete"
+            if not changes.created then changes.name2="Profile 2" end
+        end
+        if not P.update(changes) then return false end
+        if old==1 then
+            local previous=M.now
+            M.now=blank
+            if not save() then
+                M.now=previous
+                P.update({rev1=revision})
+                return false
+            end
+        elseif action=="delete" then P.names[2]="Profile 2" end
+        M.now=blank
+    elseif reset then
+        P.defaults()
+        M.now=empty()
+        P.seed(M.now)
+    end
+    if id==2 and not P.exists() then
+        if not P.update({created=true,stats=text_of(empty())}) then return false end
+    end
+    slots[old]=M.now
+    if not slots[id] then
+        slots[id]=if id==2 then from_text(P.secondary()) else empty()
+        if id==3 then P.seed(slots[id]) end
+    end
+    P.select(id)
+    M.now=slots[id]
+    M.last=""
+    U.log("active profile "..P.name())
+    return true
 end
 
 -- No fabricated reviews for trips from the original career.
@@ -292,7 +346,8 @@ function M.tick(): boolean
             U.log("unknown or damaged stats, writes disabled for this load")
         end
     end
-    M.now = from_text(if type(data) == "string" then data else nil)
+    slots[1] = from_text(if type(data) == "string" then data else nil)
+    if P.id==1 then M.now=slots[1] end
     U.log(string.format("save generation %d%s: %d rides, %.1f km, %d $, best run %d", gen,
         if not_read then " (not read at this load: counted, not saved)" elseif data == nil then " (none)" else "",
         M.now.rides, M.now.meters / 1000, M.now.money, M.now.best))

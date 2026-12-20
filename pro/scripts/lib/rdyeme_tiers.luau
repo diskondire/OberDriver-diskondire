@@ -1,4 +1,5 @@
 --!strict
+local Profiles=require("rdyeme_profiles")
 local Cabs = require("rdyeme_cabs")
 local Config = require("rdyeme_config")
 local DB = require("rdyeme_vehicle_db")
@@ -6,6 +7,7 @@ local U = require("rdyeme_util")
 local Condition = require("rdyeme_condition")
 local Stats = require("rdyeme_stats")
 local Pref = require("rdyeme_preferences")
+local Career=require("rdyeme_career")
 local M = {}
 local disabled: { [string]: boolean } = {}
 local ok, saved = pcall(vise.storage.get, "pro_disabled")
@@ -17,6 +19,28 @@ end
 -- An existing Premium-only driver must explicitly opt in to Saver.
 if not (ok and type(saved)=="table" and saved.Saver==false) then disabled.Saver=true
 else disabled.Saver=false end
+local ordinary=disabled
+local sandbox:{[string]:boolean}={}
+local second:{[string]:boolean}={Saver=true}
+local read,other=pcall(vise.storage.get,"rdyeme_second_services")
+if read and type(other)=="table" then
+    for _,item in Config.services do
+        if type(other[item.name])=="boolean" then second[item.name]=other[item.name] end
+    end
+end
+function M.switch(old:number,reset:boolean)
+    if reset then
+        if old==3 then sandbox={}
+        elseif old==2 then
+            second={Saver=true}
+            pcall(vise.storage.set,"rdyeme_second_services",second)
+        else
+            ordinary={Saver=true}
+            pcall(vise.storage.set,"pro_disabled",ordinary)
+        end
+    end
+    disabled=if Profiles.dev() then sandbox elseif Profiles.id==2 then second else ordinary
+end
 local levels: { [string]: number } = { Economy = 1, Comfort = 2, Premium = 3, Executive = 4 }
 -- Common road classes. A known passenger model may extend this list.
 local road: { [number]: boolean } = {
@@ -105,18 +129,31 @@ function M.toggle(row: any)
     if row == nil or row.why then return end
     disabled[row.name] = if row.on then true else nil
     if row.name=="Saver" then disabled.Saver=row.on end
-    local stored, done = pcall(vise.storage.set, "pro_disabled", disabled)
+    if Profiles.dev() then return end
+    local stored, done = pcall(vise.storage.set, if Profiles.id==2 then "rdyeme_second_services" else "pro_disabled", disabled)
     U.log(string.format("service %s enabled=%s persisted=%s", row.name, tostring(not row.on), tostring(stored and done)))
 end
 
 function M.choose(profile: any): any
     if #profile.enabled == 0 then return nil end
+    local forced=Profiles.value(4)
+    if forced and forced~="Any" then
+        for _,v in profile.enabled do
+            if v.name==forced then return table.freeze({name=v.name,rate=v.rate,model=profile.model}) end
+        end
+        U.log("Test service unavailable, choosing an enabled service")
+    end
     local row = profile.enabled[math.random(#profile.enabled)]
+    -- One extra draw from enabled services only. Never change a quoted fare.
+    if #profile.enabled>1 and Career.platinum(Stats.now) then
+        local alternate=profile.enabled[math.random(#profile.enabled)]
+        if alternate.rate>row.rate then row=alternate end
+    end
     return table.freeze({ name = row.name, rate = row.rate, model = profile.model })
 end
 
-function M.valid(cab: string, quote: any): boolean
-    local profile = M.check(cab)
+function M.valid(cab: string, quote: any, current: any?): boolean
+    local profile = current or M.check(cab)
     if not quote or profile.model ~= quote.model then return false end
     for _, row in profile.enabled do
         if row.name == quote.name and row.rate == quote.rate then return true end

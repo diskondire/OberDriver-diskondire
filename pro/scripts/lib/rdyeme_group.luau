@@ -1,0 +1,109 @@
+--!nonstrict
+local Profiles=require("rdyeme_profiles")
+-- Group jobs use only the seats the existing door/path planner can reach.
+local Cabs=require("rdyeme_cabs")
+local U=require("rdyeme_util")
+local config=require("rdyeme_config").groups
+local M={}
+
+local Pref=require("rdyeme_preferences")
+local Career=require("rdyeme_career")
+function M.sharedAllowed(s)
+    return not Career.gold(s) or Pref.values.shared
+end
+
+function M.allowed(kind,s)
+    if kind=="Group" then return Pref.values.group end
+    if kind=="Shared" then return M.sharedAllowed(s) end
+    return true
+end
+
+function M.length(s)
+    local override=Profiles.value(5)
+    if override and override~="Auto" then return override end
+    return if Career.gold(s) then Pref.values.length else "Any"
+end
+
+function M.draw(name,s,roll)
+    local w=config.weights[name]
+    if not config.enabled or not w then return "Solo" end
+    local forced=Profiles.value(3)
+    if forced=="Solo" then return "Solo" end
+    if forced=="Group" and w[2]>0 and Pref.values.group then return "Group" end
+    if forced=="Shared" and w[3]>0 and M.sharedAllowed(s) then return "Shared" end
+    local shared=if M.sharedAllowed(s) and (name=="Saver" or name=="Economy" or name=="Economy XL") then w[3] else 0
+    -- Move reduced shared demand to groups, or solo when groups are off.
+    if Career.silver(s) then shared*=0.5 end
+    local group=if Pref.values.group then w[2]+w[3]-shared else 0
+    local solo=w[1]+(if Pref.values.group then 0 else w[2]+w[3]-shared)
+    local total=solo+group+shared
+    if total<=0 or name=="Moto" then return "Solo" end
+    local n=roll*total
+    if n<solo then return "Solo" end
+    if n<solo+group then return "Group" end
+    return if shared>0 then "Shared" else "Solo"
+end
+
+function M.eligible(cab)
+    if not config.enabled then return false end
+    local v=Cabs.inspect(cab)
+    if v.reason or v.bike or v.free<2 or (v.class==12 and v.seats<=3) then return false end
+    return #Cabs.free_seats(cab,{2,1,0},true)>=2
+end
+
+function M.seat(cab,ped)
+    if not ped then return nil end
+    for i=0,2 do
+        local ok,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",cab,i)
+        if ok and who==ped then return i end
+    end
+    return nil
+end
+
+function M.available(cab,index,firstSeat)
+    if index==nil or index<0 or index>2 or index==firstSeat then return false end
+    local ok,free=U.call("VEHICLE::IS_VEHICLE_SEAT_FREE","h,i32->b",cab,index)
+    return ok and free==true
+end
+
+local function seated(cab,ped)
+    local ok,inSeat=U.call("PED::IS_PED_SITTING_IN_VEHICLE","h,h->b",ped,cab)
+    return ok and inSeat==true
+end
+
+function M.confirmed(cab,ped)
+    if not ped or not U.exists(ped) then return nil end
+    local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",ped,true)
+    if not ok or dead~=false or not seated(cab,ped) then return nil end
+    return M.seat(cab,ped)
+end
+
+-- Check real handles again at settlement, independently of the periodic checks.
+function M.together(j)
+    local a,b=j.first,j.fare
+    if a==b or not U.exists(a) or not U.exists(b) then return false end
+    for _,ped in {a,b} do
+        local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",ped,true)
+        if not ok or dead~=false or not seated(j.cab,ped) then return false end
+    end
+    local x,y=M.seat(j.cab,a),M.seat(j.cab,b)
+    return x~=nil and y~=nil and x~=y
+end
+
+function M.watch(j,keep)
+    if U.clock<(j.probe or 0) then return nil end
+    j.probe=U.clock+0.25
+    local a=j.first
+    if not U.exists(a) then return "First rider missing" end
+    local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",a,true)
+    if ok and dead then return "First rider lost" end
+    if seated(j.cab,a) then
+        j.missing=nil
+        keep(a)
+    else
+        j.missing=j.missing or U.clock
+        if U.clock-j.missing>=2 then return "First rider left" end
+    end
+    return nil
+end
+return M

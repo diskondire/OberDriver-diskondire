@@ -39,7 +39,7 @@ mode="bank"
 local t=start()
 reenter=function() check(not Pay.finish(t,cab,0),"reentry") end
 local r=Pay.finish(t,cab,0)
-check(r.incentive==125 and money==188 and credits==1,"stacked goals in one payment")
+check(r.incentive==125 and money==157 and credits==1,"stacked goals in one payment")
 check(s.daily==5 and s.weekly==20 and Stats.incentive()==0,"one crossing")
 check(not Pay.finish(t,cab,0) and credits==1,"duplicate refused")
 local restart=loaders.rdyeme_stats()
@@ -60,3 +60,12 @@ check(C.status():find("01:00")~=nil,"renewed wanted restarts timer")
 U.clock+=60
 check(C.poll(false)=="clear" and not C.status(),"eligible again")
 print("Career checks",checks)
+
+C.suspend("Vehicle destroyed")
+C.suspend("Vehicle destroyed")
+C.suspend("Vehicle destroyed")
+check(C.status():find("10:00"),"suspensions capped")
+wanted=1 C.poll(true) wanted=0 C.poll(true)
+check(C.status():find("10:00"),"wanted cannot shorten suspension")
+U.clock+=1801 C.poll(true) C.suspend("Rollover")
+check(C.status():find("02:00") and #C.history()==5,"repeat expires and history stays bounded")

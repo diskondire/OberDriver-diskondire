@@ -1,16 +1,16 @@
-# RdyeMe Partner 0.2.3
+# RdyeMe Partner 0.3.3 test build
 
-Windows with GTA VI 1.0.2.1 and VISE 0.9.0. The target launcher is VODKA 0.7.7.
+Windows with GTA VI 1.0.2.1 and VISE 0.9.1. The target launcher is VODKA 0.7.7.
 
 ## Installation
 
-Download [RdyeMePartner-0.2.3.py](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.2.3/RdyeMePartner-0.2.3.py). Use Python 3.10 or newer. No pip packages are required.
+Build locally with `python tools/build.py` from pro or use the private test installer RdyeMePartner-0.3.3.py. Use Python 3.10 or newer. No pip packages are required.
 
 1. Finish any trip and close the game and launcher. Back up scripts, including hidden files and profiles.
-2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1 in place for automatic migration.
+2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1/0.2.3/0.2.4/0.3.0/0.3.1/0.3.2 in place for automatic migration.
 3. Run the installer from any folder. The default is `L:\VODKA`. Press **F** to change the game folder.
 4. **2** verifies without writing. **1** installs and verifies. The installer stops if it detects local changes or conflicting files. Keep the hidden receipt.
-5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.2.3 in vise.log.
+5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.3 in vise.log.
 
 ## Rollback
 
@@ -18,17 +18,67 @@ Close the game and launcher, open the same installer and press **3**. It restore
 
 During play, the existing VISE career blob gains optional fields. Older versions can discard new progress when saving. Rolling back files cannot undo saved earnings. Keep a separate pre-test save. If power loss interrupts an update, restore your backup before starting the game.
 
+## Driver profiles
+
+Go offline and end service navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+
+- Main retains existing per-save totals and its cross-save receipt history. No import is required. Profile 2 stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
+- Booking preferences and enabled services are separate. General driving settings are shared by the normal profiles. A script restart selects Main.
+- Developer starts at Gold and 5.00. Selecting a level or rating seeds simulated totals. Completed test rides can then change those totals. Test receipts, settings and holds last only for the session. Returning to a normal profile restores normal safety enforcement. Real game actions such as getting wanted still affect the world.
+- In Developer tools, Select cycles a value. Instant skips dispatch delays but route planning still takes time. Requested service and group types depend on enabled services, rating, eligible seats and routes. Use Economy with two available seats for Shared. Select Random for normal dispatch rules.
+- Reset clears career progress, services and booking preferences. Main reset affects the current story save's totals. Reset or deletion hides that profile's receipts across saves by starting a new history. Old records still consume storage. Neither operation reverses game payments. Back up data before testing.
+
+### Profile verification
+
+1. Check Main totals against your previous session. Enter Developer and check TEST MODE.
+2. Press Back twice, then open Partner programme and Booking preferences. Turn Shared off, check the Gold benefit, then turn it back on.
+3. Complete a Developer ride. Check the estimated test earnings and confirm the game balance is unchanged.
+4. Go offline. Switch to Main and verify the original totals and history. Create Profile 2, try cancelling a reset, then reload and verify Main is selected and Profile 2 is retained.
+
 ## Driver guide
 
-Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. Jobs have one passenger. Offers expire after 30 seconds without an automatic acceptance.
+Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. Offers expire after 30 seconds without an automatic acceptance.
 
 | Page | Features |
 | --- | --- |
 | Home | Shift, demand, suspension, fuel and repair, current booking |
 | Drive | Health, services, eligibility and navigation |
 | Activity | Receipts and performance across saves |
-| Career | Rating, dispatch, Late Pickup Protection and Partner programme |
+| Career | Rating, dispatch, Late Pickup Protection and Partner programme with booking preferences |
 | Settings | Impact details, comfort, driving rules, booking card, journey challenge and humour |
+
+## Booking types and fares
+
+Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A Shared job collects two riders at different stops. Both have a single destination, one payment and one review. The Shared distance includes both paid legs. Drive to the first pickup is unpaid.
+
+| Service | Solo | Group | Shared |
+| --- | ---: | ---: | ---: |
+| Moto | 100% | 0% | 0% |
+| Saver | 25% | 20% | 55% |
+| Economy | 45% | 30% | 25% |
+| Economy XL | 10% | 70% | 20% |
+| Comfort | 65% | 35% | 0% |
+| Premium | 70% | 30% | 0% |
+| Premium XL | 10% | 90% | 0% |
+| Executive | 85% | 15% | 0% |
+
+- These are selection weights when two seats are accessible. Only seats 0 through 2 are used. With a single reachable seat the offer is Solo. Two-door cars and small cargo vans stay Solo. No passengers are displaced to create space.
+- Choose **Career > Partner programme > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base Shared weight. Gold (30 trips) unlocks the Shared toggle and a trip length preference. Skipped Shared weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, Economy XL tries Group when enabled and otherwise falls back to Solo.
+- Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled services and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and service access.
+- The fare is ($5 + $8 per km) times the service and demand multipliers, rounded once with a minimum of $8 before tips, bonuses and penalties. For example, a 3 km Economy trip at 1x quotes $29. The original quote stays locked if a rider fails to board. There is no additional passenger fee.
+- Each pickup gets 60 seconds plus 90 seconds per km. After any eligible grace, the 10% late fee applies once at most. Another 30 seconds late cancels the job.
+- At a Group pickup, keep the vehicle stopped near the riders. Each gets a separate seat. The second spawn is staggered by at least 1.5 seconds. Both receive their boarding task together when ready. If boarding stalls, the mod retries each stuck rider once after 12 stopped seconds with at least four seconds of little movement and continues with one confirmed rider after 25 stopped seconds. If neither boards, the failed attempt closes without pay or a cancellation review. Shared rides use the existing sequential boarding retries and may continue with rider one if boarding fails while parked at the second pickup. A rider lost on the road cannot trigger this fallback.
+- The tracker appears during pickup, boarding and exit. Check Activity > Ride history for booking type, passenger count, boarding duration, stop names and any recovery reason. The optional journey challenge covers the final leg of Shared rides.
+- Source settings in scripts/lib/rdyeme_config.luau include fares, groups.weights, groups.approach (175 m), groups.spawnGap, groups.stalled, groups.enterSpeed, groups.retry, groups.recover and groups.boardLimit (90 seconds). Set groups.enabled to false for Solo only. Rebuild the installer from source after changes. Editing managed files directly breaks verification.
+
+### In-game verification
+
+1. Use a separate test save. Confirm the version in vise.log. For frequent Group requests enable only Premium XL on an eligible vehicle, or Economy XL if available.
+2. Accept a Group request. Confirm one pickup, two distinct pedestrians, separate seats, two exits and a single credit, review and receipt. Watch each spawn for a hitch.
+3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check both NPCs and all markers are released.
+4. Enable Saver or Economy. Accept a Shared job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
+5. On a Gold save switch Shared bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
+6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below. Check log entries tagged [RdyeMe] for native and preparation timing on each spawn.
 
 ## Career rules
 
@@ -42,10 +92,13 @@ Membership uses completed rides on the current save, including earlier versions.
 | Platinum | 75 | 3 |
 | Diamond | 150 | 3 |
 
-- Earn $25 on the fifth completed trip of an in-game day and $100 on the twentieth of a Monday–Sunday game week. Both can be earned on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
+- Earn $25 on the fifth completed trip of an in-game day and $100 on the twentieth of a Mondayâ€“Sunday game week. Both can be earned on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
 - Request statistics begin with 0.2.3. Acceptance uses accepted, declined and expired offers. The cancellation rate counts driver cancellations, including safety and late-pickup terminations charged to the driver, divided by accepted jobs.
 - Achievements track the first fare, five consecutive jobs and 100 km. They carry no extra payment.
-- A detected wanted level stops dispatch and interrupts open jobs without a payout. Lose the stars, wait 60 unpaused seconds and manually go online. New stars restart the hold. The countdown is session-local and resets on a script or save reload.
+- A detected wanted level stops dispatch and interrupts open jobs without a payout. Lose the stars, wait 60 unpaused seconds and manually go online. New stars restart the hold. The longer hold wins when penalties overlap.
+- With a rider aboard, a grounded inversion for at least 0.7 seconds triggers a two-minute suspension. A destroyed vehicle triggers three minutes. Both end the trip with one star and zero payment. Empty rollovers warn only. A second serious incident within 30 active minutes doubles the next hold, up to ten minutes. Wanted levels are separate.
+- Open Home > View suspension or Career > Safety history. The last five holds and remaining unpaused seconds use shared VISE storage across saves. Abrupt termination can replay up to five seconds of a hold. When storage fails, new events may last only until reload. A fast roll that lands on the wheels may be missed.
+- Test on a disposable save. Verify an empty rollover, a jump, a sustained occupied rollover, destruction and a second incident. Check one receipt, no money, pause and reload the timer, and confirm that going online again requires a manual selection.
 - XL requires an approved model, five usable passenger positions, rear-door access and at least one free seat. Review the [vehicle list](scripts/lib/rdyeme_vehicle_db.luau). Other eligible cars keep their regular services.
 
 Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib/rdyeme_config.luau) in a source checkout. Editing managed files in place breaks updater verification.
@@ -54,10 +107,19 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python tools/build.py** for the offline updater. Use **python tools/test_update.py** with full Git history for the Windows fixture tests.
 
-- 56 Luau files compiled. All 11 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
-- Nine installer tests passed on Windows. The real symlink fixture was skipped because link creation was unavailable. The simulated reparse-point test passed. A separate 0.2.1 upgrade and rollback restored the original bytes.
-- Live 0.2.3 gameplay, frame rate, HDR and crash stability remain unverified. Earlier logs show three passenger creation calls taking 21–37 ms. This update keeps the existing spawn path. The cause of the earlier traffic crash is unconfirmed.
+- 59 Luau files compiled. All 14 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
+- The installer was checked against a managed 0.3.2 installation in read-only mode. The full Windows upgrade and rollback run was interrupted. Test a separate fixture before deployment.
+- Live 0.3.3 gameplay, frame rate, HDR and crash stability remain unverified. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
 - VISE storage defaults to 64 KiB per script. Full storage may leave new receipts in memory only.
+
+## Changes from 0.2.3
+
+- 0.3.3 adds driver profiles and simulated rides.
+- 0.3.2 adds membership booking preferences and individual retries.
+- 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking, separate spawn timings and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
+- 0.2.4 adds the active-time safety holds, rollover warning and incident history.
+- 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
+- The full UI redesign, first-run tutorial, additional payouts, more than two passengers and separate drop-offs are deferred.
 
 ## Credits
 

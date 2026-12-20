@@ -53,6 +53,10 @@ class Update(unittest.TestCase):
             self.act(key)
         self.assertEqual(before,self.snapshot())
 
+    def test_wrong_bundle(self):
+        (self.root/"vise-bundle.json").write_text('{"version":"0.9.0","target_build":"1.0.2.1"}')
+        self.blocked("1")
+
     def test_full_cycle(self):
         initial = self.snapshot()
         self.act("2")

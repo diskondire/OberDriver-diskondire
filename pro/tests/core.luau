@@ -65,7 +65,7 @@ paused=false phone=true check(Offer.tick(25,true,cab)==nil,"phone")
 Offer.respond(Offer.peek(),"accept")
 phone=false buttons[1]=true check(Offer.tick(1,true,cab)=="expired","deadline before input")
 buttons[1]=false
-local rates={25,32,42,59,67,84,105,126}
+local rates={13,16,21,29,34,42,53,63}
 for i,row in require("rdyeme_config").services do
     local ticket=Pay.accept(cab,row,2000)
     check(not pcall(function() ticket.rate=888 end),"frozen")
@@ -90,7 +90,7 @@ local function trip()
 end
 local t=trip()
 mode="wallet" local r=Pay.finish(t,cab,1)
-check(r.cash and r.tip==21 and r.fare==42,"cash fallback and tip")
+check(r.cash and r.tip==11 and r.fare==21,"cash fallback and tip")
 mode="bank" t=trip() health=0.6
 r=Pay.finish(t,cab,1)
 check(r.tip==0 and r.stars==3,"damage")
