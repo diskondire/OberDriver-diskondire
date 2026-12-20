@@ -45,7 +45,7 @@ check(result.fare==79 and credits==1,"settlement")
 check(Pay.finish(ticket,cab,0,record)==nil and credits==1,"one credit")
 J.finish(record,"Completed","OK",result,nil,"5")
 check(J.read(1).bonus==26 and J.insights().paid==79,"receipt")
-for _,b in ipairs({{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}) do
+for _,b in ipairs({{1,90,0,5},{5,75,10,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}) do
     local s={row={service="Economy"},late=0,damage=0}
     health=1 C.start(s,cab)
     health=1-b[1]/100

@@ -28,15 +28,11 @@ move(40) selectRow()
 check(P.value(3)=="Solo","force solo")
 move(40) move(40) move(40) selectRow()
 check(demand.current().rate==1,"normal demand")
-move(40) selectRow()
-check(P.value(7)=="Instant","instant dispatch")
+check(P.tools[7][1]=="Timing logs","no automatic test loop")
 back() back() back()
 selectRow() close()
 check(Ride.on_shift(),"dev online")
-profiles()
-move(38) selectRow()
-check(P.dev(),"blocked during shift")
-close()
+check(P.dev(),"developer active")
 x=-90
 for i=1,150 do frame() if Offer.peek() and Offer.peek().started then break end end
 check(Offer.peek() and Offer.peek().info.kind=="Solo","dev request")
@@ -50,8 +46,37 @@ frame()
 check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==count,"no native payment or story writes")
 check(Stats.now.money>0 and J.count==1 and J.read(1).total==Stats.now.money,"simulated receipt")
 check(not kv.pro_trip_1 and not kv.pro_history_count,"no receipt leak")
-open() selectRow() close()
-check(not Ride.busy(),"offline")
+for i=1,400 do frame() end
+check(not Ride.busy() and not Offer.peek(),"no automatic followup")
+open() check(lines["Generate request"],"one shot action") selectRow() close()
+for i=1,200 do frame() if Offer.peek() and Offer.peek().started then break end end
+check(Offer.peek()~=nil,"next explicit request")
+buttons[2]=true frame() buttons[2]=false
+for i=1,400 do frame() end
+check(not Ride.busy() and not Offer.peek(),"decline returns offline")
+local function generate()
+    open() selectRow() close()
+    for i=1,200 do frame() if Offer.peek() and Offer.peek().started then break end end
+    check(Offer.peek() and Offer.peek().started,"generated one")
+end
+generate()
+for i=1,650 do frame() end
+check(not Ride.busy() and not Offer.peek(),"expiry returns offline")
+generate()
+frame() buttons[1]=true frame() buttons[1]=false
+check(Ride.trip() and Ride.driverCancel(Ride.trip()),"cancel test job")
+for i=1,350 do frame() end
+check(not Ride.busy() and not Offer.peek() and credits==0,"cancellation returns offline")
+-- Changing Shared is permitted in test mode even below Gold.
+P.defaults()
+P.cycle(1) P.cycle(1) P.cycle(1) P.seed(Stats.now)
+check(not C.gold(Stats.now),"Bronze seed")
+open() move(37) move(37) selectRow() selectRow() move(40) selectRow()
+check(not Pref.values.shared and not require("rdyeme_group").sharedAllowed(Stats.now),"test override honoured below Gold")
+selectRow() close()
+P.cycle(3) P.cycle(3) P.cycle(3)
+local choice=Tiers.choose({enabled={{name="Premium",rate=2},{name="Economy",rate=1}}})
+check(choice.name=="Economy","forced shared selects compatible enabled service")
 C.suspend("Rollover")
 profiles() move(38) selectRow()
 local persisted=loaders.rdyeme_profiles()

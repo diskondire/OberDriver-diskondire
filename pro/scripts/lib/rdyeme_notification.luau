@@ -33,8 +33,24 @@ local function fit(words: string, face: string, size: number, room: number): num
     return if result>=11 then result else nil
 end
 
+-- Keep full labels on the offer object used by the phone and receipt.
+local function shortLabel(text:string, fallback:string):string
+    if fit(text,"medium",17,198) then return text end
+    local clean=string.gsub(text,"[^ -~]","")
+    local lo,hi=0,math.min(40,#clean)
+    while lo<hi do
+        local mid=math.ceil((lo+hi)/2)
+        if fit(string.sub(clean,1,mid).."...","medium",17,198) then lo=mid else hi=mid-1 end
+    end
+    return if lo>=3 then string.sub(clean,1,lo).."..." else fallback
+end
+
 function M.prepare(info: any): any
     if not Pref.values.card or not Config.bookingCard or not info or not Draw.ready() then return nil end
+    info=table.clone(info)
+    info.pickup=shortLabel(info.pickup,"Pickup")
+    info.destination=shortLabel(info.destination,"Destination")
+    if info.via then info.via=shortLabel(info.via,"Second pickup") end
     local title = fit(info.heading or info.title, "bold", 19, 181)
     local a = fit(info.pickup, "medium", 17, 198)
     local b = fit(info.destination, "medium", 17, 198)
@@ -97,6 +113,7 @@ local fallbackTick = -1
 function M.events(j: any)
     local event = Journal.current()
     local s = j and j.record
+    local fuel=s and s.fuelLeft and not s.closed and not s.pull
     local timing = s and not s.arrived and not s.closed
     local pull = s and s.pull
     local comfort = s and s.comfort and not s.closed and not pull and not timing and Pref.values.hud and U.clock<(s.meterUntil or 0)
@@ -109,7 +126,7 @@ function M.events(j: any)
             tracker=j.tracker or (if j.first then "1 Seated / 2 "..state else state)
         end
     end
-    if not event and not timing and not pull and not comfort and not journey and not tracker then return end
+    if not event and not fuel and not timing and not pull and not comfort and not journey and not tracker then return end
     if U.clock >= refreshAt then
         ratio, refreshAt = aspect(), U.clock + 3
     end
@@ -123,15 +140,19 @@ function M.events(j: any)
             Draw.line(x+66,top+26,title,"bold",Draw.fit(title,"bold",19,224),tone)
             Draw.line(x+66,top+51,detail,"medium",Draw.fit(detail,"medium",17,224),LIGHT)
         end
-        if event then panel(if timing or pull or comfort or journey or tracker then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
+        if event then panel(if fuel or timing or pull or comfort or journey or tracker then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
         if pull then
             panel(y,"Ride cancelled","Pull over for a safe exit",RED)
+        elseif fuel then
+            panel(y,if s.fuelFee then "Leave pump / -10%" else "Fuel stop",
+                (if s.fuelFee then "Cancellation in " else "Fare penalty in ")..Journal.time(s.fuelLeft),
+                if s.fuelFee then RED else AMBER)
         elseif tracker then
             local head=if j.phase=="leave" then "Drop-off" else "Pickup"
             panel(y,head.." / "..(s.row.riders or 1).." PAX",tracker,GREEN)
         elseif comfort then
             local n=math.clamp(s.comfort,0,100)
-            local tone=if n>=90 then GREEN elseif n>=75 then LIGHT elseif n>=50 then AMBER
+            local tone=if n>=95 then GREEN elseif n>=85 then LIGHT elseif n>=50 then AMBER
                 elseif n>=25 then ORIGIN else RED
             local detail=if Pref.values.hitDetails and s.hitDetail and U.clock<(s.hitUntil or 0) then s.hitDetail
                 elseif s.feedback and U.clock<(s.feedbackUntil or 0) then s.feedback
@@ -158,7 +179,7 @@ function M.events(j: any)
     end)
     if not ok and U.clock >= fallbackTick then
         fallbackTick = U.clock + 3
-        local msg = if pull then "Pull over safely" elseif tracker then tracker elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
+        local msg = if pull then "Pull over safely" elseif fuel then "Fuel stop "..Journal.time(s.fuelLeft) elseif tracker then tracker elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
         if event then msg = msg .. "  " .. event.title .. "  " .. event.detail end
         U.hud(6,msg,3)
     end

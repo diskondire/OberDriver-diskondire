@@ -160,7 +160,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         r.risky = record.speedSeconds or 0
     end
     local gross, rawTip, rawStars = amounts(r)
-    local fare, tip, stars, late, damage = Journal.net(record,gross,rawTip,rawStars)
+    local fare, tip, stars, late, damage, fuel = Journal.net(record,gross,rawTip,rawStars)
     local reward=Journey.reward(record,fare)
     local incentive,day=Stats.incentive()
     local total=fare+tip+reward+incentive
@@ -175,7 +175,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
     Stats.add(ticket.meters,total,area,stars,day)
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
+    return { fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
 end
 
 return M

@@ -225,10 +225,10 @@ local NEXT_AFTER_FAIL = 9
 -- counts once more from the end of the stop's goodbye: the ride ends before the fare is out of the cab and speaks.
 local NEXT_MORE_MIN, NEXT_MORE_MAX = 1, 2
 local function dispatchWait(seconds:number):number
-    return if Profiles.value(7)=="Instant" then 0 else seconds
+    return if Profiles.dev() then 0 else seconds
 end
 local function next_more(): number
-    if Profiles.value(7)=="Instant" then return 0 end
+    if Profiles.dev() then return 0 end
     return NEXT_MORE_MIN + math.random() * (NEXT_MORE_MAX - NEXT_MORE_MIN)
 end
 local UNSEATED_LIMIT = 2
@@ -237,7 +237,7 @@ type Plan = { kind: string?, via: Pick.Choice?, checked: boolean?, info: any?, q
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -905,6 +905,12 @@ local function offer(sh: Shift, p: Plan)
         return
     end
     local profile = Tiers.check(sh.cab)
+    local forced=Profiles.value(3)
+    if forced and forced~="Random" and p.kind~=forced then
+        plan_cancel(p)
+        dismissed="No "..forced.." route / Try again"
+        return
+    end
     if (p.kind~="Solo" and not Group.eligible(sh.cab))
         or not Group.allowed(p.kind,Stats.now)
         or (p.quote and not Tiers.valid(sh.cab,p.quote,profile)) then
@@ -959,6 +965,10 @@ local function offer(sh: Shift, p: Plan)
     route=card.pax.." PAX / "..card.kind.."~n~"..route
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
+    if Profiles.dev() then
+        sh.singleSent=true
+        return
+    end
     if sh.alt == nil and here ~= nil then
         sh.alt = plan_ride(from_cab(sh, here :: Point))
     end
@@ -1037,7 +1047,29 @@ local function start_shift()
     end
     local check = Tiers.check(cab)
     if check.reason then dismissed = check.reason return end
-    shift = { cab = cab, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay()) }
+    if Profiles.dev() then
+        local requested=Profiles.value(4)
+        local kind=Profiles.value(3)
+        if kind=="Group" or kind=="Shared" then
+            if not Group.allowed(kind,Stats.now) then
+                dismissed=kind.." off / Check preferences"
+                return
+            end
+            if not Group.eligible(cab) then dismissed="Two free seats required" return end
+            local eligible=false
+            for _,row in check.enabled do
+                local w=Groups.weights[row.name]
+                if (requested=="Any" or requested==row.name) and w and w[if kind=="Shared" then 3 else 2]>0 then eligible=true break end
+            end
+            if not eligible then dismissed="No enabled service for "..kind return end
+        end
+        if requested~="Any" then
+            local found=false
+            for _,row in check.enabled do if row.name==requested then found=true break end end
+            if not found then dismissed=requested.." unavailable / Check Drive" return end
+        end
+    end
+    shift = { cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay()) }
     -- 6 s of title dragged (user 12-18)
     hud(6, Text.TITLE, 4)
     Line.hold(4.5)
@@ -1074,6 +1106,16 @@ local function shift_tick(dt: number)
     if sh.offered ~= nil then
         offer_tick(sh, dt)
         return
+    end
+    if Profiles.dev() then
+        if sh.singleSent then
+            dismissed="Test finished / Generate another on Home"
+            return
+        end
+        if U.clock-(sh.startedAt or U.clock)>30 then
+            dismissed="No test route / Try again"
+            return
+        end
     end
     if Services.paused() then Line.off("search") return end
     if sh.ready ~= nil then
@@ -1191,7 +1233,7 @@ local function make_fare(j: Job): boolean
         local t3 = vise.time.clock()
         log(string.format("spawn #%d %s rider=%d native=%.1f ms prep=%.1f ms queued=%s",j.ticket.id,
             j.info.kind or "Solo",j.ordinal or (if j.first then 2 else 1),(t3-t2)*1000,(t2-t0)*1000,tostring(queued)))
-        if Profiles.value(8)~="Off" and t3-t2>0.016 then
+        if Profiles.value(7)~="Off" and t3-t2>0.016 then
             log(string.format("spawn hitch / native %.1f ms / other %.1f ms / attempt %d",
                 (t3-t2)*1000,(t2-t0)*1000,j.tries+1))
         end
@@ -1539,11 +1581,15 @@ local function step(j: Job, dt: number)
         leg_line(j)
     end
     record.movingPhase = (j.phase == "ride" or (j.first~=nil and not j.both)) and in_cab
+    if j.boarded and j.phase~="leave" then
+        local enroute=j.phase=="ride" and j.dest~=nil and distance(at,j.dest :: Place)>ARRIVE_RANGE
+        Condition.fuel(record,cab,enroute or (j.first~=nil and not j.both and not record.arrived and distance(at,j.pickup)>Pickup.radius))
+    end
     if j.phase ~= "leave" and j.boarded and Condition.tick(record,cab) then
         if not record.closed and require("rdyeme_career").pendingImpact(cab) then return end
         if not record.closed then
             local rated = Pay.driverCancel(j.ticket,true)
-            Journal.finish(record,if record.comfortExit then "Passenger cancelled" else "Damage cancellation",
+            Journal.finish(record,if record.fuelExpired then "Passenger cancelled" elseif record.comfortExit then "Passenger cancelled" else "Damage cancellation",
                 if record.comfortExit then "Unsafe driving" else (record.damageReason or "Severe vehicle damage"),nil,
                 if rated then Stats.cancelStars(true) else nil,Stats.rating())
             Marks.clear_all()
@@ -2063,6 +2109,9 @@ local function step(j: Job, dt: number)
         end
         if velocity >= STOPPED then
             j.rolled, j.stood, j.stand_warned = (j.rolled or 0) + dt, 0, nil
+        elseif record.fuelLeft then
+            -- The fuel deadline replaces the 60-second idle timeout here.
+            j.stood,j.stand_warned=0,nil
         else
             j.stood = (j.stood or 0) + dt
         end
@@ -2292,6 +2341,8 @@ function M.cab(): string?
 end
 
 function M.patience(): (number, number)
+    local j=job
+    if j and j.record.fuelLeft and not j.record.closed then return 160,15 end
     return WAITS_SECONDS * (if M.fare_aboard() then 0.5 else 1), WAITS_METRES
 end
 

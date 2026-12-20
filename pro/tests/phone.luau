@@ -25,6 +25,8 @@ phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
 local Screen=require("rdyeme_screen")
 Screen.show(true,false)
+U.clock+=.7 Screen.tick()
+Screen.select(noop) U.clock+=.5
 local peak=0
 for i=0,5 do
     page=i

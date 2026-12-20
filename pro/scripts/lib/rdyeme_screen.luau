@@ -1,5 +1,6 @@
 --!strict
 -- Native phone surface. The borrowed Settings page supplies navigation events.
+local Pump=require("rdyeme_pump")
 local Profiles=require("rdyeme_profiles")
 local Career=require("rdyeme_career")
 local Services = require("rdyeme_services")
@@ -71,11 +72,18 @@ local pages={"Home","Drive","Activity","Career","Settings"}
 local page=1
 local submenu=false
 local bookingRow=0
+local welcome=true
+local nearby:any={}
+local atPump=false
+local function checkPump()
+    local cab=Ride.serviceCab()
+    atPump=cab~=nil and (Pump.at(cab) or (nearby.Fuel~=nil and nearby.Fuel.meters<=Config.stops.radius))
+    if atPump and cursor==2 then cursor=1 end
+end
 local mode,focus,notice="slots",1,""
 local function profilePage(name:string,i:number?)
     mode,focus,notice=name,i or 1,""
 end
-local nearby:any={}
 local insights:any=nil
 local inline=""
 local messageUntil=0
@@ -142,6 +150,10 @@ function M.show(open: boolean, online: boolean)
         history = false
         view.opened_at = U.clock
         switchPage(1)
+        if welcome and not online then
+            switchPage(4)
+            cursor,submenu=3,true
+        end
         shown, confirm, second, rendered = nil, false, false, false
         nextPress = U.clock + SPLASH
         refresh(true)
@@ -249,11 +261,13 @@ local function services(a:number)
     label(LEFT,172,"NEARBY SERVICES",27,610,GREEN,a)
     label(LEFT,234,"Nearest by straight-line distance",25,610,GREY,a)
     for i,kind in ipairs({"Fuel","Repair"}) do
+        if i==2 and atPump then continue end
         local hit=nearby[kind]
         local y=337+175*(i-1)
         button(y,if hit then string.format("%s   /   %.1f km",kind,hit.meters/1000) else kind.." unavailable",cursor==i,false,a)
         label(LEFT+25,y+82,if hit then hit.point.name else "Get in the driver seat",26,564,GREY,a)
     end
+    if atPump then label(LEFT,512,"At fuel station",29,610,GREEN,a) end
     button(684,"Requests   /   "..Services.modes[Services.mode],cursor==3,false,a)
     label(LEFT,766,if Services.mode==1 then "Smart skips long detours" elseif Services.mode==2 then "Requests resume at the stop" else "All offers allowed with limited extra time",24,610,WHITE,a)
     label(LEFT,822,if Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name else "Select a location to start GPS",25,610,GREEN,a)
@@ -291,11 +305,11 @@ local function dashboard(a: number)
         label(64,498,d.level.." demand",30,328,WHITE,a)
         label(414,498,string.format("%.2fx surge",d.rate),29,216,tone,a)
         label(64,548,d.reason,26,552,tone,a)
-        label(64,596,string.format("%s   /   Dispatch wait %d-%ds",level,d.low+delay,d.high+delay),23,555,GREY,a)
+        label(64,596,if Profiles.dev() then "Test mode   /   One request per tap" else string.format("%s   /   Dispatch wait %d-%ds",level,d.low+delay,d.high+delay),23,555,GREY,a)
         local hold=Career.status()
         label(LEFT,677,hold or (if not view.online then (if profile.reason then "Check vehicle on Drive" else "Ready to drive?") elseif Services.paused() then "Requests paused" else "Searching for riders"),32,610,if hold then RED else GREEN,a)
-        label(LEFT,745,if hold then Career.reason() elseif Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name elseif Stats.last=="" then (if Pref.values.humour then "The city never sleeps. Neither do our rates." else "No reviews this session") else Stats.last,25,610,GREY,a)
-        button(859,if hold then "View suspension" elseif view.online then "Go offline" else "Go online",cursor==1,hold~=nil,a)
+        label(LEFT,745,if hold then Career.reason() elseif Services.active and Services.active.waiting then "Awaiting repair" elseif Services.active then "GPS   /   "..Services.active.point.name elseif Profiles.dev() then "Close phone after generating. No real payouts." elseif Stats.last=="" then (if Pref.values.humour then "The city never sleeps. Neither do our rates." else "No reviews this session") else Stats.last,25,610,GREY,a)
+        button(859,if hold then "View suspension" elseif Profiles.dev() then (if view.online then "Cancel search" else "Generate request") elseif view.online then "Go offline" else "Go online",cursor==1,hold~=nil,a)
         button(975,"Nearby Services",cursor==2,false,a)
         label(LEFT,1084,if U.clock<messageUntil then inline else "Up / Down   Choose      Left / Right   Pages",23,610,GREY,a)
         return
@@ -322,7 +336,7 @@ local function dashboard(a: number)
         local state = if profile.rank == "Unavailable" then "-" else row.why or (if row.on then "ON" else "OFF")
         label(390, y, state, 23, 243, if row.on then GREEN elseif focus then WHITE else GREY, a)
     end
-    button(1035,"Fuel and repair",cursor==#profile.rows+1,false,a)
+    button(1035,"Nearby Services",cursor==#profile.rows+1,false,a)
     label(LEFT,1106,if U.clock<messageUntil then inline elseif shown then "Changes apply to future requests" elseif #profile.enabled==0 then "Enable an eligible service to go online" else "Left / Right   Change page",24,610,GREY,a)
 end
 
@@ -363,7 +377,7 @@ local function report(a: number)
     benefit(625,"Dispatch",level,level=="High Priority" or level=="Standard Priority")
     benefit(682,"Late Pickup Protection",if grace>0 then "+"..grace.."s active" else string.format("Unlock at %.2f",Config.pickup.minimumRating),grace>0)
     benefit(739,"Service access",if s.rides<10 then (10-s.rides).." trial trips left" else "See Drive",s.rides>=10)
-    label(LEFT,796,if Stats.last=="" then "Complete a job to see your review" else Stats.last,25,610,WHITE,a)
+    label(LEFT,796,if U.clock<messageUntil then inline elseif Stats.last=="" then "Complete a job to see your review" else Stats.last,25,610,WHITE,a)
     button(879,"Partner programme",cursor==1,false,a)
     button(974,Career.status() or "Safety history",cursor==2,Career.status()~=nil,a)
     button(1069,"Driver profiles   /   "..Profiles.name(),cursor==3,false,a)
@@ -544,7 +558,7 @@ local function historyPage(a: number)
         stat(2,"Lowest / final comfort",if r.minimum and r.comfort then r.minimum.."% / "..r.comfort.."%" else "--")
         stat(3,"Impacts / damage",if r.loss then r.impacts.." / "..r.loss.."%" else "--")
         stat(4,"Hard turns / speeding",(if r.corners then tostring(r.corners) else "--").." / "..(if r.fast then r.fast.."s" else "--"))
-        stat(5,"Tip / deductions","$"..r.tip.." / -$"..(r.damage+r.late))
+        stat(5,"Tip / deductions","$"..r.tip.." / -$"..(r.damage+r.late+(r.fuel or 0)))
         stat(6,"Take home",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total)
         local summary=if r.journey and r.status=="Completed" then
             string.format("%s   /   +$%d bonus   /   %ds traffic",r.journey,r.reward or 0,r.traffic or 0) else "NEXT RIDE"
@@ -583,7 +597,8 @@ local function historyPage(a: number)
             amount(853,if (r.reward or 0)>0 then "Journey + partner bonuses" else "Partner bonus","+$"..((r.reward or 0)+r.incentive),GREEN)
         elseif r.journey and r.status=="Completed" then amount(853,"Journey bonus","+$"..(r.reward or 0),GREEN) end
         amount(747,"Late pickup","-$"..r.late,GREY)
-        amount(803,"Vehicle damage","-$"..r.damage,GREY)
+        amount(803,if (r.fuel or 0)>0 then "Damage / Fuel stop" else "Vehicle damage",
+            if (r.fuel or 0)>0 then "-$"..r.damage.." / -$"..r.fuel else "-$"..r.damage,GREY)
         Phone.rect(LEFT,882,610,2,GREY,a)
         amount(921,if Profiles.dev() then "Simulated" else "Paid",if r.status=="Unconfirmed" or r.reason=="No final receipt" then "Unknown" else "$"..r.total,GREEN)
         label(LEFT,974,if r.boardIssue then r.reason.." / "..r.boardIssue else r.reason,26,606,WHITE,a)
@@ -595,7 +610,7 @@ end
 
 -- Profile controls have their own focus. Changing rows never changes a driver.
 local function profileCount(): number
-    if mode=="slots" then return 4 end
+    if mode=="slots" then return if welcome then 3 else 4 end
     if mode=="tools" then return #Profiles.tools+1 end
     if mode=="manage" then return if Profiles.id==2 then 4 else 3 end
     return 2
@@ -608,7 +623,7 @@ local function leaveProfiles()
 end
 local function drawProfiles(a:number)
     local testing=Profiles.dev()
-    local title=if mode=="slots" then "DRIVER PROFILES" elseif mode=="manage" then "MANAGE PROFILE"
+    local title=if welcome then "CHOOSE DRIVER" elseif mode=="slots" then "DRIVER PROFILES" elseif mode=="manage" then "MANAGE PROFILE"
         elseif mode=="tools" then "DEVELOPER TOOLS" elseif mode=="delete" then "DELETE PROFILE?" else "RESET PROFILE?"
     label(LEFT,181,title,32,610,WHITE,a)
     label(LEFT,249,Profiles.name().."   /   "..Career.membership(Stats.now).."   /   "..Stats.now.rides.." trips",27,610,if testing then PINK else GREEN,a)
@@ -625,7 +640,7 @@ local function drawProfiles(a:number)
         for i,name in Profiles.names do
             row(i,name,if i==Profiles.id then "Active" elseif i==2 and not Profiles.exists() then "Create" elseif i==3 then "Test mode" else "Switch")
         end
-        row(4,if testing then "Developer tools" else "Manage active profile","Open")
+        if not welcome then row(4,if testing then "Developer tools" else "Manage active profile","Open") end
         hint=if focus==3 then "Simulated fares only. No game money." elseif focus==2 then "Second career shared across story saves." else "Switch while offline. Main loads on restart."
         label(LEFT,879,"Normal profiles share safety suspensions.",23,610,GREY,a)
     elseif mode=="manage" then
@@ -661,6 +676,7 @@ local function activate(id:number,action:string?)
     Demand.reset()
     refresh(true)
     profilePage(if Profiles.dev() then "tools" else "slots",if Profiles.dev() then 1 else id)
+    if welcome then welcome=false switchPage(1) return end
     notice=if Profiles.dev() then "TEST MODE   /   No real payouts" else Profiles.name().." active"
 end
 local function chooseProfile()
@@ -670,7 +686,10 @@ local function chooseProfile()
     end
     notice=""
     if mode=="slots" then
-        if focus==4 then profilePage(if Profiles.dev() then "tools" else "manage")
+        if welcome then
+            if focus==Profiles.id then welcome=false switchPage(1)
+            else activate(focus,nil) end
+        elseif focus==4 then profilePage(if Profiles.dev() then "tools" else "manage")
         elseif focus~=Profiles.id then activate(focus,nil)
         elseif Profiles.dev() then profilePage("tools") end
     elseif mode=="tools" then
@@ -702,7 +721,7 @@ local function app(a: number)
     local named = LEFT + 86 + Phone.line(LEFT + 86, head, Text.TITLE, "semibold", Phone.fit(Text.TITLE,"semibold",40,364), WHITE, a)
 
     -- status pill
-    local status = if Profiles.dev() then "TEST MODE" elseif view.online then "Online" else "Offline"
+    local status = if welcome then "Profiles" elseif Profiles.dev() then "TEST MODE" else Profiles.name().." / "..(if view.online then "Online" else "Offline")
     local size = Phone.fit(status, "medium", 23, RIGHT - named - 24 - 66)
     local pw, ph = Phone.width(status, "medium", size) + 66, 54
     local px, py = RIGHT - pw, head - ph / 2
@@ -710,6 +729,7 @@ local function app(a: number)
     Phone.circle(px + 28, head, 9.5, if view.online then GREEN else RED, a)
     Phone.line(px + 47, head, status, "medium", size, WHITE, a)
 
+    if welcome then drawProfiles(a) return end
     tabs(a)
     if history then historyPage(a) return end
     if submenu and (page==1 or page==2) then services(a) return end
@@ -730,7 +750,7 @@ local function app(a: number)
     if submenu and page==4 then
         if bookingRow>0 then
             local s=Stats.now
-            local gold=Career.gold(s)
+            local gold=Profiles.dev() or Career.gold(s)
             label(LEFT,185,"BOOKING PREFERENCES",33,610,WHITE,a)
             local tier=Career.membership(s)
             label(LEFT,256,tier.." partner",32,610,GREEN,a)
@@ -896,6 +916,7 @@ end
 
 function M.back(): boolean
     if not view.open then return false end
+    if welcome then return false end
     if confirm then confirm,second=false,false
     elseif history and fromList then detailMode,fromList=2,false loadList()
     elseif history then history=false
@@ -910,6 +931,7 @@ end
 
 local function chooseService()
     if Offer.pending() or Ride.trip() then feedback("Respond on Home first") return end
+    if atPump and cursor==2 then return end
     if cursor==3 then Services.mode=Services.mode%#Services.modes+1 return end
     if cursor==4 then Services.stop() switchPage(1) return end
     local cab=Ride.serviceCab()
@@ -930,6 +952,7 @@ function M.select(toggle: () -> ())
         local cab=Ride.serviceCab()
         nearby=Services.nearest(if cab then U.position(cab) else nil)
         cursor,submenu=1,true
+        checkPump()
         return
     end
     if page==1 then
@@ -940,17 +963,24 @@ function M.select(toggle: () -> ())
             local cab=Ride.serviceCab()
             nearby=Services.nearest(if cab then U.position(cab) else nil)
             cursor,submenu=1,true
+            checkPump()
         elseif Career.status() then switchPage(4) cursor,submenu=2,true
         else toggle() end
         return
     end
     if page==4 then
         if cursor==3 then
-            if submenu then chooseProfile() else submenu=true profilePage("slots",Profiles.id) end
+            if submenu then chooseProfile()
+            elseif Ride.trip() or Offer.pending() then feedback("Finish the request first")
+            else
+                if view.online then toggle() end
+                submenu=true
+                profilePage("slots",Profiles.id)
+            end
         elseif not submenu or cursor==2 then submenu=not submenu
         elseif bookingRow==0 then bookingRow=1
         elseif bookingRow==4 then bookingRow=0
-        elseif bookingRow==1 or Career.gold(Stats.now) then
+        elseif bookingRow==1 or Profiles.dev() or Career.gold(Stats.now) then
             local saved=Pref.toggle(bookingRow,true)
             U.log("booking preference "..bookingRow.." saved="..tostring(saved))
             if not saved then Journal.notify("Preferences unavailable","Session only",true) end
@@ -995,6 +1025,11 @@ end
 
 local function navigate()
     sync()
+    if welcome then
+        if pressed(38,"DPAD_UP") then focus=(focus+1)%3+1
+        elseif pressed(40,"DPAD_DOWN") then focus=focus%3+1 end
+        return
+    end
     if (history or submenu) and (pressed(37,"DPAD_LEFT") or pressed(39,"DPAD_RIGHT")) then
         if page==4 and cursor==3 and submenu then leaveProfiles() return end
         if bookingRow>0 then bookingRow=0 return end
@@ -1008,6 +1043,7 @@ local function navigate()
         if U.clock>=checkedAt then
             local cab=Ride.serviceCab()
             nearby=Services.nearest(if cab then U.position(cab) else nil)
+            checkPump()
             checkedAt=U.clock+1.5
         end
     elseif page==1 or page==2 then refresh(false) end
@@ -1027,6 +1063,7 @@ local function navigate()
     elseif bookingRow>0 then bookingRow=(bookingRow-1+(if up then -1 else 1))%4+1
     elseif page==3 or ((page==1 or page==2) and submenu) then
         cursor=(cursor-1+(if up then -1 else 1))%4+1
+        if page~=3 and atPump and cursor==2 then cursor=if up then 1 else 3 end
     elseif page==4 and submenu and cursor==3 then
         focus=(focus-1+(if up then -1 else 1))%profileCount()+1
         notice=""

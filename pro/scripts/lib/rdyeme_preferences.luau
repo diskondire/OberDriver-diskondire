@@ -91,11 +91,12 @@ function P.label(k)
     return P.values[k] and "On" or "Off"
 end
 function P.feeling(n)
-    if n>=90 then return "Excellent" end
-    if n>=75 then return "Satisfied" end
+    if n>=95 then return "Excellent" end
+    if n>=85 then return "Satisfied" end
+    if n>=70 then return "Uneasy" end
     if n>=50 then return "Uncomfortable" end
-    if n>=25 then return "Upset" end
-    return "Critical"
+    if n>=30 then return "Upset" end
+    return "Distressed"
 end
 local rules={
     -- Rating, cancellation floor, discomfort multiplier

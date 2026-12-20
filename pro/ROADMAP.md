@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.3.4 field testing
+
+Validate the [safety and fuel-stop checks](README.md#passenger-safety-and-pump-stops) and one-shot Developer requests before the v0.4 transition. Check a cold restart, profile retention, long names and frame stability in-game.
+
 ## 0.3.3 testing
 
 Check profile isolation, shared normal holds, storage failures and simulated earnings on a disposable save. Developer tools remain available in private and public builds.
@@ -49,6 +53,7 @@ Give drivers a business balance with a transaction history. Show fares, tips, bo
 - Credit each completed ride once. A wallet credit must never also pay the character directly.
 - Keep balances separate by save. Show pending and failed withdrawals and reconcile interrupted transfers before allowing a retry.
 - Decide which expenses can be deducted automatically and whether negative balances are allowed.
+
 ## 0.4 release packaging
 
 Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves. Keep the UI redesign planned.

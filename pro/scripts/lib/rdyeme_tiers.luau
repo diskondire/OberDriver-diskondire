@@ -141,12 +141,24 @@ function M.choose(profile: any): any
         for _,v in profile.enabled do
             if v.name==forced then return table.freeze({name=v.name,rate=v.rate,model=profile.model}) end
         end
-        U.log("Test service unavailable, choosing an enabled service")
+        U.log("Test service unavailable")
+        return nil
     end
-    local row = profile.enabled[math.random(#profile.enabled)]
+    local enabled=profile.enabled
+    local kind=Profiles.value(3)
+    if kind=="Group" or kind=="Shared" then
+        local options={}
+        for _,v in enabled do
+            local w=Config.groups.weights[v.name]
+            if w and w[if kind=="Group" then 2 else 3]>0 then table.insert(options,v) end
+        end
+        if #options==0 then return nil end
+        enabled=options
+    end
+    local row = enabled[math.random(#enabled)]
     -- One extra draw from enabled services only. Never change a quoted fare.
-    if #profile.enabled>1 and Career.platinum(Stats.now) then
-        local alternate=profile.enabled[math.random(#profile.enabled)]
+    if #enabled>1 and Career.platinum(Stats.now) then
+        local alternate=enabled[math.random(#enabled)]
         if alternate.rate>row.rate then row=alternate end
     end
     return table.freeze({ name = row.name, rate = row.rate, model = profile.model })

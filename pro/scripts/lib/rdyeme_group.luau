@@ -9,7 +9,7 @@ local M={}
 local Pref=require("rdyeme_preferences")
 local Career=require("rdyeme_career")
 function M.sharedAllowed(s)
-    return not Career.gold(s) or Pref.values.shared
+    return (not Profiles.dev() and not Career.gold(s)) or Pref.values.shared
 end
 
 function M.allowed(kind,s)
@@ -21,7 +21,7 @@ end
 function M.length(s)
     local override=Profiles.value(5)
     if override and override~="Auto" then return override end
-    return if Career.gold(s) then Pref.values.length else "Any"
+    return if Profiles.dev() or Career.gold(s) then Pref.values.length else "Any"
 end
 
 function M.draw(name,s,roll)

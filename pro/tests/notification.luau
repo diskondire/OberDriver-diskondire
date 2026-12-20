@@ -102,8 +102,13 @@ cfg.bookingCard=false
 begin() frame(0) check(calls==0,"configured fallback") Offer.stop()
 cfg.bookingCard=true
 card.pickup=string.rep("M",80)
-begin() frame(0) check(calls==0,"long label fallback") Offer.stop()
+begin() frame(0) check(calls>0 and #card.pickup==80,"long HUD label shortened without mutating phone") Offer.stop()
 model="0x5003005B5D442414" class=29 doors=4 seats=3
+card.pickup="247 (Convenience Store)"
+card.destination="Cody's Famous Fresh Road Grill - Gellhorn"
+begin() frame(0)
+check(ring and calls>45 and card.destination:find("Gellhorn"),"reported long destination renders")
+Offer.stop()
 local bob=Tiers.check(cab)
 check(bob.rank=="Economy" and #bob.enabled==1 and string.find(bob.name,"Bobcat XL"),"live pickup model")
 full=true check(Tiers.check(cab).reason~=nil,"pickup full")

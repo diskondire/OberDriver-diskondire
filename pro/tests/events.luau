@@ -56,7 +56,7 @@ P.values.damage=true; local hit={row={service="Comfort"},arrived=true,movingPhas
 C.start(hit,cab)
 health=nil U.clock+=0.3 C.tick(hit,cab,true)
 health=0.92 U.clock+=0.3 C.tick(hit,cab,true)
-check(hit.majors==1 and hit.hitDetail and hit.damage==5,"impact across gap")
+check(hit.majors==1 and hit.hitDetail and hit.damage==15,"impact across gap")
 health=0.918 U.clock+=0.3 C.tick(hit,cab,true)
 check(hit.majors==1 and hit.hitUntil>U.clock,"no repeat")
 print("Extra checks passed")

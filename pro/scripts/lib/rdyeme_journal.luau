@@ -191,7 +191,8 @@ function J.net(s,gross,tip,stars)
         if s.comfort<50 then stars=math.min(stars,3) end
         if s.comfort<25 then stars=math.min(stars,2) end
     end
-    return math.max(0,gross-late-damage),tip,stars,late,damage
+    local fuel=math.floor(gross*(s.fuelFee or 0)/100+0.5)
+    return math.max(0,gross-late-damage-fuel),tip,stars,late,damage,fuel
 end
 function J.finish(s,status,reason,result,review,rating)
     if not s or s.closed then return end
@@ -232,16 +233,17 @@ function J.finish(s,status,reason,result,review,rating)
         row.total=result.fare+result.tip+row.reward+row.incentive
         row.tip=result.tip
         row.late=result.late
+        row.fuel=result.fuel or 0
         row.damage=result.damage
         row.stars=result.stars
-        row.gross=result.fare+row.late+row.damage
+        row.gross=result.fare+row.late+row.damage+row.fuel
     end
     persist(row,false)
     local detail=reason
     if result then
         detail=if row.incentive>0 then string.format("$%d paid / Partner +$%d",row.total,row.incentive)
             elseif row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
-            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage)
+            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage+row.fuel)
     end
     if result and result.simulated then detail="Test fare $"..row.total.." / No payout" end
     J.notify(status,detail,not result)
@@ -279,7 +281,7 @@ function J.insights()
         end
         if r.status=="Completed" then
             v.done+=1
-            v.fees+=(r.damage or 0)+(r.late or 0)
+            v.fees+=(r.damage or 0)+(r.late or 0)+(r.fuel or 0)
             v.bonus+=r.bonus or 0
             v.paid+=r.total
             earnings[r.service]=(earnings[r.service] or 0)+r.total

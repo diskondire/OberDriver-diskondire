@@ -1,5 +1,13 @@
 # RdyeMe Partner
 
+## 0.3.4 · Development build
+
+- Show the profile chooser on first open. Replace continuous Instant dispatch with a single Developer request and return offline when it ends.
+- Honour Shared preferences in test mode, validate requested services, and shorten long place names only on the HUD.
+- Count separate damage bursts at 3% or more. Apply service-specific fees, a two-strike limit (three for Saver) and revised comfort labels.
+- Add pump-stop timing, fare deductions and cancellation. Hide the mod's repair navigation at fuel stations.
+- Verify clean install, managed upgrade, failure recovery and rollback in isolated fixtures.
+
 ## 0.3.3 · Development build
 
 - Added Main, Profile 2 and Developer under Career. Added offline switching, preset names, confirmation for reset and a delete option for Profile 2.

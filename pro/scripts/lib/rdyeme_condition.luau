@@ -5,6 +5,7 @@ local U=require("rdyeme_util")
 local J=require("rdyeme_journal")
 local C=require("rdyeme_config").condition
 local M={}
+local Pump=require("rdyeme_pump")
 local function sample(native,cab)
     local ok,n=U.call(native,"h->f32",cab)
     if ok and type(n)=="number" and n>=0 and n<=1 then return n end
@@ -174,6 +175,43 @@ function M.start(s,cab)
     U.log("damage baseline body="..tostring(s.body).." engine="..tostring(s.engine))
     if not s.body and not s.engine then J.notify("Condition unavailable","Damage cancellation disabled",true) end
 end
+-- VISE exposes proximity to the pump through our existing object probe.
+-- Count only sustained stationary stops and aggregate time over the ride.
+function M.fuel(s,cab,eligible)
+    if s.closed or s.pull or not s.baseline then return end
+    local now=U.clock
+    if now<(s.fuelProbe or 0) then return end
+    s.fuelProbe=now+0.5
+    if not eligible or U.speed(cab)>0.5 or not Pump.at(cab) then
+        s.stoppedSince,s.fuelLast,s.fuelLeft=nil,nil,nil
+        return
+    end
+    s.stoppedSince=s.stoppedSince or now
+    local cfg=Config.fuel
+    if now-s.stoppedSince<cfg.confirm then return end
+    local rule=cfg.rules[s.row.service] or cfg.rules.Economy
+    s.fuelSeconds=(s.fuelSeconds or 0)+now-(s.fuelLast or s.stoppedSince)
+    s.fuelLast=now
+    if not s.fuelStarted then
+        s.fuelStarted=true
+        local before=s.comfort
+        s.comfort=math.max(0,before-rule[2])
+        changed(s,before,"Fuel stop")
+        J.notify("Fuel stop","Comfort  -"..rule[2].." points",true)
+        U.log("pump stop confirmed / allowance "..rule[1].."s")
+    end
+    local left=rule[1]-s.fuelSeconds
+    if left<=0 and not s.fuelFee then
+        s.fuelFee=cfg.fee
+        J.notify("Fuel stop overdue","-"..cfg.fee.."% fare / Leave now",true)
+    end
+    s.fuelLeft=math.max(0,math.ceil(left+(if s.fuelFee then cfg.overtime else 0)))
+    if left<=-cfg.overtime then
+        s.fuelExpired=true
+        s.pull=true
+        s.damageReason="Fuel stop timed out"
+    end
+end
 function M.tick(s,cab,force)
     if s.pull then return true end
     if not s.baseline or s.closed then return false end
@@ -193,6 +231,9 @@ function M.tick(s,cab,force)
     local stage=0
     for i,band in ipairs(C.bands) do if loss>=band[1] then stage=i end end
     -- A burst of nearby samples counts as a single impact, even if both sensors move.
+    local strike=false
+    local service=s.row and s.row.service or ""
+    local limit=if service=="Saver" then 3 else 2
     local impact=step>=0.25
     local fresh=impact and U.clock>=(s.impactAt or 0)
     if impact then
@@ -206,6 +247,8 @@ function M.tick(s,cab,force)
         if burst+0.0001>=C.major and not s.majorCounted then
             s.majors=(s.majors or 0)+1
             s.majorCounted=true
+            strike=true
+            U.log(string.format("collision %d/%d %s %.2f points",s.majors,limit,service,burst))
         end
         if Pref.values.hitDetails and p.damage then
             s.hitDetail=string.format("Impact  /  %.1f pts total damage",loss)
@@ -216,16 +259,19 @@ function M.tick(s,cab,force)
         s.sampleAt,s.velocity,s.heading=U.clock,nil,nil
         U.log(string.format("impact %.2f total %.2f major %d burst %.2f fresh=%s",step,loss,s.majors or 0,burst,tostring(fresh)))
     end
-    if loss>=s.cancelLoss or (s.majors or 0)>=2 then
+    if loss>=s.cancelLoss or (s.majors or 0)>=limit then
         s.ceiling,s.comfort,s.minComfort,s.pull=0,0,0,true
-        s.damageReason=if loss>=s.cancelLoss then "Severe vehicle damage" else "Two major impacts"
+        s.damageReason=if loss>=s.cancelLoss then "Severe vehicle damage" elseif limit==3 then "Three major impacts" else "Two major impacts"
         U.log("safety cancellation / "..s.damageReason)
         return true
+    end
+    if strike and p.damage then
+        s.damage=math.max(s.damage or 0,C.strikeFee[service] or 0)
     end
     if p.damage and stage>s.stage then
         local band=C.bands[stage]
         local before=s.comfort
-        s.stage,s.ceiling,s.damage,s.starCap=stage,band[2],band[3],band[4]
+        s.stage,s.ceiling,s.damage,s.starCap=stage,band[2],math.max(s.damage or 0,band[3]),band[4]
         s.comfort=math.min(before,s.ceiling)
         s.incidents=(s.incidents or 0)+1
         changed(s,before,"Damage")
@@ -236,12 +282,15 @@ function M.tick(s,cab,force)
             return true
         end
         local fee=if s.damage>0 then " / -"..s.damage.."% fare" else ""
-        J.notify(if s.majors==1 then "One major hit left" else "Vehicle damaged",
-            "Comfort cap "..s.ceiling.."%"..fee,true)
+        if not strike then J.notify("Vehicle damaged","Comfort cap "..s.ceiling.."%"..fee,true) end
     elseif p.damage and fresh then
         lose(s,math.clamp(math.ceil(step*3),2,9),"Impact")
     elseif s.movingPhase then sampleMotion(s,cab)
     else s.sampleAt=U.clock s.velocity=nil s.heading=nil end
+    if strike then
+        local detail=if p.damage then "-"..s.damage.."% fare" else "Safety limit applies"
+        J.notify("Collision "..s.majors.." of "..limit,detail.." / "..(limit-s.majors).." left",true)
+    end
     return s.pull==true
 end
 return M

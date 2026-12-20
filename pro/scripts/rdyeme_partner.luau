@@ -390,4 +390,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("rdyeme_diagnostics").write(string.format("v0.3.3 loaded (armaku base 0.5.0), session %d", Pick.session), true)
+require("rdyeme_diagnostics").write(string.format("v0.3.4 loaded (armaku base 0.5.0), session %d", Pick.session), true)

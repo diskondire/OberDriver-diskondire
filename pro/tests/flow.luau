@@ -198,9 +198,9 @@ else
 end
 check(Ride.trip().phase=="ride","board after skip")
 local interrupted=Ride.trip()
-health=.92
+health=.97
 for i=1,16 do frame() end
-health=.84
+health=.94
 for i=1,4 do frame() end
 check(interrupted.record.row.status=="Damage cancellation" and interrupted.record.row.stars==1,"two hits recorded")
 check(not Ride.on_ride() and credits==3 and not Pay.finish(interrupted.ticket,cab,0,interrupted.record),"exit with no credit")

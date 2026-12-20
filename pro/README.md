@@ -1,16 +1,16 @@
-# RdyeMe Partner 0.3.3 test build
+# RdyeMe Partner 0.3.4 test build
 
 Windows with GTA VI 1.0.2.1 and VISE 0.9.1. The target launcher is VODKA 0.7.7.
 
 ## Installation
 
-Build locally with `python tools/build.py` from pro or use the private test installer RdyeMePartner-0.3.3.py. Use Python 3.10 or newer. No pip packages are required.
+Build locally with `python tools/build.py` from pro or use the private test installer RdyeMePartner-0.3.4.py. Use Python 3.10 or newer. No pip packages are required.
 
 1. Finish any trip and close the game and launcher. Back up scripts, including hidden files and profiles.
-2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1/0.2.3/0.2.4/0.3.0/0.3.1/0.3.2 in place for automatic migration.
+2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1/0.2.3/0.2.4/0.3.0/0.3.1/0.3.2/0.3.3 in place for automatic migration.
 3. Run the installer from any folder. The default is `L:\VODKA`. Press **F** to change the game folder.
 4. **2** verifies without writing. **1** installs and verifies. The installer stops if it detects local changes or conflicting files. Keep the hidden receipt.
-5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.3 in vise.log.
+5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.4 in vise.log.
 
 ## Rollback
 
@@ -20,20 +20,43 @@ During play, the existing VISE career blob gains optional fields. Older versions
 
 ## Driver profiles
 
-Go offline and end service navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+Pick a driver on the first app launch after each script load. To switch, finish any open offer or trip and end service navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
 
 - Main retains existing per-save totals and its cross-save receipt history. No import is required. Profile 2 stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
-- Booking preferences and enabled services are separate. General driving settings are shared by the normal profiles. A script restart selects Main.
+- Booking preferences and enabled services are separate. General driving settings are shared by the normal profiles. A script restart highlights Main and waits for your selection.
 - Developer starts at Gold and 5.00. Selecting a level or rating seeds simulated totals. Completed test rides can then change those totals. Test receipts, settings and holds last only for the session. Returning to a normal profile restores normal safety enforcement. Real game actions such as getting wanted still affect the world.
-- In Developer tools, Select cycles a value. Instant skips dispatch delays but route planning still takes time. Requested service and group types depend on enabled services, rating, eligible seats and routes. Use Economy with two available seats for Shared. Select Random for normal dispatch rules.
+- In Developer tools, Select cycles a value. Return to Home and press **Generate request** once, then close the phone. The job ends after completion, cancellation, decline or expiry without a replacement. A failed route search can take up to 30 active seconds. Requested service and group types depend on enabled services, rating, eligible seats and routes. Use Economy with two available seats for Shared. Select Random for normal dispatch rules.
 - Reset clears career progress, services and booking preferences. Main reset affects the current story save's totals. Reset or deletion hides that profile's receipts across saves by starting a new history. Old records still consume storage. Neither operation reverses game payments. Back up data before testing.
 
 ### Profile verification
 
 1. Check Main totals against your previous session. Enter Developer and check TEST MODE.
-2. Press Back twice, then open Partner programme and Booking preferences. Turn Shared off, check the Gold benefit, then turn it back on.
+2. Open Career > Partner programme > Booking preferences. Turn Shared off, check the Gold benefit, then turn it back on.
 3. Complete a Developer ride. Check the estimated test earnings and confirm the game balance is unchanged.
-4. Go offline. Switch to Main and verify the original totals and history. Create Profile 2, try cancelling a reset, then reload and verify Main is selected and Profile 2 is retained.
+4. Go offline. Switch to Main and verify the original totals and history. Create Profile 2, try cancelling a reset, then reload and verify Main is highlighted and Profile 2 is retained.
+
+## Passenger safety and pump stops
+
+The vehicle health readings measure damage from any source. Samples in a burst less than 1.2 seconds apart count together. A drop of 3 percentage points in body or engine health counts as a strike. The final strike ends the ride with one star and zero pay. Severe damage, destruction and rollover rules still apply. At 75% comfort the passenger is Uneasy.
+
+| Service | Strike limit | First strike fee | Pump allowance | Comfort points lost |
+| --- | ---: | ---: | ---: | ---: |
+| Saver | 3 | 5% | 120s | 5 |
+| Moto, Economy, Economy XL | 2 | 10% | 90s | 10 |
+| Comfort | 2 | 15% | 60s | 15 |
+| Premium, Premium XL | 2 | 20% | 45s | 20 |
+| Executive | 2 | 25% | 30s | 25 |
+
+The strike fee is a minimum when damage penalties are enabled. The higher of this fee and the damage band applies once. Safety cancellation remains active if fees are disabled.
+
+Only a stationary stop near a detected pump with a rider on the way to the next stop counts. After five seconds the timer includes those first five seconds. This is a proxy for refuelling and can count waiting at a pump. Confirmed stops share one allowance per ride. Comfort drops once. Exceeding the allowance deducts 10% of the quoted fare once. Another 30 stopped seconds cancels the ride. Ordinary pickup deadlines still apply. Keep close to the vehicle. The mod hides its repair navigation at fuel stations. Base-game station actions are unchanged.
+
+- [ ] Try a long destination label and check the card, prompt and full phone text.
+- [ ] Decline, expire, cancel and finish separate Developer requests. Check there is no next offer until another tap.
+- [ ] Disable Shared at a simulated Bronze level. Check a forced Shared request gives a reason.
+- [ ] Compare a scratch, one split impact, two separate hits and a severe first hit. Confirm no extra payment.
+- [ ] Stop at a pump briefly, then repeat past the allowance. Check comfort, receipt, timer and cancellation in separate jobs.
+- [ ] Check repair navigation appears again after leaving the station.
 
 ## Driver guide
 
@@ -105,15 +128,16 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python tools/build.py** for the offline updater. Use **python tools/test_update.py** with full Git history for the Windows fixture tests.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. Place the private 0.3.3 installer under dist for upgrade tests.
 
-- 59 Luau files compiled. All 14 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
-- The installer was checked against a managed 0.3.2 installation in read-only mode. The full Windows upgrade and rollback run was interrupted. Test a separate fixture before deployment.
-- Live 0.3.3 gameplay, frame rate, HDR and crash stability remain unverified. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
+- 59 Luau files compiled. All 15 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
+- The Windows fixture passed fresh install, duplicate and conflict refusal, version checks, uninstall, 0.3.3 upgrade, edited-file refusal, six injected write failures and byte-for-byte rollback. A temporary ZIP dry run verified the 69 runtime files and excluded private data. ZIP migration and public release remain planned for v0.4.
+- Live 0.3.4 gameplay, frame rate, HDR and crash stability remain unverified. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
 - VISE storage defaults to 64 KiB per script. Full storage may leave new receipts in memory only.
 
 ## Changes from 0.2.3
 
+- 0.3.4 adds profile selection, one-shot testing and passenger safety changes.
 - 0.3.3 adds driver profiles and simulated rides.
 - 0.3.2 adds membership booking preferences and individual retries.
 - 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking, separate spawn timings and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.

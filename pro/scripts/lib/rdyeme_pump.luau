@@ -17,6 +17,7 @@ local NEAR = 6
 local STANDS = 1.5
 local LOOK_EVERY = 0.5
 
+local lastCab:string?=nil
 local looked_at, at_pump = -math.huge, false
 
 local function pump_near(cab: string): boolean
@@ -37,6 +38,7 @@ local function pump_near(cab: string): boolean
 end
 
 function M.at(cab: string): boolean
+    if lastCab~=cab then looked_at,lastCab=-math.huge,cab end
     if U.speed(cab) > STANDS then
         at_pump = false
         return false

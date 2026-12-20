@@ -56,7 +56,7 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-open()
+open() selectRow() frame(.3)
 check(lines["Go online"] and lines["New driver"],"Home")
 move(39) check(lines["Economy"] and lines["Saver"],"services")
 move(40) move(40) selectRow()
