@@ -2,9 +2,9 @@
 
 # RydeME Partner
 
-**v0.4 · Windows · Accepted build `0.4.0-dev.10`**
+**v0.4.0 · Windows**
 
-[Main](https://github.com/diskondire/RydeME-Partner/tree/main) carries the v0.4 source. [Develop](https://github.com/diskondire/RydeME-Partner/tree/develop) is for v0.5. The [latest packaged release](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3) is still v0.3.4.11 R3.
+[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.4.0/RydeME-Partner-0.4.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.4.0)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
@@ -16,11 +16,16 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 - Windows and GTA VI build `1.0.2.1`
 - Complete VISE 0.9.5 installation with the Luau plugin and shared libraries
-- Python 3.10 or newer to build and run the v0.4 installer
+- Python 3.10 or newer to run the v0.4 installer
 
-## Install v0.4 from source
+## Install v0.4.0
 
-Download the [v0.4 source](https://github.com/diskondire/RydeME-Partner/archive/refs/heads/main.zip) and extract it. From the `pro` folder, run `python tools/build.py`. Back up your game’s `scripts` folder before installing. Follow the [installation and rollback guide](pro/README.md#installation) and keep the generated installer for rollback.
+1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
+2. Extract **RydeME-Partner-0.4.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.4.0.py`.
+3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
+4. Launch the game and look for `[RydeME Partner] v0.4.0 loaded` in `vise.log`.
+
+Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
 
 ## What changed in v0.4
 
@@ -41,13 +46,12 @@ On main pages, use LB and RB to switch pages, X for Settings and Y for Driver up
 
 Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/fuel-focus.png) and [Ride activity](docs/screenshots/0.4/activity-focus.png). The [footer](docs/screenshots/0.4/footer.png) shows the current page. The native HUD labels the bumper actions **Previous page** and **Next page**. In Activity, Left and Right switch between Rides, Earnings and Insights.
 
-[Configuration and INI sync](pro/README.md#configuration-and-help) are available alongside the [Help Centre](docs/screenshots/0.4/help-centre.png), fixed Lucia and Jason profiles and optional daylight contrast. [Session 45](docs/performance-vise-0.9.5.md#session-45) confirmed a solo payment and rider cleanup. Passenger spawn hitches and separate VISE Menu warnings remain under investigation. The [cinematic-jump crash](releases/v0.3.4.11-r3/#known-issues) remains unresolved.
+[Configuration and INI sync](pro/README.md#configuration-and-help) are available alongside the [Help Centre](docs/screenshots/0.4/help-centre.png), fixed Lucia and Jason profiles and optional daylight contrast. [Session 45](docs/performance-vise-0.9.5.md#session-45) confirmed a solo payment and rider cleanup. Passenger spawn hitches and separate VISE Menu warnings remain under investigation. The [cinematic-jump crash](releases/v0.4.0/#known-issues) remains unresolved.
 
 ## Gameplay showcase
 
-**YouTube showcase coming soon · Release date TBD**
-
-We'll share gameplay once the core mechanics and driver interface are ready to demonstrate.
+- [RydeME Partner v0.4.0 — UI overhaul (work in progress)](https://www.youtube.com/watch?v=iQPxPm1qmlg)
+- [GTA VI gameplay showcase (work in progress)](https://www.youtube.com/watch?v=_jzvUW1z7dE)
 
 ## Community feedback
 

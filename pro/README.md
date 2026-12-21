@@ -1,19 +1,23 @@
-# RydeME Partner v0.4.0-dev.10
+# RydeME Partner v0.4.0
 
-**v0.4 baseline for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
+Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 bundle with Luau and shared libraries · Python 3.10 or newer
 
-[Public R3 release and installation guide](../releases/v0.3.4.11-r3/) · [0.4 implementation notes](../docs/v0.4-development.md)
+[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.4.0/RydeME-Partner-0.4.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.4.0)
 
 ## Known issues
 
-The accepted build completed a solo trip in [Session 45](../docs/performance-vise-0.9.5.md#session-45). That session did not cover group pickups. Separate VISE Menu warnings remain under investigation. R3's intermittent passenger spawn hitch and the crash after a cinematic jump remain unresolved.
+Passenger spawning can cause a brief stutter. Separate VISE Menu performance warnings are still under investigation. One pickup after a cinematic jump ended in a graphics driver crash. Its trigger remains unknown.
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.10.py` for rollback.
-2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.10.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.10 loaded` in `vise.log` on startup.
+1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
+2. Extract **RydeME-Partner-0.4.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.4.0.py`.
+3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
+4. Launch the game and look for `[RydeME Partner] v0.4.0 loaded` in `vise.log`.
+
+Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
+
+The installer supports clean installs and verified upgrades. If it detects conflicting files, restore the matching backup before retrying.
 
 ### Configuration and help
 
@@ -27,7 +31,7 @@ For external configuration, close GTA VI and the launcher. Run the installed ver
 
 ### Rollback
 
-Close the game and launcher. Run the same installer, select the test folder with **F** and choose **3** to restore the prior managed files or uninstall. The installer leaves current profile data and saves in place. If verification fails, restore the backed-up files together with their matching receipt before starting the game.
+Close the game and launcher. Run the same installer, select the game folder with **F** and choose **3** to restore the prior managed files or uninstall. The installer leaves current profile data and saves in place. If verification fails, restore the backed-up files together with their matching receipt before starting the game.
 
 ## Driver profiles
 
@@ -152,7 +156,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the 35 self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
 
-See the [dev.10 verification record](../docs/v0.4-development.md) and [live test evidence](../docs/performance-vise-0.9.5.md#session-45).
+See the [v0.4 verification record](../docs/v0.4-development.md) and [live test evidence](../docs/performance-vise-0.9.5.md#session-45).
 
 ## Changes from 0.2.3
 

@@ -121,7 +121,7 @@ def verify():
             print("SKIP previous version fixture absent")
     with TemporaryDirectory() as tmp:
         game = fixture(Path(tmp))
-        for version in ("dev.8","dev.9"):
+        for version in ("dev.8","dev.9","dev.10"):
             prior = DIST / f"RydeME-Partner-0.4.0-{version}.py"
             if not prior.exists():
                 continue

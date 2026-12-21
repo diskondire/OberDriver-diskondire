@@ -1,6 +1,10 @@
 # RydeME Partner
 
-## 0.4.0-dev.10
+## [0.4.0](releases/v0.4.0/)
+
+- Navigate Home, Ride Types, Activity and Career from the four-tab footer.
+- Browse seven ride types across three pages. Open the Help Centre from Career or Settings.
+- Switch driver profiles, adjust daylight contrast and sync your settings with RydeME.ini.
 
 - Keep Ride Types in fixed groups of three with a page-based scrollbar. The final page shows RydeBlack alone.
 - Open Help Centre directly from Career and Settings. Keep the first-use introduction separate.
@@ -8,7 +12,7 @@
 
 ## 0.4.0-dev.9
 
-- Combine the planned dev.9 and dev.10 work. Add daylight contrast to the phone and keep the night palette.
+- Add daylight contrast to the phone and keep the night palette.
 - Preserve driver slots as Lucia and Jason, remove renaming and add a two-column Help Centre with 14 answers.
 - Add shared settings, offline fare and penalty controls, and installer option 4 for two-way INI sync.
 - Withdraw pending requests when driver eligibility is lost. Preserve accepted rides.

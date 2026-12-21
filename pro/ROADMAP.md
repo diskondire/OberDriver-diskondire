@@ -8,7 +8,7 @@ Track [passenger spawn delays and VISE Menu warnings](../docs/performance-vise-0
 
 ## v0.4 baseline
 
-`main` carries v0.4.0-dev.10. The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the approved scope. The [R3 package](../releases/v0.3.4.11-r3/) remains the previous public download.
+`main` carries [v0.4.0](../releases/v0.4.0/). The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the approved scope. The [R3 package](../releases/v0.3.4.11-r3/) remains the previous public download.
 
 ## Historical planning notes
 
