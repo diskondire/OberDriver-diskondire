@@ -14,6 +14,7 @@ local Peds = require("rdyeme_peds")
 local Cabs = require("rdyeme_cabs")
 local Board = require("rdyeme_board")
 local Fare = require("rdyeme_fare")
+local Cleanup = require("rdyeme_cleanup")
 local Walk = require("rdyeme_walk")
 local Nav = require("rdyeme_nav")
 local Donor = require("rdyeme_donor")
@@ -136,6 +137,7 @@ type Job = {
     spot: Point?,
     spawn_at: Point?,
     spotReached: boolean?,
+    spotWalk: { Point }?,
     spot_cand: Point?,
     spot_ask: number?,
     door_cand: Point?,
@@ -688,6 +690,7 @@ local function wait_on(j: Job, fare: string): string
 end
 
 local function take_fare(j: Job, ped: string, how: string)
+    Cleanup.forget(ped)
     j.fare = ped
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
     call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, true)
@@ -1097,13 +1100,17 @@ local function cab_lost(cab: string): boolean
     return true
 end
 
+local function updateMarks(cab: string, dt: number)
+    Marks.away(if Seat.inside then nil else cab)
+    Marks.tick(dt)
+end
+
 local function shift_tick(dt: number)
     local sh = shift
     if sh == nil or job ~= nil or cab_lost(sh.cab) then
         return
     end
-    Marks.away(if Seat.inside then nil else sh.cab)
-    Marks.tick(dt)
+    updateMarks(sh.cab, dt)
     if sh.offered ~= nil then
         offer_tick(sh, dt)
         return
@@ -1185,7 +1192,6 @@ end
 
 local function make_fare(j: Job): boolean
     local spot = j.spot :: Point
-    local t0 = vise.time.clock()
     local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel)
     if source == nil then
         local ped = H.player_ped()
@@ -1202,7 +1208,6 @@ local function make_fare(j: Job): boolean
     end
     if not source and j.ordinal==2 and exists(j.first) then source=j.first end
     local model = if source ~= nil then model_of(source) else nil
-    local ta = vise.time.clock()
     if source ~= nil and model ~= nil and j.tries < SPAWN_TRIES then
         j.source = source
         local cab_at = position(j.cab)
@@ -1223,25 +1228,12 @@ local function make_fare(j: Job): boolean
         end
         local before: { [string]: boolean } = {}
         local born = j.spawn_at or spot
-        local t1 = vise.time.clock()
         for _, p in Peds.of_model(born.x, born.y, born.z, 8, model) do
             before[p] = true
         end
         j.before = before
         local heading=street_heading(j,born)
-        local t2 = vise.time.clock()
         local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
-        local t3 = vise.time.clock()
-        log(string.format("spawn #%d %s rider=%d native=%.1f ms prep=%.1f ms queued=%s",j.ticket.id,
-            j.info.kind or "Solo",j.ordinal or (if j.first then 2 else 1),(t3-t2)*1000,(t2-t0)*1000,tostring(queued)))
-        if Profiles.value(7)~="Off" and t3-t2>0.016 then
-            log(string.format("spawn hitch / native %.1f ms / other %.1f ms / attempt %d",
-                (t3-t2)*1000,(t2-t0)*1000,j.tries+1))
-        end
-        if t3 - t0 > 0.004 then
-            log(string.format("making the fare took %.1f ms: whose clothes %.1f, where to appear %.1f, who is there %.1f, VISE's create %.1f",
-                (t3 - t0) * 1000, (ta - t0) * 1000, (t1 - ta) * 1000, (t2 - t1) * 1000, (t3 - t2) * 1000))
-        end
         if okc and queued == 1 then
             j.model = model
             j.phase = "find"
@@ -1474,13 +1466,18 @@ local function find_spawn(j: Job)
     end
 end
 
-local function reduced(j: Job,why: string)
+local function reduced(j: Job,why: string,beforeBoard: boolean?)
     j.reduced=true
     j.tracker=nil
     j.record.row.riders=1
     j.record.row.boardIssue=why
     log(string.format("booking #%d continues with one rider: %s",j.ticket.id,why))
-    Journal.notify("1 rider aboard","Original fare kept")
+    if beforeBoard then
+        j.tracker="1 rider / Original fare kept"
+        Journal.notify("Rider 2 unavailable","1 rider / Original fare kept",true)
+    else
+        Journal.notify("1 rider aboard","Original fare kept")
+    end
 end
 
 -- Only recover a failed second pickup at the stop, never a rider lost on the road.
@@ -1526,8 +1523,7 @@ local function step(j: Job, dt: number)
     end
     local ped = H.player_ped()
     local in_cab = Seat.sits
-    Marks.away(if Seat.inside then nil else cab)
-    Marks.tick(dt)
+    updateMarks(cab, dt)
     if j.fare ~= nil then
         local fare = j.fare :: string
         local okf, gone = call("PED::IS_PED_DEAD_OR_DYING", "h,b->b", fare, true)
@@ -1582,11 +1578,13 @@ local function step(j: Job, dt: number)
         leg_line(j)
     end
     record.movingPhase = (j.phase == "ride" or (j.first~=nil and not j.both)) and in_cab
+    local shouldPull=false
     if j.boarded and j.phase~="leave" then
         local enroute=j.phase=="ride" and j.dest~=nil and distance(at,j.dest :: Place)>ARRIVE_RANGE
         Condition.fuel(record,cab,enroute or (j.first~=nil and not j.both and not record.arrived and distance(at,j.pickup)>Pickup.radius))
+        shouldPull=Condition.tick(record,cab)
     end
-    if j.phase ~= "leave" and j.boarded and Condition.tick(record,cab) then
+    if shouldPull then
         if not record.closed and require("rdyeme_career").pendingImpact(cab) then return end
         if not record.closed then
             local rated = Pay.driverCancel(j.ticket,true)
@@ -1619,7 +1617,7 @@ local function step(j: Job, dt: number)
         end
     end
     if Services.active then return end
-    if j.choice ~= nil and j.phase ~= "choose_dest" then
+    if j.choice ~= nil and not j.choice.done and j.phase ~= "choose_dest" then
         Pick.choose_tick(j.choice :: Pick.Choice, dt)
     end
 
@@ -1655,11 +1653,15 @@ local function step(j: Job, dt: number)
         return
     end
 
-    if j.phase=="find" then find_spawn(j) return end
+    if j.phase=="find" then
+        find_spawn(j)
+        return
+    end
 
     if j.phase=="wait" and j.info.kind=="Group" and not j.dest then
         local state=Party.tick(j,at,in_cab,dt,make_fare,find_spawn,keep_seated)
         local p=j.party
+        if p.failed and not j.reduced then reduced(j,p.failed,true) end
         if j.boarded then Condition.start(record,cab) end
         if not state then return end
         if state=="start" then
@@ -1680,7 +1682,7 @@ local function step(j: Job, dt: number)
                 j.fare,j.model,j.seat=p.fare,p.model,p.seat
                 p.fare=nil
             end
-            reduced(j,"Boarding timeout")
+            if not j.reduced then reduced(j,"Boarding timeout") end
         end
         Party.close(j)
         j.tracker=nil
@@ -2189,7 +2191,8 @@ local function step(j: Job, dt: number)
             -- An interrupted exit sequence must not execute this settlement branch twice.
             -- Bypass the 5 Hz health poll before consuming the payment token.
             -- A pending exit is handled by the existing cancellation branch next tick.
-            if Condition.tick(j.record,cab,true) then return end
+            local pull = Condition.tick(j.record,cab,true)
+            if pull then return end
             local ready=if j.reduced then Group.confirmed(cab,fare)~=nil else j.both and Group.together(j)
             if j.ticket.pair and not ready then
                 j.verifyAt=j.verifyAt or U.clock
@@ -2203,6 +2206,9 @@ local function step(j: Job, dt: number)
                 return
             end
             Journal.finish(j.record,"Completed",j.record.late>0 and "Late pickup" or "Trip complete",result,nil,Stats.rating())
+            local group = j.info and j.info.kind == "Group"
+            Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
+            if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
             local fare_price, tip, in_cash = result.fare, result.tip, result.cash
             local route_m = j.route_m or j.ticket.meters
             local rolled = j.rolled or 0
@@ -2418,10 +2424,7 @@ function M.shift_tick(dt: number)
     shift_tick(dt)
     local sh = shift
     if sh ~= nil then
-        local p = position(sh.cab)
-        if p ~= nil then
-            Donor.tick(p, dt)
-        end
+        Donor.tick(sh.cab, dt)
     end
 end
 

@@ -4,7 +4,10 @@ For future gameplay changes, first compare the corresponding armaku-mods/OberDri
 
 ## Current development baseline
 
-Use RdyeMe Partner v0.3.4.7 for future changes and regression comparisons. Preserve the 69-file manifest in `tools/baselines/0.3.4.7.json`. The workspace, installer and installed runtime matched byte for byte on 21 December 2026. Installer SHA-256 is `c807f33083593332bc496e3692cfe6f77a87306e9248aaa140c0fc1a7a2c536e`.
+Use [v0.3.4.11](../releases/v0.3.4.11/) for regression comparisons.
+
+## Historical v0.3.4.7 baseline
+ Preserve the 69-file manifest in `tools/baselines/0.3.4.7.json`. The workspace, installer and installed runtime matched byte for byte on 21 December 2026. Installer SHA-256 is `c807f33083593332bc496e3692cfe6f77a87306e9248aaa140c0fc1a7a2c536e`.
 
 VISE 0.9.1 session 27 confirmed both passengers boarded in each of two one-stop Group pickups. Gellhorn recovered after 16 pavement misses via the first side of rider 1. All four creation requests succeeded on their first attempt, taking 25.9 to 38.1 ms each. Keep testing native hitches and the vacated-spot fallback. Preserve the separate passenger seats, 25-second recovery and single fare.
 

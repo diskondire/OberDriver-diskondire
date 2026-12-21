@@ -58,7 +58,8 @@ function J.notify(title, detail, warning)
         or title=="Grace period" or title=="Late pickup" or title=="Job accepted" or title=="Unconfirmed" then
         for i=#q,1,-1 do
             local name=q[i].title
-            if name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
+            local riderNotice=name=="Rider 2 unavailable" and (title=="At pickup" or title=="Passenger onboard")
+            if not riderNotice and name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
         end
     end
     -- Keep the impact and fare cap readable if cornering triggers on the next sample.
@@ -150,9 +151,16 @@ function J.time(t)
 end
 function J.timer(s)
     local left=s.left
-    if left >= 0 then return "Pickup in "..J.time(left) end
-    if -left<=s.graceTime then return "Grace "..J.time(s.graceTime+left) end
-    return string.format("Late -%d%%  /  Cancel in %s",s.late,J.time(math.max(0,s.graceTime+s.cancelTime+left)))
+    local mode=if left>=0 then "pickup" elseif -left<=s.graceTime then "grace" else "late"
+    local seconds=math.ceil(if mode=="pickup" then left elseif mode=="grace" then s.graceTime+left
+        else math.max(0,s.graceTime+s.cancelTime+left))
+    if s.timerSecond~=seconds or s.timerMode~=mode or s.timerFee~=s.late then
+        s.timerSecond,s.timerMode,s.timerFee=seconds,mode,s.late
+        local time=J.time(seconds)
+        s.timerText=if mode=="pickup" then "Pickup in "..time elseif mode=="grace" then "Grace "..time
+            else string.format("Late -%d%%  /  Cancel in %s",s.late,time)
+    end
+    return s.timerText
 end
 function J.approach(s, arrived)
     if s.arrived then return false end

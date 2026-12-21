@@ -13,7 +13,7 @@ end
 try {
   const files = ['scripts/rdyeme_partner.luau', ...fs.readdirSync('scripts/lib')
     .filter(n => /^rdyeme_\w+\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
-  if (files.length !== 59) throw Error('Unexpected module count')
+  if (files.length !== 60) throw Error('Unexpected module count')
   for (const path of files) {
     const src = fs.readFileSync(path,'utf8')
     vm.loadstring(src,path,true)
@@ -22,7 +22,7 @@ try {
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
-  for (const name of ['modules','core','flow','patience','notification','events','combined','journey','brand','phone','career','group','boarding','party','spawn','profiles','safety34']) {
+  for (const name of ['modules','core','flow','patience','notification','events','cornering','combined','journey','brand','phone','career','group','boarding','party','spawn','pavement','fallback','cleanup','profiles','safety34','performance']) {
     const world = ['flow','group','party','spawn','boarding','profiles','safety34'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
     const passengers = ["group","party","spawn","boarding"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
     const test = world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')

@@ -35,6 +35,7 @@ type Target = { style: number, p: Point, entity: string?, no_route: boolean?, la
 local ride: Target? = nil
 local cab: string? = nil
 local blip: number? = nil
+local blipAt: Point? = nil
 local blip_style = 0
 local blip_label: number? = nil
 local routed: Point? = nil
@@ -105,6 +106,7 @@ local function remove_blip()
     buffer.writei32(b, 0, blip :: number)
     call("MAP::REMOVE_BLIP", "buf->", b)
     blip = nil
+    blipAt = nil
     blip_label = nil
 end
 
@@ -169,18 +171,26 @@ local function watch_waypoint(dt: number)
     end
 end
 
+local function moveBlip(p: Point)
+    local last = blipAt
+    if last and last.x == p.x and last.y == p.y and last.z == p.z and U.stood == 0 then return end
+    local ok, moved = call("MAP::SET_BLIP_COORDS", "i32,v3->b", blip, p.x, p.y, p.z)
+    blipAt = if ok and moved then p else nil
+end
+
 local function show(t: Target)
     local p = t.p
     if t.entity ~= nil then
         p = position(t.entity :: string) or p
     end
     if blip ~= nil and blip_style == t.style then
-        call("MAP::SET_BLIP_COORDS", "i32,v3->b", blip, p.x, p.y, p.z)
+        moveBlip(p)
     else
         remove_blip()
         local ok, id = call("MAP::BLIP_ADD_FOR_COORDS", "u32,v3->i32", t.style, p.x, p.y, p.z)
         if ok then
             blip = id
+            blipAt = p
             blip_style = t.style
         end
     end
@@ -260,7 +270,7 @@ end
 
 -- A save was loaded: the old world's blips and route went with it, and their numbers may be the new world's.
 function M.forget()
-    second, blip, blip_label, routed = nil, nil, nil, nil
+    second, blip, blip_label, routed, blipAt = nil, nil, nil, nil, nil
     ride, cab = nil, nil
 end
 
@@ -270,11 +280,12 @@ function M.tick(dt: number)
     if t == nil or t.entity == nil or blip == nil then
         return
     end
-    local p = position(t.entity :: string)
+    -- current() has already sampled the cab when it is the active target.
+    local p = if cab and t.entity == cab then t.p else position(t.entity :: string)
     if p == nil then
         return
     end
-    call("MAP::SET_BLIP_COORDS", "i32,v3->b", blip, p.x, p.y, p.z)
+    moveBlip(p)
     since_route += dt
     if not t.no_route and since_route > REROUTE_EVERY and (routed == nil or distance(routed :: Point, p) > REROUTE_M) then
         route(p)

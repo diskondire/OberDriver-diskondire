@@ -1,10 +1,10 @@
 # Roadmap
 
-See the [Trello and release handoff](https://github.com/diskondire/RydeME-Partner/blob/main/docs/trello-agent-handoff.md) for the R3 baseline, open live tests and current version assignments.
+See the [Trello and release handoff](../docs/trello-agent-handoff.md) for the R3 baseline, open live tests and current version assignments.
 
-## v0.4 planning
+## v0.4 development
 
-For historical context, see the [v0.3.4.7 handoff](../docs/RdyeMePartner-v0.4-Handoff-0.3.4.7.md). Validate ZIP migration and discuss the phone layout before expanding scope.
+Use `develop` for v0.4 changes. The current release on `main` is [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Retest group boarding and spawning against that baseline.
 
 ## 0.3.4 field testing
 

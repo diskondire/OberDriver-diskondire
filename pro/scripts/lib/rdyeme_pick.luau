@@ -340,6 +340,7 @@ end
 local BATCH = 4
 local ROUTE_TIMEOUT = 4.0
 local EMPTY_WAIT = 1.5
+local EMPTY_RECHECK = 0.1
 local SAMPLES = 24
 local live: { [number]: boolean } = {}
 local sim_works = false
@@ -377,7 +378,7 @@ local function sim_point(id: number, t: number): Point?
 end
 
 type Probe = { p: Place, id: number?, t: number, state: string, len: number, eta: number, end_gap: number,
-    loaded_at: number? }
+    loaded_at: number?, recheck: number? }
 
 -- The "ETA" is the route's length in metres. The route ends at the gates: the lanes to the stops are added.
 local function measure(pr: Probe, from: Point, beyond: number)
@@ -598,9 +599,7 @@ local function empty_route(c: Choice, p: Place): boolean
 end
 
 function M.choose_tick(c: Choice, dt: number)
-    if c.done then
-        return
-    end
+    if c.done then return end
     if c.next_i > #c.list and #c.probes == 0 then
         local hi_of = c.o.hi_of
         if c.round >= c.o.rounds or (c.o.best_first and c.best ~= nil
@@ -650,6 +649,11 @@ function M.choose_tick(c: Choice, dt: number)
     for _, pr in c.probes do
         if pr.state == "wait" then
             pr.t += dt
+            -- An empty route can cost 25 coordinate probes. Recheck at 10 Hz,
+            -- always sampling again on the original timeout frame.
+            if pr.recheck and pr.t < pr.recheck and pr.t - (pr.loaded_at :: number) <= EMPTY_WAIT then
+                continue
+            end
             local _, loaded = call("PATH::SIMULATED_ROUTE_IS_LOADED", "i32->b", pr.id)
             if loaded == true then
                 measure(pr, c.from, c.from_m)
@@ -662,6 +666,8 @@ function M.choose_tick(c: Choice, dt: number)
                     end
                     pr.state = "ok"
                     sim_works = true
+                else
+                    pr.recheck = pr.t + EMPTY_RECHECK
                 end
             elseif pr.t > ROUTE_TIMEOUT then
                 pr.state = "none"

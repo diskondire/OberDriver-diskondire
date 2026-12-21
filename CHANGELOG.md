@@ -1,4 +1,24 @@
-# RdyeMe Partner
+# RydeME Partner
+
+## [0.3.4.11 R3](releases/v0.3.4.11-r3/)
+
+R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
+
+## [0.3.4.11 R2 — Pickup Performance](releases/v0.3.4.11-r2/)
+
+This experimental build reduces repeated HUD, route and donor lookups during pickups. It records pickup phase timings in `vise.log` and includes an optional Windows CPU collector. The ZIP is the unchanged [5685151 build](https://github.com/diskondire/RydeME-Partner/commit/5685151f143d5c9259a340a8f460ee4c2d9ca3df) under a release filename.
+
+## 0.3.4.11 · [Baseline and known issues](releases/v0.3.4.11/)
+
+- Group pickups now have updated spawning and recovery logic, including a single-rider fallback.
+- The mod tracks paid riders after they exit and checks distance before cleanup.
+- New collision timing diagnostics help investigate impact handling.
+
+## 0.3.4.7 · [Windows release](releases/v0.3.4.7/)
+
+- Improve group boarding and place the second rider beside the first when pavement searches fail.
+- Include driver profiles, shared rides, simulated fares and passenger safety checks from the 0.3 builds.
+- Brief spawning hitches remain possible. Keep the installer for verification and rollback.
 
 ## 0.3.4.7 — Group pickup baseline
 

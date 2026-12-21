@@ -43,7 +43,6 @@ P.tools={
     {"Service",{"Any","Saver","Moto","Economy","Economy XL","Comfort","Premium","Premium XL","Executive"},1},
     {"Distance",{"Auto","Any","Short","Long"},1},
     {"Demand",{"Live","Normal","Peak","Surge"},1},
-    {"Timing logs",{"On","Off"},1},
 }
 local choices={}
 function P.defaults()

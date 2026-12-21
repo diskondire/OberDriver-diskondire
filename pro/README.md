@@ -1,44 +1,23 @@
-# RdyeMe Partner 0.3.4.7 test build
+# RydeME Partner v0.3.4.11 R3
 
-Windows with GTA VI 1.0.2.1 and VISE 0.9.1. The target launcher is VODKA 0.7.7.
+## Known issues
+
+The game may stutter briefly when passengers appear, especially on group pickups.
+
+One crash occurred during a pickup after a cinematic jump. The launcher recorded an access violation in the graphics driver. The trigger remains unknown.
 
 ## Installation
 
-1. Finish your ride and close the game and launcher. Back up scripts including
-   hidden files. Keep a copy of any custom configuration.
-2. Extract this ZIP to a temporary folder. Copy ONLY the scripts folder into
-   the game root beside vise.ini and merge folders. Do not replace the whole
-   scripts directory. Disable any original OberDriver entry first.
-3. Check scripts/rdyeme_partner.luau exists, without a nested scripts/scripts.
-   Launch the game. Look for [RdyeMe] v0.3.4.7 loaded in vise.log.
+**Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
 
-Already on the Python-installed v0.3.4.7? No installation is needed.
-Older Python installs: move the old scripts/.rdyeme-<version>.json receipt
-to your backup before merging. Keep it for rollback. This ZIP does not
-migrate legacy Ober Pro installations or preserve edits to packaged files.
-Replace only matching mod files. Keep scripts/.data and other mods intact.
-After switching to ZIP, use manual upgrades and rollback.
+1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
+2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
+3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
+4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
 
-To remove, close the game and remove only the files inside this archive's
-scripts folder from the corresponding locations. For rollback restore those
-files and any matching receipt from the same backup. Keep driver data.
-Never remove the whole scripts, lib or media directory.
+### Rollback
 
-## Private development installer
-
-For managed builds only, run `python tools/build.py` with Python 3.10 or newer. No pip packages are required.
-
-1. Finish any trip and close the game and launcher. Back up scripts, including hidden files and profiles.
-2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1/0.2.3/0.2.4/0.3.0/0.3.1/0.3.2/0.3.3 in place for automatic migration.
-3. Run the installer from any folder. The default is `L:\VODKA`. Press **F** to change the game folder.
-4. **2** verifies without writing. **1** installs and verifies. The installer stops if it detects local changes or conflicting files. Keep the hidden receipt.
-5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.4.7 in vise.log.
-
-## Private installer rollback
-
-Close the game and launcher, open the same installer and press **3**. It restores the previous managed files and receipt, or removes the driver after a fresh install. It retains the preferences and ride history. The 0.1.5.2 profile follows its script name in both directions. The updater never edits game saves.
-
-During play, the existing VISE career blob gains optional fields. Older versions can discard new progress when saving. Rolling back files cannot undo saved earnings. Keep a separate pre-test save. If power loss interrupts an update, restore your backup before starting the game.
+Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
 
 ## Driver profiles
 
@@ -123,7 +102,7 @@ Read the PAX count at the top of the offer and the pickup count at the bottom. A
 3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check both NPCs and all markers are released.
 4. Enable Saver or Economy. Accept a Shared job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
 5. On a Gold save switch Shared bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
-6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below. Check log entries tagged [RdyeMe] for native and preparation timing on each spawn.
+6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below.
 
 ## Career rules
 
@@ -150,19 +129,16 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. Place the private 0.3.3 installer under dist for upgrade tests.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. For upgrade tests, place the private 0.3.4.7, 0.3.4.8 and 0.3.4.10 Python installers in dist.
 
-- 59 Luau files compiled. All 15 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
-- The Windows fixture passed fresh install, duplicate and conflict refusal, version checks, uninstall, 0.3.3 upgrade, edited-file refusal, six injected write failures and byte-for-byte rollback. A temporary ZIP dry run verified the 69 runtime files and excluded private data. The v0.3.4.7 ZIP passed clean extraction and a simulated v0.3.4.6 file upgrade.
-- Both riders boarded in two live v0.3.4.7 group tests. Frame rate, HDR and crash stability still require testing. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
-- VISE storage defaults to 64 KiB per script. Full storage may leave new receipts in memory only.
+See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 
 ## Changes from 0.2.3
 
 - 0.3.4 adds profile selection, one-shot testing and passenger safety changes.
 - 0.3.3 adds driver profiles and simulated rides.
 - 0.3.2 adds membership booking preferences and individual retries.
-- 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking, separate spawn timings and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
+- 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
 - The full UI redesign, first-run tutorial, additional payouts, more than two passengers and separate drop-offs are deferred.

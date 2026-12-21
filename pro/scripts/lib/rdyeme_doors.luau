@@ -171,13 +171,13 @@ function M.near(at: Point, r: number): ({ Door }, number)
     return doors, n
 end
 
-function M.objects(at: Point, r: number): { string }
+function M.objects(at: Point, r: number, limit: number?): { string }
     local set = itemset("objects")
     local out: { string } = {}
     if set == nil then
         return out
     end
-    local n = fill(set, at, r)
+    local n = math.min(fill(set, at, r), limit or 2000)
     for i = 0, n - 1 do
         local ent = entity_at(set, i)
         if ent ~= nil then

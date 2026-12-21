@@ -11,7 +11,7 @@ local call, log, distance = U.call, U.log, U.distance
 local M = {}
 
 type Point = { x: number, y: number, z: number }
-export type Settling = { pickup: Pick.Place, spot: Point?, spotReached: boolean?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
+export type Settling = { pickup: Pick.Place, spot: Point?, spotReached: boolean?, spotWalk: { Point }?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
     spot_cleared: string?, door_cand: Point?, door_ask: number?, door_done: boolean?, door_cleared: string?,
     door_at: Point?, variant: string?, timer: number }
 
@@ -68,8 +68,12 @@ local function interior_at(p: Point): number
 end
 
 -- Asked near the pickup only: far off the nav mesh is not loaded and every walk reads "none".
-function M.settle(j: Settling, d: number): string
+-- The companion has a separate plan with its own street candidate, but
+-- still walks from the real kerb. Never replace a failed second aim with
+-- rider 1's data point or a spot in the road.
+function M.settle(j: Settling, d: number, companion: boolean?): string
     local p = j.pickup
+    local owner = if companion then "pickup companion" else "pickup spot"
     local kerb: Point = { x = p.x, y = p.y, z = p.z }
     if j.spot == nil then
         if j.spot_ask == nil then
@@ -102,7 +106,10 @@ function M.settle(j: Settling, d: number): string
         local cand = j.spot_cand :: Point
         if j.spot_cleared == "blocked" and (state ~= "found" or walk == nil) then
             log("walk from the kerb: closed by the objects in the way, their blocks removed")
-            Clear.release("pickup spot")
+            Clear.release(owner)
+        end
+        if companion and (state ~= "found" or walk == nil) then
+            return "no walk"
         end
         if (state ~= "found" or walk == nil) and p.wait ~= nil then
             -- the data's own place beside the cab, on the nav mesh: never the stop itself, that is the road
@@ -121,14 +128,28 @@ function M.settle(j: Settling, d: number): string
             return "failed"
         end
         local w = walk :: Nav.Walk
+        if companion then
+            local goal = w.points[#w.points]
+            if goal == nil or distance(w.points[1], kerb) > 3 or distance(goal, cand) > 0.65
+                or math.abs(goal.z - cand.z) > 0.8 or w.length > distance(kerb, goal) + 8 then
+                return "walk off target"
+            end
+        end
         if j.spot_cleared == nil and distance(cand, kerb) > 0.5 then
-            local blocked = Clear.look("pickup spot", "walk from the kerb", w.points, Clear.PICKUP_HOLD)
+            local blocked = Clear.look(owner, "walk from the kerb", w.points, Clear.PICKUP_HOLD)
             j.spot_cleared = if blocked then "blocked" else "looked"
             if j.spot_cleared == "blocked" then
                 return "busy"
             end
         end
         local spot = w.points[#w.points]
+        -- Group placement checks this endpoint against the lead's verified
+        -- volume and the ground before creation. No independent house door.
+        if companion then
+            j.spot = spot
+            j.spotReached = true
+            return "done"
+        end
         -- the search walks through shop doors: a spot in another interior may lie behind a door the game keeps locked
         if p.wait == nil and distance(cand, kerb) > 0.5 and interior_at(spot) ~= interior_at(kerb) then
             log(string.format("spot %.1f %.1f %.1f lies indoors (walk %.0f m): the fare waits at the kerb", spot.x,
@@ -138,6 +159,7 @@ function M.settle(j: Settling, d: number): string
         end
         j.spot = spot
         j.spotReached = true
+        j.spotWalk = w.points
         log(string.format("fare spot %.1f %.1f %.1f, walk from the kerb %.1f m (%d points)", spot.x, spot.y, spot.z,
             w.length, #w.points))
         j.door_cand = door_candidate(p, spot)
