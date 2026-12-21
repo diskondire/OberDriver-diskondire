@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111019">
+  <meta name="description" content="Try the RydeME Partner v0.4 menu design: choose a driver, choose ride types and follow a complete sample ride.">
+  <title>rydeme Partner · Interactive App</title>
+  <link rel="icon" href="./assets/rydeme-partner-logo.webp">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./graphics.css">
+  <link rel="stylesheet" href="./service-refinement.css">
+  <link rel="stylesheet" href="./career.css">
+  <link rel="preload" as="image" href="./assets/city-sunset.png">
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div class="brand-lockup">
+        <img src="./assets/rydeme-partner-logo.webp" width="42" height="42" alt="RydeME Partner logo">
+        <div class="brand-wordmark"><svg class="brand-lettering" viewBox="476 520 740 230" role="img" aria-label="rydeme Partner"><defs><clipPath id="studio-wordmark-clip"><path d="M476 555 H774 L784 522 H817 L807 555 H1216 V750 H476Z"/></clipPath></defs><image href="./assets/rydeme-partner-logo.webp" x="0" y="0" width="1672" height="941" clip-path="url(#studio-wordmark-clip)"/></svg></div>
+        <span class="project-label">v0.4 · Graphics iteration</span>
+      </div>
+      <div class="studio-actions">
+        <span class="preview-label">Interactive app preview</span>
+        <button class="button ghost small" data-action="help-review">How to try</button>
+        <button class="button ghost small" data-action="reset-dialog">Reset demo</button>
+        <button class="button secondary small mobile-demo-toggle" data-action="toggle-demo" aria-expanded="false" aria-controls="test-panel">Preview controls</button>
+      </div>
+    </header>
+    <main class="studio-grid">
+      <aside class="intro-panel">
+        <p class="eyebrow">FROM CONCEPT TO EXPERIENCE</p>
+        <h1>Made for<br>your next shift.</h1>
+        <p>The familiar RydeME design, with menus you can actually use.</p>
+        <div class="scenario-steps">
+          <div class="scenario-step"><span class="step-number">1</span><div class="step-copy"><strong>Choose your driver</strong><small>Check your career and set up your shift.</small></div></div>
+          <div class="scenario-step"><span class="step-number">2</span><div class="step-copy"><strong>Take a request</strong><small>Go online, then send a sample booking.</small></div></div>
+          <div class="scenario-step"><span class="step-number">3</span><div class="step-copy"><strong>Follow the whole ride</strong><small>Pickup, passenger exit and one clear receipt.</small></div></div>
+        </div>
+        <div class="preview-note"><span class="eyebrow">DESIGN ITERATION 02</span><p>Your approved graphics, brought to life.<br>A trip that stays with you across every tab.</p></div>
+        <p class="helper-text">Sample data stays in this browser. This preview does not connect to the game or change game money.</p>
+        <div class="keyboard-note"><span class="kbd">Tab</span> focus <span class="kbd">Enter</span> select <span class="kbd">Esc</span> back</div>
+      </aside>
+      <div class="phone-stage">
+        <section class="phone" id="phone" aria-label="RydeME Partner app preview">
+          <div class="device-bar"><span>21:42</span><span class="device-camera" aria-hidden="true"></span><small>DEMO</small></div>
+          <div id="app-root" class="app-root"></div>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </section>
+      </div>
+      <aside class="test-panel" id="test-panel" aria-label="Preview controls"></aside>
+    </main>
+    <footer class="studio-footer"><span>RydeME Partner · Graphics iteration 02</span><span>Sample data · Touch, mouse and keyboard ready</span></footer>
+  </div>
+  <div id="overlay-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

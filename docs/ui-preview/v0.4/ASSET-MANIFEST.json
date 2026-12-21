@@ -1,0 +1,210 @@
+{
+  "design": "RydeME Partner v0.4 approved browser preview",
+  "design_version": 5,
+  "source_revision": "f80186d0ec478e0688159d8d7fa81635e4655305",
+  "notes": [
+    "dist/ and tests/ are unchanged source snapshot files.",
+    "extras/ contains later design material, not part of the version 5 application.",
+    "This inventory is not native-renderer compatibility certification."
+  ],
+  "assets": [
+    {
+      "path": "dist/assets/career-benefits.png",
+      "bytes": 2322854,
+      "sha256": "276c16f041b351629cee03e6e30a0a6ab7a2d0fd85a55fe0019cbf886f1960b7",
+      "format": "PNG",
+      "width": 1774,
+      "height": 887,
+      "color_mode": "RGB",
+      "has_alpha": false,
+      "role": "Two benefit panels: pickup protection on left, dispatch on right",
+      "origin": "Generated prototype artwork",
+      "part_of_version_5": true,
+      "panels": [
+        {
+          "side": "left",
+          "source_rect": [
+            0,
+            0,
+            887,
+            887
+          ]
+        },
+        {
+          "side": "right",
+          "source_rect": [
+            887,
+            0,
+            887,
+            887
+          ]
+        }
+      ]
+    },
+    {
+      "path": "dist/assets/city-sunset.png",
+      "bytes": 1813126,
+      "sha256": "6f3dba7b2a6e5511579ff8d3a48b118705eba4d1c81961fba90a85dcfbf96802",
+      "format": "PNG",
+      "width": 1024,
+      "height": 1536,
+      "color_mode": "RGB",
+      "has_alpha": false,
+      "role": "Loading background and decorative UI treatments",
+      "origin": "Generated prototype artwork",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/drivers.png",
+      "bytes": 2148239,
+      "sha256": "72f8b86bde9f5ba54e60c62cc35298af5b3deb71479202f1e97df0ee2642eced",
+      "format": "PNG",
+      "width": 1774,
+      "height": 887,
+      "color_mode": "RGB",
+      "has_alpha": false,
+      "role": "Two driver portraits: main on left, second on right",
+      "origin": "Generated prototype artwork",
+      "part_of_version_5": true,
+      "panels": [
+        {
+          "side": "left",
+          "source_rect": [
+            0,
+            0,
+            887,
+            887
+          ]
+        },
+        {
+          "side": "right",
+          "source_rect": [
+            887,
+            0,
+            887,
+            887
+          ]
+        }
+      ]
+    },
+    {
+      "path": "dist/assets/rydeme-partner-logo.webp",
+      "bytes": 45180,
+      "sha256": "d17b56c36c24df2726d35abb17a677c7bf10097aa952259e1d1945d734977fee",
+      "format": "WEBP",
+      "width": 1672,
+      "height": 941,
+      "color_mode": "RGB",
+      "has_alpha": false,
+      "role": "Approved logo and raster wordmark",
+      "origin": "Owner-supplied artwork",
+      "part_of_version_5": true,
+      "wordmark_reference": "See the source SVG viewBox and clip path in dist/index.html and dist/app.mjs; use the supplied lettering."
+    },
+    {
+      "path": "dist/assets/vehicles/carbonrs.webp",
+      "bytes": 15284,
+      "sha256": "ecc1f894bb9875e482ee02df47a53d22f7a95c5a16d63044a8e0a6a5c18a9d82",
+      "format": "WEBP",
+      "width": 427,
+      "height": 339,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/cognoscenti.webp",
+      "bytes": 51560,
+      "sha256": "90fc7fec6f5b9f7888fde11ecaeffad1ab274d4bade25a4f0805d06274507986",
+      "format": "WEBP",
+      "width": 1634,
+      "height": 743,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/granger.webp",
+      "bytes": 43608,
+      "sha256": "13139ce88f1e2462719ccb047b77d2fb6a2b9df4f7fe89a1d428dc105c29aba9",
+      "format": "WEBP",
+      "width": 1510,
+      "height": 774,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/granger2.webp",
+      "bytes": 38918,
+      "sha256": "fb1905e762d2007f8fac950796b646fb8a7b67ff3fe852830dfaec848940f158",
+      "format": "WEBP",
+      "width": 1362,
+      "height": 738,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/issi2.webp",
+      "bytes": 34830,
+      "sha256": "42f7ac07fce902d7239a970cbb397fe1a00a1d7a3a55eeb7ab0fc1ace6c8d87b",
+      "format": "WEBP",
+      "width": 1160,
+      "height": 661,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/primo.webp",
+      "bytes": 44364,
+      "sha256": "a19479051b40cb1c69cdabaa9ed7cdf0b2663e84ca12e3075a2a8d6d083b5a4e",
+      "format": "WEBP",
+      "width": 1564,
+      "height": 707,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "dist/assets/vehicles/superd.webp",
+      "bytes": 47042,
+      "sha256": "fcf65d18ea924552d55a8c139664aea128be667c916a450161ba55072f4a0673",
+      "format": "WEBP",
+      "width": 1514,
+      "height": 727,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Ride Types category reference render",
+      "origin": "Cfx/FiveM vehicle reference; see dist/assets/vehicles/SOURCES.md",
+      "part_of_version_5": true
+    },
+    {
+      "path": "extras/rydeme-launcher-circular-master.png",
+      "bytes": 1325059,
+      "sha256": "2c8a8d38cc0495d01ce421299b298fa3c279292896de299f2029da23e307b869",
+      "format": "PNG",
+      "width": 1254,
+      "height": 1254,
+      "color_mode": "RGBA",
+      "has_alpha": true,
+      "role": "Circular launcher master; later design, not used by the version 5 snapshot",
+      "origin": "Generated derivative of owner-supplied cowgirl logo",
+      "part_of_version_5": false,
+      "native_export_status": "Design master only; resize/format conversion and in-game validation pending."
+    }
+  ]
+}

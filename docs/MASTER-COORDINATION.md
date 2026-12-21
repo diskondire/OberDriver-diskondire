@@ -15,7 +15,8 @@ Read these documents in order:
 2. The complete [v0.4.0 Master Specification](RydeME-v0.4.0-Master-Specification.md), including its unresolved decisions and deferred scope.
 3. The [Trello and release handoff](trello-agent-handoff.md) for published build history, existing cards and outstanding release checks.
 4. The [UI/UX agent handoff](ui-ux-agent-handoff.md) and [VISE compatibility handoff](vise-compatibility-handoff.md) for approved visual details and the documented technical assessment.
-5. Task-specific source files, design assets and compatibility evidence at the commits relevant to the assigned work.
+5. The [portable approved UI preview](ui-preview/v0.4/README.md), including its local viewing instructions, source, artwork, asset manifest and documented differences from the current specification.
+6. Task-specific source files, design assets and compatibility evidence at the commits relevant to the assigned work.
 
 Read the current repository copies when beginning or resuming work. Record the exact specification commit and runtime baseline in each handoff. A chat attachment or remembered summary can become stale.
 

@@ -1,0 +1,78 @@
+/* Service catalogue refinement: genuine vehicle renders, calm surfaces, clear choices. */
+.service-catalogue { padding-top: 0; }
+.service-catalogue .section-heading { margin-top: 17px; margin-bottom: 12px; }
+.service-catalogue .section-heading h3 { font-size: 14px; font-weight: 600; letter-spacing: 0; color: #d8cde3; }
+.service-catalogue .section-heading > span { font-size: 12px; color: #a999b7; }
+.service-vehicle-summary { display: flex; align-items: center; gap: 10px; padding: 11px 0 14px; border-bottom: 1px solid #2d2636; color: #bfb1ce; font-size: 13px; }
+.service-vehicle-summary > .icon { width: 22px; height: 22px; color: #ae8bc9; }
+.service-vehicle-summary > div { flex: 1; min-width: 0; }
+.service-vehicle-summary strong { display: block; color: #ebe1f3; font-size: 14px; font-weight: 560; line-height: 1.4; }
+.service-vehicle-summary small { display: block; color: #a99ab6; font-size: 12px; margin-top: 3px; }
+.service-vehicle-summary > div > span { display: block; color: #a99ab6; font-size: 12px; margin-top: 3px; line-height: 1.45; }
+.service-enabled-count { margin-left: auto; color: #c3a8db; font-size: 12px; white-space: nowrap; }
+.service-vehicle-summary .vehicle-icon { width: 53px; height: 37px; flex-shrink: 0; background: transparent; }
+.service-vehicle-summary .vehicle-icon img { filter: brightness(1.2) contrast(1.03); }
+.service-vehicle-summary .tag, .service-vehicle-summary .pill { margin-left: auto; padding: 0; border: 0; border-radius: 0; background: none; color: #b5a1c4; font-size: 12px; }
+
+.service-catalogue .service-list { display: grid; gap: 11px; border: 0; border-radius: 0; overflow: visible; }
+.service-catalogue .service-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; gap: 10px; align-items: center; min-height: 100px; padding: 8px; border: 1px solid #38303f; border-radius: 15px; background: #1c1823; overflow: visible; transition: border-color 130ms ease, background-color 130ms ease; }
+.service-catalogue .service-row:first-child { border-top: 1px solid #38303f; }
+.service-catalogue .service-row.locked { opacity: 1; border-color: #332c3b; background: #1a1720; }
+.service-catalogue .service-row.eligible:hover { border-color: #705380; background: #221b29; }
+.service-catalogue .service-row.selected { border-color: #a36bcd; background: #241b2d; box-shadow: inset 0 0 0 1px #a75bd314; }
+.service-catalogue .service-row.selected:hover { border-color: #c291e8; }
+.service-catalogue .service-art { position: relative; isolation: isolate; width: 112px; height: 82px; display: block; overflow: hidden; border-radius: 10px; background: radial-gradient(ellipse at 53% 54%, #77718140 0%, #47415126 53%, #26222e 100%); }
+.service-catalogue .service-art::before, .service-catalogue .service-art::after { display: none; content: none; }
+.service-catalogue .service-art .vehicle-art,
+.service-catalogue .service-row.locked .vehicle-art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; object-fit: contain; object-position: center 56%; transform: none; padding: 2px; opacity: 1; filter: brightness(1.28) contrast(1.03) drop-shadow(0 4px 3px #0004); background: none; }
+.service-catalogue .service-art.service-moto .vehicle-art { padding: 5px; }
+.service-catalogue .service-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: center; }
+.service-catalogue .service-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; color: #f1eaf8; font-size: 16px; line-height: 1.3; font-weight: 620; letter-spacing: -0.15px; }
+.service-catalogue .service-name .service-rate { color: #ad9cbd; font-size: 12px; line-height: 1.3; font-weight: 450; letter-spacing: 0; white-space: nowrap; margin: 0; padding: 0; }
+.service-catalogue .service-description { margin-top: 0; font-size: 14px; line-height: 1.4; color: #b9adca; overflow-wrap: break-word; }
+.service-catalogue .service-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; }
+.service-catalogue .service-meta .service-rate { color: #a18daf; font-size: 12px; line-height: 1.35; font-weight: 450; padding: 0; margin: 0; white-space: nowrap; }
+.service-catalogue .service-meta .service-state { margin-top: 0; }
+.service-catalogue .service-state { display: flex; align-items: center; gap: 4px; min-height: 16px; margin-top: 1px; font-size: 12px; line-height: 1.35; font-weight: 480; color: #b1a0bd; }
+.service-catalogue .service-state.available { color: #b4d1c0; }
+.service-catalogue .selected .service-state.available { color: #d2b1ed; }
+.service-catalogue .service-state.locked { color: #a595b3; }
+.service-catalogue .service-state .icon { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* The control is 44 px; its visible checkbox remains visually restrained. */
+.service-catalogue .service-row .switch { position: relative; isolation: isolate; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; }
+.service-catalogue .service-row .switch::after { display: block; content: ""; position: absolute; z-index: 0; inset: 9px auto auto 9px; width: 26px; height: 26px; box-sizing: border-box; border: 1.5px solid #a18cae; border-radius: 7px; background: #211a2a; transform: none; }
+.service-catalogue .service-row .switch::before { display: none; }
+.service-catalogue .service-row .switch:hover { background: #d8bcf00a; }
+.service-catalogue .service-row .switch.on { background: transparent; border: 0; }
+.service-catalogue .service-row .switch.on::after { border-color: #af79d6; background: #8b46c5; }
+.service-catalogue .service-row .switch.on::before { display: block; content: ""; position: absolute; z-index: 1; width: 6px; height: 11px; box-sizing: content-box; top: 14px; left: 18px; border: 0; border-right: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 0; background: transparent; transform: rotate(45deg); }
+.service-catalogue .service-row .switch:disabled { opacity: 0.6; }
+.service-catalogue .service-row > .icon-button { width: 44px; min-width: 44px; height: 44px; border-radius: 10px; margin: 0; padding: 11px; color: #b5a2c3; background: transparent; }
+.service-catalogue .service-row > .icon-button:hover { color: #ead6f8; background: #34263d; }
+.service-catalogue .service-row > .icon-button .icon { width: 20px; height: 20px; }
+.service-catalogue > .helper-text { font-size: 13px; color: #a99ab8; line-height: 1.6; }
+
+@media (max-width: 370px) {
+  .service-catalogue .service-row { grid-template-columns: 102px minmax(0, 1fr) 44px; gap: 8px; min-height: 96px; padding: 7px; }
+  .service-catalogue .service-art { width: 102px; height: 80px; }
+  .service-catalogue .service-name { font-size: 16px; gap: 3px 5px; }
+}
+@media (max-width: 350px) {
+  .service-catalogue .service-row { grid-template-columns: 90px minmax(0, 1fr) 44px; gap: 7px; padding: 6px; min-height: 90px; border-radius: 13px; }
+  .service-catalogue .service-art { width: 90px; height: 70px; border-radius: 8px; }
+  .service-catalogue .service-name { font-size: 15px; gap: 2px 4px; }
+  .service-catalogue .service-name .service-rate { font-size: 11px; }
+  .service-catalogue .service-description { font-size: 13px; }
+  .service-catalogue .service-state { font-size: 11px; }
+}
+html[data-large-text="true"] .app-root .service-catalogue .service-row { min-height: 104px; }
+html[data-large-text="true"] .app-root .service-catalogue .service-name { font-size: 17px; }
+html[data-large-text="true"] .app-root .service-catalogue .service-description { font-size: 15px; }
+html[data-large-text="true"] .app-root .service-catalogue .service-state { font-size: 13px; }
+html[data-large-text="true"] .app-root .service-catalogue .service-name .service-rate { font-size: 13px; }
+html[data-large-text="true"] .app-root .service-catalogue .service-meta .service-rate { font-size: 13px; }
+@media (max-width: 350px) {
+  html[data-large-text="true"] .app-root .service-catalogue .service-row { grid-template-columns: 78px minmax(0, 1fr) 44px; gap: 7px; }
+  html[data-large-text="true"] .app-root .service-catalogue .service-art { width: 78px; height: 72px; }
+}
