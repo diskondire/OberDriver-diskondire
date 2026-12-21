@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.4.0-dev.6
+
+- Use LB and RB to switch tabs. Show the bumper controls on the game HUD while available. The footer indicates the current page and never takes focus.
+- Show scroll position on Career, Milestones, Safety, Ride Types and multi-page ride records. Hide the scrollbar when the whole list fits.
+- Keep Activity focused on its content. Align recent trip payments and reserve the chevron for the Ride history action.
+- Support managed upgrades from dev.5.
+
 ## 0.4.0-dev.5
 
 - Show a bright Ride Types scrollbar, focused card border and position counter. Stop Up on the first card. Highlight the active Activity section or footer tab in pink.

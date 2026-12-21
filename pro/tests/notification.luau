@@ -115,4 +115,10 @@ full=true check(Tiers.check(cab).reason~=nil,"pickup full")
 full=false blocked=true check(Tiers.check(cab).reason~=nil,"police pickup")
 blocked=false model="unknown" check(Tiers.check(cab).rank=="Economy","unlisted pickup")
 check(peak<154,"HUD sprite ceiling")
+for _,size in sizes do
+    view=size
+    U.clock+=4
+    calls=0
+    check(loaded.rdyeme_notification.pageControls() and calls>20 and calls<50,"bumper HUD remains in bounds")
+end
 print("Card and pickup checks",checks,"passed | peak sprites",peak)

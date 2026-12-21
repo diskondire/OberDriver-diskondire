@@ -56,21 +56,21 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-local function tabs(downs,delta,last)
-    for i=1,downs do move(40) end
-    for i=1,math.abs(delta) do move(if delta<0 then 37 else 39) end
-    table.clear(lines)
-    move(if last then 38 else 40)
+local function tabs(delta)
+    for i=1,math.abs(delta) do
+        table.clear(lines)
+        move(if delta<0 then "LB" else "RB")
+    end
 end
 open() frame(2) selectRow() selectRow() frame(.3)
 check(lines["Go online"] and lines["New driver"],"Home")
-tabs(3,1) check(lines["RydeGo"] and lines["RydeLite"],"services")
+tabs(1) check(lines["RydeGo"] and lines["RydeLite"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
-tabs(5,1) check(lines["Rides"] and lines["Earnings"] and lines["Insights"],"activity")
+tabs(1) check(lines["Rides"] and lines["Earnings"] and lines["Insights"],"activity")
 move(39) selectRow() check(lines["No trips yet"],"empty")
-selectRow() tabs(1,-2)
+selectRow() tabs(-2)
 selectRow() close()
 check(Ride.on_shift(),"online")
 local function waitPrompt()

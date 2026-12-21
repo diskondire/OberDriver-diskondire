@@ -1,6 +1,11 @@
 -- Drive the real app event reader and check a fresh phone frame after every input.
 local P=require("rdyeme_profiles")
 local styles={}
+local thumb=nil
+phoneDraw.round_rect=function(x,y,w,h)
+    if x==669 and w==12 and h<761 then thumb={y=y,h=h} end
+    assert(y<1118 or h<=5,"footer is never a focused control")
+end
 local menu=phoneDraw.menu
 phoneDraw.menu=function(style,x,y,...)
     styles[y]=style
@@ -9,6 +14,7 @@ end
 local function press(input,visible)
     table.clear(lines)
     table.clear(styles)
+    thumb=nil
     if input=="select" then selectRow()
     elseif input=="back" then back()
     else move(input) end
@@ -40,6 +46,7 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press("back","Fuel & repair")
     press(up,"Driver updates")
     press(up,"Settings")
+    press(up,"Settings")
     press(left,"Select to view driver updates")
     press(right,"Settings")
     press("select","General")
@@ -59,19 +66,24 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press("back","Fuel & repair")
     press(down,"Ride activity")
     press(down,"Ride activity")
-    press(right,"RydeBike")
-    press("select","RydeBike")
+    press(right,"Ride activity")
+    check(lines["LB"] and lines["RB"] and lines["Change page"] and not thumb,"Home has HUD and no scroll")
+    press("RB","RydeBike")
+    check(thumb and thumb.y==289,"first ride type at start of track")
     press(left,"RydeBike")
     press(right,"RydeBike")
     for i=1,7 do move(down) end
-    press(right,"Rides")
-    press(right,"Compare memberships")
-    press(left,"Rides")
+    press(right,"RydeBlack")
+    check(thumb and thumb.y+thumb.h==1050,"ride type at end of track")
+    press("RB","Rides")
+    press("RB","Compare memberships")
+    check(thumb and thumb.y==289,"Career overview at top")
+    press("LB","Rides")
     press(down,"Left / Right   Change section")
     press(right,"Ride summary")
     press(down,"Ride summary")
-    check(not lines["Left / Right   Change section"],"Down leaves section for footer")
-    press(up,"Ride summary")
+    check(lines["Left / Right   Change section"] and not thumb,"Down keeps Activity content focused")
+    press(down,"Ride summary")
     press(right,"Ride performance")
     press(down,"Driving insights")
     press(left,"Ride summary")
@@ -79,10 +91,15 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press(left,"Ride performance")
     press(right,"Rides")
     press(down,"Rides")
-    press(right,"Compare memberships")
+    press("RB","Compare memberships")
     check(not styles[316] and styles[437.5]=="crown" and lines["YOUR MEMBERSHIP"],"only the membership card shows a crown in Career")
     press("select","Compare memberships")
+    check(not lines["LB"] and not lines["RB"] and not thumb,"no HUD or scrollbar on membership comparison")
+    press("back","Compare memberships")
     press(right,"Compare memberships")
+    for i=1,8 do move(down) end
+    press(right,"Driver benefits")
+    check(thumb and thumb.y+thumb.h==1050,"Career bottom holds at last control")
     press("back","Fuel & repair")
 end
 press("RB","RydeBike")
@@ -95,6 +112,7 @@ for i=1,5 do move(40) end
 check(lines["End   /   7 of 7"],"bottom position")
 press("X","General")
 press("LB","General")
+check(not lines["LB"] and not lines["RB"],"no bumpers on Settings")
 press("back","RydeBlack")
 press("Y","Back")
 press("RB","Back")
@@ -106,12 +124,14 @@ press("RB","Compare memberships")
 for i=1,4 do move(40) end
 press("select","Ride goals")
 press("RB","CURRENT MEMBERSHIP")
+check(thumb and thumb.y==289 and not lines["LB"],"Milestones first view")
 local driver=Stats.now
 driver.rides,driver.best,driver.meters=29,3,63000
 driver.accepted,driver.declined,driver.expired,driver.cancelled=40,17,0,9
 press(38,"1 ride left")
 check(lines["Silver"] and lines["Next   Gold"],"membership progress")
 press(40,"1 / 3 earned")
+check(thumb and thumb.y+thumb.h==1050,"Milestones second view")
 check(lines["70%"] and lines["22%"] and lines["63 / 100 km"],"live rates and distance")
 driver.rides,driver.best,driver.meters=150,12,340000
 press(38,"Top membership reached")
@@ -126,7 +146,9 @@ press("back","Driver benefits")
 move(40) move(40)
 press("select","Safety history")
 press("X","No active suspension")
+check(thumb and thumb.y==289,"safety overview")
 press(40,"Back to Career")
+check(thumb and thumb.y+thumb.h==1050,"safety incidents")
 press("select","Driver benefits")
 press("RB","Fuel & repair")
 press("LB","Compare memberships")
@@ -147,5 +169,42 @@ press(38,"Safety cooldown")
 for i=1,61 do frame(1) end
 press(38,"Dispatch available")
 press("back","Fuel & repair")
+-- The main Activity preview fits. Overflow starts inside the receipt browser.
+local journal=require("rdyeme_journal")
+local read,count=journal.read,journal.count
+journal.count=17
+journal.read=function(n)
+    return {id=n,status="Completed",total=n,service="Economy",stars=5,drop="Stop "..n}
+end
+press("RB","Ride Types")
+press("RB","Recent rides")
+press(40,"Ride history")
+check(not thumb and lines["Left / Right   Change section"],"three fixed recent rides stay focused")
+press("select","#17   Completed")
+check(thumb and thumb.y==289 and not lines["Change page"],"newest receipt")
+press(40,"#16   Completed")
+check(thumb and thumb.y>289,"receipt scrolls toward older trips")
+press("back","Recent rides")
+press(39,"Ride summary")
+press("select","#17")
+check(thumb and thumb.y==289,"first eight summary rows")
+for i=1,7 do move(40) end
+press(40,"#9")
+check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"middle summary rows")
+press("select","RIDE PERFORMANCE   /   #9")
+check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"performance detail scrolls by trip")
+press("back","#9")
+for i=1,7 do move(40) end
+press(40,"#1")
+check(thumb and thumb.y+thumb.h==1050,"partial last summary page")
+press("back","Ride summary")
+journal.count=8
+press("select","#8")
+check(not thumb,"a single summary page needs no scrollbar")
+press("back","Ride summary")
+journal.count,journal.read=count,read
+table.clear(lines)
+close()
+check(not lines["LB"] and not lines["RB"],"closing phone hides page controls")
 check(credits==0 and not Ride.busy() and not Offer.pending(),"navigation has no ride or payout side effects")
 print("Phone focus checks",checks)

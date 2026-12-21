@@ -1,5 +1,6 @@
 -- Use the real layout and glyph renderer on all tabs, with a simulated screen.
 local original=vise.native.call
+local recordHud=false
 local sprites, count, page={},0,0
 vise.gameui.picture_load=function(_,name) sprites[name]=true return name end
 vise.native.call=function(n,sig,...)
@@ -8,6 +9,10 @@ vise.native.call=function(n,sig,...)
         assert(sprites[key] and w>0 and h>0 and u>=0 and v>=0 and uu<=1 and vv<=1,table.concat({key,w,h,u,v,uu,vv}," "))
         if key~="rdyeme_ui" then
             assert(x-w/2>=-0.001 and x+w/2<=1.001 and y-h/2>=-0.001 and y+h/2<=1.001,"content exceeds screen")
+        end
+        if recordHud then
+            print("HUD "..table.concat({key,x,y,w,h,r,g,b,a,u,v,uu,vv}," "))
+            return
         end
         count+=1
         if key=="rdyeme_menu" then
@@ -28,8 +33,28 @@ vise.native.call=function(n,sig,...)
     return original(n,sig,...)
 end
 loaded.rdyeme_phone=nil
+loaded.rdyeme_notification=nil
 local phoneDraw=require("rdyeme_phone")
-phoneDraw.frame=function(_,paint) paint() return true end
+-- Record the phone target separately from the native screen overlay.
+local target=false
+phoneDraw.frame=function(_,paint)
+    target=true
+    paint()
+    target=false
+    return true
+end
+local hudPass=phoneDraw.on_screen
+phoneDraw.on_screen=function(aspect,scale,draw)
+    assert(not target,"HUD was drawn inside the phone")
+    local recording=recordScreens
+    recordScreens=false
+    recordHud=recording and page==2
+    local ok,why=hudPass(aspect,scale,draw)
+    recordHud=false
+    recordScreens=recording
+    assert(ok,tostring(why))
+    return ok,why
+end
 phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
 -- Use the reference vehicle and a saved opt-out only in the visual fixture.
@@ -89,11 +114,11 @@ Screen.back()
 down(1) snapshot(21)
 key(39) snapshot(22)
 down(1) snapshot(18)
-key(39) down(1) snapshot(3)
-down(7) key(39) down(1) snapshot(4)
+key("RB") snapshot(3)
+down(7) key("RB") snapshot(4)
 key(39) snapshot(19)
 key(39) snapshot(20)
-down(2) key(39) down(1) snapshot(5)
+down(2) key("RB") snapshot(5)
 select() snapshot(6)
 Screen.back() key(40) snapshot(7)
 select() snapshot(8)
@@ -101,7 +126,7 @@ Screen.back() key(40) select() snapshot(9)
 Screen.back() key(40) key(40) key(40) select() snapshot(10)
 Screen.back() Screen.back()
 key(38) key(38) select() snapshot(11)
-Screen.back() down(3) key(39) down(1)
+Screen.back() key("RB")
 for i=1,3 do key(40) end
 snapshot(12)
 for i=1,3 do key(40) end
@@ -114,7 +139,7 @@ journal.read=function(n)
         date="2019-07-31  20:04",km=2.5,stars=5,status="Completed",total=32}
 end
 key("RB") snapshot(31)
-down(1) snapshot(32)
+down(1) select() snapshot(32) Screen.back()
 journal.count,journal.read=savedCount,savedRead
 key("RB") key(40)
 local C=require("rdyeme_career")

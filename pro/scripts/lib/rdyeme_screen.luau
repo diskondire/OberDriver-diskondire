@@ -11,6 +11,7 @@ local Cabs = require("rdyeme_cabs")
 local Tiers = require("rdyeme_tiers")
 local Stats = require("rdyeme_stats")
 local Phone = require("rdyeme_phone")
+local Hud = require("rdyeme_notification")
 local U = require("rdyeme_util")
 
 local Ride = require("rdyeme_ride")
@@ -49,7 +50,7 @@ local page=1
 local submenu=false
 local settingsOpen=false
 local updatesOpen=false
-local BODY,UPDATES,SETTINGS,FOOTER=0,1,2,3
+local BODY,UPDATES,SETTINGS=0,1,2
 local navFocus=BODY
 local pendingDriver=1
 local safetyHome,safetyLog=false,false
@@ -212,16 +213,26 @@ local navIcons={"home","car","activity","career"}
 local function tabs(a: number)
     local top=1118
     if not Phone.menu("footer",0,top,690,1206-top,nil,a) then Phone.rect(0,top,690,1206-top,BG,a) end
-    Phone.rect(0,top,690,2,if navFocus==FOOTER then FOCUS else PILL,a)
+    Phone.rect(0,top,690,2,PILL,a)
     for i,name in pages do
-        local x=20+162.5*(i-0.5)
-        local focused=i==page and navFocus==FOOTER
-        if focused then Phone.round_rect(x-77,top+6,154,78,16,FOCUS,a) end
-        local color=if focused then BG elseif i==page then PURPLE else GREY
+        local x=math.floor(20+162.5*(i-0.5)+0.5)
+        local color=if i==page then PURPLE else GREY
+        if i==page then Phone.round_rect(x-51,top,102,5,2,PURPLE,a) end
         glyph(navIcons[i],x,top+30,38,color,a)
-        Phone.line(x,1184,name,"medium",Phone.fit(name,"medium",22,150),color,a,"center")
+        Phone.line(x,1183,name,"semibold",Phone.fit(name,"semibold",23,150),color,a,"center")
         if i==1 and shown and not bookingOpen then Phone.circle(x+22,top+21,6,PINK,a) end
     end
+end
+
+-- first is the top visible item, in display order. Keep long logs easy to see.
+local function scrollbar(first:number,visible:number,total:number,a:number)
+    if total<=visible then return end
+    local track=761
+    local thumb=math.max(40,math.floor(track*visible/total))
+    local progress=math.clamp((first-1)/(total-visible),0,1)
+    local offset=math.floor((track-thumb)*progress+0.5)
+    Phone.round_rect(669,289,12,track,6,PILL,a)
+    Phone.round_rect(669,289+offset,12,thumb,6,FOCUS,a)
 end
 
 -- Keep the storage and policy indices independent of their display order.
@@ -428,10 +439,7 @@ local function dashboard(a:number)
         end
     end
     local total=#profile.rows
-    local thumb=math.floor(761*math.min(3,total)/math.max(1,total))
-    local offset=math.floor((761-thumb)*(first-1)/math.max(1,total-3))
-    Phone.round_rect(669,289,12,761,6,PILL,a)
-    Phone.round_rect(669,289+offset,12,thumb,6,FOCUS,a)
+    scrollbar(first,3,total,a)
     if navFocus==BODY then
         local edge=if cursor==1 then "Top" elseif cursor==total then "End" else "Ride Types"
         Phone.line(345,1083,edge.."   /   "..cursor.." of "..total,"semibold",22,FOCUS,a,"center")
@@ -515,6 +523,7 @@ local function report(a: number)
     local grace=Journal.grace(s.stars,s.reviews)
     label(LEFT,174,"Career",45,610,WHITE,a)
     Phone.line(LEFT,229,"Build your reputation, one ride at a time.","regular",24,GREY,a)
+    scrollbar(if cursor==1 then 1 else 2,1,2,a)
     if cursor~=1 then
         label(LEFT,299,"Driver benefits",31,610,WHITE,a)
         local function benefit(id:number,y:number,art:string,title:string,status:string,detail:string)
@@ -565,7 +574,7 @@ local function report(a: number)
     right(642,if nextLevel then s.rides.." / "..nextLevel[2] else s.rides.." rides",23,180,WHITE,a)
     Phone.round_rect(72,669,546,9,4,PILL,a)
     Phone.round_rect(72,669,546*(if nextLevel then s.rides/nextLevel[2] else 1),9,4,tone,a)
-    label(72,706,goal,21,546,GREY,a)
+    label(72,706,goal,23,546,WHITE,a)
     Phone.round_rect(72,735,546,53,17,if navFocus==BODY then SELECTED else PILL,a)
     Phone.line(345,761,"Compare memberships","semibold",24,WHITE,a,"center")
     metric(1,874,"star","Rating / 5",if s.reviews>0 then string.format("%.2f",s.stars/s.reviews) else "--",a)
@@ -574,7 +583,7 @@ local function report(a: number)
     glyph("money",60,1008,35,GREY,a)
     label(94,1008,"Career earnings",25,310,WHITE,a)
     right(1008,Text.money(s.money),32,224,WHITE,a)
-    Phone.line(345,1055,"Down for driver benefits","medium",20,GREY,a,"center")
+    Phone.line(345,1055,"Down for driver benefits","semibold",22,GREY,a,"center")
 end
 
 local stages: {[string]: string} = {
@@ -724,7 +733,12 @@ local function overview(a: number)
 end
 
 local function historyPage(a: number)
-    if detailMode==2 then overview(a) return end
+    if detailMode==2 then
+        scrollbar(Journal.count-newest+1,8,Journal.count,a)
+        overview(a)
+        return
+    end
+    if detailMode~=4 then scrollbar(Journal.count-index+1,1,Journal.count,a) end
     if detailMode==4 then
         local v=insights
         label(LEFT,173,"DRIVING INSIGHTS   /   ALL SAVES",27,610,GREEN,a)
@@ -966,6 +980,7 @@ local function detailHeader(title:string,subtitle:string,a:number)
 end
 
 local function safetyPage(a:number)
+    scrollbar(if safetyLog then 2 else 1,1,2,a)
     detailHeader("Safety history","Restrictions and recent incidents.",a)
     local state,left=Career.safety()
     local wanted,cool,clear=state=="wanted",state=="cooldown",state=="clear"
@@ -1057,6 +1072,7 @@ end
 
 local tierColors={{173,110,77},{163,166,192},{224,154,59},{199,177,240},{126,146,255}}
 local function milestones(a:number)
+    scrollbar(if achievementsOpen then 2 else 1,1,2,a)
     detailHeader("Milestones","Your progress and driving goals.",a)
     local s,c=Stats.now,Config.career
     local function bar(x:number,y:number,w:number,n:number,max:number,tone:Phone.Colour)
@@ -1141,12 +1157,16 @@ local function milestones(a:number)
     button(1054,"Booking preferences",true,false,a)
 end
 
+local function mainPage():boolean
+    return not (welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+end
+
 local function app(a: number)
     if welcome and not settingsOpen then drawProfiles(a) return end
     local head=61
     if not Phone.menu("headerLogo",LEFT,head-31,62,62,nil,a) then Phone.drawing("mark",LEFT,head-31,62,62,WHITE,a) end
     if not Phone.menu("wordmark",113,head-36,232,72,nil,a) then label(113,head,Text.TITLE,32,232,WHITE,a) end
-    local main=not (settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+    local main=mainPage()
     local statusY=if main then 110 else head
     if Profiles.dev() and (not shown or bookingOpen) then label(367,statusY,"TEST MODE",19,130,PINK,a) end
     if shown and not bookingOpen then
@@ -1249,17 +1269,16 @@ local function app(a: number)
                 local y=543+169*(i-1)
                 Phone.round_rect(LEFT,y-29,58,58,16,PILL,a)
                 glyph("car",69,y,32,PURPLE,a)
-                label(121,y-42,row.drop or ("Trip #"..row.id),28,367,WHITE,a)
-                label(121,y,Config.rideName(row.service).."   /   "..(row.date or "--"),21,360,GREY,a)
+                label(121,y-42,row.drop or ("Trip #"..row.id),28,458,WHITE,a)
+                label(121,y,Config.rideName(row.service).."   /   "..(row.date or "--"),22,351,GREY,a)
                 local km=if row.km then string.format("%.1f km",row.km) else "--"
                 local rating=if (row.stars or 0)>0 then row.stars.."/5 stars" else row.status
                 label(121,y+41,km.."   /   "..rating,20,364,GREY,a)
                 right(y,payment(row),27,129,if row.status=="Completed" then GREEN else GREY,a)
-                glyph("chevron",646,y,22,GREY,a)
                 Phone.rect(LEFT,y+79,610,2,PILL,a)
             end
             if #recent==0 then label(LEFT,562,"Receipt unavailable",28,610,GREY,a) end
-            if navFocus==BODY then Phone.round_rect(LEFT,997,610,60,15,SELECTED,a) end
+            Phone.round_rect(LEFT,997,610,60,15,if navFocus==BODY then SELECTED else CARD,a)
             label(60,1027,"Ride history",24,535,if navFocus==BODY then WHITE else GREY,a)
             glyph("chevron",612,1027,30,if navFocus==BODY then WHITE else GREY,a)
         end
@@ -1524,7 +1543,7 @@ local function navigate()
             checkedAt=U.clock+1.5
         end
     elseif page==1 or page==2 then refresh(false) end
-    if not history and not submenu and not bookingOpen then
+    if mainPage() then
         -- Keep shortcuts out of confirmations, bookings, receipts and setup.
         local pad=vise.input :: any
         local lb,rb=pad.pad_just_pressed("LB"),pad.pad_just_pressed("RB")
@@ -1547,10 +1566,7 @@ local function navigate()
         local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) else 3
         local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
         if delta~=0 then
-            if navFocus==FOOTER then
-                switchPage(page+delta)
-                navFocus=FOOTER
-            elseif navFocus==UPDATES or navFocus==SETTINGS then
+            if navFocus==UPDATES or navFocus==SETTINGS then
                 navFocus=if delta<0 then UPDATES else SETTINGS
             elseif page==1 and cursor>=2 then
                 cursor=if delta<0 then 2 else 3
@@ -1559,21 +1575,18 @@ local function navigate()
             end
             return
         end
-        if navFocus==FOOTER then
-            if up or down then navFocus,cursor=BODY,if up then last else first end
-            return
-        elseif navFocus==UPDATES then
+        if navFocus==UPDATES then
             if up then navFocus=SETTINGS elseif down then navFocus=BODY end
             return
         elseif navFocus==SETTINGS then
-            if up then navFocus=FOOTER elseif down then navFocus=UPDATES end
+            if down then navFocus=UPDATES end
             return
         end
         if up and cursor==first then
             if page~=2 then navFocus=UPDATES end
             return
         end
-        if down and cursor==last then navFocus=FOOTER return end
+        if down and cursor==last then return end
     end
     if not up and not down then return end
     if page==4 and submenu and cursor==2 then safetyLog=down return end
@@ -1622,6 +1635,9 @@ function M.tick()
     rendered = me ~= nil and Phone.frame(me, paint) == true
     if not rendered then
         Phone.detach()
+    elseif mainPage() and (shown or U.clock>=view.opened_at+SPLASH+FADE) and not U.paused() then
+        -- Phone.frame restores the game target before we draw the HUD.
+        Hud.pageControls()
     end
 end
 

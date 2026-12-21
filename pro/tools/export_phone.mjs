@@ -8,7 +8,7 @@ import {icon} from '../../docs/ui-preview/v0.4/dist/icons.mjs'
 const pages = ['splash','drivers','home','ride-types','activity','career','memberships',
   'benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
   'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
-  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','activity-footer']
+  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history']
 const names = ['home','car','activity','career','settings','bell','star','clock','power','crown','fuel','receipt',
   'sun','chevron','check','checkCircle','lock','route','code','shield','trend','users','user','trophy',
   'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike',...Object.keys(details)]

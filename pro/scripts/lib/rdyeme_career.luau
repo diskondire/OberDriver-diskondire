@@ -22,7 +22,7 @@ function M.membership(s)
     while C.levels[i+1] and s.rides>=C.levels[i+1][2] do i+=1 end
     local level=C.levels[i]
     local nextLevel=C.levels[i+1]
-    local goal=if nextLevel then string.format("%d more trips to %s",nextLevel[2]-s.rides,nextLevel[1]) else "Top membership reached"
+    local goal=if nextLevel then string.format("%d more %s to %s",nextLevel[2]-s.rides,if nextLevel[2]==s.rides+1 then "trip" else "trips",nextLevel[1]) else "Top membership reached"
     return level[1],goal,level[3]
 end
 

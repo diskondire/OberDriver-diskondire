@@ -348,4 +348,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v0.4.0-dev.5 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))
+vise.log(string.format("[%s] v0.4.0-dev.6 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))

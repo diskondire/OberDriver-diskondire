@@ -61,11 +61,11 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-local function tabs(downs,delta,last)
-    for i=1,downs do move(40) end
-    for i=1,math.abs(delta) do move(if delta<0 then 37 else 39) end
-    table.clear(lines)
-    move(if last then 38 else 40)
+local function tabs(delta)
+    for i=1,math.abs(delta) do
+        table.clear(lines)
+        move(if delta<0 then "LB" else "RB")
+    end
 end
 local services=require("rdyeme_services")
 local demand=require("rdyeme_demand")
