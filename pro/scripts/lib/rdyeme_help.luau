@@ -33,8 +33,8 @@ local topics={
     },
 }
 local tile,row,expanded,direct=0,0,0,false
-function H.open(fromProfile)
-    tile,row,expanded,direct=1,0,0,fromProfile
+function H.open(directEntry)
+    tile,row,expanded,direct=1,0,0,directEntry
 end
 function H.close()
     tile,row,expanded,direct=0,0,0,false

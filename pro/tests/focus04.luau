@@ -147,7 +147,26 @@ press(38,"Top   /   1 of 7")
 press("select","RydeBike")
 check(not lines["Settings"] and not lines["General"],"top of catalogue stays on first card")
 press("DPAD_DOWN","Ride Types   /   2 of 7")
-for i=1,5 do move(40) end
+local function rideSheet(key,position,a,b,c)
+    press(key,a)
+    local visible=0
+    for _,name in {"RydeBike","RydeLite","RydeGo","RydeXL","RydePlus","RydePlus XL","RydeBlack"} do
+        if lines[name] then
+            visible+=1
+            check(name==a or name==b or name==c,"no cards from neighbouring pages")
+        end
+    end
+    check(visible==(if b then 3 else 1),"fixed service page size")
+    check(thumb and math.abs(thumb.y-(289+(position-1)*(761-thumb.h)/2))<=0.5,"page scrollbar position")
+end
+rideSheet(40,1,"RydeBike","RydeLite","RydeGo")
+rideSheet(40,2,"RydeXL","RydePlus","RydePlus XL")
+rideSheet(40,2,"RydeXL","RydePlus","RydePlus XL")
+rideSheet(40,2,"RydeXL","RydePlus","RydePlus XL")
+rideSheet(40,3,"RydeBlack")
+rideSheet("DPAD_UP",2,"RydeXL","RydePlus","RydePlus XL")
+check(lines["Ride Types   /   6 of 7"],"returns to last item on previous page")
+rideSheet("DPAD_DOWN",3,"RydeBlack")
 check(lines["End   /   7 of 7"],"bottom position")
 press("X","General")
 press("LB","General")

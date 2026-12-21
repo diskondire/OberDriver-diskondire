@@ -460,8 +460,11 @@ local function dashboard(a:number)
     Phone.line(95,341,available,"regular",Phone.fit(available,"regular",21,446),GREY,a)
     right(321,#profile.enabled.." enabled",21,119,GREY,a)
     Phone.rect(LEFT,380,610,2,PILL,a)
-    local first=math.clamp(cursor-2,1,math.max(1,#profile.rows-2))
-    for i=first,math.min(first+2,#profile.rows) do
+    -- Keep the absolute service index for selection. Only the viewport is paged.
+    local perPage=3
+    local sheet=math.floor((cursor-1)/perPage)+1
+    local first=(sheet-1)*perPage+1
+    for i=first,math.min(first+perPage-1,#profile.rows) do
         local row=profile.rows[i]
         local y=412+(i-first)*205
         local focused=cursor==i and navFocus==BODY
@@ -491,7 +494,7 @@ local function dashboard(a:number)
         end
     end
     local total=#profile.rows
-    scrollbar(first,3,total,a)
+    scrollbar(sheet,1,math.ceil(total/perPage),a)
     if navFocus==BODY then
         local edge=if cursor==1 then "Top" elseif cursor==total then "End" else "Ride Types"
         Phone.line(345,1083,edge.."   /   "..cursor.." of "..total,"semibold",22,FOCUS,a,"center")
@@ -548,8 +551,8 @@ local function benefitDetails(a:number)
     button(1030,"Back to Career",true,false,a)
 end
 
-local function guide(a:number)
-    label(LEFT,171,"Driver guide",43,610,WHITE,a)
+local function introduction(a:number)
+    label(LEFT,171,"Getting started",43,610,WHITE,a)
     local rows={
         {"home","Set up your shift","Go online from Home to receive requests.","Driver updates show your latest status."},
         {"car","Choose ride types","A check mark shows an enabled ride type.","Drive an eligible vehicle with an accessible free seat."},
@@ -564,7 +567,7 @@ local function guide(a:number)
         label(65,y+93,row[3],22,555,GREY,a)
         label(65,y+128,row[4],22,555,GREY,a)
     end
-    button(1032,if firstGuide then "Continue to Home" else "Back to Career",true,false,a)
+    button(1032,"Continue to Home",true,false,a)
 end
 
 local function report(a: number)
@@ -587,7 +590,7 @@ local function report(a: number)
         end
         benefit(4,342,"pickupArt","Late Pickup Protection",if grace>0 then "Available   /   "..grace.." seconds" else string.format("Requires a %.2f rating",Config.pickup.minimumRating),"A little extra time at pickup.")
         benefit(5,510,"dispatchArt","Dispatch priority",level,if wait>0 then "+"..wait.."s extra wait" else "No extra dispatch wait")
-        local names={"Booking preferences","Milestones","Driver guide","Safety history","Driver profiles   /   "..Profiles.name()}
+        local names={"Booking preferences","Milestones","Help Centre","Safety history","Driver profiles   /   "..Profiles.name()}
         for i,id in {6,7,8,2,3} do
             local y=681+(i-1)*71
             panel(y,63,if cursor==id and navFocus==BODY then "primary" else "panel",a)
@@ -1219,11 +1222,11 @@ local function app(a: number)
     end
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide then
-            label(LEFT,218,"Skip the driver guide?",41,610,WHITE,a)
-            label(LEFT,307,"You can reopen it from Career at any time.",25,610,GREY,a)
+            label(LEFT,218,"Skip the introduction?",41,610,WHITE,a)
+            label(LEFT,307,"Find the Help Centre in Career or Settings.",25,610,GREY,a)
             button(524,"Keep reading",not confirmSkip,false,a)
-            button(640,"Skip guide",confirmSkip,false,a)
-        else guide(a) end
+            button(640,"Skip introduction",confirmSkip,false,a)
+        else introduction(a) end
         return
     end
     if main then
@@ -1280,7 +1283,6 @@ local function app(a: number)
         end
         if cursor==1 then compare(a) return end
         if cursor==4 or cursor==5 then benefitDetails(a) return end
-        if cursor==8 then guide(a) return end
         milestones(a)
         return
     end
@@ -1522,12 +1524,15 @@ function M.select(toggle: () -> ())
                 submenu=true
                 profilePage("slots",Profiles.id)
             end
+        elseif cursor==8 then
+            settingsOpen=true
+            Help.open(true)
         elseif cursor==7 and not submenu then submenu,achievementsOpen=true,false
         elseif cursor==6 and not submenu then submenu,bookingRow=true,1
         elseif cursor==2 then
             if submenu and safetyHome then switchPage(1)
             else submenu,safetyLog,safetyHome=not submenu,false,false end
-        elseif not submenu or cursor==4 or cursor==5 or cursor==8 then submenu=not submenu
+        elseif not submenu or cursor==4 or cursor==5 then submenu=not submenu
         elseif bookingRow==0 then bookingRow=1
         elseif bookingRow==4 then bookingRow=0 if cursor==6 then submenu=false end
         elseif bookingRow==1 or Profiles.dev() or Career.gold(Stats.now) then

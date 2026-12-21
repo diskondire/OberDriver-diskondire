@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**v0.4.0-dev.9 · Development build for Windows**
+**v0.4.0-dev.10 · Development build for Windows**
 The [current public release is v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3). This branch contains the first 0.4 changes for offline testing. Native GTA VI and VISE validation is pending.
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
@@ -24,7 +24,7 @@ The [approved design](docs/ui-preview/v0.4/) is included with its artwork and pr
 - **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Press Up once from the availability card for Driver updates or twice for Settings.
 - **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
 - **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
-- **Career** shows ratings, five membership tiers, illustrated benefits, the Driver guide, safety history and driver profiles. Go offline before switching drivers.
+- **Career** shows ratings, five membership tiers, illustrated benefits, the Help Centre, safety history and driver profiles. Go offline before switching drivers.
 
 On main pages, use LB and RB to switch pages, X for Settings and Y for Driver updates. [Safety history](docs/screenshots/0.4/wanted.png) explains active restrictions. [Milestones](docs/screenshots/0.4/milestones.png) tracks membership and ride goals. Press Down for [booking performance and achievements](docs/screenshots/0.4/achievements.png).
 

@@ -1,5 +1,11 @@
 # RydeME Partner
 
+## 0.4.0-dev.10
+
+- Keep Ride Types in fixed groups of three with a page-based scrollbar. The final page shows RydeBlack alone.
+- Open Help Centre directly from Career and Settings. Keep the first-use introduction separate.
+- Support dev.9 updates and rollback without changing the INI format.
+
 ## 0.4.0-dev.9
 
 - Combine the planned dev.9 and dev.10 work. Add daylight contrast to the phone and keep the night palette.

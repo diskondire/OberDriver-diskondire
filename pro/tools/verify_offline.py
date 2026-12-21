@@ -121,14 +121,18 @@ def verify():
             print("SKIP previous version fixture absent")
     with TemporaryDirectory() as tmp:
         game = fixture(Path(tmp))
-        prior = DIST / "RydeME-Partner-0.4.0-dev.8.py"
-        if prior.exists():
-            runpy.run_path(str(prior))["apply"](game,"1")
+        for version in ("dev.8","dev.9"):
+            prior = DIST / f"RydeME-Partner-0.4.0-{version}.py"
+            if not prior.exists():
+                continue
+            previous_installer = runpy.run_path(str(prior))
+            previous_installer["apply"](game,"1")
             previous = snapshot(game)
             apply(game,"1")
             apply(game,"3")
             assert snapshot(game)==previous
-            print("PASS dev.8 upgrade and exact rollback")
+            previous_installer["apply"](game,"3")
+            print("PASS",version,"upgrade and exact rollback")
         apply(game,"1")
         sync = app["sync_settings"]
         ini = game / "scripts/RydeME.ini"
