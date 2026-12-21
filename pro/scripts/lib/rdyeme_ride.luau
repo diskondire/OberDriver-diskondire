@@ -14,6 +14,7 @@ local Peds = require("rdyeme_peds")
 local Cabs = require("rdyeme_cabs")
 local Board = require("rdyeme_board")
 local Fare = require("rdyeme_fare")
+local Cleanup = require("rdyeme_cleanup")
 local Walk = require("rdyeme_walk")
 local Nav = require("rdyeme_nav")
 local Donor = require("rdyeme_donor")
@@ -136,6 +137,7 @@ type Job = {
     spot: Point?,
     spawn_at: Point?,
     spotReached: boolean?,
+    spotWalk: { Point }?,
     spot_cand: Point?,
     spot_ask: number?,
     door_cand: Point?,
@@ -688,6 +690,7 @@ local function wait_on(j: Job, fare: string): string
 end
 
 local function take_fare(j: Job, ped: string, how: string)
+    Cleanup.forget(ped)
     j.fare = ped
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
     call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, true)
@@ -1474,13 +1477,18 @@ local function find_spawn(j: Job)
     end
 end
 
-local function reduced(j: Job,why: string)
+local function reduced(j: Job,why: string,beforeBoard: boolean?)
     j.reduced=true
     j.tracker=nil
     j.record.row.riders=1
     j.record.row.boardIssue=why
     log(string.format("booking #%d continues with one rider: %s",j.ticket.id,why))
-    Journal.notify("1 rider aboard","Original fare kept")
+    if beforeBoard then
+        j.tracker="1 rider / Original fare kept"
+        Journal.notify("Rider 2 unavailable","1 rider / Original fare kept",true)
+    else
+        Journal.notify("1 rider aboard","Original fare kept")
+    end
 end
 
 -- Only recover a failed second pickup at the stop, never a rider lost on the road.
@@ -1586,7 +1594,13 @@ local function step(j: Job, dt: number)
         local enroute=j.phase=="ride" and j.dest~=nil and distance(at,j.dest :: Place)>ARRIVE_RANGE
         Condition.fuel(record,cab,enroute or (j.first~=nil and not j.both and not record.arrived and distance(at,j.pickup)>Pickup.radius))
     end
-    if j.phase ~= "leave" and j.boarded and Condition.tick(record,cab) then
+    local shouldPull=false
+    if j.phase ~= "leave" and j.boarded then
+        local before=vise.time.clock()
+        shouldPull=Condition.tick(record,cab)
+        record.conditionMs=(vise.time.clock()-before)*1000
+    end
+    if shouldPull then
         if not record.closed and require("rdyeme_career").pendingImpact(cab) then return end
         if not record.closed then
             local rated = Pay.driverCancel(j.ticket,true)
@@ -1660,6 +1674,7 @@ local function step(j: Job, dt: number)
     if j.phase=="wait" and j.info.kind=="Group" and not j.dest then
         local state=Party.tick(j,at,in_cab,dt,make_fare,find_spawn,keep_seated)
         local p=j.party
+        if p.failed and not j.reduced then reduced(j,p.failed,true) end
         if j.boarded then Condition.start(record,cab) end
         if not state then return end
         if state=="start" then
@@ -1680,7 +1695,7 @@ local function step(j: Job, dt: number)
                 j.fare,j.model,j.seat=p.fare,p.model,p.seat
                 p.fare=nil
             end
-            reduced(j,"Boarding timeout")
+            if not j.reduced then reduced(j,"Boarding timeout") end
         end
         Party.close(j)
         j.tracker=nil
@@ -2203,6 +2218,9 @@ local function step(j: Job, dt: number)
                 return
             end
             Journal.finish(j.record,"Completed",j.record.late>0 and "Late pickup" or "Trip complete",result,nil,Stats.rating())
+            local group = j.info and j.info.kind == "Group"
+            Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
+            if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
             local fare_price, tip, in_cash = result.fare, result.tip, result.cash
             local route_m = j.route_m or j.ticket.meters
             local rolled = j.rolled or 0

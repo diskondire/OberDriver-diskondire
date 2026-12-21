@@ -1,5 +1,11 @@
 # RdyeMe Partner
 
+## 0.3.4.11 · [Baseline and known issues](releases/v0.3.4.11/)
+
+- Group pickups now have updated spawning and recovery logic, including a single-rider fallback.
+- The mod tracks paid riders after they exit and checks distance before cleanup.
+- New collision timing diagnostics help investigate impact handling.
+
 ## 0.3.4.7 · [Windows release](releases/v0.3.4.7/)
 
 - Improve group boarding and place the second rider beside the first when pavement searches fail.

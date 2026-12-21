@@ -1,59 +1,32 @@
-# RdyeMe Partner 0.3.4.7
+# RdyeMe Partner 0.3.4.11
 
-Windows with GTA VI 1.0.2.1 and VISE 0.9.1. The target launcher is VODKA 0.7.7.
+## Known issues
 
-> [!WARNING]
-> **2 PAX spawning** — Two-passenger pickups can have spawning issues. The issue is under review and a hotfix is underway. This ZIP does not include the hotfix.
+**Crash during a pickup after a cinematic jump.** In one session on VISE 0.9.5, both riders had spawned and were walking toward the vehicle when the game crashed. The launcher recorded an access violation in the NVIDIA graphics driver module `nvwgf2umx.dll`. No Luau exception was logged. The trigger is unknown. Neither boarding nor frame generation has been established as the cause. This release does not fix the crash.
+
+**Passenger spawning.** Brief stutters can still occur as riders appear. Two-passenger pickups need further live testing.
 
 ## Installation
 
-1. Finish your ride and close the game and launcher. Back up scripts including
-   hidden files. Keep a copy of any custom configuration.
-2. Extract this ZIP to a temporary folder. Copy ONLY the scripts folder into
-   the game root beside vise.ini and merge folders. Do not replace the whole
-   scripts directory. Disable any original OberDriver entry first.
-3. Check scripts/rdyeme_partner.luau exists, without a nested scripts/scripts.
-   Launch the game. Look for [RdyeMe] v0.3.4.7 loaded in vise.log.
+1. Exit the game and launcher. Back up scripts, including hidden receipts
+   and scripts/.data, outside the game directory.
+2. Install the complete VISE runner bundle with its Luau plugin and shared
+   libraries. Use VISE 0.9.5 or 0.9.1. Check scripts/lib/vise_helpers.luau.
+   If missing, repair the matching VISE bundle before continuing.
+3. Disable any older OberDriver entry. When switching from a prior Python
+   install move its scripts/.rdyeme-<old version>.json receipt to the backup.
+   Leave matching v0.3.4.11 receipts alone.
+4. Extract the ZIP to a temporary folder. Copy only the scripts folder
+   into the game root beside vise.ini. Merge folders, replacing matching
+   mod files. Keep all existing VISE libraries, other mods and driver data.
+5. Restart. Look for [RdyeMe] v0.3.4.11 loaded in vise.log.
 
-Already on the Python-installed v0.3.4.7? No installation is needed.
-Older Python installs: move the old scripts/.rdyeme-<version>.json receipt
-to your backup before merging. Keep it for rollback. This ZIP does not
-migrate legacy Ober Pro installations or preserve edits to packaged files.
-Replace only matching mod files. Keep scripts/.data and other mods intact.
-After switching to ZIP, use manual upgrades and rollback.
+## Rollback
 
-To remove, close the game and remove only the files inside this archive's
-scripts folder from the corresponding locations. For rollback restore those
-files and any matching receipt from the same backup. Keep driver data.
-Never remove the whole scripts, lib or media directory.
-
-Credits
-
-Original code by armaku, MIT. See LICENSE. The destination data comes from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver), with some positions from [gtadb.org](https://gtadb.org) and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The fork renames modules and adjusts references. The Inter and Noto Sans CJK licenses are in scripts/media. Phone drawing follows Sylvester404's VICEHUSTLING approach. VISE by letilav0.
-
-Map data from [Open GTA 6 Map](https://github.com/fbritoferreira/gta6/tree/3524ee3cd83e498661b2cdd117847ae01b684bd8) by fbritoferreira and contributors. Converted 58 gas stations and 19 Pay 'n' Spray locations to world coordinates and estimated heights using nearby Ober Driver drop points. The adapted data in rdyeme_facilities.luau is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-MIT License
-
-Copyright (c) 2026 armaku
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Close the game. Remove only the mod files listed under scripts in this
+archive and move any matching version receipt to your backup. Restore the
+previous mod files and matching receipt from your backup to roll back.
+Keep scripts/.data, the VISE files, other mods and your game saves.
 
 ## Driver profiles
 
@@ -165,12 +138,9 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. Place the 0.3.4.6 installer under dist for upgrade tests.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. For upgrade tests, place the private 0.3.4.7, 0.3.4.8 and 0.3.4.10 Python installers in dist.
 
-- 59 Luau files compiled. All 15 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
-- The Windows fixture passed fresh install, duplicate and conflict refusal, version checks, uninstall, 0.3.4.6 upgrade, edited-file refusal, six injected write failures and byte-for-byte rollback. A temporary ZIP dry run verified the 69 runtime files and excluded private data. The public ZIP contains the runtime scripts and manual installation instructions.
-- Two group bookings passed live boarding checks in 0.3.4.7. Frame rate, HDR and crash stability still need wider testing. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
-- VISE storage defaults to 64 KiB per script. Full storage may leave new receipts in memory only.
+See the [baseline verification and pending live tests](../releases/v0.3.4.11/#verification).
 
 ## Changes from 0.2.3
 

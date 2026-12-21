@@ -7,111 +7,10 @@ local Cabs=require("rdyeme_cabs")
 local Board=require("rdyeme_board")
 local Fare=require("rdyeme_fare")
 local Walk=require("rdyeme_walk")
-local Pick=require("rdyeme_pick")
 local Journal=require("rdyeme_journal")
-local Nav=require("rdyeme_nav")
-local Clear=require("rdyeme_clear")
-local Peds=require("rdyeme_peds")
+local Spawn=require("rdyeme_spawn")
+local SPAWN_WAIT=Spawn.wait
 local Party={}
-
--- Request a distinct point on the pavement. Never use an unchecked offset.
-local offsets={{2,0},{-2,0},{0,2},{0,-2},{4,0},{0,4},{-4,0},{0,-4},
-    {4,4},{4,-4},{-4,4},{-4,-4},{8,0},{-8,0},{0,8},{0,-8}}
--- Follow small movements at the waiting spot, never chase a rider into traffic.
-local function anchor(j)
-    local a=U.position(j.fare)
-    if a and U.distance(a,j.spot)<=4 and math.abs(a.z-j.spot.z)<=2 then return a end
-    return j.spot
-end
-
-local function nearby(j,attempt)
-    local s=j.spot
-    local offset=offsets[attempt]
-    if not offset then return nil end
-    local origin=if attempt<=4 then anchor(j) else s
-    local q=Pick.pavement({x=origin.x+offset[1],y=origin.y+offset[2],z=s.z})
-    if not q then return nil,"no pavement" end
-    if not (math.abs(q.z-s.z)<=2) then return nil,"height",q.z-s.z end
-    if U.distance(q,s)>10 then return nil,"too far" end
-    if U.distance(q,s)<1.25 then return nil,"same spot" end
-    local a=U.position(j.fare)
-    if not a or U.distance(q,a)<1.25 then return nil,"near rider 1" end
-    return q
-end
-
-local function rejected(p,reason,dz)
-    p.rejects[reason]=(p.rejects[reason] or 0)+1
-    if dz then
-        p.low=math.min(p.low or dz,dz)
-        p.high=math.max(p.high or dz,dz)
-    end
-end
-
-local function summary(p)
-    local reasons={}
-    for why,n in p.rejects do table.insert(reasons,why.."="..n) end
-    table.sort(reasons)
-    if p.low then table.insert(reasons,string.format("dz=%.1f..%.1fm",p.low,p.high)) end
-    return table.concat(reasons,", ")
-end
-
--- For a mesh waypoint, use the exact hit from VISE 0.9.1 world_nav's ground probe.
--- A height estimate or an unchecked offset could land on a different storey.
-local function ground(j,q)
-    local z=buffer.create(4)
-    local ok,hit=U.call("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD","v3,buf,buf->b",
-        q.x,q.y,j.spot.z+2.5,z,buffer.create(16))
-    if not ok or hit~=true then return nil,"no ground" end
-    local h=buffer.readf32(z,0)
-    if not (math.abs(h-j.spot.z)<=2 and math.abs(h-q.z)<=0.8) then return nil,"ground mismatch" end
-    local spot={x=q.x,y=q.y,z=h}
-    local okr,road=U.call("PATH::IS_POINT_ON_ROAD","v3->b",spot.x,spot.y,h)
-    if not okr or road~=false then return nil,"road or unknown" end
-    local oki,id=U.call("INTERIOR::GET_INTERIOR_AT_COORDS","v3->i32",spot.x,spot.y,h)
-    if not oki or id~=0 then return nil,"interior or unknown" end
-    if Clear.stands_on(spot) then return nil,"prop" end
-    return spot
-end
-
-local function occupied(j,q)
-    local a=U.position(j.fare)
-    if not a or U.distance(q,a)<1.25 then return "near rider 1" end
-    local people=Peds.scan(q.x,q.y,q.z,1.25,1)
-    if not people or people.err or people.size~=0 then return "ped or unknown" end
-    local cars=Peds.scan(q.x,q.y,q.z,2.8,2,"MISC::_GET_VEHICLE_FROM_INDEXED_ITEM")
-    if not cars or cars.err or cars.size~=0 then return "car or unknown" end
-    return nil
-end
-
--- Try both sides along the kerb. Only a returned path endpoint can be used.
--- Nav.ask owns the shared rate limit. Never hold a request past cancellation.
-local function beside(j,p)
-    if U.clock>=p.untilAt then
-        if p.query~=nil then Nav.drop(p.query) end
-        p.query=nil
-        return nil,"path timeout"
-    end
-    if p.query==nil then
-        local a=anchor(j)
-        local dx,dy=j.spot.x-j.pickup.x,j.spot.y-j.pickup.y
-        local len=math.sqrt(dx*dx+dy*dy)
-        if len<0.5 then dx,dy,len=0,-1,1 end
-        local step=if p.side==1 then 2 else -2
-        p.aim={x=a.x-dy*step/len,y=a.y+dx*step/len,z=j.spot.z}
-        p.query=Nav.ask(j.pickup,p.aim)
-        return nil,"pending"
-    end
-    local state,w=Nav.read(p.query)
-    if state=="pending" then return nil,"pending" end
-    p.query=nil -- Nav.read returned the slot
-    if state~="found" or not w or #w.points==0 then return nil,"no walk" end
-    local q=w.points[#w.points]
-    if U.distance(w.points[1],j.pickup)>3 or U.distance(q,p.aim)>1
-        or w.length>U.distance(j.pickup,q)+8 or U.distance(q,j.spot)>7 then
-        return nil,"walk off target"
-    end
-    return ground(j,q)
-end
 
 function Party.release(ped,cab)
     if not ped then return end
@@ -125,102 +24,10 @@ end
 
 function Party.close(j)
     if j.party then
-        if j.party.query~=nil then Nav.drop(j.party.query) end
+        Spawn.close(j.party)
         local b=j.party.fare
         if b and b~=j.fare and b~=j.first then Party.release(b,j.cab) end
         j.party=nil
-    end
-end
-
-local function spawn(j,p,dt,make,find,at,inCab)
-    if p.phase=="find" then
-        p.timer+=dt
-        find(p)
-        if p.phase=="pickup" then
-            p.nextAt=U.clock+2
-            p.spot=nil
-        end
-        return
-    end
-    if p.fare or p.failed or U.clock<p.nextAt then return end
-    if p.requests>=2 then
-        p.failed=true
-        U.log(string.format("group #%d rider 2 unavailable after two creation requests",j.ticket.id))
-        return
-    end
-    if p.awaitStop then
-        p.nextAt=U.clock+0.2
-        if not inCab or U.distance(at,j.spot)>30 or U.speed(j.cab)>=1 then return end
-        p.awaitStop=false
-        p.rechecking=true
-        p.attempt=0
-        p.rejects,p.low,p.high={},nil,nil
-        U.log(string.format("group #%d rider 2 retry at pickup",j.ticket.id))
-    end
-    if not p.spot then
-        if p.untilAt or (p.attempt>=4 and p.side<=2 and U.distance(at,j.spot)<=100) then
-            p.untilAt=p.untilAt or U.clock+2.5
-            local spot,why=beside(j,p)
-            p.nextAt=U.clock+0.05
-            if why=="pending" then return end
-            p.untilAt=nil
-            p.method="beside rider 1, side "..p.side
-            p.side+=1
-            if spot then p.spot=spot else rejected(p,why) end
-            return
-        end
-        if p.attempt>=#offsets then
-            -- Groups load up to 175 m out. Start the walk check as we approach
-            -- the loaded pavement, without waiting for the driver to park.
-            if p.side<=2 then
-                p.nextAt=U.clock+0.2
-                return
-            end
-            if p.rechecking and j.spotReached and not p.reused then
-                p.reused=true
-                local a=U.position(j.fare)
-                if a and U.distance(a,j.spot)>=1.25 then
-                    local spot,why=ground(j,j.spot)
-                    if spot then
-                        p.spot,p.method=spot,"vacated rider 1 spot"
-                        return
-                    end
-                    rejected(p,why)
-                end
-            end
-            p.failed=p.rechecking==true
-            p.awaitStop=not p.failed
-            U.log(string.format("group #%d rider 2 no safe spot after %d pavement probes (%s); %s",
-                j.ticket.id,p.attempt,summary(p),if p.failed then "fallback" else "retry when stopped"))
-            return
-        end
-        p.attempt+=1
-        local spot,why,dz=nearby(j,p.attempt)
-        p.spot,p.method=spot,nil
-        if not p.spot then
-            rejected(p,why,dz)
-            p.nextAt=U.clock+0.05
-            return
-        end
-        U.log(string.format("group #%d rider 2 safe spot probe %d, %.1fm",j.ticket.id,p.attempt,U.distance(j.spot,p.spot)))
-        -- Keep the location probe and creation call on different frames.
-        return
-    end
-    if p.method then
-        local why=occupied(j,p.spot)
-        if why then
-            rejected(p,why)
-            p.spot=nil
-            return
-        end
-        U.log(string.format("group #%d rider 2 %s at %.1f %.1f %.1f (prior rejects: %s)",
-            j.ticket.id,p.method,p.spot.x,p.spot.y,p.spot.z,summary(p)))
-    end
-    p.requests+=1
-    p.nextAt=U.clock+2
-    if not make(p) then
-        U.log(string.format("group #%d rider 2 creation request %d failed",j.ticket.id,p.requests))
-        p.spot=nil
     end
 end
 
@@ -356,30 +163,61 @@ local function seatsFor(j,p)
     return result
 end
 
--- Both walks start together. Only the rider at their own door gets an entry task.
+-- Usually both walks start together. If the only remaining spot belongs
+-- to the first rider, let them board while the second seat stays reserved.
+local function waiting(p)
+    return string.format("Waiting for rider 2 / %ds",math.ceil(SPAWN_WAIT-p.waited))
+end
+
+local function lateBoard(j,p,a)
+    if not stopWalk(p) then return end
+    local index=p.lateSeat
+    p.lateSeat=nil
+    if index==j.seat or not Group.available(j.cab,index,a) then
+        index=nil
+        for _,n in order(j) do
+            if n~=j.seat and n~=a then index=n break end
+        end
+    end
+    if not index then delayed(p,"reserved seat unavailable") return end
+    U.log(string.format("group #%d recovered rider 2, boarding seat %d",j.ticket.id,index))
+    assign(p,index)
+end
 function Party.tick(j,at,inCab,dt,make,find,keep)
     local p=j.party
     if not p then
         p={pickup=j.pickup,cab=j.cab,ticket=j.ticket,info=j.info,ordinal=2,
-            phase="pickup",timer=0,tries=0,attempt=0,requests=0,first=j.fare,
-            excludeModel=j.model,spawn_decided=true,nextAt=U.clock+C.spawnGap,side=1,rejects={}}
+            phase="pickup",timer=0,tries=0,waited=0,requests=0,first=j.fare,
+            excludeModel=j.model,spawn_decided=true,nextAt=U.clock+0.05,createAt=U.clock+C.spawnGap,stage=1}
         j.party=p
     end
     walking(j,dt)
-    if not p.started then spawn(j,p,dt,make,find,at,inCab) end
+    -- Sample vehicle speed at the normal 5 Hz cadence. Only time spent
+    -- stopped at the pickup counts towards the missing rider deadline.
+    local poll=U.clock>=(p.nextPoll or 0)
+    if poll then
+        p.speed=if inCab then U.speed(j.cab) else 99
+        p.near=U.distance(at,j.spot)<=30
+    end
+    local speed,near=p.speed,p.near
+    local parked=inCab and speed<1 and near
+    if not p.fare and not p.failed then
+        if parked and j.record and j.record.arrived then
+            p.waited+=dt
+            if p.waited>=SPAWN_WAIT-1e-6 then p.waited=SPAWN_WAIT end
+        end
+        Spawn.tick(j,p,dt,make,find,at,parked)
+    end
     if p.fare then
         if p.fare==j.fare or not U.exists(p.fare) then return "lost" end
         walking(p,dt)
     end
-    if U.clock<(p.nextPoll or 0) then return nil end
+    if not poll then return nil end
     p.nextPoll=U.clock+0.2
     if p.fare then
         local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",p.fare,true)
         if ok and dead then return "lost" end
     end
-    local speed=if inCab then U.speed(j.cab) else 99
-    local near=U.distance(at,j.spot)<=30
-    local parked=inCab and speed<1 and near
     if not p.started and not parked then
         local v=if near then speed else 99
         meet(j,at,v)
@@ -387,7 +225,11 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
     end
     if not p.started then
         j.tracker="1 "..(if j.walking then "Approaching" else "Waiting").." / 2 "..(if p.failed then "Delayed" elseif not p.fare then "Locating" elseif p.walking then "Approaching" else "Waiting")
-        if not p.fare and not p.failed then return nil end
+        if not p.fare and not p.failed and not Spawn.canStartLead(p) then
+            if parked and p.waited>0 then j.tracker=waiting(p) end
+            return nil
+        end
+        if p.failed then j.tracker="1 rider / Original fare kept" end
         if not parked then return nil end
         local a=U.position(j.fare)
         if not a or U.distance(a,at)>40 then return nil end
@@ -400,8 +242,19 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         p.last=U.clock
         U.log(string.format('group #%d boarding starts, seats %s and %s',j.ticket.id,tostring(seats[1]),tostring(seats[2])))
         assign(j,seats[1])
-        if p.fare and seats[2] then assign(p,seats[2]) end
+        if p.fare and seats[2] then
+            assign(p,seats[2])
+        elseif not p.fare and not p.failed then
+            if seats[2] then
+                p.lateSeat=seats[2]
+                U.log(string.format("group #%d lead boarding first, rider 2 seat %d held",j.ticket.id,p.lateSeat))
+            else
+                Spawn.noSeat(j,p)
+            end
+        end
         j.tracker="1 "..(if j.path then "Approaching" else "Boarding").."  /  2 "..(if p.path then "Approaching" elseif p.seat then "Boarding" else "Delayed")
+        if p.failed then j.tracker="1 rider / Boarding"
+        elseif not p.fare then j.tracker=waiting(p) end
         return "start"
     end
     local a=Group.confirmed(j.cab,j.fare)
@@ -419,13 +272,18 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
     if b and not p.b then U.log(string.format("group #%d rider 2 seated %.1fs",j.ticket.id,U.clock-p.started)) end
     p.a,p.b=a,b
     if a and b and a~=b then return "both" end
+    -- Never wait out a boarding timer for an NPC that does not exist.
+    if a and p.failed then return "lead" end
     local delta=math.min(U.clock-p.last,0.5)
-    if parked then p.elapsed=(p.elapsed or 0)+delta end
+    -- The missing-rider clock and the real boarding window do not overlap.
+    if parked and (p.fare or p.failed) then p.elapsed=(p.elapsed or 0)+delta end
     p.last=U.clock
     local elapsed=p.elapsed or 0
     if parked and elapsed<C.recover then
         if not a then approach(j,delta) end
-        if not b then approach(p,delta) end
+        if not b and p.fare then
+            if p.lateSeat then lateBoard(j,p,a) else approach(p,delta) end
+        end
         if (j.delayed or p.delayed) and not p.notified then
             p.notified=true
             Journal.notify("Boarding delayed","Stay stopped")
@@ -435,6 +293,8 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         return if seated then "Seated" elseif r.delayed or not r.seat then "Delayed" elseif r.path then "Approaching" else "Boarding"
     end
     j.tracker="1 "..label(j,a).."  /  2 "..label(p,b)
+    if p.failed then j.tracker="1 rider / "..label(j,a)
+    elseif not p.fare then j.tracker=waiting(p) end
     if parked and elapsed>=C.recover then
         if a then return "lead" end
         if b then return "other" end

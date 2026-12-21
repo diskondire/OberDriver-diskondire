@@ -46,7 +46,12 @@ return {
         quiet={1,25,45,"Low"},
     },
     pickup = {base=60, perKm=90, radius=25, grace=30, minimumRating=4.50, cancelAfter=30, latePercent=10},
-    safety = {lateral=11.0, recovery=1.5, speedSeconds=8, turnSeconds=1.5, bikeMinimum=60},
+    -- Sustained lateral acceleration, seconds in a turn, base comfort points.
+    -- A charged turn needs calm steering AND the cooldown before another hit.
+    safety = {lateral=11.0, turnSeconds=1.5, turnPenalty=3,
+        strictLateral=11.0, strictTurnSeconds=1.2, strictTurnPenalty=5,
+        turnCooldown=10, turnResetSeconds=1, turnResetRatio=0.6,
+        recovery=1.5, speedSeconds=8, bikeMinimum=60},
     bookingCard = true,
     -- Left inset relative to viewport HEIGHT and bottom edge as fraction of height.
     cardX = 0.030, cardY = 0.742, cardScale = 1.0,

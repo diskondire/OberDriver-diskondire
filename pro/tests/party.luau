@@ -125,7 +125,8 @@ movingX=102
 runUntil(function() return not Ride.on_ride() end,"neither rider boards",320)
 check(j.record.row.total==0 and j.record.row.stars==0 and releases.A==1 and releases.B==1,"both blocked no penalty")
 local normal=Pick.pavement
-for _,fails in {6,16,32} do
+local normalRead=loaded.rdyeme_nav.read
+for _,fails in {0,1,2} do
     j=startGroup(nil)
     runUntil(function() return #roster==1 end,"first spawned",15)
     local probes=0
@@ -134,10 +135,14 @@ for _,fails in {6,16,32} do
         if probes<=fails then return nil end
         return q
     end
-    runUntil(function() return j.phase=="ride" end,"bounded second spawn",400)
-    check(probes==math.min(fails+1,32),"probe count")
-    if fails==32 then
-        check(j.reduced and #requested==1 and j.record.row.boardSeconds>=25,"safe fallback")
+    loaded.rdyeme_nav.read=function()
+        if probes<=fails then return "nopath" end
+        return normalRead()
+    end
+    runUntil(function() return j.phase=="ride" end,"bounded second spawn",85)
+    check(probes==math.min(fails+1,2),"two pavement aims at most")
+    if fails==2 then
+        check(j.reduced and #requested==1 and j.record.row.boardSeconds<5,"no boarding timeout for absent ped")
         for pos=200,2100,100 do x=pos frame() end
         frame()
     else
@@ -145,6 +150,7 @@ for _,fails in {6,16,32} do
         deliver(j)
     end
     Pick.pavement=normal
+    loaded.rdyeme_nav.read=normalRead
 end
 j=startGroup("both")
 runUntil(function() return #entered==2 end,"waiting to board",40)

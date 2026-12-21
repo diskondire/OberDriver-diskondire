@@ -71,13 +71,13 @@ function M.motion(s,t,v,h)
     s.heading=h
     if dt>0.65 or not v or not prev then
         s.fast=0
-        s.turn=0
+        s.turn,s.straight=0,0
         return
     end
     local p=policy(s)
     local limit=p.strict and 45 or Config.maxSafeSpeed
     local seconds=p.strict and 4 or S.speedSeconds
-    local lateral=p.strict and 8 or S.lateral
+    local lateral=p.strict and S.strictLateral or S.lateral
     local fast=p.speed and Config.maxSafeSpeed>0 and v>limit
     if fast and prev>limit then
         s.fast=s.fast+dt
@@ -90,17 +90,31 @@ function M.motion(s,t,v,h)
     else
         s.fast=0
     end
-    local turn=0
-    if p.turns and h and oldH and math.min(v,prev)>9 then
-        local yaw=math.abs((h-oldH+math.pi)%(2*math.pi)-math.pi)
-        if yaw<1.25 then turn=yaw*math.min(v,prev)/dt end
+    -- Keep the sign until a turn qualifies. Alternating keyboard taps
+    -- should never add up to one sustained turn. Heading wraps at 2*pi.
+    local yaw=if p.turns and h and oldH then (h-oldH+math.pi)%(2*math.pi)-math.pi else nil
+    local valid=yaw~=nil and math.abs(yaw)<1.25
+    local speed=math.min(v,prev)
+    local turn=if valid and speed>9 then math.abs(yaw)*speed/dt else 0
+    if s.turnLocked then
+        -- The cooldown alone cannot make one long bend count twice.
+        s.straight=if valid and turn<lateral*S.turnResetRatio then (s.straight or 0)+dt else 0
+        if s.straight>=S.turnResetSeconds then s.turnLocked=false end
     end
-    if turn>=lateral and t>=s.turnAt then
-        s.turn=s.turn+dt
-        if s.turn>=(p.strict and 0.5 or S.turnSeconds) then
-            s.turnAt=t+3
-            s.turn=0
-            lose(s,p.strict and 10 or 3,"Cornering")
+    if not s.turnLocked and turn>=lateral and t>=s.turnAt then
+        local direction=if yaw>0 then 1 else -1
+        if s.turn==0 or direction~=s.turnDir then
+            s.turn,s.turnPeak,s.turnDir=0,0,direction
+        end
+        s.turn+=dt
+        s.turnPeak=math.max(s.turnPeak,turn)
+        if s.turn>=(p.strict and S.strictTurnSeconds or S.turnSeconds) then
+            U.log(string.format("turn %s %s / %.0f km/h / peak %.1f m/s^2 / %.2fs / cooldown %.0fs",
+                s.row and s.row.service or "unknown",if p.strict then "Strict" else "Relaxed",
+                speed*3.6,s.turnPeak,s.turn,S.turnCooldown))
+            s.turnAt=t+S.turnCooldown
+            s.turnLocked,s.straight,s.turn=true,0,0
+            lose(s,p.strict and S.strictTurnPenalty or S.turnPenalty,"Cornering")
         end
     else
         s.turn=0
@@ -164,6 +178,7 @@ function M.start(s,cab)
     s.turn=0
     s.sampleAt=U.clock
     s.turnAt=0
+    s.turnLocked,s.straight=false,0
     s.calmAt=0
     s.body,s.engine=health(cab)
     s.prevBody,s.prevEngine=s.body,s.engine
@@ -222,6 +237,7 @@ function M.tick(s,cab,force)
         return s.pull==true
     end
     s.healthAt=U.clock+0.2
+    s.healthSamples=(s.healthSamples or 0)+1
     local a,b=health(cab)
     local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
     local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
@@ -292,5 +308,46 @@ function M.tick(s,cab,force)
         J.notify("Collision "..s.majors.." of "..limit,detail.." / "..(limit-s.majors).." left",true)
     end
     return s.pull==true
+end
+-- One bucket per second, no per-frame allocations or extra native reads.
+local function summarize(label,buckets)
+    local n,t,w,c,h,m=0,0,0,0,0,0
+    for _,b in buckets do
+        n+=b.n t+=b.t w=math.max(w,b.w) c+=b.c h+=b.h m=math.max(m,b.m)
+    end
+    if n>0 then
+        U.log(string.format("impact perf %s / %d ticks / script avg %.3f max %.3f ms / condition avg %.3f max %.3f ms / health samples %d",label,n,t/n,w,c/n,m,h))
+    end
+end
+function M.profile(s,ms)
+    local p=s.perf
+    if not p then p={bins={},hits=0,health=0} s.perf=p end
+    local now=U.clock
+    if p.untilAt and now>=p.untilAt then
+        summarize("after 5s",p.bins)
+        p.untilAt=nil
+    end
+    if not p.untilAt then
+        while p.bins[1] and now-p.bins[1].at>=6 do table.remove(p.bins,1) end
+    end
+    if (s.impacts or 0)>p.hits then
+        p.hits=s.impacts
+        if not p.untilAt then
+            summarize("before",p.bins)
+            table.clear(p.bins)
+            p.untilAt=now+5
+        end
+    end
+    local b=p.bins[#p.bins]
+    if not b or now-b.at>=1 then
+        b={at=now,n=0,t=0,w=0,c=0,m=0,h=0}
+        table.insert(p.bins,b)
+    end
+    local cost=s.conditionMs or 0
+    b.n+=1 b.t+=ms b.w=math.max(b.w,ms)
+    b.c+=cost b.m=math.max(b.m,cost)
+    b.h+=(s.healthSamples or 0)-p.health
+    p.health=s.healthSamples or 0
+    s.conditionMs=nil
 end
 return M

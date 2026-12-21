@@ -6,6 +6,7 @@ local Demand = require("rdyeme_demand")
 local H = require("vise_helpers")
 local GameUI = require("game_ui")
 local U = require("rdyeme_util")
+local Condition = require("rdyeme_condition")
 local Text = require("rdyeme_text")
 local Tiers = require("rdyeme_tiers")
 local Pick = require("rdyeme_pick")
@@ -250,6 +251,10 @@ local slow_at, slow_n, slow_worst = 0, 0, 0
 local mean_at, mean_sum, mean_n, mean_worst = MEAN_EVERY, 0, 0, 0
 local function slow_tick(began: number)
     local ms = (vise.time.clock() - began) * 1000
+    local job = Ride.trip()
+    if job and job.boarded and job.phase=="ride" and job.record then
+        Condition.profile(job.record,ms)
+    end
     mean_sum += ms
     mean_n += 1
     mean_worst = math.max(mean_worst, ms)
@@ -301,6 +306,7 @@ vise.on_tick(function(dt)
         Prompt.forget()
         Voice.clear()
         go_offline("a save was loaded", nil)
+        require("rdyeme_cleanup").reset()
         Pick.forget_marks()
     end
     local far = jumped()
@@ -390,4 +396,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("rdyeme_diagnostics").write(string.format("v0.3.4.7 loaded (armaku base 0.5.0), session %d", Pick.session), true)
+require("rdyeme_diagnostics").write(string.format("v0.3.4.11 loaded (armaku base 0.5.0), session %d", Pick.session), true)

@@ -5,11 +5,11 @@ local P={}
 P.items={
     {"hitDetails","Impact details",true,"Show total damage on the comfort meter"},
     {"speed","Speeding",true,"Sustained speed above the limit"},
-    {"turns","Cornering",true,"Sustained lateral acceleration"},
+    {"turns","Cornering",true,"Sustained turns only. One penalty per bend."},
     {"damage","Damage penalties",true,"Severe damage still ends the ride"},
     {"hud","Comfort meter",true,"Appears after boarding or a driving event"},
     {"recover","Comfort recovery",true,"Smooth driving restores comfort"},
-    {"strict","Sensitivity",false,"Strict restores the original driving limits"},
+    {"strict","Sensitivity",false,"Strict increases driving penalties"},
     {"card","Booking card",true,"Off uses the standard text offer"},
     {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
     {"humour","Corporate humour",true,"Use playful messages for routine updates"},

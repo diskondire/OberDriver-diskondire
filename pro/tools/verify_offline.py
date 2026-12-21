@@ -12,12 +12,11 @@ import json
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NEW = DIST / "RdyeMePartner-0.3.4.7.py"
-OLD = DIST / "RdyeMePartner-0.3.4.6.py"
+NEW = DIST / "RdyeMePartner-0.3.4.11.py"
+OLD = DIST / "RdyeMePartner-0.3.4.10.py"
 
 def fixture(folder):
     game = folder / "fixture"
@@ -50,7 +49,7 @@ def verify():
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 69
+    assert len(files) == 71
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -60,7 +59,7 @@ def verify():
         apply(game, "2")
         assert snapshot(game) == clean
         apply(game, "1")
-        assert "0.3.4.7" in apply(game, "2")
+        assert "0.3.4.11" in apply(game, "2")
         expect_block(game, lambda: apply(game, "1"))
         assert all((scripts / k).read_bytes() == v for k,v in files.items())
         apply(game, "3")
@@ -75,6 +74,15 @@ def verify():
         expect_block(game, lambda: apply(game, "1"))
         bundle.write_bytes(clean[Path("vise-bundle.json")])
         print("PASS conflicting driver and incompatible manifest")
+        bundle.write_text('{"version":"0.9.5","target_build":"1.0.2.1"}')
+        apply(game,"1")
+        assert "0.3.4.11" in apply(game,"2")
+        apply(game,"3")
+        bundle.write_text('{"version":"0.9.5","target_build":"1.0.2.0"}')
+        expect_block(game, lambda: apply(game,"1"))
+        bundle.write_bytes(clean[Path("vise-bundle.json")])
+        assert snapshot(game)==clean
+        print("PASS VISE 0.9.5 install, rollback, wrong build blocked")
         if OLD.exists():
             runpy.run_path(str(OLD))["apply"](game, "1")
             previous = snapshot(game)
@@ -82,7 +90,7 @@ def verify():
             config.write_bytes(b"-- local edit")
             expect_block(game, lambda: apply(game, "1"))
             config.write_bytes(previous[config.relative_to(game)])
-            assert "0.3.4.6" in apply(game, "2")
+            assert "0.3.4.10" in apply(game, "2")
             assert snapshot(game) == previous
             for direction in ("1","3"):
                 steps = app["plan"](game)[1]
@@ -105,22 +113,68 @@ def verify():
                 for name,value in clean.items():
                     assert (game / name).read_bytes() == value
             assert snapshot(game) == previous
-            print("PASS 0.3.4.6 upgrade, local edit refusal, six interruptions and exact rollback")
+            print("PASS 0.3.4.10 upgrade, local edit refusal, six interruptions and exact rollback")
         else:
             print("SKIP previous version fixture absent")
-        # Packaging feasibility only. Never distribute this temporary archive.
-        archive = folder / "dry-run.zip"
-        with ZipFile(archive,"w") as z:
-            for name,raw in files.items():
-                z.writestr("scripts/"+name,raw)
-            z.write(ROOT/"LICENSE","LICENSE")
-            z.write(ROOT/"README.md","README.md")
-        with ZipFile(archive) as z:
-            assert z.testzip() is None
-            for name,raw in files.items():
-                assert z.read("scripts/"+name)==raw
-            assert not any(n.endswith((".py",".log",".sav")) or ".data/" in n for n in z.namelist())
-        print("PASS ZIP dry run, runtime payload, credits and exclusions")
+    # Model the receipt-free copies in use without touching a game installation.
+    for version in ("0.3.4.7", "0.3.4.8"):
+        with TemporaryDirectory() as tmp:
+            game = fixture(Path(tmp))
+            scripts = game / "scripts"
+            previous = runpy.run_path(str(DIST / f"RdyeMePartner-{version}.py"))["package"]()[1]
+            for name, raw in previous.items():
+                (scripts / name).write_bytes(raw)
+            initial = snapshot(game)
+            assert version in apply(game, "2") and snapshot(game) == initial
+            expect_block(game, lambda: apply(game, "3"))
+            for name in ("rdyeme_partner.luau", "lib/rdyeme_config.luau"):
+                for override in (None, b"-- user edit"):
+                    path = scripts / name
+                    if override is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(override)
+                    expect_block(game, lambda: apply(game, "1"))
+                    path.write_bytes(previous[name])
+            conflict = scripts / "lib/rdyeme_spawn.luau"
+            conflict.write_bytes(b"-- keep my file")
+            expect_block(game, lambda: apply(game, "1"))
+            conflict.unlink()
+            injected = 0
+            for action in ("1", "3"):
+                steps = app["plan"](game)[1]
+                namespace = apply.__globals__
+                replace = namespace["replace"]
+                for step in range(1, len(steps)+1):
+                    count = 0
+                    def interrupt(*args):
+                        nonlocal count
+                        count += 1
+                        if count == step:
+                            raise OSError("Interrupted manual transition")
+                        replace(*args)
+                    namespace["replace"] = interrupt
+                    try:
+                        expect_block(game, lambda: apply(game, action), OSError)
+                    finally:
+                        namespace["replace"] = replace
+                    injected += 1
+                apply(game, action)
+                if action == "1":
+                    assert all((scripts / k).read_bytes() == v for k,v in files.items())
+                    assert "0.3.4.11" in apply(game, "2")
+                    receipt = scripts / app["NEW"]
+                    raw = receipt.read_bytes()
+                    record = json.loads(raw)
+                    assert record["manual"] and not record["receipt"]
+                    record["backup"]["lib/rdyeme_party.luau"] = "AA=="
+                    receipt.write_text(json.dumps(record))
+                    expect_block(game, lambda: apply(game, "3"))
+                    receipt.write_bytes(raw)
+            assert snapshot(game) == initial
+            assert version in apply(game, "2")
+            print("PASS manual",version,"update, conflicts, backup corruption,",injected,"interruptions and exact rollback")
+
 
 if __name__ == "__main__":
     verify()

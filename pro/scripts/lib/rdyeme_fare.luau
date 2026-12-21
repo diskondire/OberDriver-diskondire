@@ -17,6 +17,7 @@ local call, log, distance, position, exists, handle_buffer = U.call, U.log, U.di
     U.handle_buffer
 
 local M = {}
+local Cleanup = require("rdyeme_cleanup")
 
 type Point = { x: number, y: number, z: number }
 
@@ -132,6 +133,7 @@ local watched: { Watch } = {}
 local leaving: { Leaving } = {}
 
 local function let_go(ped: string)
+    Cleanup.handoff(ped, false)
     Mind.loose(ped)
     Mind.forget(ped)
     call("ENTITY::SET_PED_AS_NO_LONGER_NEEDED", "buf->", handle_buffer(ped))
@@ -142,7 +144,8 @@ local function gone_in(e: Leaving)
     Nav.drop(e.ask)
     Inside.drop(e.inside)
     Mind.forget(e.ped)
-    call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(e.ped))
+    local ok = call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(e.ped))
+    if ok then Cleanup.handoff(e.ped, true) else let_go(e.ped) end
 end
 
 -- A locked door stays shut to a walking ped even once unlocked: the game opens it away from the fare.
@@ -1028,8 +1031,10 @@ local function spot_tick(e: Leaving, dt: number, gone: boolean): boolean
     e.hidden = if gone then e.hidden + dt else 0
     if e.hidden >= HIDDEN_SECONDS then
         log(string.format("fare left at the spot %.0f s after the start, the player is gone", e.t - (e.spot_at or e.t)))
+        if not Cleanup.tracked(e.ped) then
+            table.insert(watched, { ped = e.ped, t = 0, d = -1, spot = e.spot :: Drops.Spot })
+        end
         let_go(e.ped)
-        table.insert(watched, { ped = e.ped, t = 0, d = -1, spot = e.spot :: Drops.Spot })
         return true
     end
     e.ask_t += dt
@@ -1318,6 +1323,7 @@ end
 function M.tick(dt: number)
     local player = H.player_ped()
     local here = if player ~= nil then position(player) else nil
+    Cleanup.tick()
     watch_tick(dt)
     Scen.tick()
     danger_t += dt
@@ -1341,6 +1347,15 @@ function M.tick(dt: number)
             elseif e.phase == "yard_plan" then
                 yard_plan_tick(e, dt)
             end
+            continue
+        end
+        -- Only an exited, still-owned rider from a settled job. Never
+        -- interrupt an active ride, a door interaction or a confrontation.
+        if e.out_at ~= nil and e.phase ~= "dragged" and e.phase ~= "car" and e.phase ~= "confront"
+            and e.phase ~= "enter" and e.phase ~= "strand" and Cleanup.distant(e.ped, here) then
+            net_end(e, "far from player")
+            gone_in(e)
+            table.remove(leaving, i)
             continue
         end
         shop_look(e, dt)
@@ -1600,6 +1615,7 @@ function M.let_all_go()
     end
     leaving = {}
     watched = {}
+    Cleanup.reset()
     Clear.release_all()
     Scen.release()
 end

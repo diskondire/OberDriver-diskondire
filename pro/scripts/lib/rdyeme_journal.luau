@@ -58,7 +58,8 @@ function J.notify(title, detail, warning)
         or title=="Grace period" or title=="Late pickup" or title=="Job accepted" or title=="Unconfirmed" then
         for i=#q,1,-1 do
             local name=q[i].title
-            if name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
+            local riderNotice=name=="Rider 2 unavailable" and (title=="At pickup" or title=="Passenger onboard")
+            if not riderNotice and name~="History storage unavailable" and name~="Driver rating" then table.remove(q,i) end
         end
     end
     -- Keep the impact and fare cap readable if cornering triggers on the next sample.

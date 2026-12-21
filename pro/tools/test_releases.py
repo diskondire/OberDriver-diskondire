@@ -37,6 +37,7 @@ def test(versions):
             assert (s / "lib/rdyeme_group.luau").exists() == (release >= (0,3,0))
             assert (s / "lib/rdyeme_party.luau").exists() == (release >= (0,3,1))
             assert (s / "lib/rdyeme_profiles.luau").exists() == (release >= (0,3,3))
+            assert (s / "lib/rdyeme_spawn.luau").exists() == (release >= (0,3,4,9))
             assert version in (s / "rdyeme_partner.luau").read_text(encoding="utf8")
             assert (root / "save.sav").read_bytes() == b"fixture"
         for version in reversed(versions):
@@ -56,3 +57,8 @@ if __name__ == "__main__":
     test(["0.3.4","0.3.4.1","0.3.4.2","0.3.4.3"])
     test(["0.3.2","0.3.3"])
     test(["0.3.1","0.3.2"])
+    test(["0.3.4.7","0.3.4.8","0.3.4.9"])
+    test(["0.3.4.7","0.3.4.9"])
+    test(["0.3.4.7","0.3.4.8","0.3.4.9","0.3.4.10"])
+    test(["0.3.4.8","0.3.4.10"])
+    test(["0.3.4.9","0.3.4.10","0.3.4.11"])

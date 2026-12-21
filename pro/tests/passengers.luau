@@ -11,13 +11,32 @@ local function vacate(p)
     seatOf[p]=nil
 end
 loaded.rdyeme_marks.target=function(_,where) target=where end
-loaded.rdyeme_spot.settle=function(j) j.spot=j.pickup j.door_done=true return "done" end
+-- Keep the lead at the synthetic pickup by default. Run the actual Ober
+-- settling code for the companion against deterministic pedestrian paths.
+local settling=loaders.rdyeme_spot()
+loaded.rdyeme_spot.settle=function(j,d,companion)
+    if companion then return settling.settle(j,d,true) end
+    j.spot=j.pickup j.door_done=true return "done"
+end
+loaded.rdyeme_clear.look=function() return false end
+loaded.rdyeme_clear.release=noop
+Pick.fare_spot=function(q) return Pick.pavement(q) end
+local routeFrom,routeTo
+loaded.rdyeme_nav.ask=function(a,b)
+    routeFrom,routeTo=a,b
+    return 0
+end
+loaded.rdyeme_nav.read=function()
+    return "found",{points={routeFrom,routeTo},length=U.distance(routeFrom,routeTo)}
+end
 loaded.rdyeme_fare.release=function(p) releases[p]=(releases[p] or 0)+1 vacate(p) end
 loaded.rdyeme_exit.start=function(p)
     exits[p]=(exits[p] or 0)+1
     if not (p=="A" and waitAtExit) then vacate(p) end
 end
 loaded.rdyeme_peds.of_model=function() return roster end
+loaded.rdyeme_peds.scan=function() return {size=0} end
+loaded.rdyeme_clear.stands_on=function() return nil end
 loaded.rdyeme_board.side_of=function(_,p) return if p=="A" then "right" else "left",true end
 loaded.vise_helpers.entity_coords=function(p)
     return true,if seatOf[p] then x elseif p=="A" then 100 elseif p=="B" then 600 else x,0,0
@@ -36,6 +55,7 @@ Pick.destination_choice=function(from)
     return {done=true,result=dest,length=2100-from.x,starts={from}}
 end
 vise.native.call=function(name,sig,a,b,c,d,...)
+    if name=="MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD" then buffer.writef32(d,0,0) return true end
     if name=="VEHICLE::IS_VEHICLE_SEAT_FREE" then return not occupants[b] end
     if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==-1 then "player" else occupants[b] end
     if name=="VISE::_CREATE_PED" then
