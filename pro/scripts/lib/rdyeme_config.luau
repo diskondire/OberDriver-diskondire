@@ -72,4 +72,5 @@ return {
     xlSeats = 5, -- passenger positions, excluding driver.
     maxSafeSpeed = 190 / 3.6, -- m/s. Set to 0 to disable the sustained speed penalty.
     diagnostics = true,
+    profileTicks = true, -- Phase summaries every 15 active seconds and on transitions.
 }

@@ -6,6 +6,7 @@ local Demand = require("rdyeme_demand")
 local H = require("vise_helpers")
 local GameUI = require("game_ui")
 local U = require("rdyeme_util")
+local Diagnostics = require("rdyeme_diagnostics")
 local Condition = require("rdyeme_condition")
 local Text = require("rdyeme_text")
 local Tiers = require("rdyeme_tiers")
@@ -251,6 +252,7 @@ local slow_at, slow_n, slow_worst = 0, 0, 0
 local mean_at, mean_sum, mean_n, mean_worst = MEAN_EVERY, 0, 0, 0
 local function slow_tick(began: number)
     local ms = (vise.time.clock() - began) * 1000
+    Diagnostics.endTick(ms, U.clock)
     local job = Ride.trip()
     if job and job.boarded and job.phase=="ride" and job.record then
         Condition.profile(job.record,ms)
@@ -325,6 +327,7 @@ vise.on_tick(function(dt)
         log("no save was loaded: on as usual")
     end
     if not held then
+        Diagnostics.beginTick(Ride.perfPhase())
         local cab=Ride.cab()
         local trip=Ride.trip()
         local incident=Career.inspect(cab)
@@ -371,7 +374,9 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
+    Diagnostics.section("hud")
     local displayed, err = pcall(Notice.events,Ride.trip())
+    Diagnostics.section(nil)
     if not displayed and not noticeFault then
         noticeFault = true
         log("Notification error: " .. tostring(err))
@@ -380,6 +385,7 @@ vise.on_tick(function(dt)
 end)
 
 vise.on_unload(function(_reason)
+    Diagnostics.flush()
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
@@ -396,4 +402,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-require("rdyeme_diagnostics").write(string.format("v0.3.4.11 loaded (armaku base 0.5.0), session %d", Pick.session), true)
+Diagnostics.write(string.format("v0.3.4.11 + pickup profiling loaded (armaku base 0.5.0), session %d", Pick.session), true)

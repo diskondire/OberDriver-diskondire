@@ -296,7 +296,17 @@ end
 -- Chinese, Japanese and Korean characters (Noto Sans), only the ones the screen's words hold in that language: the
 -- language's faces, nil for the languages Inter covers.
 local cjk: any = nil
+-- Cache at atlas size so different font sizes, screen scales and alignments share a run.
+type Run = { codes: {number}, width: number, supported: boolean }
+local runs: { [string]: { [string]: Run } } = {}
+local runCount = 0
+local function clearRuns()
+    table.clear(runs)
+    runCount = 0
+end
+
 function M.language(lang: string?)
+    local before = cjk
     cjk = if lang ~= nil then (Cjk.languages :: any)[lang] else nil
     if cjk ~= nil and pics.rdyeme_cjk == nil then
         load("media/rdyeme_cjk.png", "rdyeme_cjk", Cjk.width, Cjk.height)
@@ -304,6 +314,7 @@ function M.language(lang: string?)
             cjk = nil
         end
     end
+    if before ~= cjk then clearRuns() end
 end
 
 local HEAVY = { semibold = true, bold = true } :: { [string]: boolean }
@@ -314,18 +325,14 @@ local function cjk_glyph(face: string, code: number): { number }?
     return (if HEAVY[face] then cjk.bold else cjk.regular)[code]
 end
 
-function M.supports(s: string, face: string): boolean
-    for _, code in codes(s) do
-        if not FACES[face].glyphs[code] and not cjk_glyph(face, code) then return false end
-    end
-    return true
-end
-
--- The width of a text in a face ("regular", "medium", "semibold", "bold"; "huge" has figures only) at `size` pixels.
-function M.width(s: string, face: string, size: number): number
+local function layout(s: string, face: string): Run
+    local cache = runs[face]
+    if cache and cache[s] then return cache[s] end
     local f = FACES[face]
+    local chars = codes(s)
+    local supported = true
     local w, last = 0, 0
-    for _, code in codes(s) do
+    for _, code in chars do
         local g = f.glyphs[code]
         if g ~= nil then
             w += g[7] + (f.kern[last * 65536 + code] or 0)
@@ -335,10 +342,27 @@ function M.width(s: string, face: string, size: number): number
             if other ~= nil then
                 w += other[7] * f.px / Cjk.px
                 last = 0
+            else
+                supported = false
             end
         end
     end
-    return w * size / f.px
+    local run = { codes = chars, width = w, supported = supported }
+    if #s <= 256 then
+        if runCount >= 128 then clearRuns() end
+        if not runs[face] then runs[face] = {} end
+        runs[face][s] = run
+        runCount += 1
+    end
+    return run
+end
+
+function M.supports(s: string, face: string): boolean
+    return layout(s, face).supported
+end
+
+function M.width(s: string, face: string, size: number): number
+    return layout(s, face).width * size / FACES[face].px
 end
 
 -- Text with its top-left at x, y (`align` "right" or "center": x is that edge or the middle); its width.
@@ -347,11 +371,12 @@ function M.text(x: number, y: number, s: string, face: string, size: number, c: 
     local f = FACES[face]
     local p = pics.rdyeme_glyphs
     local scale = size / f.px
-    local w = M.width(s, face, size)
+    local run = layout(s, face)
+    local w = run.width * size / f.px
     local pen = if align == "right" then x - w elseif align == "center" then x - w / 2 else x
     local aw, ah = Glyphs.width, Glyphs.height
     local last = 0
-    for _, code in codes(s) do
+    for _, code in run.codes do
         local g = f.glyphs[code]
         if g ~= nil then
             pen += (f.kern[last * 65536 + code] or 0) * scale

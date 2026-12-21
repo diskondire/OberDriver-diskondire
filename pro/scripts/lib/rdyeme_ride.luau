@@ -35,6 +35,7 @@ local Seat = require("rdyeme_seat")
 local Offer = require("rdyeme_offer")
 local Exit = require("rdyeme_exit")
 local U = require("rdyeme_util")
+local Diagnostics = require("rdyeme_diagnostics")
 
 local call, log, hud, handle_buffer = U.call, U.log, U.hud, U.handle_buffer
 local distance, position, speed, exists, model_of = U.distance, U.position, U.speed, U.exists, U.model_of
@@ -123,7 +124,7 @@ type Turn = Voice.Turn
 
 type Job = {
     party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?,
-    boardingAt: number?, nextLookup: number?,
+    boardingAt: number?, nextLookup: number?, requestedAt: number?,
     via: Place?, first: string?, firstSeat: number?, both: boolean?,
     probe: number?, missing: number?, verifyAt: number?,
     record: any,
@@ -1100,13 +1101,19 @@ local function cab_lost(cab: string): boolean
     return true
 end
 
+local function updateMarks(cab: string, dt: number)
+    local previous = Diagnostics.section("nav")
+    Marks.away(if Seat.inside then nil else cab)
+    Marks.tick(dt)
+    Diagnostics.section(previous)
+end
+
 local function shift_tick(dt: number)
     local sh = shift
     if sh == nil or job ~= nil or cab_lost(sh.cab) then
         return
     end
-    Marks.away(if Seat.inside then nil else sh.cab)
-    Marks.tick(dt)
+    updateMarks(sh.cab, dt)
     if sh.offered ~= nil then
         offer_tick(sh, dt)
         return
@@ -1248,6 +1255,7 @@ local function make_fare(j: Job): boolean
         if okc and queued == 1 then
             j.model = model
             j.phase = "find"
+            j.requestedAt = t3
             j.nextLookup=nil
             j.timer = 0
             j.tries += 1
@@ -1456,6 +1464,13 @@ local function find_spawn(j: Job)
                 break
             end
         end
+        -- Includes time between game frames and lookup cadence, separate from native call cost.
+        if j.requestedAt and (ped_found or j.timer > FIND_LIMIT) then
+            log(string.format("spawn observation #%d rider=%d %s after %.1f ms",j.ticket.id,
+                j.ordinal or (if j.first then 2 else 1),if ped_found then "found" else "timeout",
+                (vise.time.clock()-j.requestedAt)*1000))
+            j.requestedAt = nil
+        end
         if ped_found ~= nil then
             log("spawn found: " .. Peds.describe(ped_found))
             if dress(ped_found :: string, j.model, j.source, spot) then
@@ -1534,8 +1549,7 @@ local function step(j: Job, dt: number)
     end
     local ped = H.player_ped()
     local in_cab = Seat.sits
-    Marks.away(if Seat.inside then nil else cab)
-    Marks.tick(dt)
+    updateMarks(cab, dt)
     if j.fare ~= nil then
         local fare = j.fare :: string
         local okf, gone = call("PED::IS_PED_DEAD_OR_DYING", "h,b->b", fare, true)
@@ -1590,15 +1604,15 @@ local function step(j: Job, dt: number)
         leg_line(j)
     end
     record.movingPhase = (j.phase == "ride" or (j.first~=nil and not j.both)) and in_cab
+    local shouldPull=false
     if j.boarded and j.phase~="leave" then
+        Diagnostics.section("condition")
         local enroute=j.phase=="ride" and j.dest~=nil and distance(at,j.dest :: Place)>ARRIVE_RANGE
         Condition.fuel(record,cab,enroute or (j.first~=nil and not j.both and not record.arrived and distance(at,j.pickup)>Pickup.radius))
-    end
-    local shouldPull=false
-    if j.phase ~= "leave" and j.boarded then
         local before=vise.time.clock()
         shouldPull=Condition.tick(record,cab)
         record.conditionMs=(vise.time.clock()-before)*1000
+        Diagnostics.section(nil)
     end
     if shouldPull then
         if not record.closed and require("rdyeme_career").pendingImpact(cab) then return end
@@ -1633,15 +1647,18 @@ local function step(j: Job, dt: number)
         end
     end
     if Services.active then return end
-    if j.choice ~= nil and j.phase ~= "choose_dest" then
+    if j.choice ~= nil and not j.choice.done and j.phase ~= "choose_dest" then
         Pick.choose_tick(j.choice :: Pick.Choice, dt)
     end
 
+    -- ride_tick closes these sections even on early returns from step.
+    if j.phase=="wait" or j.phase=="board" then Diagnostics.section("boarding") end
     if j.phase == "pickup" then
         local range=if j.info.kind=="Group" then Groups.approach else SPAWN_RANGE
         if distance(at, j.pickup) > range or j.timer < 0 then
             return
         end
+        Diagnostics.section("spawn")
         if j.spot == nil or not j.door_done then
             local state = Spot.settle(j, distance(at, j.pickup))
             if state == "failed" then
@@ -1669,7 +1686,11 @@ local function step(j: Job, dt: number)
         return
     end
 
-    if j.phase=="find" then find_spawn(j) return end
+    if j.phase=="find" then
+        Diagnostics.section("spawn")
+        find_spawn(j)
+        return
+    end
 
     if j.phase=="wait" and j.info.kind=="Group" and not j.dest then
         local state=Party.tick(j,at,in_cab,dt,make_fare,find_spawn,keep_seated)
@@ -2204,7 +2225,10 @@ local function step(j: Job, dt: number)
             -- An interrupted exit sequence must not execute this settlement branch twice.
             -- Bypass the 5 Hz health poll before consuming the payment token.
             -- A pending exit is handled by the existing cancellation branch next tick.
-            if Condition.tick(j.record,cab,true) then return end
+            Diagnostics.section("condition")
+            local pull = Condition.tick(j.record,cab,true)
+            Diagnostics.section(nil)
+            if pull then return end
             local ready=if j.reduced then Group.confirmed(cab,fare)~=nil else j.both and Group.together(j)
             if j.ticket.pair and not ready then
                 j.verifyAt=j.verifyAt or U.clock
@@ -2338,6 +2362,18 @@ function M.doing(): string
     return if job ~= nil then "ride: " .. (job :: Job).phase elseif shift ~= nil then "between rides" else "no shift"
 end
 
+-- Label by state at tick entry. A group remains in "wait" during boarding.
+function M.perfPhase(): string
+    local j = job
+    if not j then
+        if not shift then return "offline" end
+        return if shift.offered then "offer" else "search"
+    end
+    if j.phase=="board" or (j.phase=="wait" and j.party and j.party.started) then return "boarding" end
+    if j.phase=="pickup" or j.phase=="find" or j.phase=="wait" then return "pickup" end
+    return j.phase
+end
+
 function M.on_shift(): boolean
     return shift ~= nil
 end
@@ -2415,7 +2451,9 @@ M.offline_text = offline_text
 
 function M.shift_tick(dt: number)
     U.real_tick()
+    Diagnostics.section("condition")
     Tiers.monitor(M.cab())
+    Diagnostics.section(nil)
     if Services.active and not job and dt>0 then
         if not shift then Marks.tick(dt) end
         if U.clock>=(Services.driverCheck or 0) then
@@ -2436,10 +2474,7 @@ function M.shift_tick(dt: number)
     shift_tick(dt)
     local sh = shift
     if sh ~= nil then
-        local p = position(sh.cab)
-        if p ~= nil then
-            Donor.tick(p, dt)
-        end
+        Donor.tick(sh.cab, dt)
     end
 end
 
@@ -2448,6 +2483,7 @@ function M.ride_tick(dt: number)
     local j = job
     if j ~= nil then
         step(j, dt)
+        Diagnostics.section(nil)
     end
 end
 
