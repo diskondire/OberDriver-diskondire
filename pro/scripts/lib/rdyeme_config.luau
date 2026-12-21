@@ -24,7 +24,7 @@ return {
         weights={Moto={100,0,0}, Saver={25,20,55}, Economy={45,30,25},
             ["Economy XL"]={10,70,20}, Comfort={65,35,0}, Premium={70,30,0},
             ["Premium XL"]={10,90,0}, Executive={85,15,0}}},
-    fares={base=5, perKm=8, minimum=8},
+    fares={base=5, perKm=8, minimum=8, multiplier=1, tipMax=0.5},
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
@@ -44,7 +44,7 @@ return {
         excellent=0.15,onTime=0.10,slight=0.05},
     stops = {Fuel=60,Repair=90,perKm=90,maximum=240,radius=40},
     demand = {
-        refresh=15, cap=2.5, rampMinutes=10,
+        refresh=15, waitScale=1, cap=2.5, rampMinutes=10,
         -- Start hour, additive premium, name, ordered from midnight
         periods={{0,0.30,"Nightlife"},{3,0,"Quiet hours"},{6,0.35,"Morning peak"},
             {10,0,"Daytime"},{12,0.15,"Lunch"},{14,0,"Afternoon"},

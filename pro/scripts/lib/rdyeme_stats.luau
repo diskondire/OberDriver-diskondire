@@ -138,7 +138,7 @@ local function save()
     if P.dev() then return true end
     if P.id==2 then
         local done=P.update({stats=text_of(s)})
-        if not done then U.log("Profile 2 storage unavailable") end
+        if not done then U.log("Jason storage unavailable") end
         return done
     end
     local g = gameui()
@@ -164,7 +164,6 @@ function M.activate(id:number,action:string?):boolean
         if old==2 then
             changes.stats=text_of(blank)
             changes.created=action~="delete"
-            if not changes.created then changes.name2="Profile 2" end
         end
         if not P.update(changes) then return false end
         if old==1 then
@@ -175,7 +174,7 @@ function M.activate(id:number,action:string?):boolean
                 P.update({rev1=revision})
                 return false
             end
-        elseif action=="delete" then P.names[2]="Profile 2" end
+        end
         M.now=blank
     elseif reset then
         P.defaults()

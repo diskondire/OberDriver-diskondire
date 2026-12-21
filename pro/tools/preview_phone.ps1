@@ -11,7 +11,7 @@ $out = Join-Path $root 'dist/phone'
 $null = New-Item -ItemType Directory -Force -Path $out
 $pages = @('splash','drivers','home','ride-types','activity','career','memberships','benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
   'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
-  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride')
+  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride','help-centre','help-answer','configuration')
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'
     $null = New-Item -ItemType Directory -Force -Path $out

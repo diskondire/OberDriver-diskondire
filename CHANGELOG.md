@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## 0.4.0-dev.9
+
+- Combine the planned dev.9 and dev.10 work. Add daylight contrast to the phone and keep the night palette.
+- Preserve driver slots as Lucia and Jason, remove renaming and add a two-column Help Centre with 14 answers.
+- Add shared settings, offline fare and penalty controls, and installer option 4 for two-way INI sync.
+- Withdraw pending requests when driver eligibility is lost. Preserve accepted rides.
+- Support managed dev.8 upgrades and rollback.
+
 ## 0.4.0-dev.8
 
 - Reuse Select Driver in Career. Confirm a driver with Continue and keep profile management available.

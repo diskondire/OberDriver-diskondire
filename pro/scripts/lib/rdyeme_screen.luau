@@ -48,6 +48,7 @@ local pages={"Home","Ride Types","Activity","Career"}
 local page=1
 local submenu=false
 local settingsOpen=false
+local Help=require("rdyeme_help")
 local updatesOpen=false
 local BODY,UPDATES,SETTINGS=0,1,2
 local navFocus=BODY
@@ -55,6 +56,8 @@ local pendingDriver=1
 local safetyHome,safetyLog=false,false
 local achievementsOpen=false
 local settingIndex=1
+local configRow=0
+local restoring=false
 local bookingOpen=false
 local bookingRow=0
 local welcome=true
@@ -115,6 +118,8 @@ local function switchPage(n: number)
     safetyHome,safetyLog,achievementsOpen=false,false,false
     bookingRow=0
     settingsOpen,bookingOpen=false,false
+    Help.close()
+    configRow,restoring=0,false
     updatesOpen,navFocus=false,BODY
     profilePage("slots")
     submenu=false
@@ -236,25 +241,72 @@ local function scrollbar(first:number,visible:number,total:number,a:number)
 end
 
 -- Keep the storage and policy indices independent of their display order.
-local settingsOrder={11,10,8,5,1,2,3,4,6,7,9}
-local section: {[number]:string}={[1]="General",[3]="Notifications",[6]="Gameplay"}
+local settingsOrder={11,10,-1,0,8,5,1,2,3,4,6,7,9}
+local section: {[number]:string}={[1]="General",[5]="Notifications",[8]="Gameplay"}
+local function configurationCount()
+    return #Pref.items-11+1
+end
 local function settings(a: number)
-    label(LEFT,165,"Settings",33,610,WHITE,a)
-    local y=177
-    for i,id in settingsOrder do
+    if Help.active() then Help.draw(a,label,glyph) return end
+    local advanced=configRow>0
+    local count=if advanced then configurationCount() else #settingsOrder
+    local selected=if advanced then configRow else settingIndex
+    local first=math.clamp(selected-7,1,count-9)
+    label(LEFT,165,if advanced then "Configuration" else "Settings",39,610,WHITE,a)
+    local y=190
+    local hint=""
+    for i=first,first+9 do
+        local id=if advanced then (if i==count then -2 else i+11) else settingsOrder[i]
         local item=Pref.items[id]
-        if section[i] then
-            y+=42
+        local title=if id==-1 then "Help Centre" elseif id==0 then "Configuration" elseif id==-2 then "Restore defaults" else item[2]
+        if not advanced and section[i] then
+            y+=44
             label(LEFT,y,section[i],23,610,PINK,a)
         end
-        y+=59
-        local selected=i==settingIndex
-        Phone.round_rect(LEFT,y-26,610,52,14,if selected then SELECTED else CARD,a)
-        label(63,y,item[2],26,312,WHITE,a)
-        local state=Pref.label(item[1])
-        Phone.line(623,y,state,"semibold",Phone.fit(state,"semibold",25,242),if selected then GREEN else WHITE,a,"right")
+        y+=if advanced then 77 else 66
+        local on=i==selected
+        Phone.round_rect(LEFT,y-28,610,57,14,if on then SELECTED else CARD,a)
+        local x=63
+        if id==-1 then glyph("help",82,y,32,WHITE,a) x=115 end
+        label(x,y,title,26,340,WHITE,a)
+        if item then
+            local value=Pref.values[item[1]]
+            local state=if item[5] then (if item[8]=="$" then "$"..value else value..item[8]) else Pref.label(item[1])
+            if on and item[5] then state="<  "..state.."  >" end
+            Phone.line(623,y,state,"semibold",Phone.fit(state,"semibold",25,225),if on then GREEN else WHITE,a,"right")
+        elseif restoring and on then right(y,"Confirm",24,200,PINK,a)
+        else glyph("chevron",615,y,28,WHITE,a) end
+        if on then
+            hint=if item then item[4] elseif id==-1 then "Answers about driving with RydeME."
+                elseif id==0 then "Phone display, dispatch, fares and penalties"
+                elseif restoring then "Select again to reset global settings. Back cancels."
+                else "Keep driver records and booking preferences"
+        end
     end
-    label(LEFT,1018,Pref.items[settingsOrder[settingIndex]][4],24,610,GREEN,a)
+    scrollbar(first,10,count,a)
+    label(LEFT,1050,hint,24,610,GREEN,a)
+end
+
+local function changeSetting(direction:number)
+    local id=if configRow==0 then settingsOrder[settingIndex]
+        elseif configRow==configurationCount() then -2 else configRow+11
+    if id==-1 then Help.open(false) return end
+    if id==0 then configRow=1 return end
+    if id==13 and Profiles.dev() then
+        Journal.notify("Switch driver","Choose Lucia or Jason first",true)
+        return
+    end
+    if (id>=14 or id==-2) and (Ride.busy() or view.online or shown) then
+        Journal.notify("Go offline","Finish your shift before changing ride rules",true)
+        return
+    end
+    if id==-2 then
+        if not restoring then restoring=true return end
+        restoring=false
+        id=0
+    end
+    if not Pref.configure(id,direction) then Journal.notify("Settings unavailable","Session only",true) end
+    if not Pref.values.developer and pendingDriver==3 then pendingDriver=Profiles.id end
 end
 
 local function button(y: number, words: string, focus: boolean, danger: boolean, a: number)
@@ -310,9 +362,11 @@ local function availability(a:number)
     local action=if shown then "Open booking" elseif hold then "View suspension"
         elseif Profiles.dev() then (if view.online then "Cancel search" else "Generate request")
         elseif view.online then "Go offline" else "Go online"
-    local status=if hold then "Dispatch blocked" else (if shown then (if shown==Offer.peek() then "New ride request" else "Ride in progress")
+    local paused=view.online and not shown and not hold and profile.reason~=nil
+    local status=if paused then "Dispatch paused" elseif hold then "Dispatch blocked" else (if shown then (if shown==Offer.peek() then "New ride request" else "Ride in progress")
         elseif view.online then "You're Online" else "You're Offline")
     local detail=if hold then safetySummary() elseif shown then shown.info.title
+        elseif paused then profile.reason
         elseif Profiles.dev() then "Simulation only. No real payouts."
         elseif not view.online then "Go online to receive rides"
         elseif Services.paused() then "Requests paused" elseif profile.reason then profile.reason
@@ -354,7 +408,7 @@ local function dashboard(a:number)
         local greeting=if not h then "Welcome," elseif h<5 or h>=17 then "Good evening,"
             elseif h<12 then "Good morning," else "Good afternoon,"
         label(LEFT,159,greeting,25,340,GREY,a)
-        label(LEFT,209,if Profiles.name()=="Main" then "Main Driver" else Profiles.name(),45,369,WHITE,a)
+        label(LEFT,209,Profiles.name(),45,369,WHITE,a)
         local member=Career.membership(Stats.now)
         badge(member,191,a)
         availability(a)
@@ -554,7 +608,7 @@ local function report(a: number)
     end
     if Profiles.dev() then glyph("code",84,330,59,GREY,a)
     else Phone.menu("driver"..Profiles.id,LEFT,279,84,104,nil,a) end
-    label(147,306,if Profiles.name()=="Main" then "Main Driver" else Profiles.name(),28,266,WHITE,a)
+    label(147,306,Profiles.name(),28,266,WHITE,a)
     label(147,351,"Your driving career",21,280,GREY,a)
     local tier=1
     for i,rule in Config.career.levels do if s.rides>=rule[2] then tier=i end end
@@ -841,13 +895,14 @@ local function leaveProfiles()
 end
 local function displayName(id:number):string
     local name=Profiles.names[id]
-    return if id==1 and name=="Main" then "Main Driver" else name
+    return name
 end
 
 local function driverCards(a:number)
     label(LEFT,94,"Select Driver",45,608,WHITE,a)
     Phone.line(LEFT,152,"Choose a driver profile to continue.","regular",24,GREY,a)
     for i=1,3 do
+        if i==3 and not Pref.values.developer then break end
         local y=216+(i-1)*229
         local dev=i==3
         local selected=i==pendingDriver
@@ -900,11 +955,11 @@ local function drawProfiles(a:number)
     end
     local hint=""
     if mode=="manage" then
-        row(1,"Change name",Profiles.name())
+        row(1,"Help Centre","Open")
         row(2,"Reset career","Review")
         if Profiles.id==2 then row(3,"Delete profile","Review") end
         row(profileCount(),"Back","")
-        hint="Names come from a preset list."
+        hint="Each driver keeps a separate record."
     elseif mode=="tools" then
         for i,tool in Profiles.tools do row(i,tool[1],Config.rideName(Profiles.value(i))) end
         row(profileCount(),"Reset simulation","Review")
@@ -956,7 +1011,8 @@ local function chooseProfile()
         refresh(true)
     elseif mode=="manage" then
         if focus==1 then
-            if not Profiles.rename() then notice="Could not save name" end
+            settingsOpen=true
+            Help.open(true)
         elseif focus==profileCount() then leaveProfiles()
         else profilePage(if focus==2 then "reset" else "delete") end
     elseif focus==1 then leaveProfiles()
@@ -1295,15 +1351,29 @@ local function app(a: number)
     end
 end
 
+local nextLightCheck,daylightStrength=0,0
 local function paint()
     Phone.language(Text.cjk())
-    Phone.rect(0,0,Phone.W,Phone.H,BG,1)
+    -- Read the world clock independently of Developer demand overrides.
+    if Pref.values.daylight and U.clock>=nextLightCheck then
+        local ok,hour=U.call("CLOCK::GET_CLOCK_HOURS","->i32")
+        local _,minute=U.call("CLOCK::GET_CLOCK_MINUTES","->i32")
+        local time=if ok and type(hour)=="number" then hour+(tonumber(minute) or 0)/60 else 0
+        daylightStrength=math.clamp(math.min(time-7,19-time)/2,0,1)
+        nextLightCheck=U.clock+1
+    end
+    local daylight=Pref.values.daylight and daylightStrength>0
+    Phone.rect(0,0,Phone.W,Phone.H,if daylight then {0,0,0} else BG,1)
     local t = if shown then SPLASH + FADE else U.clock - view.opened_at
     if t < SPLASH + FADE then
         splash(if t < SPLASH then 1 else 1 - (t - SPLASH) / FADE)
     end
     if t >= SPLASH then
         app(math.clamp((t - SPLASH) / FADE, 0, 1))
+    end
+    -- Phone target only. Preserve scene lighting and the night palette.
+    if daylight then
+        Phone.rect(0,0,Phone.W,Phone.H,{0,0,0},daylightStrength*0.14)
     end
 end
 
@@ -1369,7 +1439,11 @@ function M.back(): boolean
     if firstGuide and not welcome and not shown and not settingsOpen then
         skipGuide,confirmSkip=not skipGuide,false
     elseif updatesOpen then updatesOpen=false
-    elseif settingsOpen then settingsOpen=false
+    elseif settingsOpen then
+        if Help.active() then settingsOpen=Help.back()
+        elseif restoring then restoring=false
+        elseif configRow>0 then configRow=0
+        else settingsOpen=false end
     elseif navFocus~=BODY then navFocus=BODY
     elseif (welcome or (page==4 and cursor==3 and submenu and mode=="slots")) and focus==4 then focus=pendingDriver
     elseif welcome then return false
@@ -1422,8 +1496,7 @@ function M.select(toggle: () -> ())
         return
     end
     if settingsOpen then
-        local saved=Pref.toggle(settingsOrder[settingIndex])
-        if not saved then Journal.notify("Settings unavailable","Session only",true) end
+        if Help.active() then Help.select() else changeSetting(1) end
         return
     end
     if page==1 then
@@ -1509,8 +1582,16 @@ local function navigate()
     end
     if updatesOpen then return end
     if settingsOpen then
-        if pressed(38,"DPAD_UP") then settingIndex=(settingIndex-2)%#settingsOrder+1
-        elseif pressed(40,"DPAD_DOWN") then settingIndex=settingIndex%#settingsOrder+1 end
+        local dy=if pressed(38,"DPAD_UP") then -1 elseif pressed(40,"DPAD_DOWN") then 1 else 0
+        local dx=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
+        if Help.active() then
+            if dx~=0 or dy~=0 then Help.move(dx,dy) end
+        elseif configRow>0 then
+            if dy~=0 then
+                restoring=false
+                configRow=(configRow-1+dy)%configurationCount()+1
+            elseif dx~=0 and configRow<configurationCount() then changeSetting(dx) end
+        else settingIndex=(settingIndex-1+dy)%#settingsOrder+1 end
         return
     end
     local up=pressed(38,"DPAD_UP")
@@ -1518,6 +1599,7 @@ local function navigate()
     if welcome or (page==4 and cursor==3 and submenu and mode=="slots") then
         if up or down then
             focus=(focus-1+(if up then -1 else 1))%profileCount()+1
+            if focus==3 and not Pref.values.developer then focus=if up then 2 else 4 end
             if focus<=3 then pendingDriver=focus end
             notice=""
         end

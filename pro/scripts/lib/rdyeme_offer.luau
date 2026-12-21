@@ -13,13 +13,14 @@ local log = U.log
 local M = {}
 
 local Config = require("rdyeme_config")
-local SECONDS = math.clamp(math.floor(Config.window), 1, 120)
+local SECONDS = Config.window
 
 type Point = { x: number, y: number, z: number }
 type Choice = { shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
 local now: Choice? = nil
 
 function M.start(words: string, pickup: Point, dest: Point, details: any?)
+    SECONDS = math.clamp(math.floor(Config.window), 1, 120)
     local ok, card = pcall(Notice.prepare, details)
     if not ok then log("booking card unavailable: " .. tostring(card)) end
     now = { info = details, started = false, words = words, card = if ok then card else nil,

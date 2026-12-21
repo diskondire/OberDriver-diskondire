@@ -56,6 +56,6 @@ function M.current()
 end
 function M.delay()
     local q=M.current()
-    return math.random(q.low,q.high)
+    return math.max(1,math.floor(math.random(q.low,q.high)*C.waitScale+0.5))
 end
 return M

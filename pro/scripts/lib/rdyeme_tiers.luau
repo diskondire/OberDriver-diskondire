@@ -113,10 +113,11 @@ function M.monitor(cab: string?)
     Condition.watch(cab,band)
 end
 
-function M.check(cab: string): any
+function M.check(cab: string, quiet: boolean?): any
     local v: any = Cabs.inspect(cab)
     v.condition = Condition.percent(cab)
     local profile = M.classify(v)
+    if quiet then return profile end
     U.log(string.format("vehicle %s %s class=%s doors=%s usable=%s free=%s tier=%s enabled=%d %s",
         tostring(v.model), profile.name, tostring(v.class), tostring(v.doors), tostring(v.usable),
         tostring(v.free), profile.rank, #profile.enabled, profile.reason or ""))
@@ -162,7 +163,7 @@ function M.choose(profile: any): any
 end
 
 function M.valid(cab: string, quote: any, current: any?): boolean
-    local profile = current or M.check(cab)
+    local profile = current or M.check(cab,true)
     if not quote or profile.model ~= quote.model then return false end
     for _, row in profile.enabled do
         if row.name == quote.name and row.rate == quote.rate then return true end

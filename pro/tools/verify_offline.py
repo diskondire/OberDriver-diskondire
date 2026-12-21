@@ -52,7 +52,7 @@ def verify():
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 72
+    assert len(files) == 73
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -119,6 +119,38 @@ def verify():
             print("PASS 0.3.4.10 upgrade, local edit refusal, six interruptions and exact rollback")
         else:
             print("SKIP previous version fixture absent")
+    with TemporaryDirectory() as tmp:
+        game = fixture(Path(tmp))
+        prior = DIST / "RydeME-Partner-0.4.0-dev.8.py"
+        if prior.exists():
+            runpy.run_path(str(prior))["apply"](game,"1")
+            previous = snapshot(game)
+            apply(game,"1")
+            apply(game,"3")
+            assert snapshot(game)==previous
+            print("PASS dev.8 upgrade and exact rollback")
+        apply(game,"1")
+        sync = app["sync_settings"]
+        ini = game / "scripts/RydeME.ini"
+        data = game / "scripts/.data/rdyeme_partner.json"
+        original = data.read_bytes()
+        sync(game)
+        assert original==data.read_bytes()
+        ini.write_bytes(ini.read_bytes().replace(b"baseFare = 5",b"baseFare = 9",1))
+        sync(game)
+        profile = json.loads(data.read_bytes())
+        assert profile["pro_settings_v1"]["baseFare"]==9 and profile["pro_history_count"]=={"n":7}
+        profile["pro_settings_v1"].update(baseFare=12,group=False)
+        data.write_text(json.dumps(profile))
+        sync(game)
+        assert ini.read_bytes().count(b"baseFare = 12")==2
+        profile["pro_settings_v1"]["baseFare"]=15
+        data.write_text(json.dumps(profile))
+        base = ini.read_bytes()
+        for n in [b"999",b"x",b"14"]:
+            ini.write_bytes(base.replace(b"baseFare = 12",b"baseFare = "+n,1))
+            expect_block(game,lambda:sync(game))
+        print("PASS two-way INI, conflict and invalid settings refusal")
     diagnostic = DIST / "RydeME-Pickup-Diagnostic-5685151.zip"
     if diagnostic.exists():
         with TemporaryDirectory() as tmp:

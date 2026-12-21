@@ -241,7 +241,7 @@ type Plan = { kind: string?, via: Pick.Choice?, checked: boolean?, info: any?, q
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { eligibilityAt:number?, singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -1125,6 +1125,24 @@ end
 local function shift_tick(dt: number)
     local sh = shift
     if sh == nil or job ~= nil or cab_lost(sh.cab) then
+        return
+    end
+    -- Pause idle dispatch only. Accepted trips use the separate ride state machine.
+    local unavailable=not Seat.inside or not Seat.sits or not at_wheel()
+    if not unavailable and sh.offered and U.clock>=(sh.eligibilityAt or 0) then
+        sh.eligibilityAt=U.clock+0.75
+        unavailable=not Tiers.valid(sh.cab,sh.offered.quote)
+    end
+    if dt>0 and unavailable then
+        if sh.offered then
+            Offer.stop()
+            plan_cancel(sh.offered)
+            plan_cancel(sh.alt)
+            sh.offered,sh.alt=nil,nil
+            sh.next_at=U.clock+NEXT_DELAY
+        end
+        sh.away=true
+        Line.off("search")
         return
     end
     updateMarks(sh.cab, dt)

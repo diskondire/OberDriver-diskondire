@@ -1,15 +1,10 @@
 --!nonstrict
--- Always start on Main. Test overrides never survive a script reload.
-local P={id=1,epoch=0, names={"Main","Profile 2","Developer"}}
+-- Always start on Lucia. Test overrides never survive a script reload.
+local P={id=1,epoch=0, names={"Lucia","Jason","Developer"}}
 local key="rdyeme_profiles_v1"
 local ok,raw=pcall(vise.storage.get,key)
 local data=if ok and type(raw)=="table" then raw else {}
 local valid=ok and (raw==nil or type(raw)=="table")
-local aliases={"Main","Profile 2","Day shift","Night shift","Weekend","City","Airport","Coast"}
-for slot=1,2 do
-    local name=data["name"..slot]
-    if table.find(aliases,name) then P.names[slot]=name end
-end
 function P.update(changes)
     if not valid then return false end
     local copy=table.clone(data)
@@ -17,15 +12,6 @@ function P.update(changes)
     local success,result=pcall(vise.storage.set,key,copy)
     if success and result==true then data=copy return true end
     return false
-end
-function P.rename()
-    local i=P.id
-    if i==3 then return false end
-    local n=table.find(aliases,P.names[i])
-    repeat n=n%#aliases+1 until aliases[n]~=P.names[3-i] and (n>2 or n==i)
-    if not P.update({["name"..i]=aliases[n]}) then return false end
-    P.names[i]=aliases[n]
-    return true
 end
 function P.exists() return data.created==true end
 function P.secondary() return data.stats end

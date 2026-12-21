@@ -2,6 +2,7 @@
 local Profiles=require("rdyeme_profiles")
 -- Presentation changes immediately. Driving policy is copied into each job.
 local P={}
+local config=require("rdyeme_config")
 P.items={
     {"hitDetails","Impact details",true,"Show total damage on the comfort meter"},
     {"speed","Speeding",true,"Sustained speed above the limit"},
@@ -14,6 +15,23 @@ P.items={
     {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
     {"humour","Corporate humour",true,"Use playful messages for routine updates"},
     {"chooseEveryOpen","Choose driver",false,"Ask on every idle, offline opening or once per session"},
+    {"daylight","Daylight contrast",true,"Reduce glare during daylight hours"},
+    {"developer","Developer profile",true,"Show the separate test profile"},
+    -- Integer settings use the same bounds in the installer and the phone.
+    {"baseFare","Base fare",5,"Starting price before multipliers",0,100,1,"$"},
+    {"perKm","Distance rate",8,"Price per kilometre",1,100,1,"$"},
+    {"minimum","Minimum fare",8,"Lowest quoted price",1,100,1,"$"},
+    {"farePercent","Fare multiplier",100,"Scale the base and distance charges",10,500,10,"%"},
+    {"tipMax","Maximum tip",50,"Tip ceiling for smooth, fast rides",0,100,5,"%"},
+    {"waitPercent","Dispatch interval",100,"Lower values shorten the wait for requests",25,400,25,"%"},
+    {"window","Offer duration",30,"Time to respond to new requests",5,120,5,"s"},
+    {"boardLimit","Boarding time",90,"Boarding allowance at each group stop",30,300,15,"s"},
+    {"latePercent","Late pickup fee",10,"Percentage deducted for a late pickup",0,100,5,"%"},
+    {"cancelBefore","Cancel before pickup",2,"Rating after cancelling before boarding",1,5,1," stars"},
+    {"cancelAboard","Cancel during ride",1,"Rating after cancelling with riders aboard",1,5,1," stars"},
+    {"cooldown","Wanted cooldown",60,"Initial suspension after a wanted level",15,600,15,"s"},
+    {"rollover","Rollover hold",120,"Initial suspension for a rollover",15,600,15,"s"},
+    {"destroyed","Destroyed vehicle",180,"Initial suspension for vehicle loss",15,600,15,"s"},
 }
 P.booking={
     {"group","Group bookings",true,"Two riders at one stop"},
@@ -26,12 +44,26 @@ for _,list in {P.items,P.booking} do
     for _,item in ipairs(list) do
         local k=item[1]
         P.values[k]=item[3]
-        if ok and type(t)=="table" and type(t[k])=="boolean" then P.values[k]=t[k] end
+        local v=if ok and type(t)=="table" then t[k] else nil
+        if item[5] then
+            if type(v)=="number" and v%1==0 and v>=item[5] and v<=item[6] then P.values[k]=v end
+        elseif type(v)=="boolean" then P.values[k]=v end
     end
 end
 local length=if ok and type(t)=="table" then t.length else nil
 P.values.length=if length=="Short" or length=="Long" then length else "Any"
 local normal=P.values
+local function applyRules()
+    local f,c=config.fares,config.career
+    f.base,f.perKm,f.minimum=normal.baseFare,normal.perKm,normal.minimum
+    f.multiplier,f.tipMax=normal.farePercent/100,normal.tipMax/100
+    config.demand.waitScale=normal.waitPercent/100
+    config.window,config.groups.boardLimit=normal.window,normal.boardLimit
+    config.pickup.latePercent=normal.latePercent
+    config.cancelBefore,config.cancelAboard=normal.cancelBefore,normal.cancelAboard
+    c.cooldown,c.rollover,c.destroyed=normal.cooldown,normal.rollover,normal.destroyed
+end
+applyRules()
 local testing=nil
 local mainBooking={group=normal.group,shared=normal.shared,length=normal.length}
 local function snapshot()
@@ -45,15 +77,16 @@ local function setBooking(v)
     normal.shared=v.shared~=false
     normal.length=if v.length=="Short" or v.length=="Long" then v.length else "Any"
 end
-local function save()
-    if Profiles.dev() then return true end
+local function save(global)
+    if Profiles.dev() and not global then return true end
     local copy=table.clone(normal)
     if Profiles.id==2 then
         secondary=snapshot()
         local ok2,result=pcall(vise.storage.set,extraKey,secondary)
         if not ok2 or result~=true then return false end
         for k,v in mainBooking do copy[k]=v end
-    else mainBooking=snapshot() end
+    elseif Profiles.id==1 then mainBooking=snapshot()
+    else for k,v in mainBooking do copy[k]=v end end
     local success,result=pcall(vise.storage.set,key,copy)
     return success and result==true
 end
@@ -76,7 +109,27 @@ function P.switch(old,reset)
         if reset then save() end
     end
 end
+function P.configure(i,direction)
+    local function set(k,v)
+        normal[k]=v
+        if testing then testing[k]=v end
+    end
+    if i==0 then
+        for _,item in P.items do set(item[1],item[3]) end
+    else
+        local item=P.items[i]
+        local k=item[1]
+        if item[5] then
+            set(k,math.clamp(normal[k]+direction*item[7],item[5],item[6]))
+        else
+            set(k,not normal[k])
+        end
+    end
+    applyRules()
+    return save(true)
+end
 function P.toggle(i,booking)
+    if not booking then return P.configure(i,1) end
     if booking and i==3 then
         local nextLength={Any="Short",Short="Long",Long="Any"}
         P.values.length=nextLength[P.values.length]
