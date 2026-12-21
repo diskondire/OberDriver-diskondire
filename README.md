@@ -7,30 +7,30 @@
 Make a living driving around Leonida in **GTA VI**. RydeME Partner is an independent ride-hailing career mod built with the VISE scripting framework. Inspired by Uber and Grab, it brings the rhythms of a driver's shift to GTA, from picking your first fare to earning Diamond status in the partner programme.
 
 **Early development · Experimental**  
-The current build is **v0.2.3**, a release candidate. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
+The current build is **v0.3.4.7**, an experimental release. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) now targets v0.4. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
 
-[Download the Windows installer](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Release notes](releases/v0.2.3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
+[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.3.4.7/RydeME-Partner-0.3.4.7.zip) · [Release notes](releases/v0.3.4.7/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
 
 ## A shift in Leonida
 
 - **Choose your services.** Open **Drive** on your in-game phone to see which services your vehicle qualifies for. XL requires an approved model, suitable seats and rear-door access.
-- **Take a fare.** Go online, accept a request from the HUD, pick up your passenger and drive them to their destination. The current build supports one passenger per trip.
+- **Take a fare.** Go online, accept a request from the HUD, pick up your passenger and drive them to their destination. Group and shared rides can carry multiple passengers.
 - **Track your earnings.** Fares vary by trip and service. Daily and weekly bonuses are included in your regular fare payment.
 - **Build your reputation.** Your service affects your driver rating. Open **Career → Partner programme** to review goals, achievements and request statistics as you progress from Bronze to Diamond.
 
 The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Names in the experimental build may differ.
 
-## Install v0.2.3
+## Install v0.3.4.7
 
-**Windows · GTA VI 1.0.2.1 · VISE 0.9.0 · VODKA 0.7.7 target**
+**Windows · GTA VI 1.0.2.1 · VISE 0.9.1 · VODKA 0.7.7 target**
 
 The installer and in-game app still use the spelling **RdyeMe Partner**.
 
-1. Close the game and launcher. Run the Python file from any folder.
+1. Close the game and launcher. Back up your scripts and profiles. Extract the ZIP and run the included installer with Python 3.10 or newer.
 2. Check the game folder and press **1**. Use **F** to change the path.
 3. Open RdyeMe Partner in the game. Select **Drive** to enable services, then **Home → Go online**.
 
-The installer supports a clean VISE setup and managed 0.1.5.2, 0.2.0 or 0.2.1 installs. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
+See the installation guide for supported upgrades and rollback. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
 
 [Installation and rollback](pro/README.md) · [Known limitations](pro/README.md#verification) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
 

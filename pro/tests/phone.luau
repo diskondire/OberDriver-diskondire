@@ -25,6 +25,8 @@ phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
 local Screen=require("rdyeme_screen")
 Screen.show(true,false)
+U.clock+=.7 Screen.tick()
+Screen.select(noop) U.clock+=.5
 local peak=0
 for i=0,5 do
     page=i
@@ -37,4 +39,16 @@ for i=0,5 do
     peak=math.max(count,peak)
     U.clock+=0.7
 end
+local function key(k)
+    U.clock+=.5
+    keys[k]=true Screen.tick() table.clear(keys)
+end
+local function select()
+    U.clock+=.5
+    Screen.select(noop)
+    Screen.tick()
+end
+key(37) key(38) select()
+key(40) key(40) select()
+check(require("rdyeme_profiles").dev(),"developer screen rendered")
 print("Phone sprite checks",checks,"peak",peak)

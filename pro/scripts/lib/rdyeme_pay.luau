@@ -9,9 +9,10 @@ local Journey = require("rdyeme_journey")
 local Journal = require("rdyeme_journal")
 local Stats = require("rdyeme_stats")
 local Rating = require("rdyeme_rating")
+local P=require("rdyeme_profiles")
 local M = {}
 
-local BASE, PER_KM = 12, 15
+local fares=require("rdyeme_config").fares
 -- The ride's target time: the route at this speed plus some seconds to pull away (rides of 1.8-3.6 km took
 -- 93-127 s, 19-28 m/s).
 local REF_SPEED, PULL_AWAY = 20, 15
@@ -24,16 +25,16 @@ local active: any = nil
 local serial = 0
 
 function M.estimate(meters: number, rate: number): number
-    return math.floor((BASE + meters / 1000 * PER_KM) * rate + 0.5)
+    return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate + 0.5))
 end
 
-function M.accept(cab: string, quote: any, meters: number, premium: number?): any
+function M.accept(cab: string, quote: any, meters: number, premium: number?, pair: boolean?): any
     local surge=premium or 1
     if not (surge>=1 and surge<=require("rdyeme_config").demand.cap) then return nil end
     if active or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
     serial += 1
-    local ticket = table.freeze({ id = serial, cab = cab, name = quote.name, rate = quote.rate, surge = surge,
-        meters = meters, generation = Stats.generation() })
+    local ticket = table.freeze({ id = serial, epoch=P.epoch, simulated=P.dev(), cab = cab, name = quote.name, rate = quote.rate, surge = surge,
+        gross=M.estimate(meters,quote.rate*surge), meters = meters, pair = pair==true, generation = Stats.generation() })
     active = { ticket = ticket, accepted = U.clock, t = 0, risky = 0, reboarded = false }
     log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate*ticket.surge, M.estimate(meters, ticket.rate*ticket.surge)))
     return ticket
@@ -70,7 +71,7 @@ end
 -- Claim exactly once, before logging, persistence or passenger cleanup.
 function M.driverCancel(ticket: any, aboard: boolean): boolean
     local r = active
-    if not r or r.ticket ~= ticket or not Stats.current(ticket.generation) or active ~= r then return false end
+    if not r or r.ticket ~= ticket or not (ticket.epoch==P.epoch and Stats.current(ticket.generation)) or active ~= r then return false end
     active = nil
     Stats.cancelled(aboard or r.started == true)
     log("driver cancelled #" .. ticket.id)
@@ -82,13 +83,13 @@ function M.cancel(ticket: any, failed: boolean?)
     if not r or ticket ~= r.ticket then return end
     active = nil
     log("cancel #" .. ticket.id)
-    if failed and r.started and Stats.current(ticket.generation) then Stats.failed() end
+    if failed and r.started and (ticket.epoch==P.epoch and Stats.current(ticket.generation)) then Stats.failed() end
 end
 
 local function amounts(r: any): (number, number, number)
     local ticket = r.ticket
     local cab = ticket.cab
-    local fare = M.estimate(ticket.meters, ticket.rate*ticket.surge)
+    local fare = ticket.gross
     local target = ticket.meters / REF_SPEED + PULL_AWAY
     local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, TIP_MAX) else 0
     local body, engine = health(cab)
@@ -137,9 +138,9 @@ local function credit(amount: number): (boolean, boolean)
     return false, false
 end
 
-function M.finish(ticket: any, cab: string, area: number, record: any?): any
+function M.finish(ticket: any, cab: string, area: number, record: any?, pairReady: boolean?): any
     local r = active
-    if not r or r.ticket ~= ticket or not r.started or ticket.cab ~= cab then
+    if not r or r.ticket ~= ticket or not r.started or ticket.cab ~= cab or (ticket.pair and not pairReady) then
         log("settlement refused: stale, cancelled or unboarded trip")
         return nil
     end
@@ -149,7 +150,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?): any
         log("settlement refused: cancelled or closed receipt")
         return nil
     end
-    if not Stats.current(ticket.generation) then
+    if not (ticket.epoch==P.epoch and Stats.current(ticket.generation)) then
         log("settlement refused: save changed or unavailable")
         return nil
     end
@@ -159,16 +160,22 @@ function M.finish(ticket: any, cab: string, area: number, record: any?): any
         r.risky = record.speedSeconds or 0
     end
     local gross, rawTip, rawStars = amounts(r)
-    local fare, tip, stars, late, damage = Journal.net(record,gross,rawTip,rawStars)
+    local fare, tip, stars, late, damage, fuel = Journal.net(record,gross,rawTip,rawStars)
     local reward=Journey.reward(record,fare)
     local incentive,day=Stats.incentive()
     local total=fare+tip+reward+incentive
-    local paid, cash = credit(total)
+    local paid,cash=false,false
+    if ticket.simulated then
+        log("TEST MODE simulated $"..total.." / no credit")
+        paid=true
+    else
+        paid,cash=credit(total)
+    end
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
     Stats.add(ticket.meters,total,area,stars,day)
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
+    return { fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
 end
 
 return M

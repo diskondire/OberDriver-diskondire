@@ -4,6 +4,7 @@
 local U = require("rdyeme_util")
 local C = require("rdyeme_config").pickup
 local Pref=require("rdyeme_preferences")
+local P=require("rdyeme_profiles")
 local J = { queue = {}, count = 0 }
 local memory = {}
 local head = "pro_history_count"
@@ -13,11 +14,31 @@ local function get(k)
     if not ok then writable = false end
     return ok and v or nil
 end
-local meta = get(head)
-if type(meta) == "table" and type(meta.n) == "number" and meta.n >= 0 and meta.n % 1 == 0 then
-    J.count = meta.n
-elseif meta ~= nil then
-    writable = false
+local sessions={}
+local prefix=""
+local function restore()
+    prefix=if P.id==1 and P.revision(1)==0 then "" else "p"..P.id.."_"..P.revision(P.id).."_"
+    head=prefix.."pro_history_count"
+    J.count=0
+    memory={}
+    writable=true
+    if P.dev() then return end
+    local meta = get(head)
+    if type(meta) == "table" and type(meta.n) == "number" and meta.n >= 0 and meta.n % 1 == 0 then
+        J.count = meta.n
+    elseif meta ~= nil then
+        writable = false
+    end
+end
+restore()
+function J.switch(old,reset)
+    if reset then sessions[old]=nil
+    else sessions[old]={count=J.count,memory=memory,writable=writable,head=head,prefix=prefix} end
+    table.clear(J.queue)
+    local state=sessions[P.id]
+    if state then
+        J.count,memory,writable,head,prefix=state.count,state.memory,state.writable,state.head,state.prefix
+    else restore() end
 end
 function J.notify(title, detail, warning)
     -- Never rewrite financial amounts, warnings or directions.
@@ -64,7 +85,7 @@ function J.current()
     if q[1] and q[1].untilAt == 0 then q[1].untilAt = U.clock + 2.7 end
     return q[1]
 end
-local function key(n) return "pro_trip_" .. tostring(n) end
+local function key(n) return prefix.."pro_trip_" .. tostring(n) end
 local function store(k, v)
     if not writable then return false end
     local ok, done = pcall(function() return vise.storage.set(k, v) end)
@@ -72,6 +93,7 @@ local function store(k, v)
 end
 local function persist(row, first)
     local n = row.id
+    if P.dev() then memory[n]=row return end
     local k = key(n)
     if first and writable and get(k) ~= nil then writable = false end
     if not store(k,row) or (first and not store(head,{n=n})) then
@@ -81,7 +103,7 @@ local function persist(row, first)
     end
 end
 function J.read(n)
-    local row = memory[n] or get(key(n))
+    local row = memory[n] or (not P.dev() and get(key(n)))
     if type(row) ~= "table" or row.id ~= n or type(row.status) ~= "string" then return nil end
     return row
 end
@@ -101,16 +123,26 @@ function J.begin(ticket, info, meters,stars,reviews)
         clock("CLOCK::GET_CLOCK_MONTH")+1,clock("CLOCK::GET_CLOCK_DAY_OF_MONTH"),
         clock("CLOCK::GET_CLOCK_HOURS"),clock("CLOCK::GET_CLOCK_MINUTES"))
     local row = {id=J.count, service=ticket.name, rate=ticket.rate, km=ticket.meters/1000,
-        car=info.car or "Vehicle", pickup=info.pickup, drop=info.destination,
+        car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=info.destination,
+        kind=info.kind or (if info.via then "Shared" else "Solo"), riders=if ticket.pair then 2 else 1,
         date=date, status="Interrupted", reason="No final receipt", total=0,
-        gross=math.floor((12+15*ticket.meters/1000)*ticket.rate*(ticket.surge or 1)+0.5),
+        gross=ticket.gross or require("rdyeme_pay").estimate(ticket.meters,ticket.rate*(ticket.surge or 1)),
         surge=ticket.surge or 1, bonus=info.bonus or 0, demand=info.demand or "", extra=info.extra or 0,
         tip=0, late=0, damage=0, stars=0, duration=0, wait=0, limit=limit}
     local state={policy=Pref.policy(ticket.name),graceTime=J.grace(stars or 0,reviews or 0),cancelTime=C.cancelAfter,row=row, start=U.clock, left=limit, late=0, damage=0}
     row.grace=state.graceTime
     persist(row,true)
-    J.notify("Job accepted",info.pickup)
+    J.notify("Job accepted",if info.via then "1/2  "..info.pickup else info.pickup)
     return state
+end
+function J.second(s,meters)
+    s.firstWait,s.firstLimit,s.firstLate=s.row.wait,s.row.limit,s.late
+    s.row.firstWait,s.row.firstLimit=s.firstWait,s.firstLimit
+    s.pickupStart=U.clock
+    s.row.limit=math.ceil(C.base+math.max(0,meters)*C.perKm/1000)
+    s.left,s.arrived,s.grace,s.warned,s.legLate=s.row.limit,false,false,false,0
+    s.arrivedAt=nil
+    J.notify("1 aboard  /  Pickup 2",s.row.via)
 end
 function J.time(t)
     local n=math.ceil(math.abs(t))
@@ -124,14 +156,15 @@ function J.timer(s)
 end
 function J.approach(s, arrived)
     if s.arrived then return false end
-    local elapsed=U.clock-s.start
+    local elapsed=U.clock-(s.pickupStart or s.start)
     local late=elapsed-s.row.limit
     s.left=-late
     if late>=s.graceTime+s.cancelTime then return true end
     local fee=0
     if late>s.graceTime then fee=C.latePercent end
-    if fee~=s.late then
-        s.late=fee
+    if fee~=(s.legLate or 0) then
+        s.legLate=fee
+        s.late=math.max(s.firstLate or 0,fee)
         J.notify("Late pickup",string.format("-%d%% fare / %ds to cancel",fee,math.ceil(s.graceTime+s.cancelTime-late)),true)
     elseif not arrived and late>0 and late<=s.graceTime and not s.grace then
         s.grace=true
@@ -142,8 +175,9 @@ function J.approach(s, arrived)
     end
     if arrived then
         s.arrived=true
+        s.arrivedAt=U.clock
         s.row.wait=math.floor(elapsed)
-        J.notify("At pickup",s.late>0 and ("Late / -"..s.late.."% fare") or "Wait for the passenger",s.late>0)
+        J.notify("At pickup",fee>0 and ("Late / -"..fee.."% fare") or "Wait for the passenger",fee>0)
     end
     return false
 end
@@ -157,7 +191,8 @@ function J.net(s,gross,tip,stars)
         if s.comfort<50 then stars=math.min(stars,3) end
         if s.comfort<25 then stars=math.min(stars,2) end
     end
-    return math.max(0,gross-late-damage),tip,stars,late,damage
+    local fuel=math.floor(gross*(s.fuelFee or 0)/100+0.5)
+    return math.max(0,gross-late-damage-fuel),tip,stars,late,damage,fuel
 end
 function J.finish(s,status,reason,result,review,rating)
     if not s or s.closed then return end
@@ -185,7 +220,12 @@ function J.finish(s,status,reason,result,review,rating)
     row.status=status
     row.reason=reason
     row.duration=math.floor(U.clock-s.start)
-    if not s.arrived then row.wait=row.duration end
+    if not s.arrived then row.wait=math.floor(U.clock-(s.pickupStart or s.start)) end
+    if s.firstWait then
+        row.wait+=s.firstWait
+        row.limit+=s.firstLimit
+        if row.arrival=="On time" and s.firstWait>s.firstLimit then row.arrival="Grace" end
+    end
     row.stars=review or 0
     if result then
         row.reward=result.reward or 0
@@ -193,17 +233,19 @@ function J.finish(s,status,reason,result,review,rating)
         row.total=result.fare+result.tip+row.reward+row.incentive
         row.tip=result.tip
         row.late=result.late
+        row.fuel=result.fuel or 0
         row.damage=result.damage
         row.stars=result.stars
-        row.gross=result.fare+row.late+row.damage
+        row.gross=result.fare+row.late+row.damage+row.fuel
     end
     persist(row,false)
     local detail=reason
     if result then
         detail=if row.incentive>0 then string.format("$%d paid / Partner +$%d",row.total,row.incentive)
             elseif row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
-            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage)
+            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage+row.fuel)
     end
+    if result and result.simulated then detail="Test fare $"..row.total.." / No payout" end
     J.notify(status,detail,not result)
     if row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
 end
@@ -239,7 +281,7 @@ function J.insights()
         end
         if r.status=="Completed" then
             v.done+=1
-            v.fees+=(r.damage or 0)+(r.late or 0)
+            v.fees+=(r.damage or 0)+(r.late or 0)+(r.fuel or 0)
             v.bonus+=r.bonus or 0
             v.paid+=r.total
             earnings[r.service]=(earnings[r.service] or 0)+r.total

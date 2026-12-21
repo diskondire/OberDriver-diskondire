@@ -123,20 +123,22 @@ end
 
 local NEAR = 40
 -- Nobody at work, no police, no gang: a fare gets the passer-by's model and clothes.
-function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?): string?
+function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?): string?
+    local alternative: string? = nil
     -- close by first: in town that is a handful of people, and the first who fits ends the search
     for _, r in { math.min(radius, NEAR), radius } do
         for _, ped in nearest(x, y, z, r) do
             local ok, model = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
             if ok and Passers[model :: string] and M.ordinary(ped, cars) then
-                return ped
+                if model~=exclude then return ped end
+                alternative=ped
             end
         end
         if r == radius then
             break
         end
     end
-    return nil
+    return alternative
 end
 
 function M.vehicles(x: number, y: number, z: number, radius: number): { string }

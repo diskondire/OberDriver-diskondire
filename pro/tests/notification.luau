@@ -68,6 +68,23 @@ for i,size in sizes do
     check(frame(4)=="expired" and calls==0,"close before key")
     buttons[1]=false
 end
+card.heading="Economy XL / 2 PAX"
+card.amount="$125"
+card.footer="Group booking / 1 pickup"
+for _,size in sizes do
+    view=size begin() frame(0)
+    check(ring and calls>65 and not outcome,"new group quote with surge")
+    Offer.stop() frame(0)
+end
+card.footer="Shared booking / 2 pickups"
+card.via="Red Rocks Meditation"
+card.leg="0.7 km"
+for _,size in sizes do
+    view=size begin() frame(0)
+    check(ring and calls>65 and not outcome,"group card with surge and two stops")
+    Offer.stop() frame(0)
+end
+card.via,card.leg,card.heading,card.amount,card.footer=nil,nil,nil,nil,nil
 for k,answer in {"accept","decline"} do
     begin() frame(0) frame(0.1)
     Offer.respond(Offer.peek(),answer)
@@ -85,8 +102,13 @@ cfg.bookingCard=false
 begin() frame(0) check(calls==0,"configured fallback") Offer.stop()
 cfg.bookingCard=true
 card.pickup=string.rep("M",80)
-begin() frame(0) check(calls==0,"long label fallback") Offer.stop()
+begin() frame(0) check(calls>0 and #card.pickup==80,"long HUD label shortened without mutating phone") Offer.stop()
 model="0x5003005B5D442414" class=29 doors=4 seats=3
+card.pickup="247 (Convenience Store)"
+card.destination="Cody's Famous Fresh Road Grill - Gellhorn"
+begin() frame(0)
+check(ring and calls>45 and card.destination:find("Gellhorn"),"reported long destination renders")
+Offer.stop()
 local bob=Tiers.check(cab)
 check(bob.rank=="Economy" and #bob.enabled==1 and string.find(bob.name,"Bobcat XL"),"live pickup model")
 full=true check(Tiers.check(cab).reason~=nil,"pickup full")

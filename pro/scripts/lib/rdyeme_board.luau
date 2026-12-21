@@ -77,6 +77,42 @@ end
 
 M.seen_from = seen_from
 
+-- Group pickups reserve distinct doors. Approach the opposite side via
+-- both rear corners, never by aiming through the cabin at the far door.
+function M.groupRoute(cab: string, fare: string, seat: number): {Point}?
+    local p = position(fare)
+    local from = if p then seen_from(cab,p) else nil
+    if not from or seat < 0 or seat > 2 then return nil end
+    local _,back,half = size(cab)
+    local sign = if seat == 1 then -1 else 1
+    local side = sign * (half + OUT)
+    local rear = -back - 1.35
+    local path: {Point} = {}
+    if from.r * sign < 0 then
+        local near = Doors.offset(cab,-side,rear,0)
+        local far = Doors.offset(cab,side,rear,0)
+        if not near or not far then return nil end
+        if from.f > rear then table.insert(path,near) end
+        table.insert(path,far)
+    end
+    local door = Doors.offset(cab,side,if seat == 0 then 1.05 else -1.1,0)
+    if not door then return nil end
+    table.insert(path,door)
+    return path
+end
+
+-- Walk.tick accepts a radius around the goal. Check the actual vehicle
+-- frame again so a moved cab or a short walk cannot trigger cross-entry.
+function M.atDoor(cab: string, fare: string, seat: number): boolean
+    local p = position(fare)
+    local at = if p then seen_from(cab,p) else nil
+    if not at then return false end
+    local _,_,half = size(cab)
+    local lateral = if seat == 1 then -at.r else at.r
+    return lateral > half * 0.6 and lateral < half + 2.2
+        and (if seat == 0 then at.f > 0 and at.f < 2.1 else at.f < -0.05 and at.f > -2.2)
+end
+
 function M.beside(cab: string, side: string): Point?
     local _, _, half = size(cab)
     return in_world(cab, { f = 0, r = (if side == "right" then 1 else -1) * (half + 0.85) })

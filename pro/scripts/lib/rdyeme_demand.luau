@@ -1,4 +1,5 @@
 --!nonstrict
+local Profiles=require("rdyeme_profiles")
 -- Sampling is shared by the phone and dispatch. An offer holds its own price.
 local U=require("rdyeme_util")
 local C=require("rdyeme_config").demand
@@ -43,6 +44,10 @@ function M.current()
     if cached and U.clock<expires then return cached end
     local q=M.quote(read("CLOCK::GET_CLOCK_HOURS","->i32"),read("CLOCK::GET_CLOCK_MINUTES","->i32"),
         read("MISC::GET_RAIN_LEVEL","->f32"))
+    local mode=Profiles.value(6)
+    if mode=="Normal" then q=M.quote(11,30,0)
+    elseif mode=="Peak" then q=M.quote(18,30,0)
+    elseif mode=="Surge" then q=M.quote(18,30,0.99) end
     if not cached or cached.rate~=q.rate or cached.reason~=q.reason then
         U.log(string.format("demand %s %.2fx %s / %d-%ds",q.level,q.rate,q.reason,q.low,q.high))
     end

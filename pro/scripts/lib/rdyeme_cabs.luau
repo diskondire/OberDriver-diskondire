@@ -108,7 +108,7 @@ function M.side_of_seat(veh: string, seat: number): string?
     return if seat == 1 and not two_door(veh) then "left" else "right"
 end
 
-function M.free_seats(veh: string, order: { number }): { number }
+function M.free_seats(veh: string, order: { number }, strict: boolean?): { number }
     local seats = M.seats(veh)
     local model = model_key(veh)
     local okc, class = native("VEHICLE::GET_VEHICLE_CLASS", "h->i32", veh)
@@ -127,7 +127,7 @@ function M.free_seats(veh: string, order: { number }): { number }
             end
         end
     end
-    return if #out > 0 then out else skipped
+    return if strict or #out > 0 then out else skipped
 end
 
 -- The seat a fare was sent to; then whether they got stuck or sat down.

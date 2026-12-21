@@ -1,4 +1,5 @@
 --!nonstrict
+local Profiles=require("rdyeme_profiles")
 -- Presentation changes immediately. Driving policy is copied into each job.
 local P={}
 P.items={
@@ -13,30 +14,89 @@ P.items={
     {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
     {"humour","Corporate humour",true,"Use playful messages for routine updates"},
 }
+P.booking={
+    {"group","Group bookings",true,"Two riders at one stop"},
+    {"shared","Shared bookings",true,"Gold and above can skip two-pickup jobs"},
+}
 local key="pro_settings_v1"
 local ok,t=pcall(function() return vise.storage.get(key) end)
 P.values={}
-for _,item in ipairs(P.items) do
-    local k=item[1]
-    P.values[k]=item[3]
-    if ok and type(t)=="table" and type(t[k])=="boolean" then P.values[k]=t[k] end
+for _,list in {P.items,P.booking} do
+    for _,item in ipairs(list) do
+        local k=item[1]
+        P.values[k]=item[3]
+        if ok and type(t)=="table" and type(t[k])=="boolean" then P.values[k]=t[k] end
+    end
 end
-function P.toggle(i)
-    local k=P.items[i][1]
-    P.values[k]=not P.values[k]
-    local saved,result=pcall(function() return vise.storage.set(key,P.values) end)
-    return saved and result==true
+local length=if ok and type(t)=="table" then t.length else nil
+P.values.length=if length=="Short" or length=="Long" then length else "Any"
+local normal=P.values
+local testing=nil
+local mainBooking={group=normal.group,shared=normal.shared,length=normal.length}
+local function snapshot()
+    return {group=normal.group,shared=normal.shared,length=normal.length}
+end
+local extraKey="rdyeme_second_preferences"
+local read,second=pcall(vise.storage.get,extraKey)
+local secondary=if read and type(second)=="table" then second else {}
+local function setBooking(v)
+    normal.group=v.group~=false
+    normal.shared=v.shared~=false
+    normal.length=if v.length=="Short" or v.length=="Long" then v.length else "Any"
+end
+local function save()
+    if Profiles.dev() then return true end
+    local copy=table.clone(normal)
+    if Profiles.id==2 then
+        secondary=snapshot()
+        local ok2,result=pcall(vise.storage.set,extraKey,secondary)
+        if not ok2 or result~=true then return false end
+        for k,v in mainBooking do copy[k]=v end
+    else mainBooking=snapshot() end
+    local success,result=pcall(vise.storage.set,key,copy)
+    return success and result==true
+end
+function P.switch(old,reset)
+    if old==1 then mainBooking=snapshot() elseif old==2 then secondary=snapshot() end
+    if reset then
+        if old==3 then testing=nil
+        elseif old==2 then secondary={} pcall(vise.storage.set,extraKey,{group=true,shared=true,length="Any"})
+        else mainBooking={group=true,shared=true,length="Any"} end
+    end
+    if Profiles.dev() then
+        if not testing then
+            testing=table.clone(normal)
+            testing.group,testing.shared,testing.length=true,true,"Any"
+        end
+        P.values=testing
+    else
+        P.values=normal
+        setBooking(if Profiles.id==1 then mainBooking else secondary)
+        if reset then save() end
+    end
+end
+function P.toggle(i,booking)
+    if booking and i==3 then
+        local nextLength={Any="Short",Short="Long",Long="Any"}
+        P.values.length=nextLength[P.values.length]
+    else
+        local list=if booking then P.booking else P.items
+        local k=list[i][1]
+        P.values[k]=not P.values[k]
+    end
+    return save()
 end
 function P.label(k)
     if k=="strict" then return P.values[k] and "Strict" or "Relaxed" end
     return P.values[k] and "On" or "Off"
 end
 function P.feeling(n)
-    if n>=90 then return "Excellent" end
-    if n>=75 then return "Satisfied" end
+    if n>=95 then return "Excellent" end
+    if n>=85 then return "Satisfied" end
+    if n>=70 then return "Uneasy" end
     if n>=50 then return "Uncomfortable" end
-    if n>=25 then return "Upset" end
-    return "Critical"
+    if n>=30 then return "Upset" end
+    return "Distressed"
 end
 local rules={
     -- Rating, cancellation floor, discomfort multiplier

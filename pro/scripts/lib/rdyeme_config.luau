@@ -5,15 +5,30 @@ return {
     career = {
         levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
         daily={5,25}, weekly={20,100}, cooldown=60,
+        rollover=120, destroyed=180, maxHold=600, repeatWindow=1800, invertedTime=0.7,
     },
+    -- Route metres between the two pickup locations and seconds for boarding at each stop.
+    groups = {enabled=true, minGap=150, maxRoute=3000, boardLimit=90,
+        approach=175, spawnGap=1.5, retry=12, stalled=4, recover=25, enterSpeed=1.5,
+        -- Relative weights: solo, group (one pickup), shared (two pickups).
+        weights={Moto={100,0,0}, Saver={25,20,55}, Economy={45,30,25},
+            ["Economy XL"]={10,70,20}, Comfort={65,35,0}, Premium={70,30,0},
+            ["Premium XL"]={10,90,0}, Executive={85,15,0}}},
+    fares={base=5, perKm=8, minimum=8},
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
-        major=8, quiet=1.2, cancel=22,
+        major=3, quiet=1.2, cancel=22,
+        strikeFee={Saver=5,Moto=10,Economy=10,["Economy XL"]=10,Comfort=15,
+            Premium=20,["Premium XL"]=20,Executive=25},
         limits={Saver=30,Moto=15,Economy=25,["Economy XL"]=25,Comfort=22,
             Premium=18,["Premium XL"]=18,Executive=15},
         -- Loss in percentage points, comfort ceiling, fare deduction %, star cap
         bands={{1,90,0,5},{5,75,5,4},{10,60,15,3},{15,40,30,2},{20,20,50,1}}},
+    -- Allowance in active seconds and one-time comfort cost for a stopped cab.
+    fuel={confirm=5, fee=10, overtime=30, rules={
+        Saver={120,5}, Moto={90,10}, Economy={90,10}, ["Economy XL"]={90,10},
+        Comfort={60,15}, Premium={45,20}, ["Premium XL"]={45,20}, Executive={30,25}}},
     journey = {base=30,perKm=65,peak=0.15,rain=0.10,heavy=0.20,
         progress=50,stopLimit=16,maxTraffic=0.25,speed=190/3.6,speedSeconds=8,
         excellent=0.15,onTime=0.10,slight=0.05},
@@ -49,7 +64,7 @@ return {
         { name = "Premium XL", rate = 2.5 },
         { name = "Executive",  rate = 3.0 },
     },
-    xlSeats = 5, -- passenger positions, excluding driver. One rider per job.
+    xlSeats = 5, -- passenger positions, excluding driver.
     maxSafeSpeed = 190 / 3.6, -- m/s. Set to 0 to disable the sustained speed penalty.
     diagnostics = true,
 }
