@@ -1,4 +1,4 @@
-# RydeME Partner v0.4.0-dev.6
+# RydeME Partner v0.4.0-dev.7
 
 **Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
 
@@ -10,10 +10,10 @@ This build has offline test coverage. Native focus, controller navigation, pictu
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.6.py` for rollback.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.7.py` for rollback.
 2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.6.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.6 loaded` in `vise.log` on startup.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.7.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.7 loaded` in `vise.log` on startup.
 
 ### Rollback
 
@@ -64,7 +64,7 @@ The Driver guide opens once after you choose a normal driver. Select continues t
 
 Use Left and Right within a row to move between Fuel & repair and Ride activity, or between Driver updates and Settings. Use Up and Down for rows, Select to activate, and Back to return. The [footer](../docs/screenshots/0.4/footer.png) indicates the current page. Focus stops at the last control. A pink scrollbar appears on longer lists and multi-section pages. In Ride Types, Up stops at the first card.
 
-When the [Change page prompt](../docs/screenshots/0.4/page-controls.png) appears on the HUD, press **LB** for the previous page or **RB** for the next. Switching tabs requires a controller. Pressing both bumpers together is reserved for VISE. Press **X** for Settings or **Y** for Driver updates. The X and Y keyboard keys work too. The shortcuts stay inactive in bookings, details, setup and other menus. A and B use the native phone Select and Back events.
+On the four main tabs, use **LB** for **Previous page** and **RB** for **Next page**. The game draws both prompts alongside its phone controls. Switching tabs requires a controller. Pressing both bumpers together is reserved for VISE. Press **X** for Settings or **Y** for Driver updates. The X and Y keyboard keys work too. The shortcuts stay inactive in bookings, details, setup and other menus. A and B use the native phone Select and Back events.
 
 Inside **Activity**, Left and Right cycle through Rides, Earnings and Insights. Use Up and Down to choose an Insights action. Select Ride history to browse individual receipts.
 

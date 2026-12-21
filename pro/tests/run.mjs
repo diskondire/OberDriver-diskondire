@@ -23,12 +23,12 @@ try {
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
-  for (const name of ['modules','core','flow','patience','notification','events','cornering','combined','journey','brand','phone','career','group','boarding','party','spawn','pavement','fallback','cleanup','profiles','safety34','performance','migration04','navigation04','focus04']) {
+  for (const name of ['modules','core','flow','patience','notification','events','cornering','combined','journey','brand','phone','career','group','boarding','party','spawn','pavement','fallback','cleanup','profiles','safety34','performance','migration04','navigation04','focus04','launch07']) {
     if (capture && name !== 'phone') continue
-    const world = ['flow','group','party','spawn','boarding','profiles','safety34','navigation04','focus04'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
+    const world = ['flow','group','party','spawn','boarding','profiles','safety34','navigation04','focus04','launch07'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
     const passengers = ["group","party","spawn","boarding"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
     const test = (capture ? 'local recordScreens=true\n' : '')+world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')
-    const fresh = ['phone','migration04','navigation04','focus04'].includes(name)
+    const fresh = ['phone','migration04','navigation04','focus04','launch07'].includes(name)
     await vm.loadstring(bundle+'local firstUse='+(name==='navigation04')+'\nlocal freshProfile='+fresh+'\n'+host+'\n'+test,name,true)()
     log(name,'passed')
   }

@@ -19,11 +19,11 @@ local armed: { [string]: boolean } = {}
 
 local function make(action: number, label: number): number?
     local ok, id = call("HUD::_UI_PROMPT_REGISTER_BEGIN", "->i32")
-    if not ok or type(id) ~= "number" then
+    if not ok or type(id) ~= "number" or id <= 0 then
         return nil
     end
     call("HUD::_UI_PROMPT_SET_CONTROL_ACTION", "i32,u32->i32", id, action)
-    call("HUD::UI_PROMPT_SET_TEXT", "i32,i32->", id, label)
+    call("HUD::UI_PROMPT_SET_TEXT", "i32,i32->", id, if label >= 0x80000000 then label - 0x100000000 else label)
     call("HUD::_UI_PROMPT_SET_STANDARD_MODE", "i32,i32->", id, 0)
     call("HUD::_UI_PROMPT_END_REGISTRATION", "i32->", id)
     call("HUD::_UI_PROMPT_SET_ENABLED", "i32,b->", id, true)
@@ -31,8 +31,8 @@ local function make(action: number, label: number): number?
     return id
 end
 
-function M.clear()
-    for _, id in { accept_id, decline_id } do
+local function remove(first: number?, second: number?)
+    for _, id in { first, second } do
         if id ~= nil then
             local ok, valid = call("HUD::_UI_PROMPT_IS_VALID", "i32->b", id)
             if ok and valid then
@@ -40,12 +40,37 @@ function M.clear()
             end
         end
     end
+end
+
+-- The phone owns navigation. These handles only advertise the game's
+-- bindings and live independently of the Accept and Decline prompts.
+local PREV, NEXT = vise.joaat("INPUT_GAME_MENU_TAB_LEFT"), vise.joaat("INPUT_GAME_MENU_TAB_RIGHT")
+local previous: number? = nil
+local following: number? = nil
+local retryAt = 0
+function M.pages(active: boolean, left: number, right: number)
+    if not active then
+        if previous or following then remove(previous, following) end
+        previous, following, retryAt = nil, nil, 0
+    elseif not previous and U.clock >= retryAt then
+        previous, following = make(PREV, left), make(NEXT, right)
+        if not previous or not following then
+            remove(previous, following)
+            previous, following, retryAt = nil, nil, U.clock + 2
+            log("phone page prompts unavailable")
+        end
+    end
+end
+
+function M.clear()
+    remove(accept_id, decline_id)
     accept_id, decline_id = nil, nil
     was_down = {}
     armed = {}
 end
 
 function M.forget()
+    previous, following, retryAt = nil, nil, 0
     accept_id, decline_id = nil, nil
     was_down, armed = {}, {}
 end

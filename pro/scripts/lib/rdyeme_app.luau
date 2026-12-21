@@ -5,6 +5,7 @@ local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
 local Stats = require("rdyeme_stats")
 local Screen = require("rdyeme_screen")
+local Prompt = require("rdyeme_prompt")
 
 local call, log = U.call, U.log
 
@@ -47,7 +48,7 @@ local MSG_FOCUS, MSG_ACTION, ACTION_OPEN, ACTION_CLOSE = 0x984750E7, 0xB841988C,
 local ACTION_BACK = 0x728E4B44
 local ROW_STATUS = 3 -- the plug-in row (rows 0, 1, the section title 2, then 3)
 -- A clone of the Settings app (the screen to borrow): both tiles report Settings' id, so ours is told apart
--- by VISE's count at our own peek.
+-- by the launch count, focused registration or registered home slot.
 local CLONE_OF = 0xA4FEB6F7
 local LBL_HEAD, LBL_SUB = 0x3E223E66, 0x8C61189D
 -- The head shows the protagonist's name: this is the other one's.
@@ -67,6 +68,8 @@ local app_icon: any = 0
 local in_ours = false
 local our_row = 0
 local screen_ours = false
+local page_labels_ready = false
+local page_labels_tried = false
 
 local function gameui_phone(): any
     local gameui = (vise :: any).gameui
@@ -168,8 +171,9 @@ local function overview_words(): string
     return block(Text.get(Text.OVERVIEW), lines)
 end
 
-local function set_words(label: number, words: string)
-    call("VISE::_SET_TEXT_LABEL", "u32,str->b", label, words)
+local function set_words(label: number, words: string): boolean
+    local ok, shown = call("VISE::_SET_TEXT_LABEL", "u32,str->b", label, words)
+    return ok and shown == true
 end
 
 -- The live fields back to the game's labels (the Settings screen shares the data object).
@@ -222,6 +226,8 @@ local function set_screen_ours(on: boolean)
         avatars_ours(true)
         Screen.show(true, hooks.ready(), blocked())
     elseif screen_ours then
+        Prompt.pages(false, LBL_ROW0, LBL_ROW1)
+        page_labels_ready, page_labels_tried = false, false
         Screen.show(false, hooks.ready(), false)
         live_restore()
         local phone = gameui_phone()
@@ -285,6 +291,28 @@ local focus_slot, focus_tile = -1, 0
 local FOCUS_KEPT = 0.5
 local focus_ours_at: number? = nil
 local focus_seen = "not asked"
+local grid_generation: number? = nil
+local grid_ours = false
+
+-- The Settings tile and our clone have the same tile ID. Only trust the
+-- registered custom slot. The grid may disappear before ACTION_OPEN.
+local function grid_match(): boolean?
+    if focus_slot < 0 or focus_tile ~= CLONE_OF or app_id == nil then return false end
+    local phone = gameui_phone()
+    if not phone or not phone.home_apps then return nil end
+    local ok, rows = pcall(phone.home_apps)
+    if not ok or type(rows) ~= "table" then return nil end
+    for _, row in rows do
+        if row.slot == focus_slot then
+            return row.custom == true and row.id == app_id and row.tile_id == CLONE_OF and not row.locked
+        end
+    end
+    return false
+end
+
+local function reset_focus()
+    focus_ours_at, focus_slot, focus_tile, grid_ours = nil, -1, 0, false
+end
 
 local function phone_closed()
     if close_wanted_at ~= nil then
@@ -293,7 +321,7 @@ local function phone_closed()
     end
     backs_left = 0
     in_ours = false
-    focus_ours_at, focus_slot, focus_tile = nil, -1, 0
+    reset_focus()
     set_screen_ours(false)
     hooks.closed()
 end
@@ -307,12 +335,19 @@ local function focus_tick()
     if not ok or type(s) ~= "table" then
         return
     end
+    if s.home_fill_generation ~= nil and s.home_fill_generation ~= grid_generation then
+        reset_focus()
+        grid_generation = s.home_fill_generation
+    end
     local kind, id = s.focused_app_kind, s.focused_app_id
     focus_seen = string.format("%s %s in slot %s", tostring(kind), tostring(id), tostring(s.focused_slot))
     if kind == "vise_app" and id == app_id then
         focus_ours_at = U.clock
+        if type(s.focused_slot) == "number" and s.focused_slot >= 0 then
+            focus_slot, focus_tile, grid_ours = s.focused_slot, CLONE_OF, false
+        end
     elseif kind ~= "none" then
-        focus_ours_at = nil
+        reset_focus()
     end
 end
 
@@ -341,23 +376,34 @@ local function phone_tick()
             end
             if in_ours then set_screen_ours(false) end
             in_ours = false
-            focus_slot, focus_tile = buffer.readu32(msg, 4), arg
-        elseif in_ours then
-            our_row = buffer.readu32(msg, 4)
-            log(string.format("our screen: row %d", our_row))
+            local slot = buffer.readu32(msg, 4)
+            if slot ~= focus_slot or arg ~= focus_tile then focus_ours_at = nil end
+            focus_slot, focus_tile = slot, arg
+            grid_ours = grid_match() == true
+        else
+            reset_focus()
+            if in_ours then
+                our_row = buffer.readu32(msg, 4)
+                log(string.format("our screen: row %d", our_row))
+            end
         end
 
     elseif kind == MSG_ACTION and arg == ACTION_OPEN and not in_ours then
         local ours_ago = if focus_ours_at ~= nil then U.clock - (focus_ours_at :: number) else math.huge
         if launches() == 0 then
-            if ours_ago > FOCUS_KEPT then
+            local match = grid_match()
+            if match == true or (match == nil and grid_ours) then
+                log(string.format("phone app: recovered launch from registered slot %d", focus_slot))
+            elseif ours_ago <= FOCUS_KEPT and (focus_slot < 0 or match == nil) then
+                log(string.format("phone app: recent focus %.2f s before (%s)", ours_ago, focus_seen))
+            else
                 log(string.format("phone: an app opened and was not counted as ours (last focus: slot %d, tile %08X; "
                     .. "VISE's focus before: %s)", focus_slot, focus_tile, focus_seen))
+                reset_focus()
                 return
             end
-            log(string.format("phone app: VISE counted no launch, its focus was on our tile %.2f s before (%s)", ours_ago,
-                focus_seen))
         end
+        reset_focus()
         -- Not popped: the phone opens the Settings screen for our tile. Our words go in first (read when it builds).
         set_screen_ours(true)
         in_ours = true
@@ -415,6 +461,15 @@ function M.tick()
     close_tick()
     if in_ours then Screen.show(true, hooks.ready()) end
     Screen.tick()
+    local can_page = in_ours and Screen.canPage()
+    if can_page and not page_labels_tried then
+        page_labels_tried = true
+        -- Reuse two loaded labels only after the custom surface covers the
+        -- stock rows. Screen teardown restores both for the Settings app.
+        page_labels_ready = set_words(LBL_ROW0, "Previous page") and set_words(LBL_ROW1, "Next page")
+        if not page_labels_ready then log("phone page labels unavailable") end
+    end
+    Prompt.pages(can_page and page_labels_ready, LBL_ROW0, LBL_ROW1)
 end
 
 function M.unload()

@@ -224,11 +224,22 @@ for i,name in {"Moto","Saver","Economy","Economy XL","Premium","Premium XL","Exe
     MENU[name] = {1328,420+(i-1)*120,154,112}
 end
 
+-- Dark atlas fills brighten on the phone's linear target. Attenuate only
+-- surfaces. Leave glyphs, portraits, vehicles and branding at full colour.
+local DARK = {40, 38, 48}
+local BANNER = {84, 72, 100}
+local ACCENT = {144, 102, 172}
+local SURFACE: {[string]: Colour} = {
+    panel=DARK, rowOff=DARK, rowOn=DARK, offline=BANNER, online=BANNER,
+    selected=ACCENT, primary=ACCENT, sunset=BANNER,
+    tier1=DARK, tier2=DARK, tier3=DARK, tier4=DARK, tier5=DARK,
+    safe=DARK, wanted=DARK, timed=DARK,
+}
 local UNTINTED={255,255,255}
 function M.menu(name:string,x:number,y:number,w:number,h:number,c:Colour?,a:number): boolean
     local p,b=pics.rdyeme_menu,MENU[name]
     if not p or not b then return false end
-    sprite(p,x,y,w,h,c or UNTINTED,a,b[1]/p.w,b[2]/p.h,(b[1]+b[3])/p.w,(b[2]+b[4])/p.h)
+    sprite(p,x,y,w,h,c or SURFACE[name] or UNTINTED,a,b[1]/p.w,b[2]/p.h,(b[1]+b[3])/p.w,(b[2]+b[4])/p.h)
     return true
 end
 

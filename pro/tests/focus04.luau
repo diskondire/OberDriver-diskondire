@@ -1,5 +1,19 @@
 -- Drive the real app event reader and check a fresh phone frame after every input.
 local P=require("rdyeme_profiles")
+local function pagesActive()
+    local left,right=0,0
+    for handle,id in ids do
+        if id==3 then
+            check(words[promptLabels[handle]]=="Previous page","native left label")
+            left+=1
+        elseif id==4 then
+            check(words[promptLabels[handle]]=="Next page","native right label")
+            right+=1
+        end
+    end
+    check(left==right and left<=1,"no partial or duplicate page prompts")
+    return left==1
+end
 local styles={}
 local thumb=nil
 phoneDraw.round_rect=function(x,y,w,h)
@@ -18,10 +32,13 @@ local function press(input,visible)
     if input=="select" then selectRow()
     elseif input=="back" then back()
     else move(input) end
+    check(not lines["Left / Right   Change section"] and not lines["Down   Booking performance and achievements"]
+        and not lines["Down for driver benefits"],"no navigation captions")
     check(lines[visible],tostring(input).." expected "..visible)
 end
 
 phone=true event(0xE15DE0A1) frame(2.6)
+check(not pagesActive(),"chooser hides native page prompts")
 press("DPAD_DOWN","Select Driver")
 press(40,"Select Driver")
 check(styles[674]=="selected" and styles[925]=="panel","Developer alone highlighted")
@@ -32,22 +49,42 @@ check(styles[674]=="selected" and styles[925]=="panel","Back restores driver foc
 press(40,"Continue as Developer")
 press("select","TEST MODE")
 check(P.dev() and lines["Driver updates"] and lines["You're Offline"],"confirmed Developer with labelled bell")
+check(pagesActive(),"main page advertises both bindings")
+paused=true frame()
+check(not pagesActive(),"pause removes page prompts")
+paused=false
+local hostCall=vise.native.call
+local attempts=0
+vise.native.call=function(name,...)
+    if name=="HUD::_UI_PROMPT_REGISTER_BEGIN" then
+        attempts+=1
+        if attempts==2 then return 0 end
+    end
+    return hostCall(name,...)
+end
+frame()
+check(attempts==2 and not pagesActive(),"partial registration cleaned up")
+frame(.5)
+check(attempts==2,"prompt retry is throttled")
+vise.native.call=hostCall
+frame(2)
+check(pagesActive(),"native prompts recover after temporary failure")
 
 for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}} do
     local left,up,right,down=table.unpack(arrows)
     press(left,"Fuel & repair")
     press(right,"Fuel & repair")
-    press(up,"Select to view driver updates")
+    press(up,"Driver updates")
     press(right,"Settings")
     press(right,"Settings")
-    press(left,"Select to view driver updates")
+    press(left,"Driver updates")
     press("select","Back")
     check(lines["Driver updates"] and not lines["Fuel & repair"],"updates open")
     press("back","Fuel & repair")
     press(up,"Driver updates")
     press(up,"Settings")
     press(up,"Settings")
-    press(left,"Select to view driver updates")
+    press(left,"Driver updates")
     press(right,"Settings")
     press("select","General")
     press("back","Fuel & repair")
@@ -55,7 +92,7 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press(down,"Fuel & repair")
     press(right,"Ride activity")
     press(right,"Ride activity")
-    press("select","Left / Right   Change section")
+    press("select","Your rides, earnings and progress.")
     press("back","Fuel & repair")
     press(down,"Fuel & repair")
     press(right,"Ride activity")
@@ -67,8 +104,10 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press(down,"Ride activity")
     press(down,"Ride activity")
     press(right,"Ride activity")
-    check(lines["LB"] and lines["RB"] and lines["Change page"] and not thumb,"Home has HUD and no scroll")
+    check(pagesActive() and not lines["Change page"] and not thumb,"Home has HUD and no scroll")
+    local registrations=natives["HUD::_UI_PROMPT_REGISTER_BEGIN"]
     press("RB","RydeBike")
+    check(pagesActive() and registrations==natives["HUD::_UI_PROMPT_REGISTER_BEGIN"],"retain native handles between tabs")
     check(thumb and thumb.y==289,"first ride type at start of track")
     press(left,"RydeBike")
     press(right,"RydeBike")
@@ -79,10 +118,10 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press("RB","Compare memberships")
     check(thumb and thumb.y==289,"Career overview at top")
     press("LB","Rides")
-    press(down,"Left / Right   Change section")
+    press(down,"Your rides, earnings and progress.")
     press(right,"Ride summary")
     press(down,"Ride summary")
-    check(lines["Left / Right   Change section"] and not thumb,"Down keeps Activity content focused")
+    check(lines["Your rides, earnings and progress."] and not thumb,"Down keeps Activity content focused")
     press(down,"Ride summary")
     press(right,"Ride performance")
     press(down,"Driving insights")
@@ -94,7 +133,7 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press("RB","Compare memberships")
     check(not styles[316] and styles[437.5]=="crown" and lines["YOUR MEMBERSHIP"],"only the membership card shows a crown in Career")
     press("select","Compare memberships")
-    check(not lines["LB"] and not lines["RB"] and not thumb,"no HUD or scrollbar on membership comparison")
+    check(not pagesActive() and not thumb,"no HUD or scrollbar on membership comparison")
     press("back","Compare memberships")
     press(right,"Compare memberships")
     for i=1,8 do move(down) end
@@ -112,7 +151,7 @@ for i=1,5 do move(40) end
 check(lines["End   /   7 of 7"],"bottom position")
 press("X","General")
 press("LB","General")
-check(not lines["LB"] and not lines["RB"],"no bumpers on Settings")
+check(not pagesActive(),"no bumpers on Settings")
 press("back","RydeBlack")
 press("Y","Back")
 press("RB","Back")
@@ -124,7 +163,7 @@ press("RB","Compare memberships")
 for i=1,4 do move(40) end
 press("select","Ride goals")
 press("RB","CURRENT MEMBERSHIP")
-check(thumb and thumb.y==289 and not lines["LB"],"Milestones first view")
+check(thumb and thumb.y==289 and not pagesActive(),"Milestones first view")
 local driver=Stats.now
 driver.rides,driver.best,driver.meters=29,3,63000
 driver.accepted,driver.declined,driver.expired,driver.cancelled=40,17,0,9
@@ -179,9 +218,9 @@ end
 press("RB","Ride Types")
 press("RB","Recent rides")
 press(40,"Ride history")
-check(not thumb and lines["Left / Right   Change section"],"three fixed recent rides stay focused")
+check(not thumb and lines["Your rides, earnings and progress."],"three fixed recent rides stay focused")
 press("select","#17   Completed")
-check(thumb and thumb.y==289 and not lines["Change page"],"newest receipt")
+check(thumb and thumb.y==289 and not pagesActive(),"newest receipt")
 press(40,"#16   Completed")
 check(thumb and thumb.y>289,"receipt scrolls toward older trips")
 press("back","Recent rides")
@@ -205,6 +244,7 @@ press("back","Ride summary")
 journal.count,journal.read=count,read
 table.clear(lines)
 close()
-check(not lines["LB"] and not lines["RB"],"closing phone hides page controls")
+check(not pagesActive(),"closing phone hides page controls")
+check(not words[0xBF03BCA5] and not words[0x26806143],"Settings labels restored on close")
 check(credits==0 and not Ride.busy() and not Offer.pending(),"navigation has no ride or payout side effects")
 print("Phone focus checks",checks)

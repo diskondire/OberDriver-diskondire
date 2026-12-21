@@ -13,6 +13,7 @@ const names = ['home','car','activity','career','settings','bell','star','clock'
   'sun','chevron','check','checkCircle','lock','route','code','shield','trend','users','user','trophy',
   'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike',...Object.keys(details)]
 const frames = pages.map(()=>[])
+const filters = pages.map(()=>new Map())
 const sheet = readFileSync('scripts/media/rdyeme_menu.png')
 const sw = sheet.readUInt32BE(16), sh = sheet.readUInt32BE(20)
 const base = sheet.toString('base64')
@@ -47,7 +48,13 @@ for (const line of stream.split(/\r?\n/)) {
       const path=details[id] ?? icon(id).replace(/^<svg[^>]+>|<\/svg>$/g,'')
       add(`<svg ${area} viewBox="-0.8 -0.8 25.6 25.6" fill="none" stroke="${fill}" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">${path}</svg>`)
     } else {
-      add(`<svg ${area} viewBox="${left} ${top} ${Math.round((u2-u)*sw)} ${Math.round((v2-v)*sh)}" overflow="hidden" preserveAspectRatio="none"><use xlink:href="#art"/></svg>`)
+      const id = 'tint-'+fill.slice(1)
+      if (fill!=='#ffffff' && !filters[idx].has(id)) {
+        const funcs = [r,g,b].map((v,i)=>`<feFunc${'RGB'[i]} type="linear" slope="${round((v/255)**(1/2.2))}"/>`)
+        filters[idx].set(id,`<filter id="${id}" color-interpolation-filters="sRGB"><feComponentTransfer>${funcs.join('')}</feComponentTransfer></filter>`)
+      }
+      const tint = fill==='#ffffff' ? '' : ` filter="url(#${id})"`
+      add(`<svg ${area}${tint} viewBox="${left} ${top} ${Math.round((u2-u)*sw)} ${Math.round((v2-v)*sh)}" overflow="hidden" preserveAspectRatio="none"><use xlink:href="#art"/></svg>`)
     }
   } else throw Error('Unknown sprite '+key)
 }
@@ -56,7 +63,7 @@ pages.forEach((name,i)=>{
   if (!frames[i].some(element=>element.startsWith('<text'))) throw Error('Missing text in '+name)
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="690" height="1206" viewBox="0 0 690 1206" font-family="Inter,Segoe UI,Arial,sans-serif">
   <title>RydeME Partner · ${name}</title>
-  <defs><image id="art" width="${sw}" height="${sh}" xlink:href="data:image/png;base64,${base}"/></defs>
+  <defs><image id="art" width="${sw}" height="${sh}" xlink:href="data:image/png;base64,${base}"/>${[...filters[i].values()].join("")}</defs>
   ${frames[i].join('\n  ')}
 </svg>`
   writeFileSync('dist/svg/'+name+'.svg',svg)

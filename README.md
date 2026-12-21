@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**v0.4.0-dev.6 · Development build for Windows**
+**v0.4.0-dev.7 · Development build for Windows**
 The [current public release is v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3). This branch contains the first 0.4 changes for offline testing. Native GTA VI and VISE validation is pending.
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
@@ -26,7 +26,7 @@ The [approved design](docs/ui-preview/v0.4/) is included with its artwork and pr
 
 On main pages, use LB and RB to switch pages, X for Settings and Y for Driver updates. [Safety history](docs/screenshots/0.4/wanted.png) explains active restrictions. [Milestones](docs/screenshots/0.4/milestones.png) tracks membership and ride goals. Press Down for [booking performance and achievements](docs/screenshots/0.4/achievements.png).
 
-Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/fuel-focus.png) and [Ride activity](docs/screenshots/0.4/activity-focus.png). The [footer](docs/screenshots/0.4/footer.png) shows the current page. Switch tabs with the controller bumpers when the [HUD prompt](docs/screenshots/0.4/page-controls.png) appears. In Activity, Left and Right switch between Rides, Earnings and Insights.
+Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/fuel-focus.png) and [Ride activity](docs/screenshots/0.4/activity-focus.png). The [footer](docs/screenshots/0.4/footer.png) shows the current page. The native HUD labels the bumper actions **Previous page** and **Next page**. In Activity, Left and Right switch between Rides, Earnings and Insights.
 
 The configuration editor, custom profiles and further receipt and HUD work are still in development. The R3 pickup hitch and cinematic-jump crash remain [open issues](releases/v0.3.4.11-r3/#known-issues).
 

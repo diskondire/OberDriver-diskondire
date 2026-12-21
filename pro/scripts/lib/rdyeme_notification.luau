@@ -116,22 +116,6 @@ local function screenRatio(): number
     return ratio
 end
 
--- Immediate HUD sprites only. No prompt registration or extra input consumers.
-local function paintControls(w:number,h:number)
-    local x,y=math.floor(w*0.95)-302,math.floor(h*0.90)-56
-    Draw.round_rect(x,y,302,56,15,PANEL,0.94)
-    Draw.round_rect(x+10,y+11,49,34,9,WHITE)
-    Draw.round_rect(x+243,y+11,49,34,9,WHITE)
-    Draw.line(x+35,y+28,"LB","bold",19,PANEL,1,"center")
-    Draw.line(x+267,y+28,"RB","bold",19,PANEL,1,"center")
-    Draw.line(x+151,y+28,"Change page","semibold",21,WHITE,1,"center")
-end
-function M.pageControls(): boolean
-    local aspectRatio=screenRatio()
-    local ok=Draw.on_screen(aspectRatio,math.min(1,1080*aspectRatio/352),paintControls)
-    return ok
-end
-
 local fallbackTick = -1
 function M.events(j: any)
     local event = Journal.current()

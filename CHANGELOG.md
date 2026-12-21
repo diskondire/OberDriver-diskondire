@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.4.0-dev.7
+
+- Recover missed phone launches on foot by checking the selected home slot against the registered RydeME Partner app. Preserve stock Settings and vehicle eligibility checks.
+- Use the native HUD for Previous page and Next page. Remove directional captions across the phone menus.
+- Darken phone backgrounds and cards while preserving text, logos, vehicle photos and focus highlights. Shorten Safety text to keep both lines visible.
+- Support managed upgrades and rollback from dev.6.
+
 ## 0.4.0-dev.6
 
 - Use LB and RB to switch tabs. Show the bumper controls on the game HUD while available. The footer indicates the current page and never takes focus.

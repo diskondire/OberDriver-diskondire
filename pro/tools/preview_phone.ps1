@@ -16,28 +16,15 @@ Push-Location -LiteralPath $root
 try {
     $stream = node tests/run.mjs --phone-sprites
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
-    # Replay the HUD independently, showing a 352 x 96 crop at 1920 x 1080.
-    for ($i=0; $i -le $pages.Length; $i++) {
-        $hud = $i -eq $pages.Length
-        if ($hud) {
-            $width,$height,$ox,$oy = 1920,1080,1501,896
-            $file = 'page-controls'
-            $bitmap = [Bitmap]::new(352,96)
-        } else {
-            $width,$height,$ox,$oy = 690,1206,0,0
-            $file = $pages[$i]
-            $bitmap = [Bitmap]::new($width,$height)
-        }
+    for ($i=0; $i -lt $pages.Length; $i++) {
+        $bitmap = [Bitmap]::new(690,1206)
         $canvas = [Graphics]::FromImage($bitmap)
         $canvas.InterpolationMode = [InterpolationMode]::HighQualityBicubic
         $canvas.PixelOffsetMode = [PixelOffsetMode]::Half
         $attrs = [ImageAttributes]::new()
         try {
             foreach ($line in $stream) {
-                if ($hud) {
-                    if (!$line.StartsWith('HUD ')) { continue }
-                    $line = 'SPRITE 0 ' + $line.Substring(4)
-                } elseif (!$line.StartsWith("SPRITE $i ")) { continue }
+                if (!$line.StartsWith("SPRITE $i ")) { continue }
                 $fields = $line.Split(' ')
                 $name = $fields[2]
                 if (!$textures.ContainsKey($name)) {
@@ -51,15 +38,15 @@ try {
                 $tone.Matrix22 = [Math]::Pow($b/255,1/2.2)
                 $tone.Matrix33 = $a/255
                 $attrs.SetColorMatrix($tone)
-                $left = [int](($x-$w/2)*$width)-$ox
-                $top = [int](($y-$h/2)*$height)-$oy
-                $right = [int](($x+$w/2)*$width)-$ox
-                $bottom = [int](($y+$h/2)*$height)-$oy
+                $left = [int](($x-$w/2)*690)
+                $top = [int](($y-$h/2)*1206)
+                $right = [int](($x+$w/2)*690)
+                $bottom = [int](($y+$h/2)*1206)
                 $target = [Rectangle]::FromLTRB($left,$top,$right,$bottom)
                 $canvas.DrawImage($texture,$target, [single]($u*$texture.Width), [single]($v*$texture.Height),
                     [single](($u2-$u)*$texture.Width), [single](($v2-$v)*$texture.Height),[GraphicsUnit]::Pixel,$attrs)
             }
-            $bitmap.Save((Join-Path $out ($file+'.png')),[ImageFormat]::Png)
+            $bitmap.Save((Join-Path $out ($pages[$i]+'.png')),[ImageFormat]::Png)
         } finally {
             $attrs.Dispose()
             $canvas.Dispose()

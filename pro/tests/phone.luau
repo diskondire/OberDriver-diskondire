@@ -1,6 +1,5 @@
 -- Use the real layout and glyph renderer on all tabs, with a simulated screen.
 local original=vise.native.call
-local recordHud=false
 local sprites, count, page={},0,0
 vise.gameui.picture_load=function(_,name) sprites[name]=true return name end
 vise.native.call=function(n,sig,...)
@@ -9,10 +8,6 @@ vise.native.call=function(n,sig,...)
         assert(sprites[key] and w>0 and h>0 and u>=0 and v>=0 and uu<=1 and vv<=1,table.concat({key,w,h,u,v,uu,vv}," "))
         if key~="rdyeme_ui" then
             assert(x-w/2>=-0.001 and x+w/2<=1.001 and y-h/2>=-0.001 and y+h/2<=1.001,"content exceeds screen")
-        end
-        if recordHud then
-            print("HUD "..table.concat({key,x,y,w,h,r,g,b,a,u,v,uu,vv}," "))
-            return
         end
         count+=1
         if key=="rdyeme_menu" then
@@ -35,26 +30,7 @@ end
 loaded.rdyeme_phone=nil
 loaded.rdyeme_notification=nil
 local phoneDraw=require("rdyeme_phone")
--- Record the phone target separately from the native screen overlay.
-local target=false
-phoneDraw.frame=function(_,paint)
-    target=true
-    paint()
-    target=false
-    return true
-end
-local hudPass=phoneDraw.on_screen
-phoneDraw.on_screen=function(aspect,scale,draw)
-    assert(not target,"HUD was drawn inside the phone")
-    local recording=recordScreens
-    recordScreens=false
-    recordHud=recording and page==2
-    local ok,why=hudPass(aspect,scale,draw)
-    recordHud=false
-    recordScreens=recording
-    assert(ok,tostring(why))
-    return ok,why
-end
+phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
 -- Use the reference vehicle and a saved opt-out only in the visual fixture.
@@ -96,6 +72,7 @@ local function snapshot(n)
     recordScreens=false
     check(count>10 and (if n==1 or n==14 or n==15 then sprites.portrait else sprites.brand),"approved art on page "..n)
     if n==3 then check(sprites.vehicles==3 and sprites.lettering,"three vehicle cards and wordmark") end
+    check(count<480,"sprite budget exceeded for page "..n..": "..count)
     peak=math.max(count,peak)
 end
 local function down(n)
@@ -156,7 +133,11 @@ down(1) snapshot(24)
 driver.rides,driver.best,driver.meters=150,12,340000
 key(38) snapshot(25)
 stats.now,stats.progress=savedStats,originalProgress
-Screen.back() down(2) select() snapshot(26)
+Screen.back() down(2) select()
+local previousHistory=C.history
+C.history=function() return {"Wanted level / 60s","Wanted level / 60s"} end
+snapshot(26)
+C.history=previousHistory
 local helpers=require("vise_helpers")
 local oldWanted=helpers.get_wanted_level
 helpers.get_wanted_level=function() return true,2 end
