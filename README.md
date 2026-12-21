@@ -24,7 +24,9 @@ Two qualifying collisions end a normal passenger ride. Saver allows three strike
 
 ## Install the development build
 
-[Download v0.3.4.7 ZIP](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip) · [Installation and rollback](pro/README.md) · [v0.4 handoff](docs/RdyeMePartner-v0.4-Handoff-0.3.4.7.md)
+[Download v0.3.4.7 Full ZIP](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.3.4.7/RdyeMePartner-0.3.4.7-Full.zip) · [Installation and rollback](pro/README.md) · [v0.4 handoff](docs/RdyeMePartner-v0.4-Handoff-0.3.4.7.md)
+
+The Full ZIP includes all 41 shared VISE 0.9.1 library files and the mod. It requires the installed VISE 0.9.1 core and Luau plugin. Use the [mod-only ZIP](releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip) if you already have the complete VISE library and want to preserve edits.
 
 Close the game and back up scripts. Extract the ZIP and merge its scripts folder into the game root. Existing Python-managed installations should read the migration instructions first. No Python is needed to play.
 
