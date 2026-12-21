@@ -9,6 +9,10 @@ Make a living driving around Leonida in **GTA VI**. RydeME Partner is an indepen
 **Early development · Experimental**  
 The current build is **v0.3.4.7**, an experimental release. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) now targets v0.4. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
 
+> [!WARNING]
+> **NPC spawning on VISE 0.9.1**
+> You may notice a brief stutter as you approach a pickup and a passenger appears. On group rides, you may feel a second stutter when the next passenger spawns. Testing with v0.3.4.7 confirmed delays during NPC creation, but the logs cannot distinguish time spent in VISE from time spent in GTA VI.
+
 [Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.3.4.7/RydeME-Partner-0.3.4.7.zip) · [Release notes](releases/v0.3.4.7/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
 
 ## A shift in Leonida

@@ -1,6 +1,10 @@
 # RydeME Partner v0.3.4.7
 
-Experimental Windows release for GTA VI with VISE. This build improves passenger spawning and boarding, including a fallback when the second rider cannot find a suitable pavement position. Brief spawning hitches may still occur.
+Experimental Windows release for GTA VI with VISE. This build improves passenger spawning and boarding, including a fallback when the second rider cannot find a suitable pavement position.
+
+> [!WARNING]
+> **NPC spawning on VISE 0.9.1**
+> You may notice a brief stutter as you approach a pickup and a passenger appears. On group rides, you may feel a second stutter when the next passenger spawns. Testing with v0.3.4.7 confirmed delays during NPC creation, but the logs cannot distinguish time spent in VISE from time spent in GTA VI.
 
 ## Install or update
 
