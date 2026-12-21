@@ -1,5 +1,22 @@
 # RydeME Partner performance report
 
+## Session 45
+
+**22 December 2026 · VISE 0.9.5 · [dev.10](https://github.com/diskondire/RydeME-Partner/commit/1244e54)**
+
+The owner confirmed that the update works as intended. Session 45 logged three app openings, one settled solo ride and confirmed rider deletion 10.2 seconds after payment. The bank bucket refused the credit, then the wallet accepted $34 including a $3 bonus. No script errors or failed settlement appeared. This session did not exercise group pickups.
+
+Both investigations remain open by owner decision.
+
+| Log lines | Observation | Follow-up |
+| --- | --- | --- |
+| 115, 120, 177 | VISE Menu led two warnings. The first lasted 171.702 ms before RydeME loaded. The second lasted 19.691 ms after load. | [Menu spikes](https://trello.com/c/vDhqWEM0) — Compare idle gameplay with the phone open and closed. |
+| 286–291 | The first solo spawn coincided with a 22.309 ms hitch led by vise-luau (22.233 ms). Preparation took 1.76 ms and the timed VISE::_CREATE_PED call took 19.94 ms. Lookup and outfit application later took 0.03 and 0.10 ms. | [Passenger spawn](https://trello.com/c/kPuvsezm) — Repeat with cold and warm models on solo and group pickups. |
+
+The 135.23 ms elapsed gap before the rider was ready spans ticks. It is not a measured frame stall. One sample cannot establish a trend or isolate costs inside the native call.
+
+## Session 42
+
 **21 December 2026 · Session 42 · RydeME Partner 0.4.0-dev.7 · VISE 0.9.5 · GTA VI 1.0.2.1**
 
 **Keep the first-spawn hitch open.** One of four rider requests coincided with a 42.609 ms severe hitch. The log identifies the Luau plugin as the largest contributor. It cannot tell us how much time the creation call itself took. The recurring warnings elsewhere point to a separate area to investigate in VISE Menu.
