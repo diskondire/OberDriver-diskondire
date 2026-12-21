@@ -22,12 +22,18 @@ The current Windows release is **v0.3.4.11 R3**. [Development](https://github.co
 
 The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Service names may change during development.
 
+## Requirements
+
+- **Platform** — Windows
+- **Game** — GTA VI build `1.0.2.1`
+- **VISE** — Install the complete runner bundle with the Luau plugin and shared libraries. Version **0.9.5** is recommended for R3.
+
+Before installing, check that the game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`. If either is missing, repair your VISE installation first. The R3 ZIP does not include VISE or require Python.
+
 ## Install v0.3.4.11 R3
 
-**Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
-
 1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
+2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder.
 3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
 4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
 
@@ -45,7 +51,7 @@ We'll share gameplay once the core mechanics and driver interface are ready to d
 
 ## Community feedback
 
-Suggestions and bug reports are welcome. [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues) is currently disabled. For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
+Share suggestions and report bugs in [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues). For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
 
 ## AI usage disclosure
 
