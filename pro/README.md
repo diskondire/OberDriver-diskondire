@@ -1,4 +1,4 @@
-# RydeME Partner v0.4.0-dev.3
+# RydeME Partner v0.4.0-dev.4
 
 **Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
 
@@ -10,10 +10,10 @@ This build has offline test coverage. Native focus, controller navigation, pictu
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.3.py` for rollback.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.4.py` for rollback.
 2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.3.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.3 loaded` in `vise.log` on startup.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.4.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.4 loaded` in `vise.log` on startup.
 
 ### Rollback
 
@@ -62,7 +62,7 @@ Only a stationary stop near a detected pump with a rider on the way to the next 
 
 The Driver guide opens once after you choose a normal driver. Select continues to Home. Back asks whether to skip, with Keep reading selected. Find the guide again in Career. From the Home availability card, press Up once for **Driver updates** or twice for **Settings**, then press Select. The circular logo identifies the launcher. Inside the app, the original v0.4 wordmark appears beside the square emblem.
 
-Use Up and Down for rows, Select to activate, and Back to return. Move Down past the last row to highlight the [footer](../docs/screenshots/0.4/footer.png). Left and Right now change pages. Press Select to leave the footer, Down for the first row or Up for the last. From the first row you can also reach the footer with three Up presses.
+Use Left and Right within a row to move between Fuel & repair and Ride activity, or between Driver updates and Settings. Use Up and Down for rows, Select to activate, and Back to return. Move Down past the last row to highlight the [footer](../docs/screenshots/0.4/footer.png). Left and Right now change pages. Press Select to leave the footer, Down for the first row or Up for the last. From the first row you can also reach the footer with three Up presses.
 
 Inside **Activity**, Left and Right cycle through Rides, Earnings and Insights. Use Up and Down to choose an Insights action. Down past the final action returns to the footer.
 

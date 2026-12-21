@@ -9,7 +9,7 @@ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $out = Join-Path $root 'dist/phone'
 $null = New-Item -ItemType Directory -Force -Path $out
 $pages = @('splash','drivers','home','ride-types','activity','career','memberships','benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
-  'developer','continue','updates-focus','updates','footer','earnings','insights')
+  'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus')
 $textures = @{}
 Push-Location -LiteralPath $root
 try {

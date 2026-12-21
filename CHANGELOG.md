@@ -1,5 +1,11 @@
 # RydeME Partner
 
+## 0.4.0-dev.4
+
+- Move between side-by-side Home shortcuts and header controls with Left and Right. Keep page switching in the footer.
+- Remove the duplicate tier badge beside the driver on Career. Keep the membership card and Home badge.
+- Support managed upgrades from dev.3.
+
 ## 0.4.0-dev.3
 
 - Choose a driver and confirm with Continue. Back returns to the selected card.

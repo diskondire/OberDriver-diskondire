@@ -521,7 +521,6 @@ local function report(a: number)
     else Phone.menu("driver"..Profiles.id,LEFT,279,84,104,nil,a) end
     label(147,306,if Profiles.name()=="Main" then "Main Driver" else Profiles.name(),28,266,WHITE,a)
     label(147,351,"Your driving career",21,280,GREY,a)
-    badge(member,330,a)
     local tier=1
     for i,rule in Config.career.levels do if s.rides>=rule[2] then tier=i end end
     local nextLevel=Config.career.levels[tier+1]
@@ -1342,15 +1341,19 @@ local function navigate()
         -- Activity has a horizontal section selector and two vertical actions in Insights.
         local first=if page==3 then math.min(cursor,3) else 1
         local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) else 3
-        if navFocus==FOOTER or (page==3 and navFocus==BODY) then
-            local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
-            if delta~=0 then
-                if navFocus==FOOTER then
-                    switchPage(page+delta)
-                    navFocus=FOOTER
-                else cursor=(first-1+delta)%3+1 end
-                return
+        local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
+        if delta~=0 then
+            if navFocus==FOOTER then
+                switchPage(page+delta)
+                navFocus=FOOTER
+            elseif navFocus==UPDATES or navFocus==SETTINGS then
+                navFocus=if delta<0 then UPDATES else SETTINGS
+            elseif page==1 and cursor>=2 then
+                cursor=if delta<0 then 2 else 3
+            elseif page==3 then
+                cursor=(first-1+delta)%3+1
             end
+            return
         end
         if navFocus==FOOTER then
             if up or down then navFocus,cursor=BODY,if up then last else first end
