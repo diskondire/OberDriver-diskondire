@@ -2,9 +2,13 @@
 
 For future gameplay changes, first compare the corresponding armaku-mods/OberDriver source with the fork. Record the upstream version or blob, relevant behaviour and intentional differences here. Keep upstream snapshots intact and test local changes independently.
 
+## 0.4.0-dev.1 phone and dispatch
+
+Compared the local OberDriver 0.5.0 snapshot in [ober_screen](../upstream/scripts/lib/ober_screen.luau), [ober_app](../upstream/scripts/lib/ober_app.luau), [ober_ride](../upstream/scripts/lib/ober_ride.luau) and [ober_pay](../upstream/scripts/lib/ober_pay.luau). Upstream displays a shift action and totals and uses a base plus distance fare. RydeME Partner adds the four-tab phone, an online waiting state before cab dispatch and a display mapping for the existing service IDs. Keep the R3 ticket, seat checks, shared-offer deadline and single settlement. The 0.4 label merge selects Economy for new RydeGo quotes and leaves historical multipliers intact.
+
 ## Current development baseline
 
-Use [v0.3.4.11](../releases/v0.3.4.11/) for regression comparisons.
+Use [v0.3.4.11 R3](../releases/v0.3.4.11-r3/) for regression comparisons.
 
 ## Historical v0.3.4.7 baseline
  Preserve the 69-file manifest in `tools/baselines/0.3.4.7.json`. The workspace, installer and installed runtime matched byte for byte on 21 December 2026. Installer SHA-256 is `c807f33083593332bc496e3692cfe6f77a87306e9248aaa140c0fc1a7a2c536e`.

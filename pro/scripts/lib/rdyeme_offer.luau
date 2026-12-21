@@ -12,13 +12,15 @@ local log = U.log
 
 local M = {}
 
-local SECONDS = math.clamp(math.floor(require("rdyeme_config").window), 1, 120)
+local Config = require("rdyeme_config")
+local SECONDS = Config.window
 
 type Point = { x: number, y: number, z: number }
 type Choice = { shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
 local now: Choice? = nil
 
 function M.start(words: string, pickup: Point, dest: Point, details: any?)
+    SECONDS = math.clamp(math.floor(Config.window), 1, 120)
     local ok, card = pcall(Notice.prepare, details)
     if not ok then log("booking card unavailable: " .. tostring(card)) end
     now = { info = details, started = false, words = words, card = if ok then card else nil,
@@ -125,7 +127,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local left = SECONDS - c.t
     if c.card then
-        if Notice.draw(c.card, left, SECONDS, c.shortcuts == true) then
+        if Notice.draw(c.card, left, SECONDS) then
             if not c.up then
                 Line.off("note")
                 put_up(c)
@@ -137,7 +139,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local n = math.ceil(left)
     if n ~= c.last then
-        Line.set("offer", string.format("%s  (%ds)  %s", c.words, n, if c.shortcuts then "Accept / Decline" else "Use RdyeMe on phone"))
+        Line.set("offer", string.format("%s  (%ds)", c.words, n))
         c.last = n
     end
     if not c.up and Line.shows("offer") then put_up(c) end

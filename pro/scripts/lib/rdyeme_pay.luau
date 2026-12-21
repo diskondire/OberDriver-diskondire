@@ -16,7 +16,6 @@ local fares=require("rdyeme_config").fares
 -- The ride's target time: the route at this speed plus some seconds to pull away (rides of 1.8-3.6 km took
 -- 93-127 s, 19-28 m/s).
 local REF_SPEED, PULL_AWAY = 20, 15
-local TIP_MAX = 0.5
 -- Body + engine health lost that takes the whole tip. Both read 0..1 (1 whole).
 local DAMAGE_ALL = 0.3
 
@@ -25,7 +24,7 @@ local active: any = nil
 local serial = 0
 
 function M.estimate(meters: number, rate: number): number
-    return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate + 0.5))
+    return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate * fares.multiplier + 0.5))
 end
 
 function M.accept(cab: string, quote: any, meters: number, premium: number?, pair: boolean?): any
@@ -91,7 +90,7 @@ local function amounts(r: any): (number, number, number)
     local cab = ticket.cab
     local fare = ticket.gross
     local target = ticket.meters / REF_SPEED + PULL_AWAY
-    local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, TIP_MAX) else 0
+    local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, fares.tipMax) else 0
     local body, engine = health(cab)
     local damage = 0
     if r.body >= 0 and body >= 0 then
@@ -172,7 +171,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         paid,cash=credit(total)
     end
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(ticket.meters,total,area,stars,day)
+    Stats.add(ticket.meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil)
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
     return { fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }

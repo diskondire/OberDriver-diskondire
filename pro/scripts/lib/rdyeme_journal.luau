@@ -3,6 +3,7 @@
 -- the limited story blob. Receipt IDs are never payable trip tickets.
 local U = require("rdyeme_util")
 local C = require("rdyeme_config").pickup
+local rideName = require("rdyeme_config").rideName
 local Pref=require("rdyeme_preferences")
 local P=require("rdyeme_profiles")
 local J = { queue = {}, count = 0 }
@@ -40,7 +41,7 @@ function J.switch(old,reset)
         J.count,memory,writable,head,prefix=state.count,state.memory,state.writable,state.head,state.prefix
     else restore() end
 end
-function J.notify(title, detail, warning)
+function J.notify(title, detail, warning, value)
     -- Never rewrite financial amounts, warnings or directions.
     if Pref.values.humour and not warning then
         if title=="Booking missed" and detail=="No rating penalty" then
@@ -48,14 +49,14 @@ function J.notify(title, detail, warning)
         elseif title=="Booking declined" and detail=="No rating penalty" then
             detail="Freedom. No rating penalty"
         elseif title=="At pickup" and detail=="Wait for the passenger" then
-            detail="Wait for rider. Time is free, right?"
+            detail="Give your rider a moment"
         end
     end
     local q = J.queue
     -- Discard obsolete notices if a trip ends or a new urgent event supersedes them.
-    if title=="At pickup" or title=="Passenger onboard" or title=="Completed" or title=="Driver cancelled"
+    if title=="At pickup" or title=="Passenger onboard" or title=="Ride complete" or title=="Both riders aboard" or title=="Driver cancelled"
         or title=="Damage cancellation" or title=="Passenger cancelled" or title=="Interrupted"
-        or title=="Grace period" or title=="Late pickup" or title=="Job accepted" or title=="Unconfirmed" then
+        or title=="Grace period" or title=="Late pickup" or title=="Booking accepted" or title=="Unconfirmed" then
         for i=#q,1,-1 do
             local name=q[i].title
             local riderNotice=name=="Rider 2 unavailable" and (title=="At pickup" or title=="Passenger onboard")
@@ -69,16 +70,16 @@ function J.notify(title, detail, warning)
         end
     end
     local last = q[#q]
-    if last and last.title == title and last.detail == detail then return end
+    if last and last.title == title and last.detail == detail and last.value == value then return end
     if warning and title~="History storage unavailable" then
         for i=#q,1,-1 do
             local t=q[i].title
-            if t~="History storage unavailable" and t~="Driver rating" and t~="Completed" then table.remove(q,i) end
+            if t~="History storage unavailable" and t~="Driver rating" and t~="Ride complete" then table.remove(q,i) end
         end
     end
     if #q >= 4 then table.remove(q,1) end
-    q[#q+1] = {title=title,detail=detail or "",warning=warning,untilAt=0}
-    U.log("notice " .. title .. " / " .. (detail or ""))
+    q[#q+1] = {title=title,detail=detail or "",warning=warning,value=value,untilAt=0}
+    U.log("notice " .. title .. " / " .. (detail or "") .. (if value then " / "..value else ""))
 end
 function J.current()
     local q = J.queue
@@ -133,7 +134,7 @@ function J.begin(ticket, info, meters,stars,reviews)
     local state={policy=Pref.policy(ticket.name),graceTime=J.grace(stars or 0,reviews or 0),cancelTime=C.cancelAfter,row=row, start=U.clock, left=limit, late=0, damage=0}
     row.grace=state.graceTime
     persist(row,true)
-    J.notify("Job accepted",if info.via then "1/2  "..info.pickup else info.pickup)
+    J.notify("Booking accepted","Head to "..info.pickup)
     return state
 end
 function J.second(s,meters)
@@ -143,7 +144,7 @@ function J.second(s,meters)
     s.row.limit=math.ceil(C.base+math.max(0,meters)*C.perKm/1000)
     s.left,s.arrived,s.grace,s.warned,s.legLate=s.row.limit,false,false,false,0
     s.arrivedAt=nil
-    J.notify("1 aboard  /  Pickup 2",s.row.via)
+    J.notify("Second pickup","1 rider aboard, head to "..s.row.via)
 end
 function J.time(t)
     local n=math.ceil(math.abs(t))
@@ -157,6 +158,7 @@ function J.timer(s)
     if s.timerSecond~=seconds or s.timerMode~=mode or s.timerFee~=s.late then
         s.timerSecond,s.timerMode,s.timerFee=seconds,mode,s.late
         local time=J.time(seconds)
+        s.timerValue=if seconds<600 then string.sub(time,2) else time
         s.timerText=if mode=="pickup" then "Pickup in "..time elseif mode=="grace" then "Grace "..time
             else string.format("Late -%d%%  /  Cancel in %s",s.late,time)
     end
@@ -185,7 +187,7 @@ function J.approach(s, arrived)
         s.arrived=true
         s.arrivedAt=U.clock
         s.row.wait=math.floor(elapsed)
-        J.notify("At pickup",fee>0 and ("Late / -"..fee.."% fare") or "Wait for the passenger",fee>0)
+        J.notify("At pickup",if fee>0 then "Late pickup, -"..fee.."% fare" elseif s.row.kind=="Group" then "Wait for both riders" else "Wait for the passenger",fee>0)
     end
     return false
 end
@@ -249,13 +251,20 @@ function J.finish(s,status,reason,result,review,rating)
     persist(row,false)
     local detail=reason
     if result then
-        detail=if row.incentive>0 then string.format("$%d paid / Partner +$%d",row.total,row.incentive)
-            elseif row.reward>0 then string.format("$%d paid / Includes $%d bonus",row.total,row.reward)
-            else string.format("$%d paid  /  $%d deductions",row.total,row.late+row.damage+row.fuel)
+        local fees=row.late+row.damage+row.fuel
+        detail=if row.incentive>0 then "Includes $"..row.incentive.." incentive"
+            elseif row.reward>0 then "Includes $"..row.reward.." bonus"
+            elseif fees>0 then "After $"..fees.." in deductions" else "Payment confirmed"
     end
     if result and result.simulated then detail="Test fare $"..row.total.." / No payout" end
-    J.notify(status,detail,not result)
-    if row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
+    if result then
+        J.notify("Ride complete",detail,false,if result.simulated then nil else "+$"..row.total)
+    else
+        J.notify(status,detail,true)
+    end
+    if row.stars>0 then
+        J.notify("Driver rating",if result then "Passenger review" else "Cancellation rating",false,row.stars.." / 5")
+    end
 end
 function J.advice(r)
     if r.status=="Damage cancellation" or (r.loss or 0)>=1 then return "Leave more space to avoid collisions" end
@@ -283,17 +292,18 @@ function J.insights()
             v.pickups+=1
             if r.arrival=="On time" then v.onTime+=1 end
         end
-        if r.loss then
+        if r.loss and r.impacts then
             v.samples+=1
             if r.loss<0.25 and r.impacts==0 then v.clean+=1 end
         end
-        if r.status=="Completed" then
+        if r.status=="Completed" and r.total then
             v.done+=1
             v.fees+=(r.damage or 0)+(r.late or 0)+(r.fuel or 0)
             v.bonus+=r.bonus or 0
             v.paid+=r.total
-            earnings[r.service]=(earnings[r.service] or 0)+r.total
-            if earnings[r.service]>best then best=earnings[r.service] v.top=r.service end
+            local name=rideName(r.service)
+            earnings[name]=(earnings[name] or 0)+r.total
+            if earnings[name]>best then best=earnings[name] v.top=name end
         end
         if (r.impacts or 0)+(r.fast or 0)+(r.corners or 0)+(r.late or 0)>0 or r.reason=="Pickup deadline exceeded" or r.status=="Damage cancellation" then
             local hint=J.advice(r)

@@ -14,7 +14,7 @@ One crash occurred after a cinematic jump while both riders were walking toward 
 
 1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
 2. Extract **RydeME-Partner-0.3.4.11-R2.zip** to a temporary folder. Merge only `scripts` into the game folder beside `vise.ini`. Replace matching mod files and keep shared libraries and other mods intact.
-3. Check for `[RdyeMe] v0.3.4.11 + pickup profiling loaded` in `vise.log`. R2 is the package revision. The runtime retains its diagnostic name.
+3. Check for `v0.3.4.11 + pickup profiling loaded` in `vise.log`. R2 is the package revision. The runtime retains its diagnostic name.
 4. Leave `tools` outside the game folder. The optional Python CPU collector runs separately. See `pickup-performance.md` inside the ZIP.
 
 ### Rollback

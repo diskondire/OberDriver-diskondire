@@ -32,7 +32,7 @@ function M.quote(h,m,rain)
     local band=C.waits[1]
     for _,b in ipairs(C.waits) do if rate>=b[1] then band=b end end
     if valid and h>=3 and h<6 and rate==1 then band=C.quiet end
-    return table.freeze({rate=rate,wet=wet,peak=valid and ((h>=6 and h<10) or (h>=17 and h<21)),reason=phase.." / "..weather,level=band[4],low=band[2],high=band[3]})
+    return table.freeze({hour=if valid then h else nil,rate=rate,wet=wet,peak=valid and ((h>=6 and h<10) or (h>=17 and h<21)),reason=phase.." / "..weather,level=band[4],low=band[2],high=band[3]})
 end
 
 function M.reset() cached=nil end
@@ -56,6 +56,6 @@ function M.current()
 end
 function M.delay()
     local q=M.current()
-    return math.random(q.low,q.high)
+    return math.max(1,math.floor(math.random(q.low,q.high)*C.waitScale+0.5))
 end
 return M

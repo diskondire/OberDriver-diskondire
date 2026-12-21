@@ -26,7 +26,7 @@ local standard,priority=premiumCount(74),premiumCount(75)
 check(standard>425 and standard<575 and priority>675 and priority<825,"Platinum priority within enabled services")
 open()
 Stats.now.rides=30 Stats.now.stars=3 Stats.now.reviews=3
-move(37) move(37) selectRow() selectRow()
+tabs(-1) selectRow() selectRow()
 check(lines["BOOKING PREFERENCES"],"partner preferences")
 selectRow()
 check(Group.draw("Premium XL",Stats.now,.99)=="Solo","group disabled")
@@ -47,6 +47,7 @@ loaded.rdyeme_board.groupRoute=function() return {{x=100,y=0,z=0}} end
 loaded.rdyeme_board.atDoor=yes
 loaded.rdyeme_walk.start=yes
 loaded.rdyeme_walk.tick=function() return "there" end
+local measured=1
 local original=vise.native.call
 local block=nil
 local movingX=102
@@ -57,6 +58,7 @@ loaded.vise_helpers.entity_coords=function(p)
 end
 vise.native.call=function(n,s,a,b,c,d,...)
     if n=="VISE::_CREATE_PED" then
+        measured+=.013
         table.insert(requested,{x=b,y=c,time=U.clock})
     elseif n=="TASK::TASK_ENTER_VEHICLE" then
         table.insert(entered,{name=a,seat=d,time=U.clock})
@@ -64,13 +66,14 @@ vise.native.call=function(n,s,a,b,c,d,...)
     end
     return original(n,s,a,b,c,d,...)
 end
+vise.time.clock=function() return measured end
 local function startGroup(failure)
     block=failure
     table.clear(entered) table.clear(requested)
     ready()
     local o=Offer.peek().info
     check(o.kind=="Group" and o.pax==2 and o.via==nil,"group offer one stop")
-    check(lines["Economy / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
+    check(lines["RydeGo"] and lines["2 riders"] and lines["Group  /  1 pickup"],"booking HUD")
     take()
     x=100
     return Ride.trip()
@@ -89,6 +92,14 @@ check(#requested==2 and requested[2].time-requested[1].time>=1.5,"staggered crea
 check(requested[2].x~=requested[1].x,"distinct coordinates")
 check(#entered==2 and entered[1].time==entered[2].time and entered[1].seat~=entered[2].seat,"parallel enter tasks")
 check(Group.together(j) and target==dest and credits==0,"common destination")
+local trace=table.concat(logs,"\n")
+for rider=1,2 do
+    check(trace:find("rider="..rider.." attempt=1 prep=0.00ms create_ped=13.00ms queued=1",1,true),"isolated creation time")
+    check(trace:find("rider="..rider.." gap=",1,true),"separate async gap")
+end
+open()
+check(lines["Drive to "..j.info.destination] and lines["Group of 2"],"named destination and separate group count")
+close()
 check(j.record.row.riders==2 and j.record.row.kind=="Group","receipt")
 deliver(j)
 check(exits.A==1 and exits.B==1,"normal group exits")
@@ -101,7 +112,7 @@ for _,failure in {"B","A"} do
 end
 j=startGroup("B")
 runUntil(function() return j.boarded end,"first seated",45)
-check(lines["1 Seated  /  2 Boarding"],"live boarding status")
+check(lines["One seated, one boarding"],"live boarding status")
 for i=1,140 do frame() end
 check(#entered==2,"no retry")
 occupants[entered[2].seat]="B" seatOf.B=entered[2].seat

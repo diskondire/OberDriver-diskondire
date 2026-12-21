@@ -5,12 +5,6 @@ local phoneDraw=require("rdyeme_phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
-local ringDraw=phoneDraw.ring
-local rings=0
-phoneDraw.ring=function(...)
-    rings+=1
-    ringDraw(...)
-end
 phoneDraw.ready=yes
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.load=noop
@@ -56,15 +50,21 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-open() selectRow() frame(.3)
+local function tabs(delta)
+    for i=1,math.abs(delta) do
+        table.clear(lines)
+        move(if delta<0 then "LB" else "RB")
+    end
+end
+open() frame(2) selectRow() selectRow() frame(.3)
 check(lines["Go online"] and lines["New driver"],"Home")
-move(39) check(lines["Economy"] and lines["Saver"],"services")
+tabs(1) check(lines["RydeGo"] and lines["RydeLite"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
-move(39) check(lines["Ride summary"] and lines["Ride performance"] and lines["Ride history"],"activity")
-move(40) selectRow() check(lines["No trips yet"],"empty")
-selectRow() move(37) move(37)
+tabs(1) check(lines["Rides"] and lines["Earnings"] and lines["Insights"],"activity")
+move(39) selectRow() check(lines["No trips yet"],"empty")
+selectRow() tabs(-2)
 selectRow() close()
 check(Ride.on_shift(),"online")
 local function waitPrompt()
@@ -78,7 +78,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["Economy / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
+check(lines["RydeGo"] and lines["1 rider"] and lines["Estimated fare"] and lines["$21"] and lines["30s"],"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end

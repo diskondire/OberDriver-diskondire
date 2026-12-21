@@ -5,6 +5,7 @@ local Profiles=require("rdyeme_profiles")
 local Party = require("rdyeme_party")
 local Group = require("rdyeme_group")
 local Groups = require("rdyeme_config").groups
+local rideName = require("rdyeme_config").rideName
 local Services = require("rdyeme_services")
 local Journey = require("rdyeme_journey")
 local Demand = require("rdyeme_demand")
@@ -123,7 +124,7 @@ type Turn = Voice.Turn
 
 type Job = {
     party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?,
-    boardingAt: number?, nextLookup: number?,
+    boardingAt: number?, nextLookup: number?, spawnQueuedAt: number?,
     via: Place?, first: string?, firstSeat: number?, both: boolean?,
     probe: number?, missing: number?, verifyAt: number?,
     record: any,
@@ -240,7 +241,7 @@ type Plan = { kind: string?, via: Pick.Choice?, checked: boolean?, info: any?, q
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { eligibilityAt:number?, singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -898,6 +899,11 @@ end
 
 -- No route on the map: it would run from the cab, not from the pickup.
 local function offer(sh: Shift, p: Plan)
+    if not Seat.sits or current_cab()~=sh.cab then
+        plan_cancel(p)
+        sh.next_at=U.clock+2
+        return
+    end
     local here = position(sh.cab)
     local pickup, dest, length = planned(p)
     local q, d = pickup :: Place, dest :: Place
@@ -912,7 +918,7 @@ local function offer(sh: Shift, p: Plan)
     local forced=Profiles.value(3)
     if forced and forced~="Random" and p.kind~=forced then
         plan_cancel(p)
-        dismissed="No "..forced.." route / Try again"
+        dismissed="No "..rideName(forced).." route / Try again"
         return
     end
     if (p.kind~="Solo" and not Group.eligible(sh.cab))
@@ -925,7 +931,12 @@ local function offer(sh: Shift, p: Plan)
     local quote = p.quote or Tiers.choose(profile)
     if not quote then
         plan_cancel(p)
-        dismissed = profile.reason or "no services"
+        if Profiles.dev() then dismissed = profile.reason or "No ride types available"
+        else
+            sh.searching=nil
+            Line.off("search")
+            sh.next_at=U.clock+5
+        end
         return
     end
     p.quote = quote
@@ -953,6 +964,7 @@ local function offer(sh: Shift, p: Plan)
     card.kind=p.kind or "Solo"
     card.pax=if card.kind=="Solo" then 1 else 2
     card.car = profile.name
+    card.rideId = quote.name
     card.surge,card.bonus,card.demand,card.extra=demand.rate,price-base,demand.reason,extra
     local note=if demand.rate>1 then string.format("Surge %.2fx +$%d",demand.rate,price-base) else ""
     if extra>0 then note=note..(if note=="" then "" else " / ").."Stop +"..extra.."s" end
@@ -962,11 +974,13 @@ local function offer(sh: Shift, p: Plan)
         route=route.."~n~"..note
     end
     log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
-    card.title = string.format("%s  Est. $%d", quote.name, price)
-    card.heading=quote.name.." / "..card.pax.." PAX"
+    card.title = string.format("%s  Est. $%d", rideName(quote.name), price)
+    card.heading=rideName(quote.name)
+    card.test=Profiles.dev()
+    card.minutes=math.max(1,math.ceil(Journey.estimate(length,demand)/60))
     card.amount="$"..price
-    card.footer=card.kind.." booking / "..(if card.via then "2 pickups" else "1 pickup")
-    route=card.pax.." PAX / "..card.kind.."~n~"..route
+    card.footer=rideName(card.kind).."  /  "..(if card.via then "2 pickups" else "1 pickup")
+    route=(if card.pax==1 then "1 rider" else "2 riders").." / "..rideName(card.kind).."~n~"..route
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
     if Profiles.dev() then
@@ -1050,13 +1064,16 @@ local function start_shift()
         return
     end
     local check = Tiers.check(cab)
-    if check.reason then dismissed = check.reason return end
+    if check.reason then
+        if Profiles.dev() then dismissed = check.reason end
+        return
+    end
     if Profiles.dev() then
         local requested=Profiles.value(4)
         local kind=Profiles.value(3)
         if kind=="Group" or kind=="Shared" then
             if not Group.allowed(kind,Stats.now) then
-                dismissed=kind.." off / Check preferences"
+                dismissed=rideName(kind).." off / Check preferences"
                 return
             end
             if not Group.eligible(cab) then dismissed="Two free seats required" return end
@@ -1065,12 +1082,12 @@ local function start_shift()
                 local w=Groups.weights[row.name]
                 if (requested=="Any" or requested==row.name) and w and w[if kind=="Shared" then 3 else 2]>0 then eligible=true break end
             end
-            if not eligible then dismissed="No enabled service for "..kind return end
+            if not eligible then dismissed="No enabled ride type for "..rideName(kind) return end
         end
         if requested~="Any" then
             local found=false
             for _,row in check.enabled do if row.name==requested then found=true break end end
-            if not found then dismissed=requested.." unavailable / Check Drive" return end
+            if not found then dismissed=rideName(requested).." unavailable / Check Ride Types" return end
         end
     end
     shift = { cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay()) }
@@ -1108,6 +1125,24 @@ end
 local function shift_tick(dt: number)
     local sh = shift
     if sh == nil or job ~= nil or cab_lost(sh.cab) then
+        return
+    end
+    -- Pause idle dispatch only. Accepted trips use the separate ride state machine.
+    local unavailable=not Seat.inside or not Seat.sits or not at_wheel()
+    if not unavailable and sh.offered and U.clock>=(sh.eligibilityAt or 0) then
+        sh.eligibilityAt=U.clock+0.75
+        unavailable=not Tiers.valid(sh.cab,sh.offered.quote)
+    end
+    if dt>0 and unavailable then
+        if sh.offered then
+            Offer.stop()
+            plan_cancel(sh.offered)
+            plan_cancel(sh.alt)
+            sh.offered,sh.alt=nil,nil
+            sh.next_at=U.clock+NEXT_DELAY
+        end
+        sh.away=true
+        Line.off("search")
         return
     end
     updateMarks(sh.cab, dt)
@@ -1191,6 +1226,7 @@ local function street_heading(j: Job, at: Point): number
 end
 
 local function make_fare(j: Job): boolean
+    local began=vise.time.clock()
     local spot = j.spot :: Point
     local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel)
     if source == nil then
@@ -1233,8 +1269,14 @@ local function make_fare(j: Job): boolean
         end
         j.before = before
         local heading=street_heading(j,born)
+        local submitted=vise.time.clock()
         local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
+        local returned=vise.time.clock()
+        log(string.format("spawn #%d %s rider=%d attempt=%d prep=%.2fms create_ped=%.2fms queued=%s",
+            j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.first then 2 else 1), j.tries+1,
+            (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
         if okc and queued == 1 then
+            j.spawnQueuedAt = returned
             j.model = model
             j.phase = "find"
             j.nextLookup=nil
@@ -1436,6 +1478,7 @@ local function find_spawn(j: Job)
         -- Probe next frame, then at most ten times per second if creation is delayed.
         if U.clock<(j.nextLookup or 0) then return end
         j.nextLookup=U.clock+0.1
+        local lookup=vise.time.clock()
         local spot = j.spot :: Point
         local born = j.spawn_at or spot
         local ped_found: string? = nil
@@ -1446,8 +1489,17 @@ local function find_spawn(j: Job)
             end
         end
         if ped_found ~= nil then
+            local found=vise.time.clock()
             log("spawn found: " .. Peds.describe(ped_found))
-            if dress(ped_found :: string, j.model, j.source, spot) then
+            local beforeDress=vise.time.clock()
+            local dressed=dress(ped_found :: string, j.model, j.source, spot)
+            local afterDress=vise.time.clock()
+            -- The gap includes intervening frames. Only lookup and outfit
+            -- are synchronous samples, separate from the submission above.
+            log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s",
+                j.ticket.id, j.ordinal or (if j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
+                (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed)))
+            if dressed then
                 Donor.release(j.source)
                 take_fare(j, ped_found :: string, "spawned")
                 return
@@ -1473,8 +1525,8 @@ local function reduced(j: Job,why: string,beforeBoard: boolean?)
     j.record.row.boardIssue=why
     log(string.format("booking #%d continues with one rider: %s",j.ticket.id,why))
     if beforeBoard then
-        j.tracker="1 rider / Original fare kept"
-        Journal.notify("Rider 2 unavailable","1 rider / Original fare kept",true)
+        j.tracker="One rider, original fare kept"
+        Journal.notify("Rider 2 unavailable","One rider, original fare kept",true)
     else
         Journal.notify("1 rider aboard","Original fare kept")
     end
@@ -1773,7 +1825,7 @@ local function step(j: Job, dt: number)
                 seats=usable
                 if #seats<(if j.via then 2 else 1) then
                     if j.first and record.arrivedAt and U.clock-record.arrivedAt<Groups.retry then
-                        j.tracker="1 Seated  /  2 Delayed"
+                        j.tracker="One seated, one delayed"
                         return
                     end
                     shared_failure(j,"Seat no longer available")
@@ -1924,7 +1976,7 @@ local function step(j: Job, dt: number)
             end
             j.choice = c
             Condition.start(j.record,cab)
-            Journal.notify(if j.both then "Both riders aboard" else "Passenger onboard",j.info.destination)
+            Journal.notify(if j.both then "Both riders aboard" else "Passenger onboard","Drive to "..j.info.destination)
             j.boarded = true
             j.phase = "choose_dest"
             j.timer = 0
@@ -2209,7 +2261,7 @@ local function step(j: Job, dt: number)
             local group = j.info and j.info.kind == "Group"
             Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
             if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
-            local fare_price, tip, in_cash = result.fare, result.tip, result.cash
+            local fare_price, tip = result.fare, result.tip
             local route_m = j.route_m or j.ticket.meters
             local rolled = j.rolled or 0
             if rolled >= 10 then
@@ -2236,7 +2288,6 @@ local function step(j: Job, dt: number)
                     else dest.front, dest.traffic)
             end
             Line.off("leg")
-            Line.note(string.format("%s  |  %s  %d/5", Text.get(Text.TRIP_COMPLETE), j.ticket.name, result.stars))
             survey_doors("drop-off", dest)
             j.home_after = own_house(dest)
             if dest.home and dest.door == nil then
@@ -2248,7 +2299,6 @@ local function step(j: Job, dt: number)
                 j.door_after = dest.front
                 j.no_way_after = dest.no_way_in
             end
-            hud(11, if result.simulated then "TEST MODE / No payout" else Text.income(fare_price + result.reward + result.incentive, tip, in_cash), 3)
             Marks.clear()
             j.phase = "leave"
             j.timer = 0
@@ -2270,9 +2320,8 @@ local function step(j: Job, dt: number)
             local valid,inside=call("PED::IS_PED_SITTING_IN_VEHICLE","h,h->b",j.first,cab)
             firstOut=valid and inside==false
         end
-        local leadOut,otherOut=firstOut,oks and not seated
-        if j.info.kind=="Group" then leadOut,otherOut=otherOut,leadOut end
-        j.tracker=if j.first then (if leadOut then "1 Out" else "1 Exiting").." / "..(if otherOut then "2 Out" else "2 Exiting") else "Exiting"
+        j.tracker=if not j.first then "Passenger exiting"
+            elseif firstOut or (oks and not seated) then "One rider exiting" else "Both riders exiting"
         if (oks and not seated and firstOut) or j.timer > LEAVE_LIMIT then
             local sh = shift
             if sh ~= nil then
@@ -2318,7 +2367,7 @@ function M.driverCancel(j: any): boolean
     Journal.finish(j.record,"Driver cancelled",j.boarded and "After boarding" or "Before boarding",nil,Stats.cancelStars(j.boarded==true),Stats.rating())
     -- Pay.cancel in end_job is a no-op for the already consumed ticket.
     if shift then (shift :: Shift).stop = nil end
-    end_job("Job cancelled  /  $0  /  " .. Stats.rating(), true)
+    end_job("Ride cancelled  /  $0  /  " .. Stats.rating(), true)
     return true
 end
 
@@ -2417,7 +2466,11 @@ function M.shift_tick(dt: number)
     if shift and not Seat.inside then
         local other = current_cab()
         if other and other ~= (shift :: Shift).cab then
-            dismissed = "driver changed vehicles"
+            if not job and not Offer.pending() and not Profiles.dev() then
+                stop_shift(nil)
+            else
+                dismissed = "driver changed vehicles"
+            end
             return
         end
     end

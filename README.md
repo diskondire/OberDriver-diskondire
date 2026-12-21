@@ -1,47 +1,47 @@
-<img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RydeME Partner">
+<img src="pro/scripts/media/rdyeme_mark.png" width="112" alt="RydeME Partner">
 
 # RydeME Partner
 
-*Go online. Accept a ride. Build your reputation.*
+**v0.4 · Windows · Accepted build `0.4.0-dev.10`**
 
-Make a living driving around Leonida in **GTA VI**. RydeME Partner is an independent ride-hailing career mod built with the VISE scripting framework. Inspired by Uber and Grab, it brings the rhythms of a driver's shift to GTA, from picking your first fare to earning Diamond status in the partner programme.
+[Main](https://github.com/diskondire/RydeME-Partner/tree/main) carries the v0.4 source. [Develop](https://github.com/diskondire/RydeME-Partner/tree/develop) is for v0.5. The [latest packaged release](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3) is still v0.3.4.11 R3.
 
-The current Windows release is **v0.3.4.11 R3**. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) targets v0.4.
+RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-> [!WARNING]
-> One crash occurred during a pickup after a cinematic jump. The trigger is unknown and no fix is included. [Known issues and test status](releases/v0.3.4.11-r3/#known-issues)
+[Installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [Specification](docs/RydeME-v0.4.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
 
-[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip) · [Release notes](releases/v0.3.4.11-r3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
-
-## A shift in Leonida
-
-- **Choose your services.** Open **Drive** on your in-game phone to see which services your vehicle qualifies for. XL requires an approved model, suitable seats and rear-door access.
-- **Take a fare.** Go online, accept a request from the HUD, pick up your passenger and drive them to their destination. Group and shared rides can carry multiple passengers.
-- **Track your earnings.** Fares vary by trip and service. Daily and weekly bonuses are included in your regular fare payment.
-- **Build your reputation.** Your service affects your driver rating. Open **Career → Partner programme** to review goals, achievements and request statistics as you progress from Bronze to Diamond.
-
-The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Service names may change during development.
+[Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](pro/ROADMAP.md) · [VISE 0.9.5 performance report](docs/performance-vise-0.9.5.md) · [Notification previews](docs/screenshots/0.4/hud/) · [Group ride](docs/screenshots/0.4/group-ride.png) · [Career driver chooser](docs/screenshots/0.4/career-drivers.png)
 
 ## Requirements
 
-- **Platform** — Windows
-- **Game** — GTA VI build `1.0.2.1`
-- **VISE** — Install the complete runner bundle with the Luau plugin and shared libraries. Version **0.9.5** is recommended for R3.
+- Windows and GTA VI build `1.0.2.1`
+- Complete VISE 0.9.5 installation with the Luau plugin and shared libraries
+- Python 3.10 or newer to build and run the v0.4 installer
 
-Before installing, check that the game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`. If either is missing, repair your VISE installation first. The R3 ZIP does not include VISE or require Python.
+## Install v0.4 from source
 
-## Install v0.3.4.11 R3
+Download the [v0.4 source](https://github.com/diskondire/RydeME-Partner/archive/refs/heads/main.zip) and extract it. From the `pro` folder, run `python tools/build.py`. Back up your game’s `scripts` folder before installing. Follow the [installation and rollback guide](pro/README.md#installation) and keep the generated installer for rollback.
 
-1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder.
-3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
-4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
+## What changed in v0.4
 
-### Rollback
+<p>
+  <img src="docs/screenshots/0.4/splash.png" width="30%" alt="RydeME Partner opening screen">
+  <img src="docs/screenshots/0.4/home.png" width="30%" alt="RydeME Partner Home">
+  <img src="docs/screenshots/0.4/ride-types.png" width="30%" alt="RydeME Partner Ride Types">
+</p>
 
-Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
+The [approved design](docs/ui-preview/v0.4/) is included with its artwork and preview instructions. These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
 
-[Installation and rollback](pro/README.md) · [Known limitations](releases/v0.3.4.11-r3/#known-issues) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
+- **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Press Up once from the availability card for Driver updates or twice for Settings.
+- **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
+- **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
+- **Career** shows ratings, five membership tiers, illustrated benefits, the Help Centre, safety history and driver profiles. Go offline before switching drivers.
+
+On main pages, use LB and RB to switch pages, X for Settings and Y for Driver updates. [Safety history](docs/screenshots/0.4/wanted.png) explains active restrictions. [Milestones](docs/screenshots/0.4/milestones.png) tracks membership and ride goals. Press Down for [booking performance and achievements](docs/screenshots/0.4/achievements.png).
+
+Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/fuel-focus.png) and [Ride activity](docs/screenshots/0.4/activity-focus.png). The [footer](docs/screenshots/0.4/footer.png) shows the current page. The native HUD labels the bumper actions **Previous page** and **Next page**. In Activity, Left and Right switch between Rides, Earnings and Insights.
+
+[Configuration and INI sync](pro/README.md#configuration-and-help) are available alongside the [Help Centre](docs/screenshots/0.4/help-centre.png), fixed Lucia and Jason profiles and optional daylight contrast. [Session 45](docs/performance-vise-0.9.5.md#session-45) confirmed a solo payment and rider cleanup. Passenger spawn hitches and separate VISE Menu warnings remain under investigation. The [cinematic-jump crash](releases/v0.3.4.11-r3/#known-issues) remains unresolved.
 
 ## Gameplay showcase
 

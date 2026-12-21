@@ -4,12 +4,6 @@ local phoneDraw=require("rdyeme_phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
-local ringDraw=phoneDraw.ring
-local rings=0
-phoneDraw.ring=function(...)
-    rings+=1
-    ringDraw(...)
-end
 phoneDraw.ready=yes
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.load=noop
@@ -48,10 +42,10 @@ end
 local function selectRow() event(0xE4985CC2) end
 local initial=true
 local function open()
-    phone=true event(0xE15DE0A1) frame(0.6)
+    phone=true event(0xE15DE0A1) frame(if initial then 2.6 else 0.6)
     if initial then
-        check(lines["CHOOSE DRIVER"],"profile selection precedes home")
-        selectRow() frame(.3)
+        check(lines["Select Driver"],"profile selection precedes home")
+        selectRow() selectRow() frame(.3)
         initial=false
     end
 end
@@ -60,6 +54,12 @@ local function close()
 end
 local function move(key)
     keys[key]=true frame(0.25)
+end
+local function tabs(delta)
+    for i=1,math.abs(delta) do
+        table.clear(lines)
+        move(if delta<0 then "LB" else "RB")
+    end
 end
 local services=require("rdyeme_services")
 local demand=require("rdyeme_demand")

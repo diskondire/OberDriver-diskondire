@@ -14,7 +14,7 @@ Use [v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.
 
 - [R3 installation and rollback](../releases/v0.3.4.11-r3/). The production ZIP retains the pickup optimizations and omits profiling code and tools. All 70 runtime files matched and 22 offline suites passed. Live installation remains unverified.
 - File `RydeME-Partner-0.3.4.11-R3.zip` has SHA-256 `4b6d5b8fb27691cd8e6882a4e443eb45197e7c21fc0015c43ffbd12368a4952d`.
-- Keep player instructions specific to R3. The expected log line is `[RdyeMe] v0.3.4.11 R3 loaded`.
+- Keep player instructions specific to R3. Look for the version string `v0.3.4.11 R3 loaded` in the log.
 
 ## Next live checks
 

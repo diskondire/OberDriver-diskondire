@@ -8,12 +8,12 @@ R3 keeps the pickup improvements from R2 and packages the files needed to play. 
 
 1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
 2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
-3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
-4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
+3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME Partner files. Keep shared libraries, other mods and `scripts/.data` intact.
+4. Start the game. Look for `v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
 
 ### Rollback
 
-Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
+Close the game and launcher. Restore the RydeME Partner files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
 
 ## Known issues
 

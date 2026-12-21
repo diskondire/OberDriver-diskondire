@@ -1,5 +1,77 @@
 # RydeME Partner
 
+## 0.4.0-dev.10
+
+- Keep Ride Types in fixed groups of three with a page-based scrollbar. The final page shows RydeBlack alone.
+- Open Help Centre directly from Career and Settings. Keep the first-use introduction separate.
+- Support dev.9 updates and rollback without changing the INI format.
+
+## 0.4.0-dev.9
+
+- Combine the planned dev.9 and dev.10 work. Add daylight contrast to the phone and keep the night palette.
+- Preserve driver slots as Lucia and Jason, remove renaming and add a two-column Help Centre with 14 answers.
+- Add shared settings, offline fare and penalty controls, and installer option 4 for two-way INI sync.
+- Withdraw pending requests when driver eligibility is lost. Preserve accepted rides.
+- Support managed dev.8 upgrades and rollback.
+
+## 0.4.0-dev.8
+
+- Reuse Select Driver in Career. Confirm a driver with Continue and keep profile management available.
+- Apply the supplied HUD notification design to ride offers, timers, boarding, service, comfort, earnings, rating and safety events. Remove the repeated response instructions while preserving native and phone controls.
+- Show the destination in the driving instruction. Separate rider counts, stop distances and journey status.
+- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/performance-vise-0.9.5.md).
+- Support upgrades and rollback from dev.7.
+
+## 0.4.0-dev.7
+
+- Recover missed phone launches on foot by checking the selected home slot against the registered RydeME Partner app. Preserve stock Settings and vehicle eligibility checks.
+- Use the native HUD for Previous page and Next page. Remove directional captions across the phone menus.
+- Darken phone backgrounds and cards while preserving text, logos, vehicle photos and focus highlights. Shorten Safety text to keep both lines visible.
+- Support managed upgrades and rollback from dev.6.
+
+## 0.4.0-dev.6
+
+- Use LB and RB to switch tabs. Show the bumper controls on the game HUD while available. The footer indicates the current page and never takes focus.
+- Show scroll position on Career, Milestones, Safety, Ride Types and multi-page ride records. Hide the scrollbar when the whole list fits.
+- Keep Activity focused on its content. Align recent trip payments and reserve the chevron for the Ride history action.
+- Support managed upgrades from dev.5.
+
+## 0.4.0-dev.5
+
+- Show a bright Ride Types scrollbar, focused card border and position counter. Stop Up on the first card. Highlight the active Activity section or footer tab in pink.
+- Remove the navy backing from the header logo and wordmark. Keep the launcher and splash artwork.
+- Switch pages with LB and RB. Open Settings with X or Driver updates with Y on main pages.
+- Redesign Safety history with wanted, cooldown, vehicle incident and clear states. Show recovery steps, remaining active time and recent suspensions.
+- Replace Milestones with membership progress, ride goals, booking performance and achievements. Keep the existing rewards and suspension rules.
+- Support managed upgrades from dev.4.
+
+## 0.4.0-dev.4
+
+- Move between side-by-side Home shortcuts and header controls with Left and Right. Keep page switching in the footer.
+- Remove the duplicate tier badge beside the driver on Career. Keep the membership card and Home badge.
+- Support managed upgrades from dev.3.
+
+## 0.4.0-dev.3
+
+- Choose a driver and confirm with Continue. Back returns to the selected card.
+- Move down to the footer to switch pages with Left and Right. In Activity the same keys cycle through Rides, Earnings and Insights.
+- Show Driver updates beside the bell. Press Up from the first row to reach it.
+- Simulate keyboard and D-pad navigation through the phone event reader and support managed upgrades from dev.2.
+
+## 0.4.0-dev.2 · In development
+
+- Restore the dedicated 128px launcher picture and retry failed phone registration twice. Upgrade directly from dev.1.
+
+## 0.4.0-dev.1
+
+- Use the supplied circular RydeME Partner launcher and HUD logo. Show the approved square logo, wordmark, sunset and driver portraits inside the phone.
+- Open the Driver guide on first use. Compare five membership tiers in Career, check pickup protection and dispatch details, and browse Activity by rides, earnings or insights.
+- Display today's trip time when recorded. Preserve an unknown duration for an older save until the next game day.
+- Open Settings before choosing a driver or from Home. Choose how often the driver chooser appears. Keep Fuel & repair on Home.
+- Browse seven ride types. Combine Economy and Comfort under RydeGo, keep old receipt amounts and label two-stop Shared bookings RydePool.
+- Sign in before entering a vehicle. Eligible vehicles, safety restrictions and explicit acceptance still govern dispatch. Return to a live booking from Home.
+- Verify the Python installer against the R3 ZIP in temporary fixtures. Native validation and public release remain pending.
+
 ## [0.3.4.11 R3](releases/v0.3.4.11-r3/)
 
 R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
@@ -19,6 +91,13 @@ This experimental build reduces repeated HUD, route and donor lookups during pic
 - Improve group boarding and place the second rider beside the first when pavement searches fail.
 - Include driver profiles, shared rides, simulated fares and passenger safety checks from the 0.3 builds.
 - Brief spawning hitches remain possible. Keep the installer for verification and rollback.
+
+## 0.3.4.7 — Group pickup baseline
+
+- Try positions beside the first rider using the walking route and measured ground height. Reuse the original waiting point only after the rider moves clear.
+- Reserve separate passenger seats and approach the correct door before entry. Keep one fare for the group.
+- Log placement rejections and native creation times. Two live pickups seated both riders. Brief creation hitches remain.
+- Provide a manual ZIP with the 69 verified runtime files, installation guide and credits. Keep managed Python installs for development.
 
 ## 0.3.4 · Development build
 

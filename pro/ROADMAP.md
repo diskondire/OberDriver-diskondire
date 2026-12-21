@@ -1,12 +1,20 @@
 # Roadmap
 
-See the [Trello and release handoff](../docs/trello-agent-handoff.md) for the R3 baseline, open live tests and current version assignments.
+## v0.5 development
 
-## v0.4 development
+Use `develop` for v0.5. Start from the [accepted v0.4 build](../docs/v0.4-development.md). Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion.
 
-Use `develop` for v0.4 changes. The current release on `main` is [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Retest group boarding and spawning against that baseline.
+Track [passenger spawn delays and VISE Menu warnings](../docs/performance-vise-0.9.5.md#session-45) separately. Neither investigation is closed.
 
-## 0.3.4 field testing
+## v0.4 baseline
+
+`main` carries v0.4.0-dev.10. The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the approved scope. The [R3 package](../releases/v0.3.4.11-r3/) remains the previous public download.
+
+## Historical planning notes
+
+See the [Trello handoff](../docs/trello-agent-handoff.md) for context on earlier builds.
+
+### 0.3.4 field testing
 
 Validate the [safety and fuel-stop checks](README.md#passenger-safety-and-pump-stops) and one-shot Developer requests before the v0.4 transition. Check a cold restart, profile retention, long names and frame stability in-game.
 
@@ -51,7 +59,7 @@ Verify VISE support before committing these features. Priorities reflect explici
 - **Vehicles** - [Vehicle ownership progression](https://trello.com/c/jKJtg1fE/21-vehicle-ownership-progression), personal vehicle registration, insured rentals, maintenance and [Simulated tow truck assistance](https://trello.com/c/Ks0oU786/20-simulated-tow-truck-assistance).
 - **Other ideas** - Partner decals, demand heatmaps, support calls and localisation.
 
-## RdyeMe Wallet (on hold)
+## RydeME Partner wallet (on hold)
 
 Give drivers a business balance with a transaction history. Show fares, tips, bonuses, deductions, rental fees, insurance, maintenance and net earnings. Allow withdrawals to the character's in-game account.
 

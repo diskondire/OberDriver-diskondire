@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's totals (rides, distance, money, the best run of rides in a row, the game day's rides and money, rides per
+-- RydeME Partner's totals (rides, distance, money, the best run of rides in a row, the game day's rides and money, rides per
 -- area), kept in the story save: VISE writes them as a blob of the save, so they belong to a save like the money,
 -- and a save without them starts at 0.
 
@@ -15,10 +15,10 @@ M.last = "" -- session-only receipt, no save format change
 -- `day`: the game date of `day_rides`/`day_money` (year * 10000 + month * 100 + day); `areas`: rides per area
 -- label of the drop-off.
 export type Stats = { stars: number, reviews: number, rides: number, meters: number, money: number, best: number, day: number, day_rides: number,
-    day_money: number, accepted: number, declined: number, expired: number, cancelled: number, goalDay: number, daily: number, week: number, weekly: number, areas: { [number]: number } }
+    day_money: number, day_seconds:number, accepted: number, declined: number, expired: number, cancelled: number, goalDay: number, daily: number, week: number, weekly: number, areas: { [number]: number } }
 
 local function empty(): Stats
-    return { stars = 0, reviews = 0, rides = 0, meters = 0, money = 0, best = 0, day = 0, day_rides = 0, day_money = 0, accepted=0, declined=0, expired=0, cancelled=0, goalDay=0, daily=0, week=0, weekly=0, areas = {} }
+    return { stars = 0, reviews = 0, rides = 0, meters = 0, money = 0, best = 0, day = 0, day_rides = 0, day_money = 0, day_seconds=0, accepted=0, declined=0, expired=0, cancelled=0, goalDay=0, daily=0, week=0, weekly=0, areas = {} }
 end
 
 M.now = empty()
@@ -50,8 +50,8 @@ local function text_of(s: Stats): string
         end
         table.insert(areas, item)
     end
-    return string.format('{"v":3,"stars":%d,"reviews":%d,"rides":%d,"meters":%d,"money":%d,"best":%d,"day":%d,"day_rides":%d,"day_money":%d,'
-        .. '"accepted":%d,"declined":%d,"expired":%d,"cancelled":%d,"goalDay":%d,"daily":%d,"week":%d,"weekly":%d,"areas":"%s"}', s.stars, s.reviews, s.rides, math.floor(s.meters + 0.5), s.money, s.best, s.day, s.day_rides, s.day_money,
+    return string.format('{"v":3,"stars":%d,"reviews":%d,"rides":%d,"meters":%d,"money":%d,"best":%d,"day":%d,"day_rides":%d,"day_money":%d,"day_seconds":%d,'
+        .. '"accepted":%d,"declined":%d,"expired":%d,"cancelled":%d,"goalDay":%d,"daily":%d,"week":%d,"weekly":%d,"areas":"%s"}', s.stars, s.reviews, s.rides, math.floor(s.meters + 0.5), s.money, s.best, s.day, s.day_rides, s.day_money, s.day_seconds,
         s.accepted, s.declined, s.expired, s.cancelled, s.goalDay, s.daily, s.week, s.weekly,
         table.concat(areas, ","))
 end
@@ -82,6 +82,9 @@ local function from_text(text: string?): Stats
     end
     s.rides, s.meters, s.money = num("rides"), num("meters"), num("money")
     s.best, s.day, s.day_rides, s.day_money = num("best"), num("day"), num("day_rides"), num("day_money")
+    -- A pre-0.4 save may already have trips today with no duration total.
+    s.day_seconds=if string.find(text,'"day_seconds":',1,true) then math.max(-1,math.floor(num("day_seconds")))
+        elseif s.day_rides>0 then -1 else 0
     for item in string.gmatch(string.match(text, '"areas":"([^"]*)"') or "", "[^,]+") do
         local label, n = string.match(item, "^(%x+):(%d+)$")
         local key, count = tonumber(label or "", 16), tonumber(n or "")
@@ -118,12 +121,24 @@ local function log_failure(why: any)
 end
 
 local slots:any={}
+-- Preview the other slot without switching profiles, loading a new save or
+-- writing defaults. Reuse its decoded copy until the next profile switch.
+local secondaryPreview: Stats? = nil
+function M.preview(id:number): Stats?
+    if id == P.id then return M.now end
+    if id == 2 and not P.exists() then return nil end
+    if slots[id] then return slots[id] end
+    if id ~= 2 then return nil end
+    if not secondaryPreview then secondaryPreview=from_text(P.secondary()) end
+    return secondaryPreview
+end
+
 local function save()
     local s = M.now
     if P.dev() then return true end
     if P.id==2 then
         local done=P.update({stats=text_of(s)})
-        if not done then U.log("Profile 2 storage unavailable") end
+        if not done then U.log("Jason storage unavailable") end
         return done
     end
     local g = gameui()
@@ -149,7 +164,6 @@ function M.activate(id:number,action:string?):boolean
         if old==2 then
             changes.stats=text_of(blank)
             changes.created=action~="delete"
-            if not changes.created then changes.name2="Profile 2" end
         end
         if not P.update(changes) then return false end
         if old==1 then
@@ -160,7 +174,7 @@ function M.activate(id:number,action:string?):boolean
                 P.update({rev1=revision})
                 return false
             end
-        elseif action=="delete" then P.names[2]="Profile 2" end
+        end
         M.now=blank
     elseif reset then
         P.defaults()
@@ -170,6 +184,7 @@ function M.activate(id:number,action:string?):boolean
     if id==2 and not P.exists() then
         if not P.update({created=true,stats=text_of(empty())}) then return false end
     end
+    secondaryPreview=nil
     slots[old]=M.now
     if not slots[id] then
         slots[id]=if id==2 then from_text(P.secondary()) else empty()
@@ -262,7 +277,7 @@ function M.failed()
     save()
 end
 
-function M.add(meters: number, money: number, area_label: number, stars: number, settledDay: number?)
+function M.add(meters: number, money: number, area_label: number, stars: number, settledDay: number?, seconds: number?)
     local s = M.now
     s.stars += stars
     s.reviews += 1
@@ -274,8 +289,9 @@ function M.add(meters: number, money: number, area_label: number, stars: number,
     local day = settledDay or game_day()
     Career.advance(s,day)
     if day ~= s.day then
-        s.day, s.day_rides, s.day_money = day, 0, 0
+        s.day, s.day_rides, s.day_money, s.day_seconds = day, 0, 0, 0
     end
+    s.day_seconds=if seconds and s.day_seconds>=0 then s.day_seconds+math.max(0,math.floor(seconds)) else -1
     s.day_rides += 1
     s.day_money += money
     if area_label ~= 0 then
@@ -293,12 +309,12 @@ function M.streak(n: number)
 end
 
 -- The game day's rides and money (none when the last ride was on another day).
-function M.today(): (number, number)
+function M.today(): (number, number, number?)
     local s = M.now
     if s.day == 0 or s.day ~= game_day() then
-        return 0, 0
+        return 0, 0, 0
     end
-    return s.day_rides, s.day_money
+    return s.day_rides, s.day_money, if s.day_seconds>=0 then s.day_seconds else nil
 end
 
 -- The area label with the most rides, 0 for none.
@@ -333,7 +349,7 @@ function M.tick(): boolean
             why = "not_read"
         elseif type(legacy) == "string" then
             data = legacy
-            U.log("loaded legacy RdyeMe Stats into memory")
+            U.log("loaded legacy RydeME Partner Stats into memory")
         end
     end
     M.last = ""

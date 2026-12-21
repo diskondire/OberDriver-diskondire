@@ -3,14 +3,15 @@ blobs["Ober Stats"]=legacy
 Stats.tick()
 check(Stats.now.rides==12 and Stats.now.meters==12345 and Stats.now.money==222 and Stats.now.best==7,"legacy totals")
 check(Stats.top_area()==0xABC and Stats.today()==1 and writes==0 and Stats.rating()=="New driver","read-only import")
+check(select(3,Stats.today())==nil,"legacy daily time is unknown")
 local function inspect() return Tiers.check(cab) end
 check(inspect().rank=="Economy" and #inspect().enabled==1,"Lowline")
 model=high
-check(inspect().rank=="Premium" and #inspect().enabled==3,"Schafter")
+check(inspect().rank=="Premium" and #inspect().enabled==2,"Schafter")
 model=xl seats=6
-check(inspect().rank=="Premium XL" and #inspect().enabled==5,"Aleutian")
+check(inspect().rank=="Premium XL" and #inspect().enabled==4,"Aleutian")
 model="0xDFEDAFE6AF0544CA"
-check(inspect().rank=="Executive" and #inspect().enabled==4,"Jubilee")
+check(inspect().rank=="Executive" and #inspect().enabled==3,"Jubilee")
 doors=4
 check(inspect().rank=="Economy","two door cap")
 model="unknown" class=8 doors=0 seats=1 bike=true
@@ -26,7 +27,7 @@ dead=false
 local quote=Tiers.choose(inspect())
 Tiers.toggle(inspect().rows[3])
 check(Tiers.choose(inspect())==nil and not Tiers.valid(cab,quote),"disabled")
-check(loaders.rdyeme_tiers().check(cab).reason=="Check Drive services","stored filter")
+check(loaders.rdyeme_tiers().check(cab).reason=="Check Ride Types","stored filter")
 Tiers.toggle(inspect().rows[3])
 check(Tiers.valid(cab,quote),"re-enable")
 buttons[1]=true
@@ -66,7 +67,10 @@ Offer.respond(Offer.peek(),"accept")
 phone=false buttons[1]=true check(Offer.tick(1,true,cab)=="expired","deadline before input")
 buttons[1]=false
 local rates={13,16,21,29,34,42,53,63}
-for i,row in require("rdyeme_config").services do
+local quotes=table.clone(require("rdyeme_config").services)
+-- A previously accepted R3 ticket must still settle at its original rate.
+table.insert(quotes,5,{name="Comfort",rate=1.6})
+for i,row in quotes do
     local ticket=Pay.accept(cab,row,2000)
     check(not pcall(function() ticket.rate=888 end),"frozen")
     check(not Pay.finish(ticket,cab,1),"no boarding")

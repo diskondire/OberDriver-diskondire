@@ -3,14 +3,14 @@
 -- like the code. Use it, changed or not, but credit "Ober Driver by armaku" with a link to
 -- https://github.com/armaku-mods/OberDriver on your mod page or in your README, and keep these lines.
 -- Some positions: gtadb.org and all contributors, CC BY 4.0.
--- Drop points 3/4 of RdyeMe, generated from the game's map data: by 500 m cell,
+-- Drop points 3/4 of RydeME Partner, generated from the game's map data: by 500 m cell,
 -- {kind (0 place, 1 house, 2 house with only a mailbox, 3 place and 4 house without a door near enough,
 -- 5 house without a door; 2-4 pickups only), stop x, y, z, heading, door x, y, z, area[, name label (0 for
 -- a house)[, gate {x, y, z, metres to the stop} or 0[, back {x, y, z}, {{spot x, y, z, heading, scenario}}, 1 when the back
 -- point was set by hand (kind 5)[, where a fare waits at a pickup {x, y, z}[, label of the longer name[, the
 -- stop's traffic + 1: 1 car park or lane, 3 main road, else a street[, 1 when the nav mesh does not lead through
 -- the door: the fare does something outside]]]]]]]
--- (decimetres, degrees). The gate: for a stop on a lane or lot the street node RdyeMe's ride search plans from
+-- (decimetres, degrees). The gate: for a stop on a lane or lot the street node RydeME Partner's ride search plans from
 -- and to (simulated routes know no lanes); the GPS route on the map goes to the stop itself.
 return {
     [-300002] = {{0,-12854,-8224,24,86,-12851,-8182,26,40,0x0095BD79,{-12994,-8353,25,19},0,0,0,{-12843,-8199,26},0,1},{1,-13597,-7081,22,277,-13549,-7299,27,40,0,0,0,0,0,{-13597,-7106,22},0,3},{1,-12919,-7890,23,115,-12945,-7701,26,40,0,0,0,0,0,{-12915,-7861,23},0,3},{5,-12873,-5081,23,295,-12810,-5246,28,40,0,0,{-12810,-5246,28},{{-12810,-5246,30,23,0xAB1DF317}},1,{-12867,-5106,23},0,3},{5,-12566,-6778,22,26,-12436,-6686,23,40,0,0,{-12436,-6686,23},{{-12436,-6686,24,296,0xA98783F1},{-12309,-6696,24,205,0xA98783F1},{-12327,-6705,24,205,0x68AA60CB}},1,{-12554,-6747,23},0,3},{5,-12090,-5546,23,25,-12037,-5507,23,40,0,0,{-12037,-5507,23},{{-12037,-5507,24,180,0x53C5566F},{-12008,-5507,24,180,0xA98783F1},{-12004,-5417,23,270,0x53C5566F}},1,{-12063,-5547,23},0,3},{0,-10922,-8982,16,165,-11069,-8877,17,60,0x3F29AE8C,{-10938,-9074,15,9},0,0,0,{-10946,-8977,15},0xEC919F83,1},{0,-13474,-5954,26,191,-13595,-5979,25,40,0x89686DEB,{-12985,-5946,19,50},0,0,0,{-13498,-5959,26},0,1}},

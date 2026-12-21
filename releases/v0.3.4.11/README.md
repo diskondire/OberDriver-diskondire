@@ -2,7 +2,7 @@
 
 **Experimental Windows baseline · GTA VI 1.0.2.1 · VISE 0.9.5 or 0.9.1**
 
-Download **RdyeMePartner-0.3.4.11.zip** under Assets for manual installation. A complete VISE installation is required. The ZIP leaves shared SDK libraries untouched.
+Download [the RydeME Partner 0.3.4.11 ZIP](RdyeMePartner-0.3.4.11.zip) under Assets for manual installation. A complete VISE installation is required. The ZIP leaves shared SDK libraries untouched.
 
 ## Changes
 
@@ -29,7 +29,7 @@ Download **RdyeMePartner-0.3.4.11.zip** under Assets for manual installation. A 
 4. Extract the ZIP to a temporary folder. Copy only the scripts folder
    into the game root beside vise.ini. Merge folders, replacing matching
    mod files. Keep all existing VISE libraries, other mods and driver data.
-5. Restart. Look for [RdyeMe] v0.3.4.11 loaded in vise.log.
+5. Restart. Look for v0.3.4.11 loaded in vise.log.
 
 ## Removal and rollback
 

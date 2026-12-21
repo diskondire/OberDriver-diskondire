@@ -5,11 +5,14 @@ local C=require("rdyeme_config").journey
 local D=require("rdyeme_demand")
 local M={}
 
+function M.estimate(meters,d)
+    local margin=(d.peak and C.peak or 0)+(d.wet>=0.40 and C.heavy or d.wet>0 and C.rain or 0)
+    return math.ceil((C.base+C.perKm*meters/1000)*(1+margin)),margin
+end
+
 function M.start(s,meters,direct)
     if not s.policy.journey or s.journey then return end
-    local d=D.current()
-    local margin=(d.peak and C.peak or 0)+(d.wet>=0.40 and C.heavy or d.wet>0 and C.rain or 0)
-    local base=math.ceil((C.base+C.perKm*meters/1000)*(1+margin))
+    local base,margin=M.estimate(meters,D.current())
     s.journey={base=base,elapsed=0,traffic=0,wait=0,fast=0,unsafe=false,
         initial=math.max(1,direct),last=direct,best=direct,anchor=direct,pending=0,
         checkAt=1,status="On time",showUntil=U.clock+5}

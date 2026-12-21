@@ -22,7 +22,7 @@ function M.membership(s)
     while C.levels[i+1] and s.rides>=C.levels[i+1][2] do i+=1 end
     local level=C.levels[i]
     local nextLevel=C.levels[i+1]
-    local goal=if nextLevel then string.format("%d more trips to %s",nextLevel[2]-s.rides,nextLevel[1]) else "Top membership reached"
+    local goal=if nextLevel then string.format("%d more %s to %s",nextLevel[2]-s.rides,if nextLevel[2]==s.rides+1 then "trip" else "trips",nextLevel[1]) else "Top membership reached"
     return level[1],goal,level[3]
 end
 
@@ -118,9 +118,14 @@ function M.suspend(why)
     window=U.clock+C.repeatWindow
     record(why,seconds)
 end
+function M.safety()
+    if wanted then return "wanted",0 end
+    if untilAt<=U.clock then return "clear",0 end
+    return if reason=="Wanted level" then "cooldown" else "timed",math.max(1,math.ceil(untilAt-U.clock-0.00001))
+end
 function M.status()
-    if wanted then return "Suspended  /  Lose wanted level" end
-    local left=math.max(1,math.ceil(untilAt-U.clock-0.00001))
+    local state,left=M.safety()
+    if state=="wanted" then return "Suspended  /  Lose wanted level" end
     if untilAt>U.clock then return string.format("Suspended  /  %02d:%02d",math.floor(left/60),left%60) end
     return nil
 end

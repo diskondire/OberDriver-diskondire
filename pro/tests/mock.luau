@@ -8,13 +8,22 @@ local function check(v,what)
     checks += 1
 end
 local kv, blobs, logs, keys, buttons, ids = {}, {}, {}, {}, {}, {}
+if not firstUse then kv.rdyeme_guide_v1={seen=true} end
+-- Use the R3 Economy-only test driver's explicit preferences in fare fixtures.
+-- The 0.4 migration suite also starts with empty storage for default checks.
+if not freshProfile then
+    kv.pro_disabled={Saver=true}
+    kv.rdyeme_second_services={Saver=true}
+end
 local gen, writes, credits, money, health, mode, status = 1, 0, 0, 0, 1, "bank", nil
 local low, high, xl = "0xE72C86983FEF4C16", "0x503D4B6178ED53FF", "0x96CED66C211414ED"
 local model, class, doors, seats, bike, blocked, dead, full = low, 1, 6, 3, false, false, false, false
+local passengerSeat=false
 local cab, x, seated, spawned, phone, paused, warp = "cab", 0, false, false, false, false, false
 local action, opened, pending, outcome, tick, unload, reenter, failedWrites
 local hour,minute,rain=11,30,0
 local natives = {}
+local words, promptLabels = {}, {}
 local function native(name,sig,a,b,c,d)
     natives[name] = (natives[name] or 0)+1
     if name=="ENTITY::GET_ENTITY_MODEL" then return if a=="cab" then model else "human"
@@ -26,14 +35,18 @@ local function native(name,sig,a,b,c,d)
     elseif name=="VEHICLE::IS_SEAT_WARP_ONLY" then return warp
     elseif name=="VEHICLE::IS_VEHICLE_SEAT_FREE" then return not full
     elseif name=="ENTITY::IS_ENTITY_DEAD" then return dead
-    elseif name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==-1 then "player" else "rider"
+    elseif name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==-1 and not passengerSeat then "player" else "rider"
     elseif name=="PED::IS_PED_SITTING_IN_VEHICLE" or name=="PED::IS_PED_IN_VEHICLE" then return a=="player" or seated
     elseif name=="TASK::TASK_ENTER_VEHICLE" then seated=true
     elseif name=="MISC::_GET_PAUSE_STATE_FLAGS" then return if paused then 1 else 0
     elseif name=="HUD::_UI_PROMPT_REGISTER_BEGIN" then return natives[name]
     elseif name=="HUD::_UI_PROMPT_SET_CONTROL_ACTION" then ids[a]=b
     elseif name=="HUD::_UI_PROMPT_IS_PRESSED" then return buttons[ids[a]]==true
-    elseif name=="HUD::_UI_PROMPT_IS_VALID" then return true
+    elseif name=="HUD::_UI_PROMPT_DELETE" then ids[a]=nil
+    elseif name=="HUD::_UI_PROMPT_IS_VALID" then return ids[a]~=nil
+    elseif name=="VISE::_SET_TEXT_LABEL" then words[a]=b return true
+    elseif name=="VISE::_CLEAR_TEXT_LABEL" then words[a]=nil return true
+    elseif name=="HUD::UI_PROMPT_SET_TEXT" then promptLabels[a]=b%0x100000000
     elseif name=="VISE::_ADD_CASH" then
         if mode=="error" then error("unavailable") end
         if mode=="ambiguous" then return nil end
@@ -64,7 +77,11 @@ end
 vise.native={call=native,available=yes}
 vise.on_tick=function(f) tick=f end
 vise.on_unload=function(f) unload=f end
-vise.joaat=function(n) return if n=="INPUT_CONTEXT_A" then 1 else 2 end
+vise.joaat=function(n)
+    if n=="INPUT_GAME_MENU_TAB_LEFT" then return 3 end
+    if n=="INPUT_GAME_MENU_TAB_RIGHT" then return 4 end
+    return if n=="INPUT_CONTEXT_A" then 1 else 2
+end
 vise.time={clock=function() return 1 end}
 vise.input={just_pressed=function(k) return keys[k]==true end,pad_just_pressed=function(k) return keys[k]==true end}
 vise.log=function(s) table.insert(logs,s) end

@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's words from the game's own text labels, in the language the game shows (VISE::_GET_TEXT_LABEL reads them;
+-- RydeME Partner's words from the game's own text labels, in the language the game shows (VISE::_GET_TEXT_LABEL reads them;
 -- ~1~ is filled here). Without that native the English words stand in.
 
 local U = require("rdyeme_util")
@@ -9,7 +9,7 @@ local call, log = U.call, U.log
 local M = {}
 
 -- The app's name: the shift title, the focused-app pill, the app screen's head.
-M.TITLE = "RdyeMe Partner"
+M.TITLE = require("rdyeme_config").title
 
 export type Label = { hash: number, en: string }
 

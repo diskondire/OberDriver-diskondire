@@ -3,14 +3,14 @@
 -- like the code. Use it, changed or not, but credit "Ober Driver by armaku" with a link to
 -- https://github.com/armaku-mods/OberDriver on your mod page or in your README, and keep these lines.
 -- Some positions: gtadb.org and all contributors, CC BY 4.0.
--- Drop points 2/4 of RdyeMe, generated from the game's map data: by 500 m cell,
+-- Drop points 2/4 of RydeME Partner, generated from the game's map data: by 500 m cell,
 -- {kind (0 place, 1 house, 2 house with only a mailbox, 3 place and 4 house without a door near enough,
 -- 5 house without a door; 2-4 pickups only), stop x, y, z, heading, door x, y, z, area[, name label (0 for
 -- a house)[, gate {x, y, z, metres to the stop} or 0[, back {x, y, z}, {{spot x, y, z, heading, scenario}}, 1 when the back
 -- point was set by hand (kind 5)[, where a fare waits at a pickup {x, y, z}[, label of the longer name[, the
 -- stop's traffic + 1: 1 car park or lane, 3 main road, else a street[, 1 when the nav mesh does not lead through
 -- the door: the fare does something outside]]]]]]]
--- (decimetres, degrees). The gate: for a stop on a lane or lot the street node RdyeMe's ride search plans from
+-- (decimetres, degrees). The gate: for a stop on a lane or lot the street node RydeME Partner's ride search plans from
 -- and to (simulated routes know no lanes); the GPS route on the map goes to the stop itself.
 return {
     [-799984] = {{5,-39064,84460,18,70,-39086,84671,36,38,0xB97D07EA,{-32682,82489,37,926},{-39086,84671,36},{{-39086,84671,36,0,0x16628BD9},{-39068,84616,36,0,0x3F43F172}},1,{-39056,84484,18},0,1},{5,-35688,81824,715,288,-35564,81572,800,51,0x5911A022,{-37184,80173,951,223},{-35564,81572,800},{{-35564,81572,800,180,0x53C5566F}},1,{-35697,81794,720},0,1}},

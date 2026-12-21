@@ -1,5 +1,5 @@
 --!strict
--- The line at the bottom, one owner for all of RdyeMe's words there: each part puts up and takes off only its own.
+-- The line at the bottom, one owner for all of RydeME Partner's words there: each part puts up and takes off only its own.
 
 local U = require("rdyeme_util")
 local call, log = U.call, U.log

@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe Partner: drive fares in any road vehicle; the phone app signs the driver in and out.
+-- RydeME Partner: drive fares in any road vehicle; the phone app signs the driver in and out.
 
 local Services = require("rdyeme_services")
 local Demand = require("rdyeme_demand")
@@ -11,6 +11,7 @@ local Tiers = require("rdyeme_tiers")
 local Pick = require("rdyeme_pick")
 local Ride = require("rdyeme_ride")
 local App = require("rdyeme_app")
+local Offer = require("rdyeme_offer")
 local Journal = require("rdyeme_journal")
 local Notice = require("rdyeme_notification")
 local Stats = require("rdyeme_stats")
@@ -29,6 +30,7 @@ local BACK_SECONDS, BACK_SHARE = 20, 0.7
 
 local noticeFault = false
 local Career=require("rdyeme_career")
+local Profiles=require("rdyeme_profiles")
 local ready = false
 local start_at: number? = nil
 local had_shift = false
@@ -48,13 +50,14 @@ local function refusal(): string?
     Career.poll(true)
     local hold=Career.status()
     if hold then return hold end
+    if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
+    -- Generate request is a one-shot Developer action. Normal drivers can
+    -- sign in before they have a cab.
+    if not Profiles.dev() then return nil end
     local ped = H.player_ped()
     local veh = if ped ~= nil then H.current_vehicle(ped) else nil
     if veh == nil or not Ride.at_wheel() then
         return Text.get(Text.DRIVER_SEAT)
-    end
-    if on_mission() then
-        return Text.get(Text.UNAVAILABLE_NOW)
     end
     return Tiers.check(veh).reason
 end
@@ -109,7 +112,7 @@ local function seat_tick(dt: number)
     local cab = Ride.cab()
     local before = Seat.out
     Seat.tick(cab, dt)
-    if not ready then
+    if not ready or not cab or (not Ride.on_ride() and not Offer.pending() and not Profiles.dev()) then
         was_out = false
         Line.off("seat")
         return
@@ -184,11 +187,11 @@ local function ready_tick()
     if not ready or on_shift or start_at == nil or U.clock < (start_at :: number) then
         return
     end
-    if not Ride.can_start() then
-        return
-    end
-    start_at = nil
+    -- Retry at most once per second while waiting for eligibility.
+    start_at = U.clock + 1
+    if not Seat.inside or not Ride.can_start() or Career.status() then return end
     Ride.start_shift()
+    if Ride.on_shift() then start_at=nil end
 end
 
 local player_model: string? = nil
@@ -321,7 +324,7 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
-    local displayed, err = pcall(Notice.events,Ride.trip())
+    local displayed, err = pcall(Notice.events,Ride.trip(),Offer.peek())
     if not displayed and not noticeFault then
         noticeFault = true
         log("Notification error: " .. tostring(err))
@@ -345,4 +348,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[RdyeMe] v0.3.4.11 R3 loaded (armaku base 0.5.0), session %d", Pick.session))
+vise.log(string.format("[%s] v0.4.0-dev.10 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))

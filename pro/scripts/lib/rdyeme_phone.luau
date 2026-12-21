@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's screen inside the phone: a display surface of ours put on the phone in the hand, drawn every frame with
+-- RydeME Partner's screen inside the phone: a display surface of ours put on the phone in the hand, drawn every frame with
 -- sprites of our own pictures (as VICEHUSTLING's TRAP app does). Needs VISE ticking every game frame (0.6.0,
 -- game_tick = frame): a frame without the sprites shows the surface empty.
 -- 1.0.2.1: _ALLOCATE_RENDER_TARGET i32,i32,i32,b->i32 (690 x 1206 as the phone's), _UPDATE_RENDER_TARGET_ON_ENTITY
@@ -53,6 +53,8 @@ function M.load()
     load("media/rdyeme_masks.png", "rdyeme_masks", 512, 256)
     load("media/rdyeme_timer.png", "rdyeme_timer", 1024, 1024)
     load("media/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
+    load("media/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
+    load("media/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
 end
 
 function M.ready(): boolean
@@ -157,9 +159,9 @@ local function sprite(p: Pic, x: number, y: number, w: number, h: number, c: Col
         math.floor(a * 255 + 0.5), u1, v1, u2, v2)
 end
 
-function M.ring(x: number, y: number, size: number, frame: number, c: Colour)
-    local u, v = (frame % 8) / 8, math.floor(frame / 8) / 8
-    sprite(pics.rdyeme_timer, x, y, size, size, c, 1, u, v, u + 0.125, v + 0.125)
+-- tools/notification_art.mjs packs the HUD in a 512-unit viewBox at 2x.
+function M.hudArt(x:number,y:number,w:number,h:number,u:number,v:number,uw:number,vh:number,c:Colour)
+    sprite(pics.rdyeme_timer,x,y,w,h,c,1,u/512,v/512,(u+uw)/512,(v+vh)/512)
 end
 
 function M.rect(x: number, y: number, w: number, h: number, c: Colour, a: number?)
@@ -197,7 +199,57 @@ local UI = {
 
 } :: { [string]: { number } }
 
+-- Pixel bounds in the approved menu sheet compiled by tools/menu_art.mjs.
+local MENU: {[string]:{number}} = {
+    logo={3,1220,392,392}, headerLogo={1160,1480,128,128}, wordmark={415,1257,370,115}, background={1060,1500,20,20}, footer={1110,1500,20,20},
+    rowOff={406,1455,607,170}, rowOn={808,1279,607,170},
+    sunset={0,0,690,1206}, driver1={704,196,168,212}, driver2={880,196,168,212},
+    pickupArt={1056,196,228,212}, dispatchArt={1296,196,228,212},
+}
+for i,name in {"home","car","activity","career","settings","bell","star","clock","power","crown","fuel","receipt",
+    "sun","chevron","check","checkCircle","lock","route","code","shield","trend","users","user","trophy",
+    "pin","money","flag","wrench","help","info","back","close","play","pause","comfort","bike"} do
+    MENU[name] = {704+(i-1)%12*64,math.floor((i-1)/12)*64,64,64}
+end
+for i,name in {"calendar","week","warning"} do
+    MENU[name]={416+(i-1)*64,1380,64,64}
+end
+for i,name in {"tier1","tier2","tier3","tier4","tier5","safe","wanted","timed"} do
+    MENU[name]={1424,1280+(i-1)*43,108,40}
+end
+for i,name in {"offline","online","selected","panel","primary"} do
+    MENU[name] = {704,420+(i-1)*168,610,156}
+end
+for i,name in {"Moto","Saver","Economy","Economy XL","Premium","Premium XL","Executive"} do
+    MENU[name] = {1328,420+(i-1)*120,154,112}
+end
+
+-- Dark atlas fills brighten on the phone's linear target. Attenuate only
+-- surfaces. Leave glyphs, portraits, vehicles and branding at full colour.
+local DARK = {40, 38, 48}
+local BANNER = {84, 72, 100}
+local ACCENT = {144, 102, 172}
+local SURFACE: {[string]: Colour} = {
+    panel=DARK, rowOff=DARK, rowOn=DARK, offline=BANNER, online=BANNER,
+    selected=ACCENT, primary=ACCENT, sunset=BANNER,
+    tier1=DARK, tier2=DARK, tier3=DARK, tier4=DARK, tier5=DARK,
+    safe=DARK, wanted=DARK, timed=DARK,
+}
+local UNTINTED={255,255,255}
+function M.menu(name:string,x:number,y:number,w:number,h:number,c:Colour?,a:number): boolean
+    local p,b=pics.rdyeme_menu,MENU[name]
+    if not p or not b then return false end
+    sprite(p,x,y,w,h,c or SURFACE[name] or UNTINTED,a,b[1]/p.w,b[2]/p.h,(b[1]+b[3])/p.w,(b[2]+b[4])/p.h)
+    return true
+end
+
 function M.drawing(name: string, x: number, y: number, w: number, h: number, c: Colour, a: number?)
+    -- Preserve the transparent border and original colours. The old atlas
+    -- still supplies a fallback on hosts that reject the standalone picture.
+    if name=="mark" and pics.rdyeme_mark then
+        sprite(pics.rdyeme_mark,x,y,w,h,UNTINTED,a or 1,0,0,1,1)
+        return
+    end
     local p, b = pics.rdyeme_ui, UI[name]
     if p ~= nil then
         sprite(p, x, y, w, h, c, a or 1, b[1] / p.w, b[2] / p.h, (b[1] + b[3]) / p.w, (b[2] + b[4]) / p.h)
