@@ -1,5 +1,12 @@
 # RdyeMe Partner
 
+## 0.3.4.7 — Group pickup baseline
+
+- Try positions beside the first rider using the walking route and measured ground height. Reuse the original waiting point only after the rider moves clear.
+- Reserve separate passenger seats and approach the correct door before entry. Keep one fare for the group.
+- Log placement rejections and native creation times. Two live pickups seated both riders. Brief creation hitches remain.
+- Provide a manual ZIP with the 69 verified runtime files, installation guide and credits. Keep managed Python installs for development.
+
 ## 0.3.4 · Development build
 
 - Show the profile chooser on first open. Replace continuous Instant dispatch with a single Developer request and return offline when it ends.

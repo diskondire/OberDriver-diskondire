@@ -11,7 +11,7 @@ local call, log, distance = U.call, U.log, U.distance
 local M = {}
 
 type Point = { x: number, y: number, z: number }
-export type Settling = { pickup: Pick.Place, spot: Point?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
+export type Settling = { pickup: Pick.Place, spot: Point?, spotReached: boolean?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
     spot_cleared: string?, door_cand: Point?, door_ask: number?, door_done: boolean?, door_cleared: string?,
     door_at: Point?, variant: string?, timer: number }
 
@@ -137,6 +137,7 @@ function M.settle(j: Settling, d: number): string
             return "busy"
         end
         j.spot = spot
+        j.spotReached = true
         log(string.format("fare spot %.1f %.1f %.1f, walk from the kerb %.1f m (%d points)", spot.x, spot.y, spot.z,
             w.length, #w.points))
         j.door_cand = door_candidate(p, spot)

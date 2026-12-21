@@ -1,4 +1,4 @@
-r"""RdyeMe Partner 0.3.4 | Fresh install or managed update through 0.3.3
+r"""RdyeMe Partner 0.3.4.7 | Fresh install or managed update through 0.3.4.6
 Close GTA VI, VISE and your launcher first. Keep this file for rollback.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
@@ -13,7 +13,7 @@ import tempfile
 import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
-NEW = ".rdyeme-0.3.4.json"
+NEW = ".rdyeme-0.3.4.7.json"
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -204,7 +204,7 @@ def apply(root, action):
         raise
     if reverse:
         return f"Restored and verified {last}" if last else "Uninstalled. Driver data retained."
-    return "Installed and verified RdyeMe Partner 0.3.4."
+    return "Installed and verified RdyeMe Partner 0.3.4.7."
 
 
 def main():
@@ -212,7 +212,7 @@ def main():
     root = Path(r"L:\VODKA")
     while True:
         print("Game folder", root)
-        choice = input("\n1  Install 0.3.4\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
+        choice = input("\n1  Install 0.3.4.7\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
         if choice == "f":
             folder = input("Game folder > ").strip().strip('"')
             if folder:

@@ -22,9 +22,9 @@ try {
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
-  for (const name of ['modules','core','flow','patience','notification','events','combined','journey','brand','phone','career','group','party','profiles','safety34']) {
-    const world = ['flow','group','party','profiles','safety34'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
-    const passengers = ["group","party"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
+  for (const name of ['modules','core','flow','patience','notification','events','combined','journey','brand','phone','career','group','boarding','party','spawn','profiles','safety34']) {
+    const world = ['flow','group','party','spawn','boarding','profiles','safety34'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
+    const passengers = ["group","party","spawn","boarding"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
     const test = world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')
     await vm.loadstring(bundle+host+'\n'+test,name,true)()
     log(name,'passed')

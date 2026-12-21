@@ -33,9 +33,10 @@ def test(versions):
             assert snapshot(root) == before[-1]
             apply(root, "1")
             assert version in apply(root, "2")
-            assert (s / "lib/rdyeme_group.luau").exists() == (version in ("0.3.0","0.3.1","0.3.2","0.3.3","0.3.4"))
-            assert (s / "lib/rdyeme_party.luau").exists() == (version in ("0.3.1","0.3.2","0.3.3","0.3.4"))
-            assert (s / "lib/rdyeme_profiles.luau").exists() == (version in ("0.3.3","0.3.4"))
+            release = tuple(map(int, version.split(".")))
+            assert (s / "lib/rdyeme_group.luau").exists() == (release >= (0,3,0))
+            assert (s / "lib/rdyeme_party.luau").exists() == (release >= (0,3,1))
+            assert (s / "lib/rdyeme_profiles.luau").exists() == (release >= (0,3,3))
             assert version in (s / "rdyeme_partner.luau").read_text(encoding="utf8")
             assert (root / "save.sav").read_bytes() == b"fixture"
         for version in reversed(versions):
@@ -50,5 +51,8 @@ if __name__ == "__main__":
     test(["0.3.0","0.3.1","0.3.2"])
     test(["0.3.3"])
     test(["0.3.3","0.3.4"])
+    test(["0.3.4","0.3.4.1","0.3.4.2"])
+    test(["0.3.4","0.3.4.2"])
+    test(["0.3.4","0.3.4.1","0.3.4.2","0.3.4.3"])
     test(["0.3.2","0.3.3"])
     test(["0.3.1","0.3.2"])

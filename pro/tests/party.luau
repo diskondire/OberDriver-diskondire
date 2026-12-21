@@ -43,6 +43,10 @@ selectRow() back() back()
 Stats.now.rides=0 Stats.now.stars=0 Stats.now.reviews=0
 back() close()
 cfg.groups.weights.Economy={0,100,0}
+loaded.rdyeme_board.groupRoute=function() return {{x=100,y=0,z=0}} end
+loaded.rdyeme_board.atDoor=yes
+loaded.rdyeme_walk.start=yes
+loaded.rdyeme_walk.tick=function() return "there" end
 local original=vise.native.call
 local block=nil
 local movingX=102
@@ -91,16 +95,18 @@ check(exits.A==1 and exits.B==1,"normal group exits")
 for _,failure in {"B","A"} do
     j=startGroup(failure)
     runUntil(function() return j.phase=="ride" end,"one rider fallback",320)
-    check(j.reduced and j.record.row.riders==1 and j.fare~=failure and #entered==3,"retry then keep seated rider")
+    check(j.reduced and j.record.row.riders==1 and j.fare~=failure and #entered==2,"keep seated rider without retargeting")
     check(j.record.row.boardSeconds>=25 and releases[failure]==1,"recovery recorded")
     deliver(j)
 end
 j=startGroup("B")
-runUntil(function() return j.boarded end,"first seated for retry",45)
+runUntil(function() return j.boarded end,"first seated",45)
 check(lines["1 Seated  /  2 Boarding"],"live boarding status")
-block=nil
-runUntil(function() return j.phase=="ride" end,"retry succeeds",150)
-check(j.both and not j.reduced and #entered==3,"recovery kept both")
+for i=1,140 do frame() end
+check(#entered==2,"no retry")
+occupants[entered[2].seat]="B" seatOf.B=entered[2].seat
+runUntil(function() return j.phase=="ride" end,"late entry",15)
+check(j.both and not j.reduced and #entered==2,"late rider kept seat")
 deliver(j)
 j=startGroup(nil)
 runUntil(function() return #roster==1 end,"lead creation",12)
@@ -114,17 +120,37 @@ for i=1,140 do
     movingX=118-i*.1
     frame()
 end
-check(#entered==3 and entered[3].name=="A","retry stationary rider only")
+check(#entered==2,"no cross-seat reassignment")
 movingX=102
-runUntil(function() return #entered==4 end,"second rider stops",70)
-check(entered[4].name=="B","independent stall timer")
 runUntil(function() return not Ride.on_ride() end,"neither rider boards",320)
 check(j.record.row.total==0 and j.record.row.stars==0 and releases.A==1 and releases.B==1,"both blocked no penalty")
+local normal=Pick.pavement
+for _,fails in {6,16,32} do
+    j=startGroup(nil)
+    runUntil(function() return #roster==1 end,"first spawned",15)
+    local probes=0
+    Pick.pavement=function(q)
+        probes+=1
+        if probes<=fails then return nil end
+        return q
+    end
+    runUntil(function() return j.phase=="ride" end,"bounded second spawn",400)
+    check(probes==math.min(fails+1,32),"probe count")
+    if fails==32 then
+        check(j.reduced and #requested==1 and j.record.row.boardSeconds>=25,"safe fallback")
+        for pos=200,2100,100 do x=pos frame() end
+        frame()
+    else
+        check(j.both and #requested==2 and #entered==2,"rider recovered")
+        deliver(j)
+    end
+    Pick.pavement=normal
+end
 j=startGroup("both")
 runUntil(function() return #entered==2 end,"waiting to board",40)
-check(Ride.driverCancel(j) and releases.A==1 and releases.B==1 and credits==5,"cancel concurrently")
+check(Ride.driverCancel(j) and releases.A==1 and releases.B==1 and credits==8,"cancel concurrently")
 j=startGroup("B")
 runUntil(function() return j.boarded end,"one seated",40)
 unload("test")
-check(releases.A==1 and releases.B==1 and not Ride.busy() and credits==5,"unload mid boarding")
+check(releases.A==1 and releases.B==1 and not Ride.busy() and credits==8,"unload mid boarding")
 print("One-stop group checks",checks)

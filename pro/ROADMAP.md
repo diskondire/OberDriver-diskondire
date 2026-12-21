@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.4 planning
+
+Start from the [v0.3.4.7 baseline and handoff](../docs/RdyeMePartner-v0.4-Handoff-0.3.4.7.md). Validate ZIP migration and discuss the phone layout before expanding scope.
+
 ## 0.3.4 field testing
 
 Validate the [safety and fuel-stop checks](README.md#passenger-safety-and-pump-stops) and one-shot Developer requests before the v0.4 transition. Check a cold restart, profile retention, long names and frame stability in-game.

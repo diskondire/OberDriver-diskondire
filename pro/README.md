@@ -1,18 +1,40 @@
-# RdyeMe Partner 0.3.4 test build
+# RdyeMe Partner 0.3.4.7 test build
 
 Windows with GTA VI 1.0.2.1 and VISE 0.9.1. The target launcher is VODKA 0.7.7.
 
 ## Installation
 
-Build locally with `python tools/build.py` from pro or use the private test installer RdyeMePartner-0.3.4.py. Use Python 3.10 or newer. No pip packages are required.
+1. Finish your ride and close the game and launcher. Back up scripts including
+   hidden files. Keep a copy of any custom configuration.
+2. Extract this ZIP to a temporary folder. Copy ONLY the scripts folder into
+   the game root beside vise.ini and merge folders. Do not replace the whole
+   scripts directory. Disable any original OberDriver entry first.
+3. Check scripts/rdyeme_partner.luau exists, without a nested scripts/scripts.
+   Launch the game. Look for [RdyeMe] v0.3.4.7 loaded in vise.log.
+
+Already on the Python-installed v0.3.4.7? No installation is needed.
+Older Python installs: move the old scripts/.rdyeme-<version>.json receipt
+to your backup before merging. Keep it for rollback. This ZIP does not
+migrate legacy Ober Pro installations or preserve edits to packaged files.
+Replace only matching mod files. Keep scripts/.data and other mods intact.
+After switching to ZIP, use manual upgrades and rollback.
+
+To remove, close the game and remove only the files inside this archive's
+scripts folder from the corresponding locations. For rollback restore those
+files and any matching receipt from the same backup. Keep driver data.
+Never remove the whole scripts, lib or media directory.
+
+## Private development installer
+
+For managed builds only, run `python tools/build.py` with Python 3.10 or newer. No pip packages are required.
 
 1. Finish any trip and close the game and launcher. Back up scripts, including hidden files and profiles.
 2. For a fresh setup, install VISE first. Make sure scripts/lib and scripts/media exist. Disable the original Ober Driver entry and any duplicate drivers. Leave managed Pro 0.1.5.2 or RdyeMe 0.2.0/0.2.1/0.2.3/0.2.4/0.3.0/0.3.1/0.3.2/0.3.3 in place for automatic migration.
 3. Run the installer from any folder. The default is `L:\VODKA`. Press **F** to change the game folder.
 4. **2** verifies without writing. **1** installs and verifies. The installer stops if it detects local changes or conflicting files. Keep the hidden receipt.
-5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.4 in vise.log.
+5. Launch the game and look for the cowgirl icon and [RdyeMe] v0.3.4.7 in vise.log.
 
-## Rollback
+## Private installer rollback
 
 Close the game and launcher, open the same installer and press **3**. It restores the previous managed files and receipt, or removes the driver after a fresh install. It retains the preferences and ride history. The 0.1.5.2 profile follows its script name in both directions. The updater never edits game saves.
 
@@ -131,8 +153,8 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. Place the private 0.3.3 installer under dist for upgrade tests.
 
 - 59 Luau files compiled. All 15 simulated suites passed, including payment reentry, service classification, collision feedback, wanted interruptions, date changes and stacked goals.
-- The Windows fixture passed fresh install, duplicate and conflict refusal, version checks, uninstall, 0.3.3 upgrade, edited-file refusal, six injected write failures and byte-for-byte rollback. A temporary ZIP dry run verified the 69 runtime files and excluded private data. ZIP migration and public release remain planned for v0.4.
-- Live 0.3.4 gameplay, frame rate, HDR and crash stability remain unverified. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
+- The Windows fixture passed fresh install, duplicate and conflict refusal, version checks, uninstall, 0.3.3 upgrade, edited-file refusal, six injected write failures and byte-for-byte rollback. A temporary ZIP dry run verified the 69 runtime files and excluded private data. The v0.3.4.7 ZIP passed clean extraction and a simulated v0.3.4.6 file upgrade.
+- Both riders boarded in two live v0.3.4.7 group tests. Frame rate, HDR and crash stability still require testing. The 0.3.0 log measured 60.4 and 55.9 ms inside VISE::_CREATE_PED. The host and game portions cannot be separated from these timings. Group creation is staggered and pending spawn scans after the first check are limited to 10 Hz. Each creation can still cause a hitch. Mocks cannot validate live pathfinding, NPC behaviour, sprite layout or FPS. The cause of the earlier traffic crash is unconfirmed.
 - VISE storage defaults to 64 KiB per script. Full storage may leave new receipts in memory only.
 
 ## Changes from 0.2.3

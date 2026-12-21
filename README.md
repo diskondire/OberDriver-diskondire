@@ -1,6 +1,6 @@
 <img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RdyeMe Partner">
 
-# RdyeMe Partner v0.3.4
+# RdyeMe Partner v0.3.4.7
 
 **Development build** · Windows · GTA VI 1.0.2.1 · VISE 0.9.1 · VODKA 0.7.7 target
 
@@ -22,9 +22,11 @@ Choose **Developer → Home → Generate request**, then close the phone. One ta
 
 Two qualifying collisions end a normal passenger ride. Saver allows three strikes. Severe damage can still end any ride immediately. The game does not confirm fuel purchases to this mod. A sustained stop beside a pump starts a visible timer. See the [rules and test checklist](pro/README.md#passenger-safety-and-pump-stops).
 
-## Run the development build
+## Install the development build
 
-Start with the [setup and rollback guide](pro/README.md). From the repository root run `python pro/tools/build.py` with Python 3.10 or newer to build a local installer. The GitHub source archive is a development checkout. A ready-to-extract release ZIP is planned for v0.4.
+[Download v0.3.4.7 ZIP](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/develop/releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip) · [Installation and rollback](pro/README.md) · [v0.4 handoff](docs/RdyeMePartner-v0.4-Handoff-0.3.4.7.md)
+
+Close the game and back up scripts. Extract the ZIP and merge its scripts folder into the game root. Existing Python-managed installations should read the migration instructions first. No Python is needed to play.
 
 [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/) · [Roadmap](pro/ROADMAP.md) · [Known limitations](pro/README.md#verification) · [Previous candidate](releases/v0.2.3/)
 

@@ -16,8 +16,8 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NEW = DIST / "RdyeMePartner-0.3.4.py"
-OLD = DIST / "RdyeMePartner-0.3.3.py"
+NEW = DIST / "RdyeMePartner-0.3.4.7.py"
+OLD = DIST / "RdyeMePartner-0.3.4.6.py"
 
 def fixture(folder):
     game = folder / "fixture"
@@ -60,7 +60,7 @@ def verify():
         apply(game, "2")
         assert snapshot(game) == clean
         apply(game, "1")
-        assert "0.3.4" in apply(game, "2")
+        assert "0.3.4.7" in apply(game, "2")
         expect_block(game, lambda: apply(game, "1"))
         assert all((scripts / k).read_bytes() == v for k,v in files.items())
         apply(game, "3")
@@ -82,7 +82,7 @@ def verify():
             config.write_bytes(b"-- local edit")
             expect_block(game, lambda: apply(game, "1"))
             config.write_bytes(previous[config.relative_to(game)])
-            assert "0.3.3" in apply(game, "2")
+            assert "0.3.4.6" in apply(game, "2")
             assert snapshot(game) == previous
             for direction in ("1","3"):
                 steps = app["plan"](game)[1]
@@ -105,7 +105,7 @@ def verify():
                 for name,value in clean.items():
                     assert (game / name).read_bytes() == value
             assert snapshot(game) == previous
-            print("PASS 0.3.3 upgrade, local edit refusal, six interruptions and exact rollback")
+            print("PASS 0.3.4.6 upgrade, local edit refusal, six interruptions and exact rollback")
         else:
             print("SKIP previous version fixture absent")
         # Packaging feasibility only. Never distribute this temporary archive.

@@ -135,6 +135,7 @@ type Job = {
     pickup: Place,
     spot: Point?,
     spawn_at: Point?,
+    spotReached: boolean?,
     spot_cand: Point?,
     spot_ask: number?,
     door_cand: Point?,
