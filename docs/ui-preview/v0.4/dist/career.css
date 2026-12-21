@@ -1,0 +1,100 @@
+/* Career keeps the current tier in focus; comparison lives on its own page. */
+.career-screen { gap: 16px; }
+.career-screen .career-identity { padding-bottom: 0; }
+.career-membership { position: relative; padding: 20px; overflow: hidden; }
+.career-membership .membership-heading .eyebrow { font-size: 12px; letter-spacing: .13em; margin: 0; }
+.career-membership > h3 { font-size: 34px; line-height: 1.1; margin-top: 14px; }
+.career-membership > p { font-size: 14px; line-height: 1.5; margin-top: 7px; }
+.career-membership .membership-progress { margin-top: 21px; }
+.career-membership .membership-progress .spread { font-size: 14px; gap: 8px; flex-wrap: wrap; }
+.career-membership .membership-progress small { font-size: 13px; line-height: 1.5; }
+.career-membership .membership-compare-button { margin-top: 18px; min-height: 46px; border-color: #ab88c14d; background: #17111f77; font-size: 15px; }
+.career-membership.gold .membership-compare-button { color: #f4d9ac; border-color: #d5b27766; background: #1d171bb3; }
+.career-membership.platinum .membership-compare-button { color: #efe9fc; border-color: #cdc4df66; }
+.career-screen .career-stats { margin-top: 24px; padding: 3px 0 5px; }
+.career-earnings { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 14px 0 16px; border-bottom: 1px solid #322a3c; font-size: 14px; color: #bdb1ca; }
+.career-earnings > .icon { width: 19px; height: 19px; color: #c6a1e5; }
+.career-earnings > strong { margin-left: auto; color: #f2eaf8; font-size: 19px; font-weight: 600; }
+.benefits-heading { margin-bottom: 0; align-items: baseline; }
+.benefits-heading h3 { font-size: 18px; }
+.benefits-heading > span { font-size: 12px; color: #a99ab9; }
+.career-benefits { display: grid; gap: 12px; }
+.career-benefit { display: grid; grid-template-columns: 39px minmax(0,1fr) 16px; align-items: center; gap: 12px; padding: 14px 12px; width: 100%; text-align: left; border: 1px solid #37303f; border-radius: 15px; background: #1b1722; color: #eee6f6; transition: background 130ms ease, border-color 130ms ease; }
+.career-benefit.illustrated { grid-template-columns: 90px minmax(0,1fr) 16px; padding: 10px; gap: 12px; min-height: 116px; }
+.career-benefit:hover { background: #241b2d; border-color: #745287; }
+.career-benefit > .icon { width: 16px; height: 16px; color: #b29ac2; }
+.benefit-art, .benefit-dialog-art { display: block; background-image: url('./assets/career-benefits.png'); background-repeat: no-repeat; background-color: #24182e; }
+.benefit-art { width: 90px; height: 90px; border-radius: 10px; background-size: 200% 100%; border: 1px solid #ffffff0c; }
+.benefit-art--pickup { background-position: 0% 50%; }
+.benefit-art--dispatch { background-position: 100% 50%; }
+.benefit-copy { display: block; min-width: 0; }
+.benefit-copy > strong { display: block; font-size: 16px; font-weight: 610; line-height: 1.35; }
+.benefit-copy > span { display: block; line-height: 1.45; }
+.benefit-value { font-size: 13px; margin-top: 6px; color: #c8b8d7; }
+.benefit-value.available { color: #bfa0dc; }
+.benefit-value.locked { color: #aa9db6; }
+.benefit-detail { font-size: 13px; margin-top: 3px; color: #b4a7bf; }
+.benefit-symbol { display: flex; align-items: center; justify-content: center; width: 39px; height: 39px; border-radius: 11px; color: #c697ed; background: #302039; }
+.benefit-symbol .icon { width: 22px; height: 22px; }
+.career-screen > .quick-actions { margin-top: 4px; }
+
+.comparison-context { display: flex; flex-direction: column; gap: 5px; padding: 13px 15px; border: 1px solid #41314e; border-radius: 12px; background: #241a2e; color: #c2adcf; font-size: 13px; }
+.comparison-context > span:first-child { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.comparison-context .icon { width: 18px; height: 18px; color: #d1a9f1; }
+.comparison-context strong { color: #efe1fb; margin-left: auto; }
+.membership-intro { color: #b8a9c5; font-size: 14px; line-height: 1.6; }
+.membership-tiers { display: grid; gap: 14px; }
+.tier-comparison { --tier-color: #c2997e; --tier-wash: #32231e; padding: 17px; border: 1px solid #42333f; border-radius: 16px; background: #1b161f; position: relative; overflow: hidden; }
+.tier-comparison.silver { --tier-color: #c4c6d5; --tier-wash: #2b2b38; border-color: #41404d; }
+.tier-comparison.gold { --tier-color: #f1ca7e; --tier-wash: #392d1d; border-color: #695036; background: linear-gradient(120deg,#292019,#1c1721); }
+.tier-comparison.platinum { --tier-color: #e0d4f4; --tier-wash: #37313f; border-color: #5c5169; background: linear-gradient(120deg,#292330,#1b1721); }
+.tier-comparison.diamond { --tier-color: #b9c2ff; --tier-wash: #282841; border-color: #4a4366; }
+.tier-comparison.is-current { box-shadow: inset 3px 0 var(--tier-color); }
+.tier-comparison-heading { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 10px; }
+.tier-emblem { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: var(--tier-wash); color: var(--tier-color); }
+.tier-emblem .icon { width: 23px; height: 23px; }
+.tier-comparison-heading h3 { color: var(--tier-color); font-size: 20px; font-weight: 620; line-height: 1.2; }
+.tier-comparison-heading p { font-size: 12px; margin-top: 5px; color: #b6a8c1; line-height: 1.45; }
+.tier-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.4; color: #b3a4bf; padding: 4px 0; white-space: nowrap; }
+.tier-status .icon { width: 14px; height: 14px; }
+.tier-status.current { color: var(--tier-color); }
+.tier-status.earned { color: #adc3b6; }
+.tier-headline { margin-top: 18px; font-size: 16px; color: #eee4f4; font-weight: 550; line-height: 1.45; }
+.tier-highlights { margin: 9px 0 14px; padding-left: 17px; display: grid; gap: 5px; color: #bfb2cb; font-size: 14px; line-height: 1.55; }
+.tier-highlights li::marker { color: var(--tier-color); }
+.tier-dispatch { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid #ffffff13; padding-top: 12px; font-size: 13px; line-height: 1.4; }
+.tier-dispatch > span { display: flex; align-items: center; gap: 6px; color: #b8a9c4; }
+.tier-dispatch .icon { width: 16px; height: 16px; }
+.tier-dispatch > strong { color: var(--tier-color); font-weight: 600; white-space: nowrap; }
+.tier-remaining { margin-top: 10px; font-size: 12px; line-height: 1.5; color: #ab9ab9; }
+.membership-rules { border-top: 1px solid #39303f; padding-top: 20px; }
+.membership-rules h3 { font-size: 17px; color: #e8dcef; margin-bottom: 13px; }
+.membership-rules p { margin-top: 12px; color: #b5a5c2; font-size: 14px; line-height: 1.65; }
+.membership-rules strong { color: #d8c6e5; font-weight: 560; }
+.benefit-dialog-art { width: 100%; height: 146px; border-radius: 12px; margin-bottom: 15px; background-size: 200% auto; }
+.benefit-dialog-art.benefit-art--pickup { background-position: 0% 65%; }
+.benefit-dialog-art.benefit-art--dispatch { background-position: 100% 55%; }
+.dialog-body .benefit-dialog-status { font-size: 16px; font-weight: 600; color: #e0b7fb; }
+.dispatch-rules { margin: 16px 0; border: 1px solid #4b385b; border-radius: 12px; overflow: hidden; }
+.dispatch-rules > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; padding: 11px; border-top: 1px solid #4b385b; font-size: 14px; line-height: 1.45; }
+.dispatch-rules > div:first-child { border-top: 0; }
+.dispatch-rules dt { color: #c5b3d2; }
+.dispatch-rules dd { margin: 0; text-align: right; color: #eee3f5; }
+html[data-large-text="true"] .benefit-copy > strong { font-size: 17px; }
+html[data-large-text="true"] .benefit-value,
+html[data-large-text="true"] .benefit-detail,
+html[data-large-text="true"] .tier-highlights,
+html[data-large-text="true"] .membership-rules p { font-size: 15px; }
+@media (max-width: 370px) {
+  .career-membership { padding: 17px; }
+  .career-benefit.illustrated { grid-template-columns: 72px minmax(0,1fr) 14px; gap: 9px; }
+  .benefit-art { width: 72px; height: 88px; background-size: 244.45% 100%; }
+  .benefit-art--pickup { background-position: 7% 50%; }
+  .benefit-art--dispatch { background-position: 93% 50%; }
+  .tier-comparison { padding: 14px; }
+  .tier-comparison-heading { grid-template-columns: 31px minmax(0,1fr) auto; gap: 7px; }
+  .tier-emblem { width: 31px; height: 35px; border-radius: 9px; }
+  .tier-comparison-heading h3 { font-size: 18px; }
+  .tier-status { font-size: 12px; }
+  .tier-status .icon { width: 12px; height: 12px; }
+}
