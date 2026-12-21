@@ -4,12 +4,19 @@ local J=require("rdyeme_journal")
 kv.pro_trip_1={id=1,service="Comfort",rate=1.6,stars=5,status="Completed",total=34}
 J.count=1
 local title
+local attempts=0
 vise.gameui.phone.app_add=function(key,label,icon)
     title=label
-    check(icon=="rdyeme_mark","launcher uses circular logo")
+    check(icon=="rdyeme_icon","launcher uses circular logo")
+    attempts+=1
+    if attempts==1 then return false,"invalid_arg" end
     return 7
 end
 require("rdyeme_config").groups.enabled=false
+frame(.1) frame(.5)
+check(attempts==1,"retry is delayed")
+frame(2.1)
+check(attempts==2,"retry after registration failure")
 phone=true event(0xE15DE0A1)
 check(title=="RydeME Partner" and lines["Choose driver"] and not lines["Select Driver"],"tile and splash brand")
 selectRow() frame(1.8)

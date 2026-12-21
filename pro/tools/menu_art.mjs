@@ -72,6 +72,7 @@ for (const [i,model] of vehicles.entries()) {
 }
 svg.push('</svg>')
 mkdirSync(out,{recursive:true})
+await sharp('scripts/media/rdyeme_mark.png').resize(128,128).png().toFile(join(out,'rdyeme_icon.png'))
 const data=svg.join('\n')
 writeFileSync(join(out,'rdyeme_menu.svg'),data)
 writeFileSync(join(out,'rdyeme_menu.png'),new Resvg(data).render().asPng())

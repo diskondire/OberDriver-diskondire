@@ -25,7 +25,6 @@ local pics: { [string]: Pic } = {}
 type Face = { px: number, ascent: number, descent: number, glyphs: { [number]: { number } }, kern: { [number]: number } }
 local FACES = (Glyphs.faces :: any) :: { [string]: Face }
 local loaded = false
-local markKey: any = nil
 
 local rt, rt_was, phone: string?, linked, drawn = -1, -1, nil, false, 0
 
@@ -36,7 +35,6 @@ local function load(path: string, name: string, w: number, h: number)
     end
     local ok, key, err = pcall(g.picture_load, path, name)
     if ok and key then
-        if name == "rdyeme_mark" then markKey = key end
         pics[name] = { key = tostring(key), hash = vise.joaat(name), w = w, h = h }
     else
         log(string.format("phone screen: picture %s not loaded: %s", name, tostring(if ok then err else key)))
@@ -57,12 +55,6 @@ function M.load()
     load("media/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
     load("media/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
     load("media/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
-end
-
--- Share the raw picture handle with the launcher. Never load a name twice.
-function M.appIcon(): any
-    M.load()
-    return markKey
 end
 
 function M.ready(): boolean

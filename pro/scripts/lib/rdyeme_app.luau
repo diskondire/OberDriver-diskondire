@@ -5,7 +5,6 @@ local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
 local Stats = require("rdyeme_stats")
 local Screen = require("rdyeme_screen")
-local Phone = require("rdyeme_phone")
 
 local call, log = U.call, U.log
 
@@ -62,6 +61,7 @@ local SCREEN_LABELS = { LBL_HEAD, LBL_HEAD_2, LBL_SUB, LBL_ROW0, LBL_ROW1, LBL_S
     LBL_ROW2_ALT }
 local live_shown: { [number]: number } = {}
 local app_asked = false
+local retryAt, attempts = 0, 0
 local app_id: number? = nil
 local app_icon: any = 0
 local in_ours = false
@@ -80,11 +80,13 @@ local function add_app()
         log("phone app: no vise.gameui.phone.app_add")
         return
     end
+    attempts += 1
+    retryAt = U.clock + 2
     local ok, id, err = pcall(phone.app_add, APP_KEY, Text.TITLE, app_icon, CLONE_OF)
     if ok and type(id) == "number" and id ~= 0 then
         app_id = id
     end
-    log(string.format("phone app %s: %s %s", Text.TITLE, tostring(if ok then id else "error"),
+    log(string.format("phone app %s attempt %d icon=%s: %s %s", Text.TITLE, attempts, tostring(app_icon), tostring(if ok then id else "error"),
         tostring(if ok then err else id)))
 end
 
@@ -92,8 +94,8 @@ end
 local function setup_app()
     app_asked = true
     local gameui = (vise :: any).gameui
-    app_icon = Phone.appIcon() or 0
-    if app_icon == 0 and gameui ~= nil and gameui.picture_load ~= nil then
+    -- The launcher uses the original dedicated 128px picture registration.
+    if gameui ~= nil and gameui.picture_load ~= nil then
         local ok, key, err = pcall(gameui.picture_load, APP_ICON, "rdyeme_icon")
         if ok and key then
             app_icon = key
@@ -405,6 +407,8 @@ end
 function M.tick()
     if not app_asked then
         setup_app()
+    elseif app_id == nil and attempts > 0 and attempts < 3 and U.clock >= retryAt then
+        add_app()
     end
     focus_tick()
     phone_tick()

@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**v0.4.0-dev.1 · Development build for Windows**
+**v0.4.0-dev.2 · Development build for Windows**
 The [current public release is v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3). This branch contains the first 0.4 changes for offline testing. Native GTA VI and VISE validation is pending.
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.

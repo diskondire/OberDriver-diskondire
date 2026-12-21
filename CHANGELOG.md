@@ -1,6 +1,10 @@
 # RydeME Partner
 
-## 0.4.0-dev.1 · In development
+## 0.4.0-dev.2 · In development
+
+- Restore the dedicated 128px launcher picture and retry failed phone registration twice. Upgrade directly from dev.1.
+
+## 0.4.0-dev.1
 
 - Use the supplied circular RydeME Partner launcher and HUD logo. Show the approved square logo, wordmark, sunset and driver portraits inside the phone.
 - Open the Driver guide on first use. Compare five membership tiers in Career, check pickup protection and dispatch details, and browse Activity by rides, earnings or insights.
