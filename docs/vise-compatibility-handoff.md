@@ -1,5 +1,7 @@
 # RydeME Partner — VISE compatibility handoff (v0.4)
 
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+
 **Updated:** 2026-12-21  
 **Owner:** VISE Compatibility Agent  
 **Status:** Preliminary review complete; provisionally approved for development; runtime certification pending.

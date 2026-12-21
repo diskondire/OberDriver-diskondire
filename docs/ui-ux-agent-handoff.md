@@ -1,5 +1,7 @@
 # RydeME Partner v0.4 — approved UI/UX status
 
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+
 **Design status: approved on 21 December 2026.**
 
 This document records the approved UI decisions and the remaining implementation work. Read it alongside the [Trello/release handoff](trello-agent-handoff.md).
@@ -55,7 +57,7 @@ Supporting text: **“Choose the types of rides you want to accept.”**
 | Premium XL | RydePlus XL |
 | Executive | RydeBlack |
 
-Shared bookings have no newly confirmed branded name. Use “ride type(s)” consistently in the guide, selection messages and accessibility labels.
+Shared bookings use **RydePool**, confirmed by planning decision Q27=B and consolidated in the master specification. This is a booking-type label, not a new vehicle tier. Use “ride type(s)” consistently in the guide, selection messages and accessibility labels.
 
 ## Implementation handoff
 

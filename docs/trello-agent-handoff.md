@@ -1,5 +1,7 @@
 # RydeME Partner agent handoff
 
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+
 Start with the [live board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner), [master index](https://trello.com/c/pXyUwCe0) and [published releases](https://github.com/diskondire/RydeME-Partner/releases). This snapshot covers v0.3.4.11 R3 and planning for v0.4. Check for newer releases and card activity before making changes. Trello links require board access.
 
 ## Approved v0.4 UI/UX status — 21 December 2026
