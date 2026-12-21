@@ -10,6 +10,12 @@ vise.native.call=function(n,sig,...)
             assert(x-w/2>=-0.001 and x+w/2<=1.001 and y-h/2>=-0.001 and y+h/2<=1.001,"content exceeds screen")
         end
         count+=1
+        if key=="rdyeme_menu" then
+            if v==1220/1632 then sprites.brand=true end
+            if v==196/1632 then sprites.portrait=true end
+            if u==1328/1536 then sprites.vehicles=(sprites.vehicles or 0)+1 end
+            if v==1257/1632 then sprites.lettering=true end
+        end
         if key=="rdyeme_mark" then
             assert(u==0 and v==0 and uu==1 and vv==1 and r==255 and g==255 and b==255)
             sprites.brand=true
@@ -26,6 +32,21 @@ local phoneDraw=require("rdyeme_phone")
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
+-- Use the reference vehicle and a saved opt-out only in the visual fixture.
+if recordScreens then
+    model="0x334A71C4C0F2E29E"
+    -- Keep text runs for SVG export. PNG replay still uses every glyph sprite.
+    local draw=phoneDraw.line
+    phoneDraw.line=function(x,y,words,face,size,c,a,align)
+        local width=draw(x,y,words,face,size,c,a,align)
+        if recordScreens and width>0 then
+            print("TEXT "..page.." "..table.concat({x,y,width,size,c[1],c[2],c[3],a or 1,face,align or "left",words}," "))
+        end
+        return width
+    end
+    hour=18
+    assert(Tiers.toggle(Tiers.check(cab).rows[2]))
+end
 local Screen=require("rdyeme_screen")
 Screen.show(true,false)
 
@@ -39,10 +60,12 @@ for i=0,5 do
     if i>2 then keys[39]=true end
     Screen.tick()
     table.clear(keys)
-    check(count>10 and sprites.brand,"logo and content on page "..i)
+    check(count>10 and (if i==1 then sprites.portrait else sprites.brand),"approved art on page "..i)
+    if i==3 then check(sprites.vehicles==3 and sprites.lettering,"three vehicle cards and wordmark") end
     peak=math.max(count,peak)
     U.clock+=0.7
 end
+local capture=recordScreens
 recordScreens=false
 local function key(k)
     U.clock+=.5
@@ -53,7 +76,25 @@ local function select()
     Screen.select(noop)
     Screen.tick()
 end
-key(38) select()
+local function snapshot(n)
+    page=n
+    recordScreens=capture
+    Screen.tick()
+    recordScreens=false
+end
+select() snapshot(6)
+Screen.back() key(40) snapshot(7)
+select() snapshot(8)
+Screen.back() key(40) select() snapshot(9)
+Screen.back() key(40) key(40) key(40) select() snapshot(10)
+Screen.back() Screen.back()
+key(38) select() snapshot(11)
+Screen.back() key(39)
+for i=1,3 do key(40) end
+snapshot(12)
+for i=1,3 do key(40) end
+snapshot(13)
+key(39) key(39) key(38) select()
 key(40) key(40) select()
 check(require("rdyeme_profiles").dev(),"developer screen rendered")
 -- If the host rejects the full-resolution mark, retain the atlas fallback.

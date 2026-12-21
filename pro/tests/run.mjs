@@ -29,7 +29,7 @@ try {
     const passengers = ["group","party","spawn","boarding"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
     const test = (capture ? 'local recordScreens=true\n' : '')+world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')
     const fresh = ['phone','migration04','navigation04'].includes(name)
-    await vm.loadstring(bundle+'local freshProfile='+fresh+'\n'+host+'\n'+test,name,true)()
+    await vm.loadstring(bundle+'local firstUse='+(name==='navigation04')+'\nlocal freshProfile='+fresh+'\n'+host+'\n'+test,name,true)()
     log(name,'passed')
   }
 } finally {

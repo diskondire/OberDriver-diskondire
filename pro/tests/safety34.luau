@@ -12,9 +12,9 @@ vise.native.call=function(name,...)
 end
 check(Pref.feeling(75)=="Uneasy" and Pref.feeling(85)=="Satisfied","comfort thresholds")
 phone=true event(0xE15DE0A1) frame(2.6)
-check(lines["CHOOSE DRIVER"] and not lines["Go online"],"choose before Home")
+check(lines["Select Driver"] and not lines["Go online"],"choose before Home")
 move(40) selectRow() frame(.3)
-check(P.id==2 and lines["Go online"] and lines["Profile 2 / Offline"],"secondary opens on Home")
+check(P.id==2 and lines["Go online"] and lines["Profile 2"] and lines["You're Offline"],"secondary opens on Home")
 pump=true
 move(40) selectRow()
 check(lines["At fuel station"],"pump hides repair")

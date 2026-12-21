@@ -61,4 +61,13 @@ check(summary.paid==97 and summary.top=="RydeGo" and summary.stars==13,"Insights
 local receipt=J.read(1)
 check(receipt.service=="Comfort" and receipt.total==34 and receipt.rate==1.6 and receipt.stars==5,"historical amount unchanged")
 check(J.read(3).kind=="Shared" and credits==0 and writes==0,"no journal mutation or payment")
+Stats.tick()
+Stats.add(1000,20,0,5,10101,95.75)
+Stats.add(500,10,0,4,10101,45.9)
+gen+=1
+Stats.tick()
+local count,earnings,duration=Stats.today()
+check(count==2 and earnings==30 and duration==140,"trip time survives a save reload")
+Stats.add(500,10,0,4,10102,60)
+check(Stats.now.day_seconds==60 and select(3,Stats.today())==0,"time uses the settlement day")
 print("0.4 migration checks",checks)

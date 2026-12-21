@@ -17,14 +17,14 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
   <img src="docs/screenshots/0.4/ride-types.png" width="30%" alt="RydeME Partner Ride Types">
 </p>
 
-These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
+The [approved design](docs/ui-preview/v0.4/) is included with its artwork and preview instructions. These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
 
 - **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Find Fuel & repair and Settings here.
 - **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
 - **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
-- **Career** shows ratings, the partner programme, safety history and driver profiles. Go offline before switching drivers.
+- **Career** shows ratings, five membership tiers, illustrated benefits, the Driver guide, safety history and driver profiles. Go offline before switching drivers.
 
-The configuration editor, custom profiles, artwork, first-use Driver guide and further receipt and HUD work are still in development. The R3 pickup hitch and cinematic-jump crash remain [open issues](releases/v0.3.4.11-r3/#known-issues).
+The configuration editor, custom profiles and further receipt and HUD work are still in development. The R3 pickup hitch and cinematic-jump crash remain [open issues](releases/v0.3.4.11-r3/#known-issues).
 
 ## Gameplay showcase
 

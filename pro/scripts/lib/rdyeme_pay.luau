@@ -172,7 +172,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         paid,cash=credit(total)
     end
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(ticket.meters,total,area,stars,day)
+    Stats.add(ticket.meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil)
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
     return { fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }

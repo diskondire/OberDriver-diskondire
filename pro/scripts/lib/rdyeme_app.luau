@@ -5,6 +5,7 @@ local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
 local Stats = require("rdyeme_stats")
 local Screen = require("rdyeme_screen")
+local Phone = require("rdyeme_phone")
 
 local call, log = U.call, U.log
 
@@ -91,7 +92,8 @@ end
 local function setup_app()
     app_asked = true
     local gameui = (vise :: any).gameui
-    if gameui ~= nil and gameui.picture_load ~= nil then
+    app_icon = Phone.appIcon() or 0
+    if app_icon == 0 and gameui ~= nil and gameui.picture_load ~= nil then
         local ok, key, err = pcall(gameui.picture_load, APP_ICON, "rdyeme_icon")
         if ok and key then
             app_icon = key

@@ -2,7 +2,9 @@
 
 ## 0.4.0-dev.1 · In development
 
-- Use the supplied circular logo and RydeME Partner name on launch, in the phone and on the HUD.
+- Use the supplied circular RydeME Partner launcher and HUD logo. Show the approved square logo, wordmark, sunset and driver portraits inside the phone.
+- Open the Driver guide on first use. Compare five membership tiers in Career, check pickup protection and dispatch details, and browse Activity by rides, earnings or insights.
+- Display today's trip time when recorded. Preserve an unknown duration for an older save until the next game day.
 - Open Settings before choosing a driver or from Home. Choose how often the driver chooser appears. Keep Fuel & repair on Home.
 - Browse seven ride types. Combine Economy and Comfort under RydeGo, keep old receipt amounts and label two-stop Shared bookings RydePool.
 - Sign in before entering a vehicle. Eligible vehicles, safety restrictions and explicit acceptance still govern dispatch. Return to a live booking from Home.

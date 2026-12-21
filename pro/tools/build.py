@@ -30,7 +30,7 @@ def build(output):
     folder = ROOT/"scripts"
     names = set(manifests[".rdyeme-0.2.1.json"]) | {"lib/rdyeme_career.luau","lib/rdyeme_group.luau","lib/rdyeme_party.luau","lib/rdyeme_spawn.luau","lib/rdyeme_cleanup.luau","lib/rdyeme_profiles.luau"}
     names.remove("lib/rdyeme_diagnostics.luau")
-    names.add("media/rdyeme_mark.png")
+    names.update({"media/rdyeme_mark.png", "media/rdyeme_menu.png"})
     data = {name:(folder/name).read_bytes() for name in sorted(names)}
     manifests[f".rdyeme-{VERSION}.json"] = {k:digest(v) for k,v in data.items()}
     assets = {k:base64.b64encode(v).decode() for k,v in data.items()}

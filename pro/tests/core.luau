@@ -3,6 +3,7 @@ blobs["Ober Stats"]=legacy
 Stats.tick()
 check(Stats.now.rides==12 and Stats.now.meters==12345 and Stats.now.money==222 and Stats.now.best==7,"legacy totals")
 check(Stats.top_area()==0xABC and Stats.today()==1 and writes==0 and Stats.rating()=="New driver","read-only import")
+check(select(3,Stats.today())==nil,"legacy daily time is unknown")
 local function inspect() return Tiers.check(cab) end
 check(inspect().rank=="Economy" and #inspect().enabled==1,"Lowline")
 model=high

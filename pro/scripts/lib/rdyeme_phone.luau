@@ -25,6 +25,7 @@ local pics: { [string]: Pic } = {}
 type Face = { px: number, ascent: number, descent: number, glyphs: { [number]: { number } }, kern: { [number]: number } }
 local FACES = (Glyphs.faces :: any) :: { [string]: Face }
 local loaded = false
+local markKey: any = nil
 
 local rt, rt_was, phone: string?, linked, drawn = -1, -1, nil, false, 0
 
@@ -35,6 +36,7 @@ local function load(path: string, name: string, w: number, h: number)
     end
     local ok, key, err = pcall(g.picture_load, path, name)
     if ok and key then
+        if name == "rdyeme_mark" then markKey = key end
         pics[name] = { key = tostring(key), hash = vise.joaat(name), w = w, h = h }
     else
         log(string.format("phone screen: picture %s not loaded: %s", name, tostring(if ok then err else key)))
@@ -54,6 +56,13 @@ function M.load()
     load("media/rdyeme_timer.png", "rdyeme_timer", 1024, 1024)
     load("media/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
     load("media/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
+    load("media/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
+end
+
+-- Share the raw picture handle with the launcher. Never load a name twice.
+function M.appIcon(): any
+    M.load()
+    return markKey
 end
 
 function M.ready(): boolean
@@ -198,7 +207,33 @@ local UI = {
 
 } :: { [string]: { number } }
 
+-- Pixel bounds in the approved menu sheet compiled by tools/menu_art.mjs.
+local MENU: {[string]:{number}} = {
+    logo={3,1220,392,392}, wordmark={415,1257,370,115}, background={1060,1500,20,20}, footer={1110,1500,20,20},
+    rowOff={406,1455,607,170}, rowOn={808,1279,607,170},
+    sunset={0,0,690,1206}, driver1={704,196,168,212}, driver2={880,196,168,212},
+    pickupArt={1056,196,228,212}, dispatchArt={1296,196,228,212},
+}
+for i,name in {"home","car","activity","career","settings","bell","star","clock","power","crown","fuel","receipt",
+    "sun","chevron","check","checkCircle","lock","route","code","shield","trend","users","user","trophy",
+    "pin","money","flag","wrench","help","info","back","close","play","pause","comfort","bike"} do
+    MENU[name] = {704+(i-1)%12*64,math.floor((i-1)/12)*64,64,64}
+end
+for i,name in {"offline","online","selected","panel","primary"} do
+    MENU[name] = {704,420+(i-1)*168,610,156}
+end
+for i,name in {"Moto","Saver","Economy","Economy XL","Premium","Premium XL","Executive"} do
+    MENU[name] = {1328,420+(i-1)*120,154,112}
+end
+
 local UNTINTED={255,255,255}
+function M.menu(name:string,x:number,y:number,w:number,h:number,c:Colour?,a:number): boolean
+    local p,b=pics.rdyeme_menu,MENU[name]
+    if not p or not b then return false end
+    sprite(p,x,y,w,h,c or UNTINTED,a,b[1]/p.w,b[2]/p.h,(b[1]+b[3])/p.w,(b[2]+b[4])/p.h)
+    return true
+end
+
 function M.drawing(name: string, x: number, y: number, w: number, h: number, c: Colour, a: number?)
     -- Preserve the transparent border and original colours. The old atlas
     -- still supplies a fallback on hosts that reject the standalone picture.

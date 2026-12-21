@@ -964,6 +964,7 @@ local function offer(sh: Shift, p: Plan)
     card.kind=p.kind or "Solo"
     card.pax=if card.kind=="Solo" then 1 else 2
     card.car = profile.name
+    card.rideId = quote.name
     card.surge,card.bonus,card.demand,card.extra=demand.rate,price-base,demand.reason,extra
     local note=if demand.rate>1 then string.format("Surge %.2fx +$%d",demand.rate,price-base) else ""
     if extra>0 then note=note..(if note=="" then "" else " / ").."Stop +"..extra.."s" end

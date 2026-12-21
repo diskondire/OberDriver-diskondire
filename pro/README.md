@@ -32,7 +32,7 @@ After the first splash, choose a driver or open Settings. **Choose driver** defa
 ### Profile verification
 
 1. Check Main totals against your previous session. Enter Developer and check TEST MODE.
-2. Open Career > Partner programme > Booking preferences. Turn RydePool off, check the Gold benefit, then turn it back on.
+2. Open Career > Booking preferences. Turn RydePool off, check the Gold benefit, then turn it back on.
 3. Complete a Developer ride. Check the estimated test earnings and confirm the game balance is unchanged.
 4. Go offline. Switch to Main and verify the original totals and history. Create Profile 2, try cancelling a reset, then reload and verify Main is highlighted and Profile 2 is retained.
 
@@ -60,6 +60,8 @@ Only a stationary stop near a detected pump with a rider on the way to the next 
 
 ## Driver guide
 
+The Driver guide opens once after you choose a normal driver. Select continues to Home. Back asks whether to skip, with Keep reading selected. Find the guide again in Career. Press Up on the Home availability card for Settings, then Left for Driver updates. The circular logo identifies the launcher. Inside the app, the original v0.4 wordmark appears beside the square emblem.
+
 Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
 
 | Page | Features |
@@ -67,7 +69,7 @@ Use Left and Right for pages, Up and Down for rows, Select to activate, and Back
 | Home | Shift, demand, suspension, fuel and repair, current booking |
 | Ride Types | Vehicle health, usable seats, eligibility, rates and individual choices |
 | Activity | Receipts and performance across saves |
-| Career | Rating, dispatch, Late Pickup Protection and Partner programme with booking preferences |
+| Career | Rating, dispatch, Late Pickup Protection and membership comparison, perks and booking preferences |
 | Settings (from Home or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
 
 ## Booking types and fares
@@ -85,7 +87,7 @@ Read the PAX count at the top of the offer and the pickup count at the bottom. A
 | RydeBlack | 85% | 15% | 0% |
 
 - These are selection weights when two seats are accessible. Only seats 0 through 2 are used. With a single reachable seat the offer is Solo. Two-door cars and small cargo vans stay Solo. No passengers are displaced to create space.
-- Choose **Career > Partner programme > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, RydeXL tries Group when enabled and otherwise falls back to Solo.
+- Choose **Career > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, RydeXL tries Group when enabled and otherwise falls back to Solo.
 - Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled ride types and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and ride type access.
 - The fare is ($5 + $8 per km) times the ride type and demand multipliers, rounded once with a minimum of $8 before tips, bonuses and penalties. For example, a 3 km RydeGo trip at 1x quotes $29. The original quote stays locked if a rider fails to board. There is no additional passenger fee.
 - Each pickup gets 60 seconds plus 90 seconds per km. After any eligible grace, the 10% late fee applies once at most. Another 30 seconds late cancels the job.
@@ -127,7 +129,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the offline previews in `dist/phone`.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the fourteen self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
 
 See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 
@@ -142,6 +144,8 @@ See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 - See the [0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) for approved changes and deferred features.
 
 ## Credits
+
+The phone uses the [approved version 5 artwork](../docs/ui-preview/v0.4/), the owner-supplied circular launcher mark and [vehicle artwork credited to Rockstar Games and Take-Two Interactive via Cfx.re](../docs/ui-preview/v0.4/dist/assets/vehicles/SOURCES.md). These category illustrations do not determine vehicle eligibility.
 
 Original code by armaku, MIT. See LICENSE. The destination data comes from [Ober Driver by armaku](https://github.com/armaku-mods/OberDriver), with some positions from [gtadb.org](https://gtadb.org) and contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The fork renames modules and adjusts references. The Inter and Noto Sans CJK licenses are in scripts/media. Phone drawing follows Sylvester404's VICEHUSTLING approach. VISE by letilav0.
 

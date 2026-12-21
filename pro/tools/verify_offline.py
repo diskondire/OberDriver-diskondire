@@ -52,7 +52,7 @@ def verify():
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 71
+    assert len(files) == 72
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -162,10 +162,11 @@ def verify():
                         path.write_bytes(override)
                     expect_block(game, lambda: apply(game, "1"))
                     path.write_bytes(previous[name])
-            conflict = scripts / "media/rdyeme_mark.png"
-            conflict.write_bytes(b"-- keep my file")
-            expect_block(game, lambda: apply(game, "1"))
-            conflict.unlink()
+            for art in ("rdyeme_mark.png","rdyeme_menu.png"):
+                conflict = scripts / "media" / art
+                conflict.write_bytes(b"-- keep my file")
+                expect_block(game, lambda: apply(game, "1"))
+                conflict.unlink()
             injected = 0
             for action in ("1", "3"):
                 steps = app["plan"](game)[1]
