@@ -5,12 +5,6 @@ local phoneDraw=require("rdyeme_phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
-local ringDraw=phoneDraw.ring
-local rings=0
-phoneDraw.ring=function(...)
-    rings+=1
-    ringDraw(...)
-end
 phoneDraw.ready=yes
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.load=noop
@@ -84,7 +78,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["RydeGo / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
+check(lines["RydeGo"] and lines["1 rider"] and lines["Estimated fare"] and lines["$21"] and lines["30s"],"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end

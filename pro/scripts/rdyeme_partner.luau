@@ -324,7 +324,7 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
-    local displayed, err = pcall(Notice.events,Ride.trip())
+    local displayed, err = pcall(Notice.events,Ride.trip(),Offer.peek())
     if not displayed and not noticeFault then
         noticeFault = true
         log("Notification error: " .. tostring(err))
@@ -348,4 +348,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v0.4.0-dev.7 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))
+vise.log(string.format("[%s] v0.4.0-dev.8 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))

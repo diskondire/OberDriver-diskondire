@@ -1,191 +1,246 @@
 --!strict
--- Booking notification. Single-frame native game sprites, no queued notices.
--- Offer.tick owns the deadline and prompt lifecycle.
+-- One sprite pass for the supplied notification design. Offer owns the
+-- deadline and input. This renderer never takes a prompt or settles a fare.
 local Config = require("rdyeme_config")
 local Draw = require("rdyeme_phone")
 local U = require("rdyeme_util")
 local Pref = require("rdyeme_preferences")
 local Services = require("rdyeme_services")
+local Journal = require("rdyeme_journal")
+local Career = require("rdyeme_career")
 local M = {}
-local PANEL, WELL, TRACK = {20, 14, 40}, {41, 27, 73}, {99, 79, 136}
-local WHITE, LIGHT = {255, 255, 255}, {226, 230, 235}
-local GREEN, AMBER, RED = {78, 255, 196}, {255, 178, 62}, {255, 83, 81}
-local ORIGIN, DEST = {255, 128, 192}, {193, 167, 255}
-local W, H = 304, 134
-local function anchor(sw: number, sh: number, h: number): (number, number)
-    local x = math.clamp(sh*Config.cardX, 8, sw-W-8)
-    local bottom = math.clamp(sh*Config.cardY,H+98,sh-8)
-    return x, bottom-h
+local W,H = 304,180
+local RAW,WHITE,LIGHT,MUTED = {255,255,255},{247,244,255},{224,217,234},{195,182,214}
+local TRACK,LINE = {61,53,77},{100,85,124}
+local PURPLE,GREEN,AMBER,RED = 1,2,3,4
+local colors = {{185,151,255},{116,232,185},{255,196,109},{255,128,142}}
+local icons = {check=0,clock=1,pin=2,users=3,warn=4,shield=5,money=6,star=7,fuel=8,seat=9,route=10,close=11}
+
+local function anchor(sw:number,sh:number,h:number): (number,number)
+    return math.clamp(sh*Config.cardX,8,sw-W-8), math.clamp(sh*Config.cardY,h+8,sh-8)-h
 end
 
 local function aspect(): number
-    -- Same buffers and signature as VISE 0.9.0 ui_kit_game.screen.
-    local w, h = buffer.create(8), buffer.create(8)
-    local ok = U.call("GRAPHICS::GET_ACTUAL_SCREEN_RESOLUTION", "buf,buf->", w, h)
-    local x, y = buffer.readi32(w, 0), buffer.readi32(h, 0)
-    if ok and x >= 320 and y >= 200 and x <= 16384 and y <= 16384 then return x / y end
-    return 16 / 9
+    local w,h=buffer.create(8),buffer.create(8)
+    local ok=U.call("GRAPHICS::GET_ACTUAL_SCREEN_RESOLUTION","buf,buf->",w,h)
+    local x,y=buffer.readi32(w,0),buffer.readi32(h,0)
+    if ok and x>=320 and y>=200 and x<=16384 and y<=16384 then return x/y end
+    return 16/9
 end
 
-local function fit(words: string, face: string, size: number, room: number): number?
-    if not Draw.supports(words, face) then return nil end
-    local result = Draw.fit(words, face, size, room)
-    return if result>=11 then result else nil
+local function scale(ratio:number):number
+    return math.min(math.clamp(Config.cardScale,0.7,1.6),1080*ratio/(W+24))
 end
 
--- Keep full labels on the offer object used by the phone and receipt.
-local function shortLabel(text:string, fallback:string):string
-    if fit(text,"medium",17,198) then return text end
+local function line(x:number,y:number,text:string,face:string,size:number,room:number,color:Draw.Colour,right:boolean?)
+    Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left")
+end
+
+-- Only abbreviate the HUD copy. Full route names stay on the phone.
+local function stopName(text:string,fallback:string):string
+    if Draw.supports(text,"semibold") and Draw.width(text,"semibold",12)<=197 then return text end
     local clean=string.gsub(text,"[^ -~]","")
-    local lo,hi=0,math.min(40,#clean)
-    while lo<hi do
-        local mid=math.ceil((lo+hi)/2)
-        if fit(string.sub(clean,1,mid).."...","medium",17,198) then lo=mid else hi=mid-1 end
+    local n=math.min(#clean,36)
+    while n>=3 do
+        local short=string.sub(clean,1,n).."..."
+        if Draw.width(short,"semibold",12)<=197 then return short end
+        n-=1
     end
-    return if lo>=3 then string.sub(clean,1,lo).."..." else fallback
+    return fallback
 end
 
-function M.prepare(info: any): any
+function M.prepare(info:any): any
     if not Pref.values.card or not Config.bookingCard or not info or not Draw.ready() then return nil end
-    info=table.clone(info)
-    info.pickup=shortLabel(info.pickup,"Pickup")
-    info.destination=shortLabel(info.destination,"Destination")
-    if info.via then info.via=shortLabel(info.via,"Second pickup") end
-    local title = fit(info.heading or info.title, "bold", 19, 181)
-    local a = fit(info.pickup, "medium", 17, 198)
-    local b = fit(info.destination, "medium", 17, 198)
-    local via = if info.via then fit(info.via,"medium",17,198) else 0
-    if not (title and a and b and via) then
-        U.log("booking: using native text for long or unsupported labels")
-        return nil
-    end
-    return { info = info, aspect = aspect(), title = title, a = a, b = b, via = via }
+    local c=table.clone(info)
+    c.pickup=stopName(info.pickup,"Pickup")
+    c.destination=stopName(info.destination,"Destination")
+    if info.via then c.via=stopName(info.via,"Second pickup") end
+    c.heading=info.heading or info.title
+    if not Draw.supports(c.heading,"bold") then return nil end
+    c.badge=if info.surge and info.surge>1 then string.format("Surge %.2fx  +$%d",info.surge,info.bonus) else nil
+    c.note=if info.extra and info.extra>0 then "Stop +"..info.extra.."s" else nil
+    if info.test then c.note="Test ride, no payout"..(if c.note then "  /  "..c.note else "") end
+    c.eta=if info.minutes then "ETA "..info.minutes.." min" else "ETA --"
+    c.height=H+(if c.via then 22 else 0)+(if c.note then 19 else 0)
+    return {info=c,aspect=aspect()}
 end
 
-function M.draw(card: any, left: number, duration: number, quick: boolean?): boolean
-    local info = card.info
-    local fraction = math.clamp(left / duration, 0, 1)
-    local accent = if fraction <= 0.2 then RED elseif fraction <= 0.4 then AMBER else GREEN
-    local scale = math.min(math.clamp(Config.cardScale, 0.7, 1.6), 1080 * card.aspect / (W + 24))
-    local ok, why = Draw.on_screen(card.aspect, scale, function(sw: number, sh: number)
-        local gap=if info.via then 25 else 0
-        local more=gap+(if info.note then 24 else 0)
-        local x,y = anchor(sw,sh,H+more)
-        Draw.round_rect(x,y,W,H+more,18,PANEL,0.93)
-        Draw.circle(x+33,y+27,19,WELL)
-        Draw.ring(x+11,y+5,44,63,TRACK)
-        Draw.ring(x+11,y+5,44,math.max(1,math.ceil(63*fraction)),accent)
-        Draw.drawing("mark",x+18,y+12,30,30,WHITE)
-        if info.heading then
-            Draw.line(x+64,y+16,info.heading,"bold",card.title,WHITE)
-            Draw.line(x+64,y+39,"Est. "..info.amount,"semibold",16,GREEN)
-        else
-            Draw.line(x+64,y+27,info.title,"bold",card.title,WHITE)
+function M.draw(card:any,left:number,duration:number):boolean
+    local c=card.info
+    local fraction=math.clamp(left/duration,0,1)
+    local accent=colors[if fraction<=0.2 then RED elseif fraction<=0.4 then AMBER else GREEN]
+    local ok,why=Draw.on_screen(card.aspect,scale(card.aspect),function(sw:number,sh:number)
+        local x,y=anchor(sw,sh,c.height)
+        Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
+        Draw.drawing("mark",x+10,y+6,26,26,RAW)
+        line(x+44,y+19,c.heading,"bold",17,145,WHITE)
+        line(x+246,y+19,if c.pax==2 then "2 riders" else "1 rider","medium",12,54,LIGHT,true)
+        line(x+293,y+19,math.ceil(left).."s","bold",17,43,accent,true)
+        Draw.rect(x+11,y+36,282,3,TRACK)
+        Draw.rect(x+11,y+36,282*fraction,3,accent)
+        Draw.line(x+11,y+53,"Estimated fare","medium",11,MUTED)
+        line(x+11,y+76,c.amount or "--","bold",26,141,RAW)
+        if c.badge then
+            Draw.hudArt(x+161,y+54,132,26,320,140,112,24,RAW)
+            line(x+168,y+67,c.badge,"semibold",13,118,colors[AMBER])
         end
-        Draw.line(x+W-12,y+27,math.ceil(left).."s","bold",17,accent,1,"right")
-        Draw.rect(x+21,y+63,2,19+gap,TRACK)
-        Draw.circle(x+22,y+60,4,ORIGIN)
-        Draw.circle(x+22,y+85+gap,4,DEST)
-        if info.via then
-            Draw.circle(x+22,y+85,4,ORIGIN)
-            Draw.line(x+35,y+85,info.via,"medium",card.via,LIGHT)
-            Draw.line(x+W-12,y+85,info.leg,"semibold",Draw.fit(info.leg,"semibold",16,54),LIGHT,1,"right")
+        local last=if c.via then 154 else 132
+        Draw.rect(x+11,y+95,282,1,TRACK)
+        Draw.rect(x+16,y+110,1,last-110,LINE)
+        local function stop(dy:number,name:string,km:string,finish:boolean)
+            Draw.hudArt(x+11,y+dy-5,11,11,if finish then 336 else 320,172,12,12,RAW)
+            line(x+29,y+dy,name,"semibold",15,197,WHITE)
+            line(x+293,y+dy,km,"semibold",14,62,LIGHT,true)
         end
-        Draw.line(x+35,y+60,info.pickup,"medium",card.a,LIGHT)
-        Draw.line(x+35,y+85+gap,info.destination,"medium",card.b,LIGHT)
-        Draw.line(x+W-12,y+60,info.near,"semibold",Draw.fit(info.near,"semibold",16,54),LIGHT,1,"right")
-        Draw.line(x+W-12,y+85+gap,info.far,"semibold",Draw.fit(info.far,"semibold",16,54),LIGHT,1,"right")
-        local hint = if quick then "Use prompts or open "..Config.title else "Open "..Config.title.." on your phone"
-        if info.footer then hint=info.footer..(if quick then "" else " / Open phone") end
-        if info.note then
-            Draw.line(x+W/2,y+111+gap,info.note,"semibold",Draw.fit(info.note,"semibold",16,W-20),AMBER,1,"center")
-        end
-        Draw.line(x+W/2,y+113+more,hint,"semibold",Draw.fit(hint,"semibold",16,W-20),GREEN,1,"center")
+        stop(110,c.pickup,c.near,false)
+        if c.via then stop(132,c.via,c.leg,false) end
+        stop(last,c.destination,c.far,true)
+        Draw.rect(x+11,y+last+14,282,1,TRACK)
+        line(x+11,y+last+31,c.footer or "Solo  /  1 pickup","semibold",13,187,LIGHT)
+        line(x+293,y+last+31,c.eta,"medium",13,90,MUTED,true)
+        if c.note then line(x+11,y+last+51,c.note,"medium",12,282,colors[AMBER]) end
     end)
-    if not ok then U.log("booking card failed, using objective: " .. tostring(why)) end
+    if not ok then U.log("booking card failed, using objective: "..tostring(why)) end
     return ok
 end
 
--- Transient events sit above the persistent pickup or booking card.
-local Journal = require("rdyeme_journal")
-local ratio, refreshAt = 16/9, -1
-local function screenRatio(): number
-    if U.clock>=refreshAt then
-        ratio,refreshAt=aspect(),U.clock+3
+local function panel(x:number,y:number,title:string,detail:string,icon:number,tone:number,value:string?,progress:number?)
+    local accent=colors[tone]
+    Draw.hudArt(x,y,W,68,0,188+(tone-1)*76,W,68,RAW)
+    Draw.hudArt(x+21,y+24,20,20,320+icon%4*44,4+math.floor(icon/4)*44,36,36,accent)
+    local room=235
+    if value then
+        local size=if icon==icons.money then 22 else 19
+        room-=math.min(92,Draw.width(value,"bold",size))+9
+        line(x+292,y+34,value,"bold",size,92,accent,true)
     end
-    return ratio
+    line(x+57,y+(if progress then 18 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE)
+    line(x+57,y+(if progress then 38 else 45),detail,"medium",13,room,LIGHT)
+    if progress then
+        Draw.rect(x+57,y+54,room,3,TRACK)
+        Draw.rect(x+57,y+54,room*math.clamp(progress,0,1),3,accent)
+    end
 end
 
-local fallbackTick = -1
-function M.events(j: any)
-    local event = Journal.current()
-    local s = j and j.record
-    local fuel=s and s.fuelLeft and not s.closed and not s.pull
-    local timing = s and not s.arrived and not s.closed
-    local pull = s and s.pull
-    local comfort = s and s.comfort and not s.closed and not pull and not timing and Pref.values.hud and U.clock<(s.meterUntil or 0)
-    local journey=s and s.journey and not s.closed and not pull and U.clock<s.journey.showUntil and not comfort
-    local tracker=nil
-    if s and not timing and not pull and j.info and j.info.kind then
-        if j.phase=="leave" then tracker=j.tracker or "Exiting"
-        elseif not s.closed and (j.phase=="find" or j.phase=="pickup" or j.phase=="wait" or j.phase=="board") then
-            local state=if j.phase=="board" then "Boarding" elseif j.walking or j.meeting then "Approaching" else "Waiting"
-            tracker=j.tracker or (if j.first then "1 Seated / 2 "..state else state)
-        end
+local styles: {[string]:{number}} = {
+    ["Booking accepted"]={icons.check,GREEN},["Booking missed"]={icons.clock,PURPLE},
+    ["Booking declined"]={icons.close,PURPLE},["Booking unavailable"]={icons.warn,PURPLE},
+    ["At pickup"]={icons.pin,GREEN},["Boarding delayed"]={icons.users,AMBER},
+    ["Passenger onboard"]={icons.route,GREEN},["Both riders aboard"]={icons.route,GREEN},
+    ["1 rider aboard"]={icons.users,GREEN},["Rider 2 unavailable"]={icons.users,AMBER},
+    ["Second pickup"]={icons.users,PURPLE},["Stop skipped"]={icons.route,PURPLE},
+    ["Rider waiting"]={icons.clock,AMBER},["Awaiting repair"]={icons.clock,AMBER},
+    ["Suspension ended"]={icons.check,GREEN},["Final warning"]={icons.warn,RED},
+    ["Driver rating"]={icons.star,GREEN},["Ride complete"]={icons.money,GREEN},
+    ["Passenger upset"]={icons.seat,AMBER},["Passenger concerned"]={icons.seat,AMBER},
+    ["Fuel stop"]={icons.fuel,AMBER},["Fuel stop overdue"]={icons.fuel,RED},
+    ["Rollover"]={icons.shield,RED},["Vehicle destroyed"]={icons.shield,RED},
+    ["Ride cancelled"]={icons.warn,RED},["Driver cancelled"]={icons.close,RED},["Passenger cancelled"]={icons.warn,RED},
+    ["Damage cancellation"]={icons.warn,RED},["Safety cancellation"]={icons.shield,RED},
+}
+local function clockText(seconds:number):string
+    local time=Journal.time(seconds)
+    return if math.ceil(seconds)<600 then string.sub(time,2) else time
+end
+local function notice(x:number,y:number,event:any)
+    local title,detail=event.title,event.detail
+    if title=="Dispatch suspended" or title=="Vehicle destroyed" or title=="Rollover" then
+        local state,left=Career.safety()
+        if state=="cooldown" then
+            panel(x,y,title,"Safety cooldown",icons.shield,AMBER,clockText(left),left/Config.career.cooldown)
+        elseif state=="timed" then
+            panel(x,y,title,"Dispatch suspended",icons.shield,RED,clockText(left))
+        elseif state=="wanted" then panel(x,y,title,"Lose your wanted level",icons.shield,RED) end
+        return
     end
-    if not event and not fuel and not timing and not pull and not comfort and not journey and not tracker then return end
-    local ratio=screenRatio()
-    local scale = math.min(math.clamp(Config.cardScale,0.7,1.6),1080*ratio/(W+24))
-    local ok = Draw.on_screen(ratio,scale,function(sw: number, sh: number)
-        local x,y = anchor(sw,sh,82)
-        local function panel(top: number, title: string, detail: string, tone: any)
-            Draw.round_rect(x,top,W,82,19,PANEL,0.93)
-            Draw.circle(x+34,top+39,22,WELL)
-            Draw.drawing("mark",x+14,top+19,40,40,WHITE)
-            Draw.line(x+66,top+26,title,"bold",Draw.fit(title,"bold",19,224),tone)
-            Draw.line(x+66,top+51,detail,"medium",Draw.fit(detail,"medium",17,224),LIGHT)
-        end
-        if event then panel(if fuel or timing or pull or comfort or journey or tracker then y-92 elseif j then y else y-170,event.title,event.detail,if event.warning then AMBER else GREEN) end
+    if title=="At pickup" and event.warning then
+        panel(x,y,title,detail,icons.pin,AMBER)
+        return
+    end
+    local style=styles[title]
+    local icon=if style then style[1] elseif event.warning then icons.warn else icons.check
+    local tone=if style then style[2] elseif event.warning then AMBER else GREEN
+    panel(x,y,title,detail,icon,tone,event.value)
+end
+
+local ratio,refreshAt,fallbackTick=16/9,-1,-1
+function M.events(j:any,offer:any?)
+    local event=Journal.current()
+    local s=j and j.record
+    local pull=s and s.pull
+    local fuel=s and s.fuelLeft and not s.closed and not pull
+    local timing=s and not s.arrived and not s.closed
+    local comfort=s and s.comfort and not s.closed and Pref.values.hud and U.clock<(s.meterUntil or 0)
+    local journey=s and s.journey and not s.closed and U.clock<s.journey.showUntil
+    local tracker=s and j.info and j.info.kind and (j.phase=="leave" or (not s.closed and
+        (j.phase=="find" or j.phase=="pickup" or j.phase=="wait" or j.phase=="board")))
+    -- A persistent clock supersedes the matching transient message. Never
+    -- stack the same warning twice or show a stale countdown.
+    if event and ((timing and (event.title=="Pickup due soon" or event.title=="Grace period" or event.title=="Late pickup"))
+        or (fuel and event.title=="Fuel stop overdue")) then event=nil end
+    if tracker and event and event.title=="At pickup" and not event.warning then
+        if j.phase=="board" or j.tracker then event=nil else tracker=false end
+    end
+    local live=pull or fuel or timing or tracker or comfort or journey
+    if not live and not event then return end
+    if U.clock>=refreshAt then ratio,refreshAt=aspect(),U.clock+3 end
+    local ok=Draw.on_screen(ratio,scale(ratio),function(sw:number,sh:number)
+        local offset=if live and event then 76 elseif offer and offer.up and offer.card then offer.card.info.height+8 else 0
+        local x,top=anchor(sw,sh,68+offset)
+        local y=top+offset
+        if event then notice(x,top,event) end
         if pull then
-            panel(y,"Ride cancelled","Pull over for a safe exit",RED)
+            panel(x,y,"Ride cancelled","Pull over for a safe exit",icons.warn,RED)
         elseif fuel then
-            panel(y,if s.fuelFee then "Leave pump / -10%" else "Fuel stop",
-                (if s.fuelFee then "Cancellation in " else "Fare penalty in ")..Journal.time(s.fuelLeft),
-                if s.fuelFee then RED else AMBER)
+            local rule=Config.fuel.rules[s.row.service] or Config.fuel.rules.Economy
+            local limit=if s.fuelFee then Config.fuel.overtime else rule[1]
+            panel(x,y,if s.fuelFee then "Leave pump  -"..s.fuelFee.."%" else "Fuel stop",
+                if s.fuelFee then "Cancellation in" else "Fare penalty in",icons.fuel,
+                if s.fuelFee then RED else AMBER,clockText(s.fuelLeft),s.fuelLeft/limit)
+        elseif timing then
+            Journal.timer(s)
+            local stop=Services.active
+            local at=if s.pickupStart and s.row.via then s.row.via else s.row.pickup
+            local title,detail,icon,tone="Head to pickup",at,icons.pin,PURPLE
+            local limit=s.row.limit
+            if s.timerMode=="late" then
+                title,detail,icon,tone,limit="Late pickup","-"..s.late.."% fare, cancellation in",icons.warn,RED,s.cancelTime
+            elseif s.timerMode=="grace" then
+                title,detail,icon,tone,limit="Pickup grace period","Reach pickup to avoid a fee",icons.clock,AMBER,s.graceTime
+            elseif s.left<=30 then title,icon,tone="Pickup due soon",icons.clock,AMBER
+            elseif stop then detail=if stop.waiting then "Awaiting repair" else stop.point.kind.." stop first"
+            elseif s.row.via then title=if s.pickupStart then "Second pickup" else "First pickup" end
+            panel(x,y,title,detail,icon,tone,s.timerValue,s.timerSecond/math.max(1,limit))
         elseif tracker then
-            local head=if j.phase=="leave" then "Drop-off" else "Pickup"
-            panel(y,head.." / "..(s.row.riders or 1).." PAX",tracker,GREEN)
+            local pair=(s.row.riders or 1)>1
+            if j.phase=="leave" then
+                panel(x,y,"Drop-off",if pair then "Passengers exiting" else "Passenger exiting",icons.users,PURPLE)
+            elseif j.phase=="board" then
+                panel(x,y,if pair then "Passengers boarding" else "Passenger boarding",
+                    j.tracker or (if pair then "Wait for both riders to sit down" else "Wait for your rider to sit down"),icons.users,PURPLE)
+            else
+                panel(x,y,"At pickup",j.tracker or (if pair then "Wait for both riders" else "Wait for your rider"),icons.pin,GREEN)
+            end
         elseif comfort then
             local n=math.clamp(s.comfort,0,100)
-            local tone=if n>=95 then GREEN elseif n>=85 then LIGHT elseif n>=50 then AMBER
-                elseif n>=25 then ORIGIN else RED
             local detail=if Pref.values.hitDetails and s.hitDetail and U.clock<(s.hitUntil or 0) then s.hitDetail
                 elseif s.feedback and U.clock<(s.feedbackUntil or 0) then s.feedback
+                elseif n<50 then "Drive smoothly to recover"
                 else Config.rideName(s.row.service).."  /  "..Pref.feeling(n)
-            panel(y,string.format("Comfort   %d%%",math.floor(n)),detail,tone)
-            Draw.rect(x+18,y+69,W-36,3,TRACK)
-            if n>0 then Draw.rect(x+18,y+69,(W-36)*n/100,3,tone) end
+            panel(x,y,"Passenger comfort",detail,icons.seat,if n>=85 then GREEN elseif n>=25 then AMBER else RED,
+                math.floor(n).."%",n/100)
         elseif journey then
-            panel(y,s.journey.status,if s.journey.traffic>=1 then "Journey / Traffic adjusted" else "Journey performance",
-                if s.journey.status=="On time" or s.journey.status=="Ahead of schedule" then GREEN else AMBER)
-        elseif timing then
-            local tone = if s.left<=30 then RED elseif s.left<=60 then AMBER else GREEN
-            local stop=Services.active
-            local at=if s.row.via then (if s.pickupStart then "2/2  "..s.row.via else "1/2  "..s.row.pickup) else s.row.pickup
-            panel(y,Journal.timer(s),if stop and stop.waiting then "Awaiting repair" elseif stop then stop.point.kind.." then "..at else at,tone)
-            local ratioLeft = s.left/math.max(1,s.row.limit)
-            if s.left < 0 then
-                ratioLeft = if s.late>0 then (s.left+s.graceTime+s.cancelTime)/s.cancelTime
-                    else (s.graceTime+s.left)/math.max(1,s.graceTime)
-            end
-            Draw.rect(x+18,y+69,W-36,3,TRACK)
-            Draw.rect(x+18,y+69,(W-36)*math.clamp(ratioLeft,0.01,1),3,tone)
+            local onTime=s.journey.status=="On time" or s.journey.status=="Ahead of schedule"
+            panel(x,y,s.journey.status,if s.journey.traffic>=1 then "Adjusted for traffic" else "Journey performance",
+                if onTime then icons.route else icons.clock,if onTime then GREEN else AMBER)
         end
     end)
-    if not ok and U.clock >= fallbackTick then
-        fallbackTick = U.clock + 3
-        local msg = if pull then "Pull over safely" elseif fuel then "Fuel stop "..Journal.time(s.fuelLeft) elseif tracker then tracker elseif timing then Journal.timer(s) elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
-        if event then msg = msg .. "  " .. event.title .. "  " .. event.detail end
+    if not ok and U.clock>=fallbackTick then
+        fallbackTick=U.clock+3
+        local msg=if pull then "Pull over safely" elseif fuel then "Fuel stop "..clockText(s.fuelLeft)
+            elseif timing then Journal.timer(s) elseif tracker then j.tracker or "Waiting for riders"
+            elseif comfort then "Comfort "..math.floor(s.comfort).."%" elseif journey then s.journey.status else ""
+        if event then msg..="  "..event.title.."  "..event.detail.."  "..(event.value or "") end
         U.hud(6,msg,3)
     end
 end

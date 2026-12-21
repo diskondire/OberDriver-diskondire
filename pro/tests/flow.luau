@@ -43,7 +43,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["RydeGo / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
+check(lines["RydeGo"] and lines["1 rider"] and lines["Estimated fare"] and lines["$21"] and lines["30s"],"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end
@@ -79,7 +79,7 @@ selectRow() check(lines["Impacts / damage"],"detail")
 back() check(lines["RIDE SUMMARY   /   ALL SAVES"],"return to list")
 back() check(lines["Earnings"] and lines["Ride summary"],"return to activity")
 move(39) move(40) selectRow()
-check(lines["DRIVING INSIGHTS   /   ALL SAVES"] and lines["Last 1 job   /   1 completed"],"insights")
+check(lines["DRIVING INSIGHTS   /   ALL SAVES"] and lines["Last 1 ride   /   1 completed"],"insights")
 back() back()
 move(38) move(38)
 selectRow()
@@ -127,7 +127,7 @@ x=-90
 waitPrompt()
 local info=Offer.peek().info
 check(info.surge==1.75 and info.bonus==16 and info.extra==77,"peak detour quote")
-check(lines["Surge 1.75x +$16 / Stop +77s"],"quoted on HUD")
+check(lines["Surge 1.75x  +$16"] and lines["Stop +77s"],"quoted on HUD")
 hour=11 rain=0 demand.reset()
 frame() buttons[1]=true frame() buttons[1]=false
 check(Ride.trip().ticket.surge==1.75 and Ride.trip().record.row.extra==77 and routed==stop,"keep detour")

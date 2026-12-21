@@ -126,7 +126,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local left = SECONDS - c.t
     if c.card then
-        if Notice.draw(c.card, left, SECONDS, c.shortcuts == true) then
+        if Notice.draw(c.card, left, SECONDS) then
             if not c.up then
                 Line.off("note")
                 put_up(c)
@@ -138,7 +138,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local n = math.ceil(left)
     if n ~= c.last then
-        Line.set("offer", string.format("%s  (%ds)  %s", c.words, n, if c.shortcuts then "Accept / Decline" else "Open "..Config.title))
+        Line.set("offer", string.format("%s  (%ds)", c.words, n))
         c.last = n
     end
     if not c.up and Line.shows("offer") then put_up(c) end

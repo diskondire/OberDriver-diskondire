@@ -22,7 +22,7 @@ for i=0,3599 do
     Notice.events(trip)
 end
 print(string.format("Pickup HUD 3600 frames: %d sprites, %d timer formats, %.2f ms",sprites,formatCount,(os.clock()-start)*1000))
-check(sprites==129600 and formatCount==60,"same sprite count, timer formatted once per second")
+check(sprites==115200 and formatCount==60,"32 sprites per frame, timer formatted once per second")
 J.time=formatTime
 s.left=0
 check(J.timer(s)=="Pickup in 00:00","deadline boundary")

@@ -27,7 +27,7 @@ local function startGroup(failure)
     ready()
     local o=Offer.peek().info
     check(o.kind=="Group" and o.pax==2 and o.via==nil,"group offer one stop")
-    check(lines["RydeGo / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
+    check(lines["RydeGo"] and lines["2 riders"] and lines["Group  /  1 pickup"],"booking HUD")
     take()
     x=100
     return Ride.trip()
@@ -166,7 +166,7 @@ end
 local function singleReceipt(j)
     local initial=credits
     check(j.reduced and j.record.row.riders==1 and #entered==1 and not j.both,"single rider")
-    check(lines["Rider 2 unavailable"] and lines["1 rider / Original fare kept"],"one-rider notice visible")
+    check(lines["Rider 2 unavailable"] and lines["One rider, original fare kept"],"one-rider notice visible")
     for pos=200,2100,100 do x=pos frame() end
     check(j.phase=="leave" and j.record.row.gross==21 and credits==initial+1,"one unchanged fare")
     frame()
@@ -265,7 +265,7 @@ do
     speed=0
     runUntil(function() return j.phase=="ride" end,"bounded delayed creation",70)
     check(j.record.row.boardIssue=="Rider 2 spawn timeout" and #requested==2,"no duplicate request on timeout")
-    check(lines["Waiting for rider 2 / 5s"] and lines["Waiting for rider 2 / 1s"],"visible countdown")
+    check(lines["Waiting for rider 2, 5s left"] and lines["Waiting for rider 2, 1s left"],"visible countdown")
     loaded.rdyeme_peds.of_model=ofModel
     singleReceipt(j)
 end

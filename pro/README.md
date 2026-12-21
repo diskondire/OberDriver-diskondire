@@ -1,4 +1,4 @@
-# RydeME Partner v0.4.0-dev.7
+# RydeME Partner v0.4.0-dev.8
 
 **Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
 
@@ -10,10 +10,10 @@ This build has offline test coverage. Native focus, controller navigation, pictu
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.7.py` for rollback.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.8.py` for rollback.
 2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.7.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.7 loaded` in `vise.log` on startup.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.8.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.8 loaded` in `vise.log` on startup.
 
 ### Rollback
 
@@ -21,7 +21,7 @@ Close the game and launcher. Run the same installer, select the test folder with
 
 ## Driver profiles
 
-After the first splash, choose a driver or open Settings. Select a driver card to focus **Continue**, then press Select again to start. Back from Continue returns to the chosen card. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+After the first splash, choose a driver or open Settings. Select a driver card to focus **Continue**, then press Select again to start. Back from Continue returns to the chosen card. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Choose Main Driver, Profile 2 or Developer on the [driver cards](../docs/screenshots/0.4/career-drivers.png), then select **Continue** to switch. Back from Continue returns to your selection. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
 
 - Main retains existing per-save totals and its cross-save receipt history. No import is required. Profile 2 stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
 - Booking preferences and enabled ride types are separate. General driving settings are shared by the normal profiles. A script restart highlights Main and waits for your selection.
@@ -68,7 +68,7 @@ On the four main tabs, use **LB** for **Previous page** and **RB** for **Next pa
 
 Inside **Activity**, Left and Right cycle through Rides, Earnings and Insights. Use Up and Down to choose an Insights action. Select Ride history to browse individual receipts.
 
-You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
+You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. The [offer card](../docs/screenshots/0.4/hud/pool.png) shows the estimated fare, surge, stops and ride duration. ETA uses the planned trip distance and current demand conditions, rounded up to minutes. Pickup and service time are separate. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
 
 | Page | Features |
 | --- | --- |
@@ -76,7 +76,7 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 | Ride Types | Vehicle health, usable seats, eligibility, rates and individual choices |
 | Activity | Receipts and performance across saves |
 | Career | Rating, dispatch, Late Pickup Protection and membership comparison, perks and booking preferences |
-| Settings (from any main page or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
+| Settings (from any main page or the opening driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
 
 ### Career details
 
@@ -140,7 +140,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the fourteen self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the 35 self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
 
 See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 

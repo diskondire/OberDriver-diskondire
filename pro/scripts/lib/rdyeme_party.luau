@@ -166,7 +166,7 @@ end
 -- Usually both walks start together. If the only remaining spot belongs
 -- to the first rider, let them board while the second seat stays reserved.
 local function waiting(p)
-    return string.format("Waiting for rider 2 / %ds",math.ceil(SPAWN_WAIT-p.waited))
+    return string.format("Waiting for rider 2, %ds left",math.ceil(SPAWN_WAIT-p.waited))
 end
 
 local function lateBoard(j,p,a)
@@ -224,12 +224,14 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         if p.fare then meet(p,at,v) end
     end
     if not p.started then
-        j.tracker="1 "..(if j.walking then "Approaching" else "Waiting").." / 2 "..(if p.failed then "Delayed" elseif not p.fare then "Locating" elseif p.walking then "Approaching" else "Waiting")
+        j.tracker=if not p.fare then "Waiting for the second rider"
+            elseif j.walking and p.walking then "Both riders approaching"
+            elseif j.walking or p.walking then "One rider approaching" else "Both riders waiting"
         if not p.fare and not p.failed and not Spawn.canStartLead(p) then
             if parked and p.waited>0 then j.tracker=waiting(p) end
             return nil
         end
-        if p.failed then j.tracker="1 rider / Original fare kept" end
+        if p.failed then j.tracker="One rider, original fare kept" end
         if not parked then return nil end
         local a=U.position(j.fare)
         if not a or U.distance(a,at)>40 then return nil end
@@ -252,8 +254,8 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
                 Spawn.noSeat(j,p)
             end
         end
-        j.tracker="1 "..(if j.path then "Approaching" else "Boarding").."  /  2 "..(if p.path then "Approaching" elseif p.seat then "Boarding" else "Delayed")
-        if p.failed then j.tracker="1 rider / Boarding"
+        j.tracker=if j.path or p.path then "Riders approaching" elseif p.seat then "Wait for both riders" else "Second rider delayed"
+        if p.failed then j.tracker="One rider boarding"
         elseif not p.fare then j.tracker=waiting(p) end
         return "start"
     end
@@ -292,8 +294,11 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
     local function label(r,seated)
         return if seated then "Seated" elseif r.delayed or not r.seat then "Delayed" elseif r.path then "Approaching" else "Boarding"
     end
-    j.tracker="1 "..label(j,a).."  /  2 "..label(p,b)
-    if p.failed then j.tracker="1 rider / "..label(j,a)
+    local first,second=label(j,a),label(p,b)
+    j.tracker=if first==second then "Both riders "..string.lower(first)
+        elseif a or b then "One seated, one "..string.lower(if a then second else first)
+        else "One "..string.lower(first)..", one "..string.lower(second)
+    if p.failed then j.tracker="One rider "..string.lower(first)
     elseif not p.fare then j.tracker=waiting(p) end
     if parked and elapsed>=C.recover then
         if a then return "lead" end

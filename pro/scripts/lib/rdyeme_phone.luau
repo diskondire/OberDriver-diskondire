@@ -159,9 +159,9 @@ local function sprite(p: Pic, x: number, y: number, w: number, h: number, c: Col
         math.floor(a * 255 + 0.5), u1, v1, u2, v2)
 end
 
-function M.ring(x: number, y: number, size: number, frame: number, c: Colour)
-    local u, v = (frame % 8) / 8, math.floor(frame / 8) / 8
-    sprite(pics.rdyeme_timer, x, y, size, size, c, 1, u, v, u + 0.125, v + 0.125)
+-- tools/notification_art.mjs packs the HUD in a 512-unit viewBox at 2x.
+function M.hudArt(x:number,y:number,w:number,h:number,u:number,v:number,uw:number,vh:number,c:Colour)
+    sprite(pics.rdyeme_timer,x,y,w,h,c,1,u/512,v/512,(u+uw)/512,(v+vh)/512)
 end
 
 function M.rect(x: number, y: number, w: number, h: number, c: Colour, a: number?)

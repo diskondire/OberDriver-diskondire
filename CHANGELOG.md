@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## 0.4.0-dev.8
+
+- Reuse Select Driver in Career. Confirm a driver with Continue and keep profile management available.
+- Apply the supplied HUD notification design to ride offers, timers, boarding, service, comfort, earnings, rating and safety events. Remove the repeated response instructions while preserving native and phone controls.
+- Show the destination in the driving instruction. Separate rider counts, stop distances and journey status.
+- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/performance-vise-0.9.5.md).
+- Support upgrades and rollback from dev.7.
+
 ## 0.4.0-dev.7
 
 - Recover missed phone launches on foot by checking the selected home slot against the registered RydeME Partner app. Preserve stock Settings and vehicle eligibility checks.

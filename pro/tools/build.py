@@ -6,7 +6,7 @@ from pathlib import Path
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0-dev.7"
+VERSION = "0.4.0-dev.8"
 
 
 def digest(data):
@@ -37,6 +37,7 @@ def build(output):
     manifests[".rdyeme-0.4.0-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.4.0-dev.4.json").read_bytes())
     manifests[".rdyeme-0.4.0-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.4.0-dev.5.json").read_bytes())
     manifests[".rdyeme-0.4.0-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.4.0-dev.6.json").read_bytes())
+    manifests[".rdyeme-0.4.0-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.4.0-dev.7.json").read_bytes())
     folder = ROOT/"scripts"
     names = set(manifests[".rdyeme-0.2.1.json"]) | {"lib/rdyeme_career.luau","lib/rdyeme_group.luau","lib/rdyeme_party.luau","lib/rdyeme_spawn.luau","lib/rdyeme_cleanup.luau","lib/rdyeme_profiles.luau"}
     names.remove("lib/rdyeme_diagnostics.luau")

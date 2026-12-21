@@ -4,12 +4,6 @@ local phoneDraw=require("rdyeme_phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
-local ringDraw=phoneDraw.ring
-local rings=0
-phoneDraw.ring=function(...)
-    rings+=1
-    ringDraw(...)
-end
 phoneDraw.ready=yes
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.load=noop

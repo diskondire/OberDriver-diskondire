@@ -3,6 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
+param([switch]$Hud)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -10,21 +11,35 @@ $out = Join-Path $root 'dist/phone'
 $null = New-Item -ItemType Directory -Force -Path $out
 $pages = @('splash','drivers','home','ride-types','activity','career','memberships','benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
   'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
-  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history')
+  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride')
+if ($Hud) {
+    $out = Join-Path $root 'dist/hud'
+    $null = New-Item -ItemType Directory -Force -Path $out
+    $pages = @('solo','group','pool','pickup','due','grace','late','boarding','comfort','rough','fuel','penalty','journey','exit','accepted','earned','rating','storage',
+        'cancelled','missed','declined','unavailable','second','onboard','rider','skipped','rider-waiting',
+        'rollover','offline','wanted','cooldown','clear','destroyed','repair','waiting','delayed')
+}
 $textures = @{}
 Push-Location -LiteralPath $root
 try {
-    $stream = node tests/run.mjs --phone-sprites
+    $flag = if ($Hud) { '--hud-sprites' } else { '--phone-sprites' }
+    $stream = node tests/run.mjs $flag
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
     for ($i=0; $i -lt $pages.Length; $i++) {
-        $bitmap = [Bitmap]::new(690,1206)
+        $width,$height,$ox,$oy,$gamma,$tag = 690,1206,0,0,(1/2.2),$i
+        if ($Hud) {
+            $tag = $pages[$i]
+            $crop = if ($i -lt 3) { 236 } else { 84 }
+            $width,$height,$ox,$oy,$gamma = 3840,2160,49,(1619-2*$crop),1
+            $bitmap = [Bitmap]::new(640,2*$crop)
+        } else { $bitmap = [Bitmap]::new(690,1206) }
         $canvas = [Graphics]::FromImage($bitmap)
         $canvas.InterpolationMode = [InterpolationMode]::HighQualityBicubic
         $canvas.PixelOffsetMode = [PixelOffsetMode]::Half
         $attrs = [ImageAttributes]::new()
         try {
             foreach ($line in $stream) {
-                if (!$line.StartsWith("SPRITE $i ")) { continue }
+                if (!$line.StartsWith("SPRITE $tag ")) { continue }
                 $fields = $line.Split(' ')
                 $name = $fields[2]
                 if (!$textures.ContainsKey($name)) {
@@ -33,15 +48,15 @@ try {
                 $texture = $textures[$name]
                 $x,$y,$w,$h,$r,$g,$b,$a,$u,$v,$u2,$v2 = [double[]]$fields[3..14]
                 $tone = [ColorMatrix]::new()
-                $tone.Matrix00 = [Math]::Pow($r/255,1/2.2)
-                $tone.Matrix11 = [Math]::Pow($g/255,1/2.2)
-                $tone.Matrix22 = [Math]::Pow($b/255,1/2.2)
+                $tone.Matrix00 = [Math]::Pow($r/255,$gamma)
+                $tone.Matrix11 = [Math]::Pow($g/255,$gamma)
+                $tone.Matrix22 = [Math]::Pow($b/255,$gamma)
                 $tone.Matrix33 = $a/255
                 $attrs.SetColorMatrix($tone)
-                $left = [int](($x-$w/2)*690)
-                $top = [int](($y-$h/2)*1206)
-                $right = [int](($x+$w/2)*690)
-                $bottom = [int](($y+$h/2)*1206)
+                $left = [int](($x-$w/2)*$width)-$ox
+                $top = [int](($y-$h/2)*$height)-$oy
+                $right = [int](($x+$w/2)*$width)-$ox
+                $bottom = [int](($y+$h/2)*$height)-$oy
                 $target = [Rectangle]::FromLTRB($left,$top,$right,$bottom)
                 $canvas.DrawImage($texture,$target, [single]($u*$texture.Width), [single]($v*$texture.Height),
                     [single](($u2-$u)*$texture.Width), [single](($v2-$v)*$texture.Height),[GraphicsUnit]::Pixel,$attrs)
@@ -57,4 +72,4 @@ try {
     foreach ($texture in $textures.Values) { $texture.Dispose() }
     Pop-Location
 }
-Write-Output "Offline phone previews saved to $out"
+Write-Output "Offline previews saved to $out"

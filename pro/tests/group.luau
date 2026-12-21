@@ -36,7 +36,7 @@ occupants[2]="X" occupants[1]="Y" check(not Group.eligible(cab),"one usable seat
 occupants[1]=nil check(Group.eligible(cab),"exactly two available")
 ready()
 open() frame()
-check(lines["NEW REQUEST / RydePool / 2 PAX"] and lines[Offer.peek().info.via],"both stops on phone")
+check(lines["New ride request"] and lines["RydePool, 2 riders"] and lines[Offer.peek().info.via],"both stops on phone")
 close()
 occupants[2]="X" occupants[1]="Y" take()
 check(not Ride.on_ride() and Journal.count==0,"seat lost before acceptance")

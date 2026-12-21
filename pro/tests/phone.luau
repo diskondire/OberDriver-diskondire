@@ -70,7 +70,7 @@ local function snapshot(n)
     recordScreens=capture
     Screen.tick()
     recordScreens=false
-    check(count>10 and (if n==1 or n==14 or n==15 then sprites.portrait else sprites.brand),"approved art on page "..n)
+    check(count>10 and (if n==1 or n==14 or n==15 or n==33 then sprites.portrait else sprites.brand),"approved art on page "..n)
     if n==3 then check(sprites.vehicles==3 and sprites.lettering,"three vehicle cards and wordmark") end
     check(count<480,"sprite budget exceeded for page "..n..": "..count)
     peak=math.max(count,peak)
@@ -151,8 +151,19 @@ snapshot(29)
 down(1) snapshot(30)
 helpers.get_wanted_level=oldWanted
 Screen.back() down(1) select()
-key(40) key(40) select()
+snapshot(33)
+key(40) key(40) select() select()
 check(require("rdyeme_profiles").dev(),"developer screen rendered")
+local ride=require("rdyeme_ride")
+local originalTrip=ride.trip
+local trip={phase="ride",ticket={name="Economy XL"},info={kind="Group",pax=2,rideId="Economy XL",title="RydeXL  Est. $83",
+    pickup="Avery Pawn",destination="Ambrosia",near="0.7 km",far="4.3 km"},
+    record={row={riders=2},arrived=true,late=0,damage=0,comfort=100,journey={status="On time",traffic=0}}}
+local originalCancel=ride.cancelReason
+ride.trip=function() return trip end
+ride.cancelReason=function() return "Stop safely to cancel" end
+snapshot(34)
+ride.trip,ride.cancelReason=originalTrip,originalCancel
 -- If the host rejects the full-resolution mark, retain the atlas fallback.
 local fallback=false
 vise.gameui.picture_load=function(_,name) if name~="rdyeme_mark" then return name end end
