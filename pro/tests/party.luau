@@ -91,11 +91,6 @@ check(#entered==2 and entered[1].time==entered[2].time and entered[1].seat~=ente
 check(Group.together(j) and target==dest and credits==0,"common destination")
 check(j.record.row.riders==2 and j.record.row.kind=="Group","receipt")
 deliver(j)
-local timing=table.concat(logs,"\n")
-check(timing:find("perf pickup ",1,true) and timing:find("perf boarding ",1,true)
-    and timing:find("perf ride ",1,true),"separate phase summaries for one-stop groups")
-check(timing:find("rider=1 found after",1,true) and timing:find("rider=2 found after",1,true),
-    "both group requests report time to first observation")
 check(exits.A==1 and exits.B==1,"normal group exits")
 for _,failure in {"B","A"} do
     j=startGroup(failure)

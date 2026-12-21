@@ -6,8 +6,6 @@ local Demand = require("rdyeme_demand")
 local H = require("vise_helpers")
 local GameUI = require("game_ui")
 local U = require("rdyeme_util")
-local Diagnostics = require("rdyeme_diagnostics")
-local Condition = require("rdyeme_condition")
 local Text = require("rdyeme_text")
 local Tiers = require("rdyeme_tiers")
 local Pick = require("rdyeme_pick")
@@ -231,59 +229,10 @@ App.init({
     closed = phone_closed,
 })
 
-local CLOCK_EVERY = 120
-local clock_log_at = 0
-local function clock_tick()
-    if U.clock < clock_log_at then
-        return
-    end
-    clock_log_at = U.clock + CLOCK_EVERY
-    local okd, day = call("CLOCK::GET_CLOCK_DAY_OF_MONTH", "->i32")
-    local okh, h = call("CLOCK::GET_CLOCK_HOURS", "->i32")
-    local okm, m = call("CLOCK::GET_CLOCK_MINUTES", "->i32")
-    local okp, ms = call("CLOCK::GET_MILLISECONDS_PER_GAME_MINUTE", "->i32")
-    log(string.format("game clock: day %s %s:%s, %s ms per game minute", if okd then tostring(day) else "?",
-        if okh then string.format("%02d", h) else "?", if okm then string.format("%02d", m) else "?",
-        if okp then tostring(ms) else "?"))
-end
-
-local SLOW_MS, SLOW_EVERY, MEAN_EVERY = 4, 10, 60
-local slow_at, slow_n, slow_worst = 0, 0, 0
-local mean_at, mean_sum, mean_n, mean_worst = MEAN_EVERY, 0, 0, 0
-local function slow_tick(began: number)
-    local ms = (vise.time.clock() - began) * 1000
-    Diagnostics.endTick(ms, U.clock)
-    local job = Ride.trip()
-    if job and job.boarded and job.phase=="ride" and job.record then
-        Condition.profile(job.record,ms)
-    end
-    mean_sum += ms
-    mean_n += 1
-    mean_worst = math.max(mean_worst, ms)
-    if U.clock >= mean_at then
-        mean_at = U.clock + MEAN_EVERY
-        log(string.format("ticks: %.2f ms each on average, the longest %.1f, over %d (%s, %s on foot)", mean_sum / mean_n, mean_worst,
-            mean_n, Ride.doing(), tostring(Fare.on_foot())))
-        mean_sum, mean_n, mean_worst = 0, 0, 0
-    end
-    if ms < SLOW_MS then
-        return
-    end
-    slow_n += 1
-    slow_worst = math.max(slow_worst, ms)
-    if U.clock >= slow_at then
-        slow_at = U.clock + SLOW_EVERY
-        log(string.format("slow tick: %.1f ms (%d over %d ms since the last line, the worst %.1f; %s, %s on foot)", ms, slow_n,
-            SLOW_MS, slow_worst, Ride.doing(), tostring(Fare.on_foot())))
-        slow_n, slow_worst = 0, 0
-    end
-end
-
 vise.on_tick(function(dt)
     if not vise.native.available() then
         return
     end
-    local began = vise.time.clock()
     -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
     local held = U.paused()
     if not held then
@@ -294,7 +243,6 @@ vise.on_tick(function(dt)
         Marks.reset(on_mission())
     end
     GameUI.update()
-    clock_tick()
     U.game_clock_tick()
     if Stats.tick() then
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
@@ -327,7 +275,6 @@ vise.on_tick(function(dt)
         log("no save was loaded: on as usual")
     end
     if not held then
-        Diagnostics.beginTick(Ride.perfPhase())
         local cab=Ride.cab()
         local trip=Ride.trip()
         local incident=Career.inspect(cab)
@@ -374,18 +321,14 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
-    Diagnostics.section("hud")
     local displayed, err = pcall(Notice.events,Ride.trip())
-    Diagnostics.section(nil)
     if not displayed and not noticeFault then
         noticeFault = true
         log("Notification error: " .. tostring(err))
     end
-    slow_tick(began)
 end)
 
 vise.on_unload(function(_reason)
-    Diagnostics.flush()
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
@@ -402,4 +345,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-Diagnostics.write(string.format("v0.3.4.11 + pickup profiling loaded (armaku base 0.5.0), session %d", Pick.session), true)
+vise.log(string.format("[RdyeMe] v0.3.4.11 R3 loaded (armaku base 0.5.0), session %d", Pick.session))

@@ -3,7 +3,6 @@
 -- a blip on the ped outlives a fare that vanishes.
 
 local U = require("rdyeme_util")
-local Diagnostics = require("rdyeme_diagnostics")
 local GameUI = require("game_ui")
 local call, log, distance, position = U.call, U.log, U.distance, U.position
 
@@ -132,10 +131,8 @@ local function route(p: Point)
     if routed ~= nil and distance(routed :: Point, p) > 1 then
         stop_route()
     end
-    local previous = Diagnostics.section("nav")
     local ok, started = call("VISE::_START_GPS_ROUTE", "i32,u32,u32,v3,h->i32", SLOT, COLOR_OBJECTIVE, ROUTE_FLAGS,
         p.x, p.y, p.z, NO_ENTITY)
-    Diagnostics.section(previous)
     if not ok then
         route_ok = false
         log("no route: VISE::_START_GPS_ROUTE unavailable")

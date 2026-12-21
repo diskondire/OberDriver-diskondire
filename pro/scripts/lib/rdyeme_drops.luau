@@ -18,7 +18,7 @@ local CELL = 500
 M.count = data.count
 M.homes = data.homes
 
-require("rdyeme_diagnostics").write(string.format("%d drop points (%d houses, %d places)", M.count, M.homes, M.count - M.homes))
+vise.log(string.format("[RdyeMe] %d drop points (%d houses, %d places)", M.count, M.homes, M.count - M.homes))
 
 local function is_home(kind: number): boolean
     return kind == 1 or kind == 2 or kind == 4 or kind == 5

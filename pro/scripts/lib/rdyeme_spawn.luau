@@ -352,10 +352,7 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
     if not p.aim and U.distance(at,j.spot)>100 then p.nextAt=U.clock+0.2 return end
     p.nextAt=U.clock+0.05
     if not p.spot then
-        local t=vise.time.clock()
         local spot,why=search(j,p,at)
-        local ms=(vise.time.clock()-t)*1000
-        if ms>4 then log(j,p,string.format("placement %.1f ms",ms)) end
         if spot then
             p.spot=spot
             p.checkedAt,p.cleared=U.clock,false
@@ -389,10 +386,7 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
             if not spot then reject(j,p,reason) return end
             p.spot=spot
         end
-        local t=vise.time.clock()
         local prop=Clear.stands_on(p.spot)
-        local ms=(vise.time.clock()-t)*1000
-        if ms>4 then log(j,p,string.format("prop check %.1f ms",ms)) end
         if prop then reject(j,p,"prop") return end
         p.cleared=true
         return

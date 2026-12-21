@@ -1,7 +1,6 @@
 --!nonstrict
 -- Two riders at one stop. Only the parent job owns a ticket, quote and receipt.
 local U=require("rdyeme_util")
-local Diagnostics=require("rdyeme_diagnostics")
 local C=require("rdyeme_config").groups
 local Group=require("rdyeme_group")
 local Cabs=require("rdyeme_cabs")
@@ -207,9 +206,7 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
             p.waited+=dt
             if p.waited>=SPAWN_WAIT-1e-6 then p.waited=SPAWN_WAIT end
         end
-        local previous=Diagnostics.section("spawn")
         Spawn.tick(j,p,dt,make,find,at,parked)
-        Diagnostics.section(previous)
     end
     if p.fare then
         if p.fare==j.fare or not U.exists(p.fare) then return "lost" end

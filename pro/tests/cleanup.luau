@@ -1,5 +1,4 @@
 local C=require("rdyeme_cleanup")
-local P=require("rdyeme_condition")
 local far={x=310,y=0,z=0}
 local guard=nil
 local exists=true
@@ -41,14 +40,3 @@ guard=nil
 C.paid("A",37,2)
 C.reset()
 check(not C.tracked("A"),"reset")
-local s={}
-table.clear(logs)
-for i=1,1000 do
-    U.clock=200+i/50
-    s.healthSamples=math.floor(i/10)
-    s.conditionMs=0.1
-    if i==500 then s.impacts=1 end
-    P.profile(s,0.4)
-    check(#s.perf.bins<=6,"bounded samples")
-end
-check(#logs==2 and string.find(logs[1],"impact perf before") and string.find(logs[2],"health samples 25"),"paired timings")

@@ -1,4 +1,8 @@
-# RdyeMe Partner
+# RydeME Partner
+
+## [0.3.4.11 R3](releases/v0.3.4.11-r3/)
+
+R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
 
 ## [0.3.4.11 R2 — Pickup Performance](releases/v0.3.4.11-r2/)
 

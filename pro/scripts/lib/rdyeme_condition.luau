@@ -237,7 +237,6 @@ function M.tick(s,cab,force)
         return s.pull==true
     end
     s.healthAt=U.clock+0.2
-    s.healthSamples=(s.healthSamples or 0)+1
     local a,b=health(cab)
     local loss=math.max(0,(a and s.body and s.body-a) or 0,(b and s.engine and s.engine-b) or 0)*100+0.0001
     local step=100*math.max(0,(a and s.prevBody and s.prevBody-a) or 0,(b and s.prevEngine and s.prevEngine-b) or 0)
@@ -308,46 +307,5 @@ function M.tick(s,cab,force)
         J.notify("Collision "..s.majors.." of "..limit,detail.." / "..(limit-s.majors).." left",true)
     end
     return s.pull==true
-end
--- One bucket per second, no per-frame allocations or extra native reads.
-local function summarize(label,buckets)
-    local n,t,w,c,h,m=0,0,0,0,0,0
-    for _,b in buckets do
-        n+=b.n t+=b.t w=math.max(w,b.w) c+=b.c h+=b.h m=math.max(m,b.m)
-    end
-    if n>0 then
-        U.log(string.format("impact perf %s / %d ticks / script avg %.3f max %.3f ms / condition avg %.3f max %.3f ms / health samples %d",label,n,t/n,w,c/n,m,h))
-    end
-end
-function M.profile(s,ms)
-    local p=s.perf
-    if not p then p={bins={},hits=0,health=0} s.perf=p end
-    local now=U.clock
-    if p.untilAt and now>=p.untilAt then
-        summarize("after 5s",p.bins)
-        p.untilAt=nil
-    end
-    if not p.untilAt then
-        while p.bins[1] and now-p.bins[1].at>=6 do table.remove(p.bins,1) end
-    end
-    if (s.impacts or 0)>p.hits then
-        p.hits=s.impacts
-        if not p.untilAt then
-            summarize("before",p.bins)
-            table.clear(p.bins)
-            p.untilAt=now+5
-        end
-    end
-    local b=p.bins[#p.bins]
-    if not b or now-b.at>=1 then
-        b={at=now,n=0,t=0,w=0,c=0,m=0,h=0}
-        table.insert(p.bins,b)
-    end
-    local cost=s.conditionMs or 0
-    b.n+=1 b.t+=ms b.w=math.max(b.w,ms)
-    b.c+=cost b.m=math.max(b.m,cost)
-    b.h+=(s.healthSamples or 0)-p.health
-    p.health=s.healthSamples or 0
-    s.conditionMs=nil
 end
 return M

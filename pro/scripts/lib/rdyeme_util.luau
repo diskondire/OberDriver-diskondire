@@ -1,7 +1,6 @@
 --!strict
 -- RdyeMe's helpers: native calls, the log, HUD texts, positions. The main script advances `M.clock` each tick (log lines
 -- and text timing read it).
-local Diagnostics = require("rdyeme_diagnostics")
 local H = require("vise_helpers")
 
 local M = {}
@@ -17,7 +16,7 @@ local function checked(name: string, ok: boolean, ...: any): (boolean, ...any)
         local key = name .. ": " .. tostring((...))
         if not failures[key] then
             failures[key] = true
-            Diagnostics.write(key, true)
+            vise.log("[RdyeMe] " .. key)
         end
     end
     return ok, ...
@@ -28,7 +27,7 @@ local function call(name: string, sig: string, ...: any): (boolean, ...any)
 end
 
 local function log(text: string)
-    Diagnostics.write(string.format("[%.1f] %s", M.clock, text))
+    vise.log(string.format("[RdyeMe] [%.1f] %s", M.clock, text))
 end
 
 -- Text without taking the controls (the hint box and the tip notice take them).

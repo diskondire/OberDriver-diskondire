@@ -1,23 +1,23 @@
-# RydeME Partner v0.3.4.11 R2 — Pickup Performance
+# RydeME Partner v0.3.4.11 R3
 
 ## Known issues
 
-Passenger creation can still cause brief stutters, particularly on two-passenger pickups. The impact on CPU usage and frame times needs further comparison.
+The game may stutter briefly when passengers appear, especially on group pickups.
 
-One crash occurred after a cinematic jump while both riders were walking toward the car. The launcher recorded a graphics driver access violation in `nvwgf2umx.dll`. The trigger remains unknown. This build does not fix that crash.
+One crash occurred during a pickup after a cinematic jump. The launcher recorded an access violation in the graphics driver. The trigger remains unknown.
 
 ## Installation
 
 **Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
 
 1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R2.zip** to a temporary folder. Merge only `scripts` into the game folder beside `vise.ini`. Replace matching mod files and keep shared libraries and other mods intact.
-3. Check for `[RdyeMe] v0.3.4.11 + pickup profiling loaded` in `vise.log`. R2 is the package revision. The runtime retains its diagnostic name.
-4. Leave `tools` outside the game folder. The optional Python CPU collector runs separately. See `pickup-performance.md` inside the ZIP.
+2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
+3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
+4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
 
 ### Rollback
 
-Close the game and launcher. Restore the 71 matching files from your backup or the [original v0.3.4.11 release](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11). Preserve driver data, receipts, shared libraries and other mods. Avoid running an installer or updater over this profiling build.
+Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
 
 ## Driver profiles
 
@@ -102,7 +102,7 @@ Read the PAX count at the top of the offer and the pickup count at the bottom. A
 3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check both NPCs and all markers are released.
 4. Enable Saver or Economy. Accept a Shared job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
 5. On a Gold save switch Shared bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
-6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below. Check log entries tagged [RdyeMe] for native and preparation timing on each spawn.
+6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below.
 
 ## Career rules
 
@@ -131,14 +131,14 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. For upgrade tests, place the private 0.3.4.7, 0.3.4.8 and 0.3.4.10 Python installers in dist.
 
-See the [R2 verification](../releases/v0.3.4.11-r2/#verification).
+See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 
 ## Changes from 0.2.3
 
 - 0.3.4 adds profile selection, one-shot testing and passenger safety changes.
 - 0.3.3 adds driver profiles and simulated rides.
 - 0.3.2 adds membership booking preferences and individual retries.
-- 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking, separate spawn timings and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
+- 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
 - The full UI redesign, first-run tutorial, additional payouts, more than two passengers and separate drop-offs are deferred.

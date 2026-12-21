@@ -3,7 +3,6 @@
 
 local Drops = require("rdyeme_drops")
 local U = require("rdyeme_util")
-local Diagnostics = require("rdyeme_diagnostics")
 
 export type Point = { x: number, y: number, z: number }
 export type Yard = Drops.Yard
@@ -599,7 +598,8 @@ local function empty_route(c: Choice, p: Place): boolean
     return false
 end
 
-local function advance(c: Choice, dt: number)
+function M.choose_tick(c: Choice, dt: number)
+    if c.done then return end
     if c.next_i > #c.list and #c.probes == 0 then
         local hi_of = c.o.hi_of
         if c.round >= c.o.rounds or (c.o.best_first and c.best ~= nil
@@ -700,13 +700,6 @@ local function advance(c: Choice, dt: number)
             return
         end
     end
-end
-
-function M.choose_tick(c: Choice, dt: number)
-    if c.done then return end
-    local previous = Diagnostics.section("nav")
-    advance(c, dt)
-    Diagnostics.section(previous)
 end
 
 return M

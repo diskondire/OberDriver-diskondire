@@ -6,13 +6,12 @@
 
 Make a living driving around Leonida in **GTA VI**. RydeME Partner is an independent ride-hailing career mod built with the VISE scripting framework. Inspired by Uber and Grab, it brings the rhythms of a driver's shift to GTA, from picking your first fare to earning Diamond status in the partner programme.
 
-**Early development · Experimental**  
-The current build is **v0.3.4.11 R2 — Pickup Performance**, an experimental build with pickup timing logs. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) now targets v0.4. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
+The current Windows release is **v0.3.4.11 R3**. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) targets v0.4.
 
 > [!WARNING]
-> One crash occurred during a pickup after a cinematic jump. The trigger is unknown and no fix is included. [Known issues and test status](releases/v0.3.4.11-r2/#known-issues)
+> One crash occurred during a pickup after a cinematic jump. The trigger is unknown and no fix is included. [Known issues and test status](releases/v0.3.4.11-r3/#known-issues)
 
-[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.3.4.11-r2/RydeME-Partner-0.3.4.11-R2.zip) · [Release notes](releases/v0.3.4.11-r2/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
+[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip) · [Release notes](releases/v0.3.4.11-r3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
 
 ## A shift in Leonida
 
@@ -21,22 +20,22 @@ The current build is **v0.3.4.11 R2 — Pickup Performance**, an experimental bu
 - **Track your earnings.** Fares vary by trip and service. Daily and weekly bonuses are included in your regular fare payment.
 - **Build your reputation.** Your service affects your driver rating. Open **Career → Partner programme** to review goals, achievements and request statistics as you progress from Bronze to Diamond.
 
-The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Names in the experimental build may differ.
+The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Service names may change during development.
 
-## Install v0.3.4.11 R2
+## Install v0.3.4.11 R3
 
 **Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
 
 1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R2.zip** to a temporary folder. Merge only `scripts` into the game folder beside `vise.ini`. Replace matching mod files and keep shared libraries and other mods intact.
-3. Check for `[RdyeMe] v0.3.4.11 + pickup profiling loaded` in `vise.log`. R2 is the package revision. The runtime retains its diagnostic name.
-4. Leave `tools` outside the game folder. The optional Python CPU collector runs separately. See `pickup-performance.md` inside the ZIP.
+2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
+3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
+4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
 
 ### Rollback
 
-Close the game and launcher. Restore the 71 matching files from your backup or the [original v0.3.4.11 release](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11). Preserve driver data, receipts, shared libraries and other mods. Avoid running an installer or updater over this profiling build.
+Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
 
-[Installation and rollback](pro/README.md) · [Known limitations](pro/README.md#verification) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
+[Installation and rollback](pro/README.md) · [Known limitations](releases/v0.3.4.11-r3/#known-issues) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
 
 ## Gameplay showcase
 

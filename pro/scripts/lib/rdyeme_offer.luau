@@ -2,7 +2,6 @@
 -- Explicit offers retain the original deadline across phone and pump interruptions.
 local Services = require("rdyeme_services")
 local U = require("rdyeme_util")
-local Diagnostics = require("rdyeme_diagnostics")
 local Line = require("rdyeme_line")
 local Marks = require("rdyeme_marks")
 
@@ -126,10 +125,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local left = SECONDS - c.t
     if c.card then
-        local previous = Diagnostics.section("hud")
-        local drawn = Notice.draw(c.card, left, SECONDS, c.shortcuts == true)
-        Diagnostics.section(previous)
-        if drawn then
+        if Notice.draw(c.card, left, SECONDS, c.shortcuts == true) then
             if not c.up then
                 Line.off("note")
                 put_up(c)
