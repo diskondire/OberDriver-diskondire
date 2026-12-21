@@ -2,7 +2,7 @@
 
 ## v0.4 development
 
-Use `develop` for v0.4 changes. The published baseline on `main` is [v0.3.4.11](../releases/v0.3.4.11/). Retest group boarding and spawning against that baseline.
+Use `develop` for v0.4 changes. The current release on `main` is [v0.3.4.11 R2](../releases/v0.3.4.11-r2/). Retest group boarding and spawning against that baseline.
 
 ## 0.3.4 field testing
 

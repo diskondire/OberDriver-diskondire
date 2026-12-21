@@ -1,32 +1,23 @@
-# RdyeMe Partner 0.3.4.11
+# RydeME Partner v0.3.4.11 R2 — Pickup Performance
 
 ## Known issues
 
-**Crash during a pickup after a cinematic jump.** In one session on VISE 0.9.5, both riders had spawned and were walking toward the vehicle when the game crashed. The launcher recorded an access violation in the NVIDIA graphics driver module `nvwgf2umx.dll`. No Luau exception was logged. The trigger is unknown. Neither boarding nor frame generation has been established as the cause. This release does not fix the crash.
+Passenger creation can still cause brief stutters, particularly on two-passenger pickups. The impact on CPU usage and frame times needs further comparison.
 
-**Passenger spawning.** Brief stutters can still occur as riders appear. Two-passenger pickups need further live testing.
+One crash occurred after a cinematic jump while both riders were walking toward the car. The launcher recorded a graphics driver access violation in `nvwgf2umx.dll`. The trigger remains unknown. This build does not fix that crash.
 
 ## Installation
 
-1. Exit the game and launcher. Back up scripts, including hidden receipts
-   and scripts/.data, outside the game directory.
-2. Install the complete VISE runner bundle with its Luau plugin and shared
-   libraries. Use VISE 0.9.5 or 0.9.1. Check scripts/lib/vise_helpers.luau.
-   If missing, repair the matching VISE bundle before continuing.
-3. Disable any older OberDriver entry. When switching from a prior Python
-   install move its scripts/.rdyeme-<old version>.json receipt to the backup.
-   Leave matching v0.3.4.11 receipts alone.
-4. Extract the ZIP to a temporary folder. Copy only the scripts folder
-   into the game root beside vise.ini. Merge folders, replacing matching
-   mod files. Keep all existing VISE libraries, other mods and driver data.
-5. Restart. Look for [RdyeMe] v0.3.4.11 loaded in vise.log.
+**Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
 
-## Rollback
+1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
+2. Extract **RydeME-Partner-0.3.4.11-R2.zip** to a temporary folder. Merge only `scripts` into the game folder beside `vise.ini`. Replace matching mod files and keep shared libraries and other mods intact.
+3. Check for `[RdyeMe] v0.3.4.11 + pickup profiling loaded` in `vise.log`. R2 is the package revision. The runtime retains its diagnostic name.
+4. Leave `tools` outside the game folder. The optional Python CPU collector runs separately. See `pickup-performance.md` inside the ZIP.
 
-Close the game. Remove only the mod files listed under scripts in this
-archive and move any matching version receipt to your backup. Restore the
-previous mod files and matching receipt from your backup to roll back.
-Keep scripts/.data, the VISE files, other mods and your game saves.
+### Rollback
+
+Close the game and launcher. Restore the 71 matching files from your backup or the [original v0.3.4.11 release](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11). Preserve driver data, receipts, shared libraries and other mods. Avoid running an installer or updater over this profiling build.
 
 ## Driver profiles
 
@@ -140,7 +131,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. For upgrade tests, place the private 0.3.4.7, 0.3.4.8 and 0.3.4.10 Python installers in dist.
 
-See the [baseline verification and pending live tests](../releases/v0.3.4.11/#verification).
+See the [R2 verification](../releases/v0.3.4.11-r2/#verification).
 
 ## Changes from 0.2.3
 

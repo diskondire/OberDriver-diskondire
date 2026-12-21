@@ -1,5 +1,9 @@
 # RdyeMe Partner
 
+## [0.3.4.11 R2 — Pickup Performance](releases/v0.3.4.11-r2/)
+
+This experimental build reduces repeated HUD, route and donor lookups during pickups. It records pickup phase timings in `vise.log` and includes an optional Windows CPU collector. The ZIP is the unchanged [5685151 build](https://github.com/diskondire/RydeME-Partner/commit/5685151f143d5c9259a340a8f460ee4c2d9ca3df) under a release filename.
+
 ## 0.3.4.11 · [Baseline and known issues](releases/v0.3.4.11/)
 
 - Group pickups now have updated spawning and recovery logic, including a single-rider fallback.
