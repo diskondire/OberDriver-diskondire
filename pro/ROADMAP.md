@@ -1,5 +1,7 @@
 # Roadmap
 
+See the [Trello and release handoff](../docs/trello-agent-handoff.md) for the R3 baseline, open live tests and current version assignments.
+
 ## v0.4 development
 
 Use `develop` for v0.4 changes. The current release on `main` is [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Retest group boarding and spawning against that baseline.
