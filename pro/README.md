@@ -1,4 +1,4 @@
-# RydeME Partner v0.4.0-dev.2
+# RydeME Partner v0.4.0-dev.3
 
 **Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
 
@@ -10,10 +10,10 @@ This build has offline test coverage. Native focus, controller navigation, pictu
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.2.py` for rollback.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.3.py` for rollback.
 2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.2.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.2 loaded` in `vise.log` on startup.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.3.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.3 loaded` in `vise.log` on startup.
 
 ### Rollback
 
@@ -21,7 +21,7 @@ Close the game and launcher. Run the same installer, select the test folder with
 
 ## Driver profiles
 
-After the first splash, choose a driver or open Settings. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+After the first splash, choose a driver or open Settings. Select a driver card to focus **Continue**, then press Select again to start. Back from Continue returns to the chosen card. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
 
 - Main retains existing per-save totals and its cross-save receipt history. No import is required. Profile 2 stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
 - Booking preferences and enabled ride types are separate. General driving settings are shared by the normal profiles. A script restart highlights Main and waits for your selection.
@@ -60,9 +60,13 @@ Only a stationary stop near a detected pump with a rider on the way to the next 
 
 ## Driver guide
 
-The Driver guide opens once after you choose a normal driver. Select continues to Home. Back asks whether to skip, with Keep reading selected. Find the guide again in Career. Press Up on the Home availability card for Settings, then Left for Driver updates. The circular logo identifies the launcher. Inside the app, the original v0.4 wordmark appears beside the square emblem.
+The Driver guide opens once after you choose a normal driver. Select continues to Home. Back asks whether to skip, with Keep reading selected. Find the guide again in Career. From the Home availability card, press Up once for **Driver updates** or twice for **Settings**, then press Select. The circular logo identifies the launcher. Inside the app, the original v0.4 wordmark appears beside the square emblem.
 
-Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
+Use Up and Down for rows, Select to activate, and Back to return. Move Down past the last row to highlight the [footer](../docs/screenshots/0.4/footer.png). Left and Right now change pages. Press Select to leave the footer, Down for the first row or Up for the last. From the first row you can also reach the footer with three Up presses.
+
+Inside **Activity**, Left and Right cycle through Rides, Earnings and Insights. Use Up and Down to choose an Insights action. Down past the final action returns to the footer.
+
+You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
 
 | Page | Features |
 | --- | --- |
@@ -70,7 +74,7 @@ Use Left and Right for pages, Up and Down for rows, Select to activate, and Back
 | Ride Types | Vehicle health, usable seats, eligibility, rates and individual choices |
 | Activity | Receipts and performance across saves |
 | Career | Rating, dispatch, Late Pickup Protection and membership comparison, perks and booking preferences |
-| Settings (from Home or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
+| Settings (from any main page or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
 
 ## Booking types and fares
 

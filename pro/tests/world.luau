@@ -51,7 +51,7 @@ local function open()
     phone=true event(0xE15DE0A1) frame(if initial then 2.6 else 0.6)
     if initial then
         check(lines["Select Driver"],"profile selection precedes home")
-        selectRow() frame(.3)
+        selectRow() selectRow() frame(.3)
         initial=false
     end
 end
@@ -60,6 +60,12 @@ local function close()
 end
 local function move(key)
     keys[key]=true frame(0.25)
+end
+local function tabs(downs,delta,last)
+    for i=1,downs do move(40) end
+    for i=1,math.abs(delta) do move(if delta<0 then 37 else 39) end
+    table.clear(lines)
+    move(if last then 38 else 40)
 end
 local services=require("rdyeme_services")
 local demand=require("rdyeme_demand")

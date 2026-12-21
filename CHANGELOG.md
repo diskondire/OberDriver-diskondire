@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.4.0-dev.3
+
+- Choose a driver and confirm with Continue. Back returns to the selected card.
+- Move down to the footer to switch pages with Left and Right. In Activity the same keys cycle through Rides, Earnings and Insights.
+- Show Driver updates beside the bell. Press Up from the first row to reach it.
+- Simulate keyboard and D-pad navigation through the phone event reader and support managed upgrades from dev.2.
+
 ## 0.4.0-dev.2 · In development
 
 - Restore the dedicated 128px launcher picture and retry failed phone registration twice. Upgrade directly from dev.1.

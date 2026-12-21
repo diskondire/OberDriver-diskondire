@@ -48,7 +48,9 @@ local page=1
 local submenu=false
 local settingsOpen=false
 local updatesOpen=false
-local headerFocus=0
+local BODY,UPDATES,SETTINGS,FOOTER=0,1,2,3
+local navFocus=BODY
+local pendingDriver=1
 local settingIndex=1
 local bookingOpen=false
 local bookingRow=0
@@ -108,7 +110,7 @@ local recent:any={}
 local function switchPage(n: number)
     bookingRow=0
     settingsOpen,bookingOpen=false,false
-    updatesOpen,headerFocus=false,0
+    updatesOpen,navFocus=false,BODY
     profilePage("slots")
     submenu=false
     messageUntil=0
@@ -157,7 +159,7 @@ function M.show(open: boolean, online: boolean)
         if welcome and not online then
             switchPage(4)
             cursor,submenu=3,true
-            focus=Profiles.id
+            focus,pendingDriver=Profiles.id,Profiles.id
         end
         shown, confirm, second, rendered = nil, false, false, false
         nextPress = math.max(nextPress,view.opened_at + SPLASH)
@@ -204,15 +206,16 @@ end
 
 local navIcons={"home","car","activity","career"}
 local function tabs(a: number)
-    local large=not (submenu or history or bookingOpen) and page~=1
-    local top=if large then 1078 else 1118
+    local top=1118
     if not Phone.menu("footer",0,top,690,1206-top,nil,a) then Phone.rect(0,top,690,1206-top,BG,a) end
-    Phone.rect(0,top,690,2,PILL,a)
+    Phone.rect(0,top,690,2,if navFocus==FOOTER then PURPLE else PILL,a)
     for i,name in pages do
         local x=20+162.5*(i-0.5)
-        local color=if i==page then PURPLE else GREY
-        glyph(navIcons[i],x,top+(if large then 43 else 30),if large then 43 else 38,color,a)
-        Phone.line(x,if large then 1169 else 1184,name,"medium",Phone.fit(name,"medium",if large then 23 else 22,150),color,a,"center")
+        local focused=i==page and navFocus==FOOTER
+        if focused then Phone.round_rect(x-77,top+6,154,78,16,SELECTED,a) end
+        local color=if focused then WHITE elseif i==page then PURPLE else GREY
+        glyph(navIcons[i],x,top+30,38,color,a)
+        Phone.line(x,1184,name,"medium",Phone.fit(name,"medium",22,150),color,a,"center")
         if i==1 and shown and not bookingOpen then Phone.circle(x+22,top+21,6,PINK,a) end
     end
 end
@@ -290,7 +293,7 @@ local function availability(a:number)
         elseif not view.online then "Go online to receive rides"
         elseif Services.paused() then "Requests paused" elseif profile.reason then profile.reason
         else "Receiving ride requests"
-    if cursor==1 and headerFocus==0 then Phone.round_rect(LEFT-3,250,616,162,30,PURPLE,a) end
+    if cursor==1 and navFocus==BODY then Phone.round_rect(LEFT-3,250,616,162,30,PURPLE,a) end
     panel(253,156,if view.online or shown then "online" else "offline",a)
     Phone.circle(109,331,39,if view.online then WHITE else {47,34,62},a)
     glyph(if shown then "route" elseif hold then "shield" else "power",109,331,46,if view.online then {4,77,50} else WHITE,a)
@@ -352,12 +355,12 @@ local function dashboard(a:number)
         right(932,d.reason,22,220,GREY,a)
         for i,title in {"Fuel & repair","Ride activity"} do
             local x=LEFT+(i-1)*313
-            local active=cursor==i+1 and headerFocus==0
+            local active=cursor==i+1 and navFocus==BODY
             Phone.round_rect(x,979,297,78,20,if active then PURPLE else CARD,a)
             glyph(if i==1 then "fuel" else "receipt",x+41,1018,35,if active then WHITE else PURPLE,a)
             label(x+74,1018,title,24,209,WHITE,a)
         end
-        local hint=if U.clock<messageUntil then inline elseif headerFocus==2 then "Settings" elseif headerFocus==1 then "Driver updates"
+        local hint=if U.clock<messageUntil then inline elseif navFocus==SETTINGS then "Settings" elseif navFocus==UPDATES then "Select to view driver updates"
             elseif Services.active and Services.active.waiting then "Awaiting repair"
             elseif Services.active then "GPS   /   "..Services.active.point.name
             elseif Profiles.dev() then "Close phone after generating. No real payouts."
@@ -382,7 +385,7 @@ local function dashboard(a:number)
     for i=first,math.min(first+2,#profile.rows) do
         local row=profile.rows[i]
         local y=412+(i-first)*205
-        local focused=cursor==i and headerFocus==0
+        local focused=cursor==i and navFocus==BODY
         if focused then Phone.round_rect(LEFT-2,y-2,611,184,28,{70,29,109},a) end
         if not Phone.menu(if row.on then "rowOn" else "rowOff",LEFT,y,607,180,nil,a) then
             Phone.round_rect(LEFT,y,607,180,26,if row.on then SELECTED else CARD,a)
@@ -465,7 +468,7 @@ end
 local function guide(a:number)
     label(LEFT,171,"Driver guide",43,610,WHITE,a)
     local rows={
-        {"home","Set up your shift","Use Left and Right for tabs, Up and Down to focus.","Select to open, Back to return. Go online on Home."},
+        {"home","Set up your shift","Move down to the footer, then Left or Right.","Select to open, Back to return. Go online on Home."},
         {"car","Choose ride types","A tick enables an eligible type. Select a lock for details.","Drive an eligible vehicle with an accessible free seat."},
         {"bell","Take a request","Accept on the phone or HUD within "..Config.window.." seconds.","Follow the route. RydePool can have two pickups."},
         {"star","Keep your rating","Wait for boarding and stop safely for the exit.","Late pickups and damage can reduce pay and ratings."},
@@ -492,7 +495,7 @@ local function report(a: number)
     if cursor~=1 then
         label(LEFT,299,"Driver benefits",31,610,WHITE,a)
         local function benefit(id:number,y:number,art:string,title:string,status:string,detail:string)
-            panel(y,151,if cursor==id and headerFocus==0 then "selected" else "panel",a)
+            panel(y,151,if cursor==id and navFocus==BODY then "selected" else "panel",a)
             Phone.menu(art,55,y+13,135,125,nil,a)
             label(213,y+40,title,26,390,WHITE,a)
             label(213,y+81,status,23,390,GREEN,a)
@@ -504,7 +507,7 @@ local function report(a: number)
         local names={"Booking preferences","Milestones","Driver guide",Career.status() or "Safety history","Driver profiles   /   "..Profiles.name()}
         for i,id in {6,7,8,2,3} do
             local y=681+(i-1)*71
-            panel(y,63,if cursor==id and headerFocus==0 then "primary" else "panel",a)
+            panel(y,63,if cursor==id and navFocus==BODY then "primary" else "panel",a)
             label(65,y+32,names[i],24,512,WHITE,a)
             glyph("chevron",610,y+32,25,WHITE,a)
         end
@@ -535,7 +538,7 @@ local function report(a: number)
     Phone.round_rect(72,669,546,9,4,PILL,a)
     Phone.round_rect(72,669,546*(if nextLevel then s.rides/nextLevel[2] else 1),9,4,tone,a)
     label(72,706,goal,21,546,GREY,a)
-    Phone.round_rect(72,735,546,53,17,if headerFocus==0 then SELECTED else PILL,a)
+    Phone.round_rect(72,735,546,53,17,if navFocus==BODY then SELECTED else PILL,a)
     Phone.line(345,761,"Compare memberships","semibold",24,WHITE,a,"center")
     metric(1,874,"star","Rating / 5",if s.reviews>0 then string.format("%.2f",s.stars/s.reviews) else "--",a)
     metric(2,874,"car","Completed",tostring(s.rides),a)
@@ -646,7 +649,7 @@ local function booking(a: number)
         button(886, if confirm then "Keep job" elseif Services.active then "Skip stop and go to pickup" else "Driver rating", not second, false, a)
         button(998, why or (if confirm then "Confirm cancellation" else "Cancel job"), second, not why, a)
     end
-    label(LEFT, 1096, "Up / Down    Select       Left / Right    Pages", 25, 605, GREY, a)
+    label(LEFT, 1096, "Up / Down   Choose       Back   Home", 25, 605, GREY, a)
 end
 
 local function moneyField(value:number?,prefix:string?):string
@@ -689,7 +692,7 @@ local function overview(a: number)
         label(LEFT,970,string.format("This page   /   %d completed   /   $%d",done,total),27,610,GREEN,a)
         label(LEFT,1030,"Up / Down   Browse      Select   View ride",24,610,WHITE,a)
     end
-    label(LEFT,1090,"Left / Right   Back to Activity",23,610,GREY,a)
+    label(LEFT,1090,"Back   Return to Activity",23,610,GREY,a)
 end
 
 local function historyPage(a: number)
@@ -809,9 +812,9 @@ local function driverCards(a:number)
     for i=1,3 do
         local y=216+(i-1)*229
         local dev=i==3
-        local selected=i==focus
+        local selected=i==pendingDriver
         local data=Stats.preview(i)
-        panel(y,210,if selected then "selected" else "panel",a)
+        panel(y,210,if focus==i then "selected" else "panel",a)
         if dev then
             Phone.round_rect(60,y+47,116,116,18,PILL,a)
             glyph("code",118,y+105,64,GREY,a)
@@ -829,12 +832,12 @@ local function driverCards(a:number)
         if selected then glyph("check",606,y+166,23,BG,a)
         else Phone.circle(606,y+166,14,CARD,a) end
     end
-    panel(925,83,if focus~=4 then "primary" else "panel",a)
+    panel(925,83,if focus==4 then "primary" else "panel",a)
     Phone.line(345,966,"Continue","semibold",28,WHITE,a,"center")
-    panel(1024,83,if focus==4 then "primary" else "panel",a)
+    panel(1024,83,if focus==5 then "primary" else "panel",a)
     glyph("settings",276,1065,31,WHITE,a)
     label(308,1065,"Settings",27,240,WHITE,a)
-    local hint=if notice~="" then notice else "Each profile keeps its own driving record."
+    local hint=if notice~="" then notice elseif focus==4 then "Continue as "..displayName(pendingDriver) else "Each profile keeps its own driving record."
     Phone.line(345,1154,hint,"regular",Phone.fit(hint,"regular",23,610),if notice~="" then PINK else GREY,a,"center")
 end
 
@@ -905,9 +908,10 @@ local function chooseProfile()
     notice=""
     if mode=="slots" then
         if welcome then
-            if focus==4 then settingsOpen,settingIndex=true,1
-            elseif focus==Profiles.id then startDriver() switchPage(1)
-            else activate(focus,nil) end
+            if focus<=3 then pendingDriver,focus=focus,4
+            elseif focus==5 then settingsOpen,settingIndex=true,1
+            elseif pendingDriver==Profiles.id then startDriver() switchPage(1)
+            else activate(pendingDriver,nil) end
         elseif focus==4 then profilePage(if Profiles.dev() then "tools" else "manage")
         elseif focus~=Profiles.id then activate(focus,nil)
         elseif Profiles.dev() then profilePage("tools") end
@@ -930,10 +934,12 @@ local function app(a: number)
     if welcome and not settingsOpen then drawProfiles(a) return end
     local head=61
     if not Phone.menu("logo",LEFT,head-31,62,62,nil,a) then Phone.drawing("mark",LEFT,head-31,62,62,WHITE,a) end
-    if not Phone.menu("wordmark",113,head-36,232,72,nil,a) then label(113,head,Text.TITLE,32,300,WHITE,a) end
-    if Profiles.dev() and (not shown or bookingOpen) then label(367,head,"TEST MODE",19,130,PINK,a) end
+    if not Phone.menu("wordmark",113,head-36,232,72,nil,a) then label(113,head,Text.TITLE,32,232,WHITE,a) end
+    local main=not (settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+    local statusY=if main then 110 else head
+    if Profiles.dev() and (not shown or bookingOpen) then label(367,statusY,"TEST MODE",19,130,PINK,a) end
     if shown and not bookingOpen then
-        label(359,head,if shown==Offer.peek() then tostring(Offer.visible(shown)).."s" else "Active ride",22,137,PINK,a)
+        label(359,statusY,if shown==Offer.peek() then tostring(Offer.visible(shown)).."s" else "Active ride",22,137,PINK,a)
     end
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide then
@@ -944,11 +950,13 @@ local function app(a: number)
         else guide(a) end
         return
     end
-    if not settingsOpen and not updatesOpen then
+    if main then
+        if navFocus==UPDATES then Phone.round_rect(358,head-28,234,56,15,SELECTED,a) end
+        label(372,head,"Driver updates",22,160,if navFocus==UPDATES then WHITE else GREY,a)
         for i,name in {"bell","settings"} do
             local x=if i==1 then 564 else 632
-            if headerFocus==i then Phone.round_rect(x-28,head-28,56,56,15,SELECTED,a) end
-            if not Phone.menu(name,x-20,head-20,40,40,if headerFocus==i then PURPLE else GREY,a) then
+            if navFocus==SETTINGS and i==SETTINGS then Phone.round_rect(x-28,head-28,56,56,15,SELECTED,a) end
+            if not Phone.menu(name,x-20,head-20,40,40,if navFocus==i then PURPLE else GREY,a) then
                 label(x-30,head,if i==1 then "News" else "Settings",18,63,WHITE,a)
             end
         end
@@ -1039,6 +1047,7 @@ local function app(a: number)
 
     label(LEFT,174,"Activity",45,610,WHITE,a)
     Phone.line(LEFT,229,"Your rides, earnings and progress.","regular",24,GREY,a)
+    if navFocus==BODY then Phone.line(345,1080,"Left / Right   Change section","medium",21,GREY,a,"center") end
     local sectionId=math.min(cursor,3)
     Phone.round_rect(LEFT,278,610,80,19,CARD,a)
     for i,name in {"Rides","Earnings","Insights"} do
@@ -1053,7 +1062,7 @@ local function app(a: number)
             Phone.line(345,669,"Your first ride belongs here","semibold",35,WHITE,a,"center")
             Phone.line(345,741,"Completed rides, receipts and driving feedback","regular",24,GREY,a,"center")
             Phone.line(345,779,"will appear after your first booking.","regular",24,GREY,a,"center")
-            button(925,"Go to Home",headerFocus==0,false,a)
+            button(925,"Go to Home",navFocus==BODY,false,a)
         else
             label(LEFT,423,"Recent rides",28,365,WHITE,a)
             right(423,"All saves",23,207,GREY,a)
@@ -1071,7 +1080,7 @@ local function app(a: number)
                 Phone.rect(LEFT,y+79,610,2,PILL,a)
             end
             if #recent==0 then label(LEFT,562,"Receipt unavailable",28,610,GREY,a) end
-            label(LEFT,1028,"Ride history",23,610,PURPLE,a)
+            label(LEFT,1028,"Ride history",23,610,if navFocus==BODY then PURPLE else GREY,a)
         end
     elseif sectionId==2 then
         local rides,money=Stats.today()
@@ -1084,7 +1093,7 @@ local function app(a: number)
         right(719,Text.money(s.money),32,242,WHITE,a)
         label(65,794,"Completed rides",26,335,GREY,a)
         right(794,tostring(s.rides),30,242,WHITE,a)
-        button(974,"Ride summary",headerFocus==0,false,a)
+        button(974,"Ride summary",navFocus==BODY,false,a)
     else
         local s=Stats.now
         label(LEFT,426,"Driving insights",32,610,WHITE,a)
@@ -1093,8 +1102,8 @@ local function app(a: number)
         metric(3,549,"trophy","Best streak",tostring(s.best),a)
         local top=Stats.top_area()
         label(LEFT,710,"Most visited   /   "..(if top~=0 then Text.words_of(top) or "--" else "--"),24,610,GREY,a)
-        button(830,"Ride performance",cursor==3 and headerFocus==0,false,a)
-        button(937,"Driving insights",cursor==4 and headerFocus==0,false,a)
+        button(830,"Ride performance",cursor==3 and navFocus==BODY,false,a)
+        button(937,"Driving insights",cursor==4 and navFocus==BODY,false,a)
     end
 end
 
@@ -1173,7 +1182,8 @@ function M.back(): boolean
         skipGuide,confirmSkip=not skipGuide,false
     elseif updatesOpen then updatesOpen=false
     elseif settingsOpen then settingsOpen=false
-    elseif headerFocus>0 then headerFocus=0
+    elseif navFocus~=BODY then navFocus=BODY
+    elseif welcome and focus==4 then focus=pendingDriver
     elseif welcome then return false
     elseif confirm then confirm,second=false,false
     elseif bookingOpen then bookingOpen,second=false,false
@@ -1217,9 +1227,9 @@ function M.select(toggle: () -> ())
         if shown then switchPage(1) bookingOpen=true end
         return
     end
-    if headerFocus>0 then
-        updatesOpen,settingsOpen=headerFocus==1,headerFocus==2
-        headerFocus,settingIndex=0,1
+    if navFocus~=BODY then
+        updatesOpen,settingsOpen=navFocus==UPDATES,navFocus==SETTINGS
+        navFocus,settingIndex=BODY,1
         return
     end
     if settingsOpen then
@@ -1305,37 +1315,21 @@ local function navigate()
         return
     end
     if updatesOpen then return end
-    if headerFocus>0 then
-        if pressed(37,"DPAD_LEFT") or pressed(39,"DPAD_RIGHT") then headerFocus=3-headerFocus
-        elseif pressed(40,"DPAD_DOWN") then headerFocus=0 cursor=1
-        elseif pressed(38,"DPAD_UP") then
-            if headerFocus==2 then headerFocus=1
-            else
-                headerFocus=0
-                cursor=if page==2 then #profile.rows elseif page==3 then 4 else 3
-            end
-        end
-        return
-    end
     if settingsOpen then
         if pressed(38,"DPAD_UP") then settingIndex=(settingIndex-2)%#settingsOrder+1
         elseif pressed(40,"DPAD_DOWN") then settingIndex=settingIndex%#settingsOrder+1 end
         return
     end
+    local up=pressed(38,"DPAD_UP")
+    local down=pressed(40,"DPAD_DOWN")
     if welcome then
-        if pressed(38,"DPAD_UP") then focus=(focus-2)%profileCount()+1
-        elseif pressed(40,"DPAD_DOWN") then focus=focus%profileCount()+1 end
+        if up or down then
+            focus=(focus-1+(if up then -1 else 1))%5+1
+            if focus<=3 then pendingDriver=focus end
+            notice=""
+        end
         return
     end
-    if (history or submenu) and (pressed(37,"DPAD_LEFT") or pressed(39,"DPAD_RIGHT")) then
-        if page==4 and cursor==3 and submenu then leaveProfiles() return end
-        if bookingRow>0 then bookingRow=0 if cursor==6 then submenu=false end return end
-        history,submenu=false,false
-        if page==1 then cursor=2 end
-        return
-    end
-    if pressed(37,"DPAD_LEFT") then switchPage(page-1)
-    elseif pressed(39,"DPAD_RIGHT") then switchPage(page+1) end
     if page==1 and submenu then
         if U.clock>=checkedAt then
             local cab=Ride.serviceCab()
@@ -1344,14 +1338,34 @@ local function navigate()
             checkedAt=U.clock+1.5
         end
     elseif page==1 or page==2 then refresh(false) end
-    local up=pressed(38,"DPAD_UP")
-    local down=pressed(40,"DPAD_DOWN")
-    if not up and not down then return end
     if not history and not submenu and not bookingOpen then
-        local last=if page==2 then #profile.rows elseif page==3 then 4 else 3
-        if up and cursor==1 and page==1 then headerFocus=2 return end
-        if down and cursor==last then headerFocus=1 return end
+        -- Activity has a horizontal section selector and two vertical actions in Insights.
+        local first=if page==3 then math.min(cursor,3) else 1
+        local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) else 3
+        if navFocus==FOOTER or (page==3 and navFocus==BODY) then
+            local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
+            if delta~=0 then
+                if navFocus==FOOTER then
+                    switchPage(page+delta)
+                    navFocus=FOOTER
+                else cursor=(first-1+delta)%3+1 end
+                return
+            end
+        end
+        if navFocus==FOOTER then
+            if up or down then navFocus,cursor=BODY,if up then last else first end
+            return
+        elseif navFocus==UPDATES then
+            if up then navFocus=SETTINGS elseif down then navFocus=BODY end
+            return
+        elseif navFocus==SETTINGS then
+            if up then navFocus=FOOTER elseif down then navFocus=UPDATES end
+            return
+        end
+        if up and cursor==first then navFocus=UPDATES return end
+        if down and cursor==last then navFocus=FOOTER return end
     end
+    if not up and not down then return end
     if history then
         if detailMode==4 then return end
         local before=index
@@ -1363,9 +1377,10 @@ local function navigate()
             else receipt=Journal.read(index) end
         end
     elseif bookingRow>0 then bookingRow=(bookingRow-1+(if up then -1 else 1))%4+1
-    elseif page==3 or (page==1 and submenu) then
+    elseif page==3 then cursor=if up then 3 else 4
+    elseif page==1 and submenu then
         cursor=(cursor-1+(if up then -1 else 1))%4+1
-        if page~=3 and atPump and cursor==2 then cursor=if up then 1 else 3 end
+        if atPump and cursor==2 then cursor=if up then 1 else 3 end
     elseif page==4 and submenu and cursor==3 then
         focus=(focus-1+(if up then -1 else 1))%profileCount()+1
         notice=""

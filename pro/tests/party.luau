@@ -26,7 +26,7 @@ local standard,priority=premiumCount(74),premiumCount(75)
 check(standard>425 and standard<575 and priority>675 and priority<825,"Platinum priority within enabled services")
 open()
 Stats.now.rides=30 Stats.now.stars=3 Stats.now.reviews=3
-move(37) selectRow() selectRow()
+tabs(3,-1) selectRow() selectRow()
 check(lines["BOOKING PREFERENCES"],"partner preferences")
 selectRow()
 check(Group.draw("Premium XL",Stats.now,.99)=="Solo","group disabled")

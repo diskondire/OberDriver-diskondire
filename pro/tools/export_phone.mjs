@@ -5,7 +5,8 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {icon} from '../../docs/ui-preview/v0.4/dist/icons.mjs'
 
 const pages = ['splash','drivers','home','ride-types','activity','career','memberships',
-  'benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last']
+  'benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
+  'developer','continue','updates-focus','updates','footer','earnings','insights']
 const names = ['home','car','activity','career','settings','bell','star','clock','power','crown','fuel','receipt',
   'sun','chevron','check','checkCircle','lock','route','code','shield','trend','users','user','trophy',
   'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike']

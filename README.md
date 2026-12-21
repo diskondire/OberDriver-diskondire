@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**v0.4.0-dev.2 · Development build for Windows**
+**v0.4.0-dev.3 · Development build for Windows**
 The [current public release is v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3). This branch contains the first 0.4 changes for offline testing. Native GTA VI and VISE validation is pending.
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
@@ -19,10 +19,12 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 The [approved design](docs/ui-preview/v0.4/) is included with its artwork and preview instructions. These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
 
-- **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Find Fuel & repair and Settings here.
+- **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Press Up once from the availability card for Driver updates or twice for Settings.
 - **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
 - **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
 - **Career** shows ratings, five membership tiers, illustrated benefits, the Driver guide, safety history and driver profiles. Go offline before switching drivers.
+
+Move Down past the last row to focus the [footer](docs/screenshots/0.4/footer.png). Left and Right switch pages there. Press Select to enter a page. In Activity, Left and Right switch between Rides, Earnings and Insights.
 
 The configuration editor, custom profiles and further receipt and HUD work are still in development. The R3 pickup hitch and cinematic-jump crash remain [open issues](releases/v0.3.4.11-r3/#known-issues).
 

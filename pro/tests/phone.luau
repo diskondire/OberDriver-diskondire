@@ -50,21 +50,6 @@ end
 local Screen=require("rdyeme_screen")
 Screen.show(true,false)
 
-local peak=0
-for i=0,5 do
-    page=i
-    count=0
-    sprites.brand=false
-    if i==1 then U.clock+=2 end
-    if i==2 then Screen.select(noop) end
-    if i>2 then keys[39]=true end
-    Screen.tick()
-    table.clear(keys)
-    check(count>10 and (if i==1 then sprites.portrait else sprites.brand),"approved art on page "..i)
-    if i==3 then check(sprites.vehicles==3 and sprites.lettering,"three vehicle cards and wordmark") end
-    peak=math.max(count,peak)
-    U.clock+=0.7
-end
 local capture=recordScreens
 recordScreens=false
 local function key(k)
@@ -76,25 +61,50 @@ local function select()
     Screen.select(noop)
     Screen.tick()
 end
+local peak=0
 local function snapshot(n)
     page=n
+    count=0
+    sprites.brand,sprites.vehicles,sprites.lettering=false,0,false
     recordScreens=capture
     Screen.tick()
     recordScreens=false
+    check(count>10 and (if n==1 or n==14 or n==15 then sprites.portrait else sprites.brand),"approved art on page "..n)
+    if n==3 then check(sprites.vehicles==3 and sprites.lettering,"three vehicle cards and wordmark") end
+    peak=math.max(count,peak)
 end
+local function down(n)
+    for i=1,n do key(40) end
+end
+snapshot(0)
+U.clock+=2.7
+snapshot(1)
+down(2) snapshot(14)
+select() snapshot(15)
+Screen.back() key(38) key(38)
+select() select() snapshot(2)
+key(38) snapshot(16)
+select() snapshot(17)
+Screen.back()
+down(3) snapshot(18)
+key(39) down(1) snapshot(3)
+down(7) key(39) down(1) snapshot(4)
+key(39) snapshot(19)
+key(39) snapshot(20)
+down(2) key(39) down(1) snapshot(5)
 select() snapshot(6)
 Screen.back() key(40) snapshot(7)
 select() snapshot(8)
 Screen.back() key(40) select() snapshot(9)
 Screen.back() key(40) key(40) key(40) select() snapshot(10)
 Screen.back() Screen.back()
-key(38) select() snapshot(11)
-Screen.back() key(39)
+key(38) key(38) select() snapshot(11)
+Screen.back() down(3) key(39) down(1)
 for i=1,3 do key(40) end
 snapshot(12)
 for i=1,3 do key(40) end
 snapshot(13)
-key(39) key(39) key(38) select()
+down(1) key(39) key(39) key(38) select()
 key(40) key(40) select()
 check(require("rdyeme_profiles").dev(),"developer screen rendered")
 -- If the host rejects the full-resolution mark, retain the atlas fallback.
