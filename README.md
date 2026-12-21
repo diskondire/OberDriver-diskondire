@@ -10,6 +10,9 @@ Make a living driving around Leonida in **GTA VI**. RydeME Partner is an indepen
 The current build is **v0.3.4.7**, an experimental release. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) now targets v0.4. Features may change, and you may encounter bugs, compatibility issues or unexpected behaviour.
 
 > [!WARNING]
+> **2 PAX spawning** — Two-passenger pickups can have spawning issues. The issue is under review and a hotfix is underway. This ZIP does not include the hotfix.
+
+> [!WARNING]
 > **NPC spawning on VISE 0.9.1**
 > You may notice a brief stutter as you approach a pickup and a passenger appears. On group rides, you may feel a second stutter when the next passenger spawns. Testing with v0.3.4.7 confirmed delays during NPC creation, but the logs cannot distinguish time spent in VISE from time spent in GTA VI.
 
@@ -28,10 +31,10 @@ The service roadmap includes **Economy**, **Premium** and **Premium XL**, each w
 
 **Windows · GTA VI 1.0.2.1 · VISE 0.9.1 · VODKA 0.7.7 target**
 
-The installer and in-game app still use the spelling **RdyeMe Partner**.
+Already installed v0.3.4.7 with Python? No reinstall is needed.
 
-1. Close the game and launcher. Back up your scripts and profiles. Extract the ZIP and run the included installer with Python 3.10 or newer.
-2. Check the game folder and press **1**. Use **F** to change the path.
+1. Close the game and launcher. Back up scripts, profiles and hidden files. For older installs, read the [migration notes](pro/README.md#installation) first.
+2. Extract the ZIP to a temporary folder. Merge only its `scripts` folder into the game folder beside `vise.ini`. Keep other mods and driver data intact.
 3. Open RdyeMe Partner in the game. Select **Drive** to enable services, then **Home → Go online**.
 
 See the installation guide for supported upgrades and rollback. Keep one driver enabled. The original scripts under [upstream](upstream/) are reference material.
