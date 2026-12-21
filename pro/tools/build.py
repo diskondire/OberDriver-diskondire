@@ -27,6 +27,10 @@ def build(output):
     if len(baseline) != 70:
         raise ValueError("Incomplete R3 baseline")
     manifests[".rdyeme-0.3.4.11.json"] = baseline
+    pickup = json.loads((ROOT/"tools/baselines/0.3.4.11-pickup-5685151.json").read_bytes())
+    if set(pickup) != set(baseline) | {"lib/rdyeme_diagnostics.luau"}:
+        raise ValueError("Incomplete pickup diagnostic baseline")
+    manifests[".rdyeme-0.3.4.11-pickup-5685151.json"] = pickup
     folder = ROOT/"scripts"
     names = set(manifests[".rdyeme-0.2.1.json"]) | {"lib/rdyeme_career.luau","lib/rdyeme_group.luau","lib/rdyeme_party.luau","lib/rdyeme_spawn.luau","lib/rdyeme_cleanup.luau","lib/rdyeme_profiles.luau"}
     names.remove("lib/rdyeme_diagnostics.luau")

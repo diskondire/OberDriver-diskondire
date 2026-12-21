@@ -119,6 +119,23 @@ def verify():
             print("PASS 0.3.4.10 upgrade, local edit refusal, six interruptions and exact rollback")
         else:
             print("SKIP previous version fixture absent")
+    diagnostic = DIST / "RydeME-Pickup-Diagnostic-5685151.zip"
+    if diagnostic.exists():
+        with TemporaryDirectory() as tmp:
+            game = fixture(Path(tmp))
+            scripts = game / "scripts"
+            with ZipFile(diagnostic) as archive:
+                for name in manifests[".rdyeme-0.3.4.11-pickup-5685151.json"]:
+                    (scripts/name).write_bytes(archive.read("scripts/"+name))
+            initial = snapshot(game)
+            assert "5685151" in apply(game,"2") and snapshot(game)==initial
+            apply(game,"1")
+            assert VERSION in apply(game,"2")
+            assert not (scripts/"lib/rdyeme_diagnostics.luau").exists()
+            apply(game,"3")
+            assert snapshot(game)==initial
+            print("PASS pickup diagnostic 5685151 upgrade and exact rollback")
+
     # Model the receipt-free copies in use without touching a game installation.
     for version in ("0.3.4.11", "0.3.4.7", "0.3.4.8"):
         with TemporaryDirectory() as tmp:

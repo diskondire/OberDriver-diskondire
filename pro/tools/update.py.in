@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1 or 0.9.5
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports managed updates and unmodified 0.3.4.7, 0.3.4.8 and 0.3.4.11 R3 ZIP installs.
+Supports managed updates and unmodified 0.3.4.7, 0.3.4.8 and 0.3.4.11 R3 or pickup diagnostic 5685151 ZIP installs.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -15,7 +15,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json")
+MANUAL = (".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -233,9 +233,19 @@ def apply(root, action):
     return "Installed and verified RydeME Partner @VERSION@."
 
 
+def default_folder():
+    candidates = [Path.cwd(), Path(__file__).absolute().parent]
+    if os.name == "nt":
+        candidates.append(Path(r"L:\VODKA"))
+    for root in candidates:
+        if (root/"scripts/lib/vise_helpers.luau").is_file() and (root/"scripts/media").is_dir():
+            return root
+    return Path.cwd()
+
+
 def main():
     print(__doc__)
-    root = Path.cwd()
+    root = default_folder()
     while True:
         print("Game folder", root)
         choice = input("\n1  Install @VERSION@\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
