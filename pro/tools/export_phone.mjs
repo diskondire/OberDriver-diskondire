@@ -1,15 +1,17 @@
 // Turn the tested menu's draw calls into inspectable SVGs. The game only
 // needs the PNG atlas. Text remains editable and uses the measured run width.
 import {execFileSync} from 'node:child_process'
+import {details} from './detail_icons.mjs'
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {icon} from '../../docs/ui-preview/v0.4/dist/icons.mjs'
 
 const pages = ['splash','drivers','home','ride-types','activity','career','memberships',
   'benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
-  'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus']
+  'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
+  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','activity-footer']
 const names = ['home','car','activity','career','settings','bell','star','clock','power','crown','fuel','receipt',
   'sun','chevron','check','checkCircle','lock','route','code','shield','trend','users','user','trophy',
-  'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike']
+  'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike',...Object.keys(details)]
 const frames = pages.map(()=>[])
 const sheet = readFileSync('scripts/media/rdyeme_menu.png')
 const sw = sheet.readUInt32BE(16), sh = sheet.readUInt32BE(20)
@@ -40,9 +42,9 @@ for (const line of stream.split(/\r?\n/)) {
     add(`<svg ${area} overflow="hidden"><ellipse cx="${rx*(1-2*u)}" cy="${ry*(1-2*v)}" rx="${rx}" ry="${ry}" fill="${fill}"/></svg>`)
   } else if (key==='rdyeme_menu') {
     const left=Math.round(u*sw),top=Math.round(v*sh)
-    if (top<192 && left>=704) {
-      const id=names[(top/64)*12+(left-704)/64]
-      const path=icon(id).replace(/^<svg[^>]+>|<\/svg>$/g,'')
+    if ((top<192 && left>=704) || top===1380) {
+      const id=names[top===1380?36+(left-416)/64:(top/64)*12+(left-704)/64]
+      const path=details[id] ?? icon(id).replace(/^<svg[^>]+>|<\/svg>$/g,'')
       add(`<svg ${area} viewBox="-0.8 -0.8 25.6 25.6" fill="none" stroke="${fill}" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">${path}</svg>`)
     } else {
       add(`<svg ${area} viewBox="${left} ${top} ${Math.round((u2-u)*sw)} ${Math.round((v2-v)*sh)}" overflow="hidden" preserveAspectRatio="none"><use xlink:href="#art"/></svg>`)

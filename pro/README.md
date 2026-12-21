@@ -1,4 +1,4 @@
-# RydeME Partner v0.4.0-dev.4
+# RydeME Partner v0.4.0-dev.5
 
 **Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
 
@@ -10,10 +10,10 @@ This build has offline test coverage. Native focus, controller navigation, pictu
 
 ## Installation
 
-1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.4.py` for rollback.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.5.py` for rollback.
 2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
-3. Run `python dist/RydeME-Partner-0.4.0-dev.4.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
-4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.4 loaded` in `vise.log` on startup.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.5.py`. Check the displayed game folder. The installer looks for VISE in the working directory, beside the installer, then in `L:\VODKA` on Windows. Use **F** to change it. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 and pickup diagnostic 5685151 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.5 loaded` in `vise.log` on startup.
 
 ### Rollback
 
@@ -62,7 +62,9 @@ Only a stationary stop near a detected pump with a rider on the way to the next 
 
 The Driver guide opens once after you choose a normal driver. Select continues to Home. Back asks whether to skip, with Keep reading selected. Find the guide again in Career. From the Home availability card, press Up once for **Driver updates** or twice for **Settings**, then press Select. The circular logo identifies the launcher. Inside the app, the original v0.4 wordmark appears beside the square emblem.
 
-Use Left and Right within a row to move between Fuel & repair and Ride activity, or between Driver updates and Settings. Use Up and Down for rows, Select to activate, and Back to return. Move Down past the last row to highlight the [footer](../docs/screenshots/0.4/footer.png). Left and Right now change pages. Press Select to leave the footer, Down for the first row or Up for the last. From the first row you can also reach the footer with three Up presses.
+Use Left and Right within a row to move between Fuel & repair and Ride activity, or between Driver updates and Settings. Use Up and Down for rows, Select to activate, and Back to return. Move Down past the last row to highlight the [footer](../docs/screenshots/0.4/footer.png). Left and Right now change pages. Press Select to leave the footer, Down for the first row or Up for the last. On Home, Activity and Career, three Up presses from the first row also reach the footer. In Ride Types, Up stops at the first card. The bright scrollbar shows the visible range and the counter shows the focused ride type.
+
+On a main page, **LB / RB** switch pages and focus the new page content. Press **X** for Settings or **Y** for Driver updates. The X and Y keyboard keys work too. The shortcuts stay inactive in bookings, details, setup and other menus. A and B use the native phone Select and Back events.
 
 Inside **Activity**, Left and Right cycle through Rides, Earnings and Insights. Use Up and Down to choose an Insights action. Down past the final action returns to the footer.
 
@@ -75,6 +77,11 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 | Activity | Receipts and performance across saves |
 | Career | Rating, dispatch, Late Pickup Protection and membership comparison, perks and booking preferences |
 | Settings (from any main page or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
+
+### Career details
+
+- Open **Milestones** to see membership progress and ride goals. Down shows booking performance and achievements. Up returns to goals. Select opens Booking preferences from either view.
+- Open **Safety history** from Career or choose **View suspension** on Home. The safety card shows whether dispatch is blocked, the next steps and any timer. A wanted-level cooldown starts when the wanted level clears. Down shows up to five incidents. Up returns to status. Back returns to the page you came from.
 
 ## Booking types and fares
 

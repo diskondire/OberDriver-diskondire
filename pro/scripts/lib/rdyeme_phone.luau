@@ -201,7 +201,7 @@ local UI = {
 
 -- Pixel bounds in the approved menu sheet compiled by tools/menu_art.mjs.
 local MENU: {[string]:{number}} = {
-    logo={3,1220,392,392}, wordmark={415,1257,370,115}, background={1060,1500,20,20}, footer={1110,1500,20,20},
+    logo={3,1220,392,392}, headerLogo={1160,1480,128,128}, wordmark={415,1257,370,115}, background={1060,1500,20,20}, footer={1110,1500,20,20},
     rowOff={406,1455,607,170}, rowOn={808,1279,607,170},
     sunset={0,0,690,1206}, driver1={704,196,168,212}, driver2={880,196,168,212},
     pickupArt={1056,196,228,212}, dispatchArt={1296,196,228,212},
@@ -210,6 +210,12 @@ for i,name in {"home","car","activity","career","settings","bell","star","clock"
     "sun","chevron","check","checkCircle","lock","route","code","shield","trend","users","user","trophy",
     "pin","money","flag","wrench","help","info","back","close","play","pause","comfort","bike"} do
     MENU[name] = {704+(i-1)%12*64,math.floor((i-1)/12)*64,64,64}
+end
+for i,name in {"calendar","week","warning"} do
+    MENU[name]={416+(i-1)*64,1380,64,64}
+end
+for i,name in {"tier1","tier2","tier3","tier4","tier5","safe","wanted","timed"} do
+    MENU[name]={1424,1280+(i-1)*43,108,40}
 end
 for i,name in {"offline","online","selected","panel","primary"} do
     MENU[name] = {704,420+(i-1)*168,610,156}

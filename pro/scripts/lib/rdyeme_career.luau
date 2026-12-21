@@ -118,9 +118,14 @@ function M.suspend(why)
     window=U.clock+C.repeatWindow
     record(why,seconds)
 end
+function M.safety()
+    if wanted then return "wanted",0 end
+    if untilAt<=U.clock then return "clear",0 end
+    return if reason=="Wanted level" then "cooldown" else "timed",math.max(1,math.ceil(untilAt-U.clock-0.00001))
+end
 function M.status()
-    if wanted then return "Suspended  /  Lose wanted level" end
-    local left=math.max(1,math.ceil(untilAt-U.clock-0.00001))
+    local state,left=M.safety()
+    if state=="wanted" then return "Suspended  /  Lose wanted level" end
     if untilAt>U.clock then return string.format("Suspended  /  %02d:%02d",math.floor(left/60),left%60) end
     return nil
 end

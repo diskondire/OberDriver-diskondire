@@ -85,5 +85,67 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press(right,"Compare memberships")
     press("back","Fuel & repair")
 end
+press("RB","RydeBike")
+press("DPAD_UP","Top   /   1 of 7")
+press(38,"Top   /   1 of 7")
+press("select","RydeBike")
+check(not lines["Settings"] and not lines["General"],"top of catalogue stays on first card")
+press("DPAD_DOWN","Ride Types   /   2 of 7")
+for i=1,5 do move(40) end
+check(lines["End   /   7 of 7"],"bottom position")
+press("X","General")
+press("LB","General")
+press("back","RydeBlack")
+press("Y","Back")
+press("RB","Back")
+press("back","RydeBlack")
+keys.LB=true
+press("RB","RydeBlack")
+press("RB","Earnings")
+press("RB","Compare memberships")
+for i=1,4 do move(40) end
+press("select","Ride goals")
+press("RB","CURRENT MEMBERSHIP")
+local driver=Stats.now
+driver.rides,driver.best,driver.meters=29,3,63000
+driver.accepted,driver.declined,driver.expired,driver.cancelled=40,17,0,9
+press(38,"1 ride left")
+check(lines["Silver"] and lines["Next   Gold"],"membership progress")
+press(40,"1 / 3 earned")
+check(lines["70%"] and lines["22%"] and lines["63 / 100 km"],"live rates and distance")
+driver.rides,driver.best,driver.meters=150,12,340000
+press(38,"Top membership reached")
+press(40,"3 / 3 earned")
+driver.accepted,driver.declined,driver.expired,driver.cancelled=0,0,0,0
+press(40,"--")
+press(40,"Achievements")
+press("select","BOOKING PREFERENCES")
+press("back","Booking performance")
+press(38,"Ride goals")
+press("back","Driver benefits")
+move(40) move(40)
+press("select","Safety history")
+press("X","No active suspension")
+press(40,"Back to Career")
+press("select","Driver benefits")
+press("RB","Fuel & repair")
+press("LB","Compare memberships")
+press("RB","Fuel & repair")
+local career=require("rdyeme_career")
+local wanted=2
+require("vise_helpers").get_wanted_level=function() return true,wanted end
+career.poll(true)
+press("select","Wanted level active")
+check(lines["No countdown yet"] and not lines["TIME REMAINING"],"no premature timer")
+wanted=0
+career.poll(true)
+press("LB","Safety cooldown")
+check(lines["1:00"] and lines["Wanted level cleared."],"cooldown starts after clearing")
+press(40,"Back to Home")
+check(lines["Wanted level"] and lines["Most recent"],"wanted history recorded")
+press(38,"Safety cooldown")
+for i=1,61 do frame(1) end
+press(38,"Dispatch available")
+press("back","Fuel & repair")
 check(credits==0 and not Ride.busy() and not Offer.pending(),"navigation has no ride or payout side effects")
 print("Phone focus checks",checks)

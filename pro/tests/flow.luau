@@ -93,7 +93,11 @@ dead=false x=0 spawned=false
 local career=require("rdyeme_career")
 check(career.status():find("03:00") and career.reason()=="Vehicle destroyed","wreck hold")
 open() selectRow() frame()
-check(lines["SAFETY HISTORY"] and lines["Vehicle destroyed   /   180s"],"safety history via home")
+check(lines["Safety history"] and lines["Vehicle destroyed"] and lines["Suspension active"],"safety status via Home")
+move(40)
+check(lines["Recent suspensions"] and lines["3:00"] and lines["Back to Home"],"formatted incident history")
+back()
+check(lines["Fuel & repair"],"return to Home after suspension")
 close()
 for i=1,181 do frame(1) end
 check(not career.status() and not Ride.on_shift(),"wreck timer ends offline")

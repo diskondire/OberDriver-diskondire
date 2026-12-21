@@ -1,5 +1,14 @@
 # RydeME Partner
 
+## 0.4.0-dev.5
+
+- Show a bright Ride Types scrollbar, focused card border and position counter. Stop Up on the first card. Highlight the active Activity section or footer tab in pink.
+- Remove the navy backing from the header logo and wordmark. Keep the launcher and splash artwork.
+- Switch pages with LB and RB. Open Settings with X or Driver updates with Y on main pages.
+- Redesign Safety history with wanted, cooldown, vehicle incident and clear states. Show recovery steps, remaining active time and recent suspensions.
+- Replace Milestones with membership progress, ride goals, booking performance and achievements. Keep the existing rewards and suspension rules.
+- Support managed upgrades from dev.4.
+
 ## 0.4.0-dev.4
 
 - Move between side-by-side Home shortcuts and header controls with Left and Right. Keep page switching in the footer.

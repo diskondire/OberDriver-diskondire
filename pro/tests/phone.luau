@@ -11,7 +11,7 @@ vise.native.call=function(n,sig,...)
         end
         count+=1
         if key=="rdyeme_menu" then
-            if v==1220/1632 then sprites.brand=true end
+            if v==1220/1632 or v==1480/1632 then sprites.brand=true end
             if v==196/1632 then sprites.portrait=true end
             if u==1328/1536 then sprites.vehicles=(sprites.vehicles or 0)+1 end
             if v==1257/1632 then sprites.lettering=true end
@@ -106,7 +106,45 @@ for i=1,3 do key(40) end
 snapshot(12)
 for i=1,3 do key(40) end
 snapshot(13)
-down(1) key(39) key(39) key(38) select()
+local journal=require("rdyeme_journal")
+local savedCount,savedRead=journal.count,journal.read
+journal.count=3
+journal.read=function(n)
+    return {id=n,drop=({"Leonida Fruit Market","Capri","Gellhorn"})[n],service="Economy XL",
+        date="2019-07-31  20:04",km=2.5,stars=5,status="Completed",total=32}
+end
+key("RB") snapshot(31)
+down(1) snapshot(32)
+journal.count,journal.read=savedCount,savedRead
+key("RB") key(40)
+local C=require("rdyeme_career")
+local stats=require("rdyeme_stats")
+local originalProgress=stats.progress
+local savedStats=stats.now
+stats.now=table.clone(savedStats)
+local driver=stats.now
+driver.rides,driver.accepted,driver.declined,driver.expired,driver.cancelled=29,40,17,0,9
+driver.best,driver.meters=3,63000
+stats.progress=function() return 0,25 end
+down(3) select() snapshot(23)
+down(1) snapshot(24)
+driver.rides,driver.best,driver.meters=150,12,340000
+key(38) snapshot(25)
+stats.now,stats.progress=savedStats,originalProgress
+Screen.back() down(2) select() snapshot(26)
+local helpers=require("vise_helpers")
+local oldWanted=helpers.get_wanted_level
+helpers.get_wanted_level=function() return true,2 end
+assert(C.poll(true)=="wanted")
+snapshot(27)
+helpers.get_wanted_level=function() return true,0 end
+assert(C.poll(true)=="cooldown")
+snapshot(28)
+C.suspend("Vehicle destroyed")
+snapshot(29)
+down(1) snapshot(30)
+helpers.get_wanted_level=oldWanted
+Screen.back() down(1) select()
 key(40) key(40) select()
 check(require("rdyeme_profiles").dev(),"developer screen rendered")
 -- If the host rejects the full-resolution mark, retain the atlas fallback.
