@@ -48,7 +48,7 @@ end
 local function selectRow() event(0xE4985CC2) end
 local initial=true
 local function open()
-    phone=true event(0xE15DE0A1) frame(0.6)
+    phone=true event(0xE15DE0A1) frame(if initial then 2.6 else 0.6)
     if initial then
         check(lines["CHOOSE DRIVER"],"profile selection precedes home")
         selectRow() frame(.3)

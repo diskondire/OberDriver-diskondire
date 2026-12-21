@@ -56,9 +56,9 @@ end
 local function move(key)
     keys[key]=true frame(0.25)
 end
-open() selectRow() frame(.3)
+open() frame(2) selectRow() frame(.3)
 check(lines["Go online"] and lines["New driver"],"Home")
-move(39) check(lines["Economy"] and lines["Saver"],"services")
+move(39) check(lines["RydeGo"] and lines["RydeLite"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
@@ -78,7 +78,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["Economy / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
+check(lines["RydeGo / 1 PAX"] and lines["Est. $21"] and lines["30s"] and rings>0,"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end

@@ -1,6 +1,6 @@
-r"""RdyeMe Partner 0.3.4.11 | Windows | VISE 0.9.1 or 0.9.5
+r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1 or 0.9.5
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports managed updates and unmodified 0.3.4.7 / 0.3.4.8 drag-and-drop installs.
+Supports managed updates and unmodified 0.3.4.7, 0.3.4.8 and 0.3.4.11 R3 ZIP installs.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -14,8 +14,8 @@ import tempfile
 import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
-NEW = ".rdyeme-0.3.4.11.json"
-MANUAL = (".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json")
+NEW = ".rdyeme-@VERSION@.json"
+MANUAL = (".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -92,13 +92,13 @@ def manual_version(scripts, manifests):
         return ""
     matches = [v for v in MANUAL if manifests[v][entry] == digest(raw)]
     if len(matches) != 1:
-        raise ValueError("Unrecognised RdyeMe files. Back up your scripts before checking the installed version.")
+        raise ValueError("Unrecognised RydeME Partner files. Back up your scripts before checking the installed version.")
     return matches[0]
 
 
 def describe(version):
     if version.startswith(".rdyeme-"):
-        return "RdyeMe Partner " + version[len(".rdyeme-"):-len(".json")]
+        return "RydeME Partner " + version[len(".rdyeme-"):-len(".json")]
     return version or "clean install target"
 
 
@@ -230,15 +230,15 @@ def apply(root, action):
         raise
     if reverse:
         return f"Restored and verified {describe(last)}." if last else "Uninstalled. Driver data retained."
-    return "Installed and verified RdyeMe Partner 0.3.4.11."
+    return "Installed and verified RydeME Partner @VERSION@."
 
 
 def main():
     print(__doc__)
-    root = Path(r"L:\VODKA")
+    root = Path.cwd()
     while True:
         print("Game folder", root)
-        choice = input("\n1  Install 0.3.4.11\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
+        choice = input("\n1  Install @VERSION@\n2  Verify only\n3  Roll back or uninstall\nF  Change folder\nEnter to quit\n> ").strip().lower()
         if choice == "f":
             folder = input("Game folder > ").strip().strip('"')
             if folder:

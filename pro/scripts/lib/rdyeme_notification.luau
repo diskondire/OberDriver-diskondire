@@ -95,7 +95,7 @@ function M.draw(card: any, left: number, duration: number, quick: boolean?): boo
         Draw.line(x+35,y+85+gap,info.destination,"medium",card.b,LIGHT)
         Draw.line(x+W-12,y+60,info.near,"semibold",Draw.fit(info.near,"semibold",16,54),LIGHT,1,"right")
         Draw.line(x+W-12,y+85+gap,info.far,"semibold",Draw.fit(info.far,"semibold",16,54),LIGHT,1,"right")
-        local hint = if quick then "Use prompts or open RdyeMe" else "Open RdyeMe on your phone"
+        local hint = if quick then "Use prompts or open "..Config.title else "Open "..Config.title.." on your phone"
         if info.footer then hint=info.footer..(if quick then "" else " / Open phone") end
         if info.note then
             Draw.line(x+W/2,y+111+gap,info.note,"semibold",Draw.fit(info.note,"semibold",16,W-20),AMBER,1,"center")
@@ -156,7 +156,7 @@ function M.events(j: any)
                 elseif n>=25 then ORIGIN else RED
             local detail=if Pref.values.hitDetails and s.hitDetail and U.clock<(s.hitUntil or 0) then s.hitDetail
                 elseif s.feedback and U.clock<(s.feedbackUntil or 0) then s.feedback
-                else s.row.service.."  /  "..Pref.feeling(n)
+                else Config.rideName(s.row.service).."  /  "..Pref.feeling(n)
             panel(y,string.format("Comfort   %d%%",math.floor(n)),detail,tone)
             Draw.rect(x+18,y+69,W-36,3,TRACK)
             if n>0 then Draw.rect(x+18,y+69,(W-36)*n/100,3,tone) end

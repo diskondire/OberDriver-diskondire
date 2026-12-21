@@ -1,41 +1,30 @@
-<img src="pro/scripts/media/rdyeme_icon.png" width="112" alt="RydeME Partner">
+<img src="pro/scripts/media/rdyeme_mark.png" width="112" alt="RydeME Partner">
 
 # RydeME Partner
 
-*Go online. Accept a ride. Build your reputation.*
+**v0.4.0-dev.1 · Development build for Windows**
+The [current public release is v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3). This branch contains the first 0.4 changes for offline testing. Native GTA VI and VISE validation is pending.
 
-Make a living driving around Leonida in **GTA VI**. RydeME Partner is an independent ride-hailing career mod built with the VISE scripting framework. Inspired by Uber and Grab, it brings the rhythms of a driver's shift to GTA, from picking your first fare to earning Diamond status in the partner programme.
+RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-The current Windows release is **v0.3.4.11 R3**. [Development](https://github.com/diskondire/RydeME-Partner/tree/develop) targets v0.4.
+[Developer installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [Specification](docs/RydeME-v0.4.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
 
-> [!WARNING]
-> One crash occurred during a pickup after a cinematic jump. The trigger is unknown and no fix is included. [Known issues and test status](releases/v0.3.4.11-r3/#known-issues)
+## First look at 0.4
 
-[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip) · [Release notes](releases/v0.3.4.11-r3/) · [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Development roadmap](pro/ROADMAP.md)
+<p>
+  <img src="docs/screenshots/0.4/splash.png" width="30%" alt="RydeME Partner opening screen">
+  <img src="docs/screenshots/0.4/home.png" width="30%" alt="RydeME Partner Home">
+  <img src="docs/screenshots/0.4/ride-types.png" width="30%" alt="RydeME Partner Ride Types">
+</p>
 
-## A shift in Leonida
+These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
 
-- **Choose your services.** Open **Drive** on your in-game phone to see which services your vehicle qualifies for. XL requires an approved model, suitable seats and rear-door access.
-- **Take a fare.** Go online, accept a request from the HUD, pick up your passenger and drive them to their destination. Group and shared rides can carry multiple passengers.
-- **Track your earnings.** Fares vary by trip and service. Daily and weekly bonuses are included in your regular fare payment.
-- **Build your reputation.** Your service affects your driver rating. Open **Career → Partner programme** to review goals, achievements and request statistics as you progress from Bronze to Diamond.
+- **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Find Fuel & repair and Settings here.
+- **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
+- **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
+- **Career** shows ratings, the partner programme, safety history and driver profiles. Go offline before switching drivers.
 
-The service roadmap includes **Economy**, **Premium** and **Premium XL**, each with different vehicle requirements and earning potential. Service names may change during development.
-
-## Install v0.3.4.11 R3
-
-**Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
-
-1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
-3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
-4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
-
-### Rollback
-
-Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
-
-[Installation and rollback](pro/README.md) · [Known limitations](releases/v0.3.4.11-r3/#known-issues) · [Changelog](CHANGELOG.md) · [Source](pro/scripts/) · [Offline tests](pro/tests/)
+The configuration editor, custom profiles, artwork, first-use Driver guide and further receipt and HUD work are still in development. The R3 pickup hitch and cinematic-jump crash remain [open issues](releases/v0.3.4.11-r3/#known-issues).
 
 ## Gameplay showcase
 

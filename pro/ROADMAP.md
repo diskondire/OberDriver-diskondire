@@ -4,7 +4,7 @@ See the [Trello and release handoff](../docs/trello-agent-handoff.md) for the R3
 
 ## v0.4 development
 
-Use `develop` for v0.4 changes. The current release on `main` is [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Retest group boarding and spawning against that baseline.
+Use `develop` for v0.4 changes. Read the [approved specification](../docs/RydeME-v0.4.0-Master-Specification.md) and [development notes](../docs/v0.4-development.md) before using older planning entries. The current release on `main` is [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Retest group boarding and spawning against that baseline.
 
 ## 0.3.4 field testing
 
@@ -51,7 +51,7 @@ Verify VISE support before committing these features. Priorities reflect explici
 - **Vehicles** - [Vehicle ownership progression](https://trello.com/c/jKJtg1fE/21-vehicle-ownership-progression), personal vehicle registration, insured rentals, maintenance and [Simulated tow truck assistance](https://trello.com/c/Ks0oU786/20-simulated-tow-truck-assistance).
 - **Other ideas** - Partner decals, demand heatmaps, support calls and localisation.
 
-## RdyeMe Wallet (on hold)
+## RydeME Partner wallet (on hold)
 
 Give drivers a business balance with a transaction history. Show fares, tips, bonuses, deductions, rental fees, insurance, maintenance and net earnings. Allow withdrawals to the character's in-game account.
 

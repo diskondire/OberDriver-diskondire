@@ -27,7 +27,7 @@ local function startGroup(failure)
     ready()
     local o=Offer.peek().info
     check(o.kind=="Group" and o.pax==2 and o.via==nil,"group offer one stop")
-    check(lines["Economy / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
+    check(lines["RydeGo / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
     take()
     x=100
     return Ride.trip()

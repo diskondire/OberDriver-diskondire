@@ -36,11 +36,13 @@ function P.select(id)
     P.id=id
     P.epoch+=1
 end
+local rideTypes={"Any"}
+for _,item in require("rdyeme_config").services do table.insert(rideTypes,item.name) end
 P.tools={
     {"Membership",{"Bronze","Silver","Gold","Platinum","Diamond"},3},
     {"Rating",{"1.00","2.00","3.00","4.00","4.20","4.49","4.50","4.80","5.00"},9},
     {"Booking",{"Random","Solo","Group","Shared"},1},
-    {"Service",{"Any","Saver","Moto","Economy","Economy XL","Comfort","Premium","Premium XL","Executive"},1},
+    {"Ride type",rideTypes,1},
     {"Distance",{"Auto","Any","Short","Long"},1},
     {"Demand",{"Live","Normal","Peak","Surge"},1},
 }

@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's drop points (generated into rdyeme_drops_1..n). Nothing is parsed at load: a loop over all points runs past
+-- RydeME Partner's drop points (generated into rdyeme_drops_1..n). Nothing is parsed at load: a loop over all points runs past
 -- VISE's budget.
 
 export type Point = { x: number, y: number, z: number }
@@ -18,7 +18,7 @@ local CELL = 500
 M.count = data.count
 M.homes = data.homes
 
-vise.log(string.format("[RdyeMe] %d drop points (%d houses, %d places)", M.count, M.homes, M.count - M.homes))
+vise.log(string.format("[RydeME Partner] %d drop points (%d houses, %d places)", M.count, M.homes, M.count - M.homes))
 
 local function is_home(kind: number): boolean
     return kind == 1 or kind == 2 or kind == 4 or kind == 5

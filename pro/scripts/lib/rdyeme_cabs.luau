@@ -1,5 +1,5 @@
 --!strict
--- The car the player drives as a cab: which ones RdyeMe refuses, which seats fares can reach.
+-- The car the player drives as a cab: which ones RydeME Partner refuses, which seats fares can reach.
 
 local M = {}
 
@@ -29,7 +29,7 @@ function M.is_bike(veh: string): boolean
     return (okb and bike == true) or (okq and quad == true)
 end
 
--- Classes RdyeMe refuses, as GET_VEHICLE_CLASS gives them: 18 emergency (police, FBI, ambulance, fire), 19 military.
+-- Classes RydeME Partner refuses, as GET_VEHICLE_CLASS gives them: 18 emergency (police, FBI, ambulance, fire), 19 military.
 M.BLOCKED_CLASSES = { [18] = "emergency", [19] = "military" } :: { [number]: string }
 local NOT_ROAD = { "VEHICLE::IS_THIS_MODEL_A_BOAT", "VEHICLE::_IS_THIS_MODEL_A_JETSKI", "VEHICLE::IS_THIS_MODEL_A_HELI",
     "VEHICLE::IS_THIS_MODEL_A_PLANE", "VEHICLE::IS_THIS_MODEL_A_TRAIN" }

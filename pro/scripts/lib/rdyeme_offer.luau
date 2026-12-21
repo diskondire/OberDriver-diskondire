@@ -12,7 +12,8 @@ local log = U.log
 
 local M = {}
 
-local SECONDS = math.clamp(math.floor(require("rdyeme_config").window), 1, 120)
+local Config = require("rdyeme_config")
+local SECONDS = math.clamp(math.floor(Config.window), 1, 120)
 
 type Point = { x: number, y: number, z: number }
 type Choice = { shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
@@ -137,7 +138,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     local n = math.ceil(left)
     if n ~= c.last then
-        Line.set("offer", string.format("%s  (%ds)  %s", c.words, n, if c.shortcuts then "Accept / Decline" else "Use RdyeMe on phone"))
+        Line.set("offer", string.format("%s  (%ds)  %s", c.words, n, if c.shortcuts then "Accept / Decline" else "Open "..Config.title))
         c.last = n
     end
     if not c.up and Line.shows("offer") then put_up(c) end

@@ -33,7 +33,7 @@ loaded.rdyeme_notification=loaders.rdyeme_notification()
 Offer=loaders.rdyeme_offer()
 local Draw=loaded.rdyeme_phone
 Draw.load()
-local words="Premium XL  Est. $88"
+local words="RydePlus XL  Est. $88"
 local card={title=words,pickup="JDM International",destination="Frogswater",near="1.1 km",far="1.5 km"}
 local function begin()
     Offer.start(words,{}, {},card)
@@ -68,7 +68,7 @@ for i,size in sizes do
     check(frame(4)=="expired" and calls==0,"close before key")
     buttons[1]=false
 end
-card.heading="Economy XL / 2 PAX"
+card.heading="RydeXL / 2 PAX"
 card.amount="$125"
 card.footer="Group booking / 1 pickup"
 for _,size in sizes do
@@ -76,7 +76,7 @@ for _,size in sizes do
     check(ring and calls>65 and not outcome,"new group quote with surge")
     Offer.stop() frame(0)
 end
-card.footer="Shared booking / 2 pickups"
+card.footer="RydePool booking / 2 pickups"
 card.via="Red Rocks Meditation"
 card.leg="0.7 km"
 for _,size in sizes do

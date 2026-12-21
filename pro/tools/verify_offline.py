@@ -11,11 +11,14 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+from zipfile import ZipFile
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NEW = DIST / "RdyeMePartner-0.3.4.11.py"
+BUILD = runpy.run_path(str(ROOT / "tools/build.py"))
+VERSION = BUILD["VERSION"]
+NEW = DIST / f"RydeME-Partner-{VERSION}.py"
 OLD = DIST / "RdyeMePartner-0.3.4.10.py"
 
 def fixture(folder):
@@ -45,11 +48,11 @@ def expect_block(game, action, error=ValueError):
 def verify():
     if not sys.flags.isolated or not sys.flags.no_site or not __debug__:
         raise RuntimeError("Use python -I -S tools/verify_offline.py")
-    runpy.run_path(str(ROOT / "tools/build.py"))["build"](NEW)
+    BUILD["build"](NEW)
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 70
+    assert len(files) == 71
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -59,7 +62,7 @@ def verify():
         apply(game, "2")
         assert snapshot(game) == clean
         apply(game, "1")
-        assert "0.3.4.11" in apply(game, "2")
+        assert VERSION in apply(game, "2")
         expect_block(game, lambda: apply(game, "1"))
         assert all((scripts / k).read_bytes() == v for k,v in files.items())
         apply(game, "3")
@@ -76,7 +79,7 @@ def verify():
         print("PASS conflicting driver and incompatible manifest")
         bundle.write_text('{"version":"0.9.5","target_build":"1.0.2.1"}')
         apply(game,"1")
-        assert "0.3.4.11" in apply(game,"2")
+        assert VERSION in apply(game,"2")
         apply(game,"3")
         bundle.write_text('{"version":"0.9.5","target_build":"1.0.2.0"}')
         expect_block(game, lambda: apply(game,"1"))
@@ -117,11 +120,34 @@ def verify():
         else:
             print("SKIP previous version fixture absent")
     # Model the receipt-free copies in use without touching a game installation.
-    for version in ("0.3.4.7", "0.3.4.8"):
+    for version in ("0.3.4.11", "0.3.4.7", "0.3.4.8"):
         with TemporaryDirectory() as tmp:
             game = fixture(Path(tmp))
             scripts = game / "scripts"
-            previous = runpy.run_path(str(DIST / f"RdyeMePartner-{version}.py"))["package"]()[1]
+            if version=="0.3.4.11":
+                archive=ROOT.parent/"releases/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip"
+                assert hashlib.sha256(archive.read_bytes()).hexdigest()=="4b6d5b8fb27691cd8e6882a4e443eb45197e7c21fc0015c43ffbd12368a4952d"
+                with ZipFile(archive) as z:
+                    previous={k[8:]:z.read(k) for k in z.namelist() if k.startswith("scripts/") and not k.endswith("/")}
+                assert len(previous)==70
+                (scripts/".data/rdyeme_partner.json").write_text(json.dumps({
+                    "pro_disabled":{"Economy":True,"Comfort":False,"Saver":True},
+                    "rdyeme_profiles_v1":{"name2":"Weekend","created":True},
+                    "pro_history_count":{"n":1},
+                    "pro_trip_1":{"id":1,"service":"Comfort","rate":1.6,"total":34,"stars":5,"status":"Completed"}
+                }))
+                (scripts/"RydeME.ini").write_bytes(b"[General]\nHumour=false\n")
+            elif version=="0.3.4.7":
+                archive=ROOT.parent/"releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip"
+                with ZipFile(archive) as z:
+                    previous={k[8:]:z.read(k) for k in z.namelist() if k.startswith("scripts/") and not k.endswith("/")}
+            else:
+                installer=DIST / f"RdyeMePartner-{version}.py"
+                if not installer.exists():
+                    print("SKIP optional manual",version,"fixture absent")
+                    continue
+                previous = runpy.run_path(str(installer))["package"]()[1]
+            assert {k:hashlib.sha256(v).hexdigest() for k,v in previous.items()}==manifests[f".rdyeme-{version}.json"]
             for name, raw in previous.items():
                 (scripts / name).write_bytes(raw)
             initial = snapshot(game)
@@ -136,7 +162,7 @@ def verify():
                         path.write_bytes(override)
                     expect_block(game, lambda: apply(game, "1"))
                     path.write_bytes(previous[name])
-            conflict = scripts / "lib/rdyeme_spawn.luau"
+            conflict = scripts / "media/rdyeme_mark.png"
             conflict.write_bytes(b"-- keep my file")
             expect_block(game, lambda: apply(game, "1"))
             conflict.unlink()
@@ -162,12 +188,15 @@ def verify():
                 apply(game, action)
                 if action == "1":
                     assert all((scripts / k).read_bytes() == v for k,v in files.items())
-                    assert "0.3.4.11" in apply(game, "2")
+                    for k,v in initial.items():
+                        if k.as_posix().startswith("scripts/.data/") or k.suffix in (".sav",".ini"):
+                            assert (game/k).read_bytes()==v
+                    assert VERSION in apply(game, "2")
                     receipt = scripts / app["NEW"]
                     raw = receipt.read_bytes()
                     record = json.loads(raw)
                     assert record["manual"] and not record["receipt"]
-                    record["backup"]["lib/rdyeme_party.luau"] = "AA=="
+                    record["backup"]["rdyeme_partner.luau"] = "AA=="
                     receipt.write_text(json.dumps(record))
                     expect_block(game, lambda: apply(game, "3"))
                     receipt.write_bytes(raw)

@@ -13,10 +13,11 @@ P.items={
     {"card","Booking card",true,"Off uses the standard text offer"},
     {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
     {"humour","Corporate humour",true,"Use playful messages for routine updates"},
+    {"chooseEveryOpen","Choose driver",false,"Ask on every idle, offline opening or once per session"},
 }
 P.booking={
     {"group","Group bookings",true,"Two riders at one stop"},
-    {"shared","Shared bookings",true,"Gold and above can skip two-pickup jobs"},
+    {"shared","RydePool bookings",true,"Gold and above can skip two-pickup jobs"},
 }
 local key="pro_settings_v1"
 local ok,t=pcall(function() return vise.storage.get(key) end)
@@ -87,6 +88,7 @@ function P.toggle(i,booking)
     return save()
 end
 function P.label(k)
+    if k=="chooseEveryOpen" then return P.values[k] and "Every open" or "Once per session" end
     if k=="strict" then return P.values[k] and "Strict" or "Relaxed" end
     return P.values[k] and "On" or "Off"
 end

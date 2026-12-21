@@ -1,7 +1,8 @@
 --!nonstrict
 -- Shares the ride marker. Only one service stop can precede a pickup.
 local U=require("rdyeme_util")
-local C=require("rdyeme_config").stops
+local Config=require("rdyeme_config")
+local C=Config.stops
 local Marks=require("rdyeme_marks")
 local places=require("rdyeme_facilities")
 local Condition=require("rdyeme_condition")
@@ -78,7 +79,7 @@ function M.tick(cab,here)
         end
         if not a.waiting and U.speed(cab)<4 then
             a.waiting=true
-            J.notify("Awaiting repair",if health then "Repair here or skip in RdyeMe" else "No reading / Skip in RdyeMe")
+            J.notify("Awaiting repair",(if health then "Repair here or skip in " else "No reading / Skip in ")..Config.title)
         end
         return false
     end

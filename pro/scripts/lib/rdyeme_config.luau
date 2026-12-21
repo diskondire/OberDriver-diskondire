@@ -1,6 +1,16 @@
 --!strict
--- Edit with the game closed. Names are stable preference keys.
+-- Storage, dispatch and settlement use the original IDs. Only UI uses these labels.
+local labels: {[string]: string} = {
+    Moto="RydeBike", Saver="RydeLite", Economy="RydeGo", Comfort="RydeGo",
+    ["Economy XL"]="RydeXL", Premium="RydePlus", ["Premium XL"]="RydePlus XL",
+    Executive="RydeBlack", Shared="RydePool",
+}
 return {
+    title = "RydeME Partner",
+    rideName = function(id: string?): string
+        if not id then return "--" end
+        return labels[id] or id
+    end,
     -- Trips for each membership level and seconds off Standard Priority wait.
     career = {
         levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
@@ -64,7 +74,6 @@ return {
         { name = "Saver",      rate = 0.75 },
         { name = "Economy",    rate = 1.0 },
         { name = "Economy XL", rate = 1.4 },
-        { name = "Comfort",    rate = 1.6 },
         { name = "Premium",    rate = 2.0 },
         { name = "Premium XL", rate = 2.5 },
         { name = "Executive",  rate = 3.0 },

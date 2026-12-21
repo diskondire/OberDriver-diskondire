@@ -9,37 +9,31 @@ local Stats = require("rdyeme_stats")
 local Pref = require("rdyeme_preferences")
 local Career=require("rdyeme_career")
 local M = {}
-local disabled: { [string]: boolean } = {}
-local ok, saved = pcall(vise.storage.get, "pro_disabled")
-if ok and type(saved) == "table" then
-    for _, item in Config.services do
-        if saved[item.name] == true then disabled[item.name] = true end
-    end
-end
--- An existing Premium-only driver must explicitly opt in to Saver.
-if not (ok and type(saved)=="table" and saved.Saver==false) then disabled.Saver=true
-else disabled.Saver=false end
-local ordinary=disabled
-local sandbox:{[string]:boolean}={}
-local second:{[string]:boolean}={Saver=true}
-local read,other=pcall(vise.storage.get,"rdyeme_second_services")
-if read and type(other)=="table" then
-    for _,item in Config.services do
-        if type(other[item.name])=="boolean" then second[item.name]=other[item.name] end
-    end
-end
-function M.switch(old:number,reset:boolean)
-    if reset then
-        if old==3 then sandbox={}
-        elseif old==2 then
-            second={Saver=true}
-            pcall(vise.storage.set,"rdyeme_second_services",second)
-        else
-            ordinary={Saver=true}
-            pcall(vise.storage.set,"pro_disabled",ordinary)
+type Flags = { [string]: boolean }
+local keys={"pro_disabled","rdyeme_second_services"}
+local slots: {Flags} = {{},{},{}}
+local unreadable: {[number]:boolean}={}
+for id,key in keys do
+    local ok, saved = pcall(vise.storage.get,key)
+    if not ok or (saved~=nil and type(saved)~="table") then
+        unreadable[id]=true
+    elseif type(saved)=="table" then
+        for name,value in saved do
+            if type(name)=="string" and type(value)=="boolean" then slots[id][name]=value end
         end
     end
-    disabled=if Profiles.dev() then sandbox elseif Profiles.id==2 then second else ordinary
+end
+local function save(id:number, flags:Flags):boolean
+    if id~=3 then
+        if unreadable[id] then return false end
+        local ok,done=pcall(vise.storage.set,keys[id],flags)
+        if not ok or done~=true then return false end
+    end
+    slots[id]=flags
+    return true
+end
+function M.switch(old:number,reset:boolean)
+    if reset and not save(old,{}) then U.log("Ride type reset unavailable") end
 end
 local levels: { [string]: number } = { Economy = 1, Comfort = 2, Premium = 3, Executive = 4 }
 -- Common road classes. A known passenger model may extend this list.
@@ -49,6 +43,7 @@ local road: { [number]: boolean } = {
 }
 
 function M.classify(v: any): any
+    local disabled=slots[Profiles.id]
     local key = "0x" .. string.upper(string.gsub(tostring(v.model), "^0[xX]", ""))
     local record = DB[key]
     local rank = if record then record.rank elseif v.bike then "Moto" else "Economy"
@@ -63,7 +58,7 @@ function M.classify(v: any): any
         elseif v.free < 1 then reason = "No accessible free seat" end
     end
     local result: any = { name = if record then record.name elseif v.class == 29 then "Pickup truck" elseif v.model then "Class " .. tostring(v.class) else "No vehicle",
-        model = v.model, rank = "Unavailable", reason = reason, rows = {}, enabled = {} }
+        model = v.model, usable = v.usable, rank = "Unavailable", reason = reason, rows = {}, enabled = {} }
     for i, item in Config.services do
         local name = item.name
         local why = reason
@@ -82,13 +77,16 @@ function M.classify(v: any): any
         end
         why = why or Condition.restrict(v.condition,name) or Pref.lock(name,Stats.now)
         if not why and (not (item.rate > 0) or item.rate > 100) then why = "Invalid rate" end
-        local row = { name = name, rate = item.rate, why = why, on = not why and not disabled[name] }
+        -- Economy already admits every Comfort model. Keep one draw and one
+        -- preference, enabled if either of the two R3 choices was enabled.
+        local off = disabled[name] and (name~="Economy" or disabled.Comfort)
+        local row = { name = name, rate = item.rate, why = why, on = not why and not off }
         result.rows[i] = row
         if not why then result.rank = name end
         if row.on then table.insert(result.enabled, row) end
     end
     if #result.enabled == 0 and not reason then
-        result.reason = if result.rank=="Saver" then "Enable Saver on Drive" else "Check Drive services"
+        result.reason = if result.rank=="Saver" then "Enable RydeLite in Ride Types" else "Check Ride Types"
     end
     return result
 end
@@ -99,7 +97,7 @@ local function band(percent: number): string
     snapshot.condition = percent
     local profile = M.classify(snapshot)
     if profile.rank == "Unavailable" then return "Repair required" end
-    return "Up to " .. profile.rank
+    return "Up to " .. Config.rideName(profile.rank)
 end
 
 function M.monitor(cab: string?)
@@ -125,13 +123,12 @@ function M.check(cab: string): any
     return profile
 end
 
-function M.toggle(row: any)
-    if row == nil or row.why then return end
-    disabled[row.name] = if row.on then true else nil
-    if row.name=="Saver" then disabled.Saver=row.on end
-    if Profiles.dev() then return end
-    local stored, done = pcall(vise.storage.set, if Profiles.id==2 then "rdyeme_second_services" else "pro_disabled", disabled)
-    U.log(string.format("service %s enabled=%s persisted=%s", row.name, tostring(not row.on), tostring(stored and done)))
+function M.toggle(row: any):boolean
+    if row == nil or row.why then return false end
+    local flags=table.clone(slots[Profiles.id])
+    flags[row.name]=row.on
+    if row.name=="Economy" then flags.Comfort=row.on end
+    return save(Profiles.id,flags)
 end
 
 function M.choose(profile: any): any

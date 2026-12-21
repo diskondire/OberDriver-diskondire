@@ -164,9 +164,11 @@ end
 function M.restrict(percent,service)
     if not percent then return nil end
     if percent<(service=="Moto" and S.bikeMinimum or C.minimum) then return "Repair required" end
-    if service=="Executive" and percent<C.executive then return "Repair for Executive" end
-    if (service=="Premium" or service=="Premium XL") and percent<C.premium then return "Repair for Premium" end
-    if service=="Comfort" and percent<C.comfort then return "Repair for Comfort" end
+    if (service=="Executive" and percent<C.executive)
+        or ((service=="Premium" or service=="Premium XL") and percent<C.premium)
+        or (service=="Comfort" and percent<C.comfort) then
+        return "Repair for "..require("rdyeme_config").rideName(service)
+    end
     return nil
 end
 function M.start(s,cab)

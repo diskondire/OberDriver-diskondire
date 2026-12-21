@@ -3,6 +3,7 @@
 -- the limited story blob. Receipt IDs are never payable trip tickets.
 local U = require("rdyeme_util")
 local C = require("rdyeme_config").pickup
+local rideName = require("rdyeme_config").rideName
 local Pref=require("rdyeme_preferences")
 local P=require("rdyeme_profiles")
 local J = { queue = {}, count = 0 }
@@ -255,7 +256,7 @@ function J.finish(s,status,reason,result,review,rating)
     end
     if result and result.simulated then detail="Test fare $"..row.total.." / No payout" end
     J.notify(status,detail,not result)
-    if row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
+    if not result and row.stars>0 then J.notify("Driver rating",string.format("%d stars  /  %s",row.stars,rating)) end
 end
 function J.advice(r)
     if r.status=="Damage cancellation" or (r.loss or 0)>=1 then return "Leave more space to avoid collisions" end
@@ -283,17 +284,18 @@ function J.insights()
             v.pickups+=1
             if r.arrival=="On time" then v.onTime+=1 end
         end
-        if r.loss then
+        if r.loss and r.impacts then
             v.samples+=1
             if r.loss<0.25 and r.impacts==0 then v.clean+=1 end
         end
-        if r.status=="Completed" then
+        if r.status=="Completed" and r.total then
             v.done+=1
             v.fees+=(r.damage or 0)+(r.late or 0)+(r.fuel or 0)
             v.bonus+=r.bonus or 0
             v.paid+=r.total
-            earnings[r.service]=(earnings[r.service] or 0)+r.total
-            if earnings[r.service]>best then best=earnings[r.service] v.top=r.service end
+            local name=rideName(r.service)
+            earnings[name]=(earnings[name] or 0)+r.total
+            if earnings[name]>best then best=earnings[name] v.top=name end
         end
         if (r.impacts or 0)+(r.fast or 0)+(r.corners or 0)+(r.late or 0)>0 or r.reason=="Pickup deadline exceeded" or r.status=="Damage cancellation" then
             local hint=J.advice(r)

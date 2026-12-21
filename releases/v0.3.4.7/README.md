@@ -17,7 +17,7 @@ Experimental Windows release for GTA VI with VISE. This build improves passenger
    the game root beside vise.ini and merge folders. Do not replace the whole
    scripts directory. Disable any original OberDriver entry first.
 3. Check scripts/rdyeme_partner.luau exists, without a nested scripts/scripts.
-   Launch the game. Look for [RdyeMe] v0.3.4.7 loaded in vise.log.
+   Launch the game. Look for v0.3.4.7 loaded in vise.log.
 
 Already on the Python-installed v0.3.4.7? No installation is needed.
 Older Python installs: move the old scripts/.rdyeme-<version>.json receipt

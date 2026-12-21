@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import {LuauState} from 'luau-web'
 
 const log = console.log
-console.log = (...args) => { if (!String(args[0]).startsWith('SPRITE ')) log(...args) }
+const capture = process.argv.includes('--phone-sprites')
+console.log = (...args) => { if (!String(args[0]).startsWith('SPRITE ') || capture) log(...args) }
 const vm = await LuauState.createAsync()
 let bundle = `local vise,loaders,loaded = {},{},{}
 local function require(k)
@@ -22,11 +23,13 @@ try {
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
-  for (const name of ['modules','core','flow','patience','notification','events','cornering','combined','journey','brand','phone','career','group','boarding','party','spawn','pavement','fallback','cleanup','profiles','safety34','performance']) {
-    const world = ['flow','group','party','spawn','boarding','profiles','safety34'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
+  for (const name of ['modules','core','flow','patience','notification','events','cornering','combined','journey','brand','phone','career','group','boarding','party','spawn','pavement','fallback','cleanup','profiles','safety34','performance','migration04','navigation04']) {
+    if (capture && name !== 'phone') continue
+    const world = ['flow','group','party','spawn','boarding','profiles','safety34','navigation04'].includes(name) ? fs.readFileSync('tests/world.luau','utf8') : ''
     const passengers = ["group","party","spawn","boarding"].includes(name) ? fs.readFileSync("tests/passengers.luau","utf8") : ""
-    const test = world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')
-    await vm.loadstring(bundle+host+'\n'+test,name,true)()
+    const test = (capture ? 'local recordScreens=true\n' : '')+world+passengers+fs.readFileSync('tests/'+name+'.luau','utf8')
+    const fresh = ['phone','migration04','navigation04'].includes(name)
+    await vm.loadstring(bundle+'local freshProfile='+fresh+'\n'+host+'\n'+test,name,true)()
     log(name,'passed')
   }
 } finally {

@@ -24,7 +24,7 @@ The approved design should guide implementation. A browser demonstration does no
 | --- | --- |
 | Entry flow | Loading → driver profile selection or Settings → Home |
 | Main navigation | **Home · Ride Types · Activity · Career** |
-| Branding | Preserve the approved cowgirl logo, lowercase **rydeme** wordmark, dark navy/purple/pink identity and readable typography |
+| Branding | Use **RydeME Partner** for display text and the [supplied circular logo](../pro/scripts/media/rdyeme_mark.png) in the app. Preserve the dark navy/purple/pink identity and readable typography |
 | Membership styling | Preserve the established Gold and Platinum treatment |
 | Personal vehicle | Show name, health, eligibility and enabled ride-type count without requiring a vehicle photograph |
 | Ride Types | Keep the category artwork, selection controls, availability explanations and fare information |

@@ -1,38 +1,38 @@
-# RydeME Partner v0.3.4.11 R3
+# RydeME Partner v0.4.0-dev.1
+
+**Private development build for Windows · GTA VI 1.0.2.1 · VISE 0.9.5 target**
+
+[Public R3 release and installation guide](../releases/v0.3.4.11-r3/) · [0.4 implementation notes](../docs/v0.4-development.md)
 
 ## Known issues
 
-The game may stutter briefly when passengers appear, especially on group pickups.
-
-One crash occurred during a pickup after a cinematic jump. The launcher recorded an access violation in the graphics driver. The trigger remains unknown.
+This build has offline test coverage. Native focus, controller navigation, picture loading, display scale and persistence still need live checks. R3's intermittent passenger spawn hitch and the crash after a cinematic jump remain unresolved.
 
 ## Installation
 
-**Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 installation recommended**
-
-1. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, driver data and custom settings.
-2. Extract **RydeME-Partner-0.3.4.11-R3.zip** to a temporary folder. Check that your game folder contains `vise.ini` and `scripts/lib/vise_helpers.luau`.
-3. Merge the extracted `scripts` folder into the game folder. Replace matching RydeME files. Keep shared libraries, other mods and `scripts/.data` intact.
-4. Start the game. Look for `[RdyeMe] v0.3.4.11 R3 loaded` in `vise.log`, then open Drive on the in-game phone.
+1. From `pro`, run `python tools/build.py`. Keep the generated `dist/RydeME-Partner-0.4.0-dev.1.py` for rollback.
+2. Close the game and launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts, local settings and driver data. Use a disposable test save.
+3. Run `python dist/RydeME-Partner-0.4.0-dev.1.py`. Choose **F** and enter the test game root containing `scripts/lib/vise_helpers.luau`. Choose **2** to verify first. The installer supports a clean target, matching managed receipts and unmodified 0.3.4.7, 0.3.4.8 or 0.3.4.11 R3 ZIP installations. It refuses conflicting files. Keep the original files and matching receipt together.
+4. Run it again for the same folder and choose **1** to install. Verify with **2**. Expect `[RydeME Partner] v0.4.0-dev.1 loaded` in `vise.log` on startup.
 
 ### Rollback
 
-Close the game and launcher. Restore the RydeME files and any matching receipt from your backup. Keep your current driver data, shared libraries and other mods.
+Close the game and launcher. Run the same installer, select the test folder with **F** and choose **3** to restore the prior managed files or uninstall. The installer leaves current profile data and saves in place. If verification fails, restore the backed-up files together with their matching receipt before starting the game.
 
 ## Driver profiles
 
-Pick a driver on the first app launch after each script load. To switch, finish any open offer or trip and end service navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+After the first splash, choose a driver or open Settings. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Select Main, Profile 2 or Developer. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
 
 - Main retains existing per-save totals and its cross-save receipt history. No import is required. Profile 2 stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
-- Booking preferences and enabled services are separate. General driving settings are shared by the normal profiles. A script restart highlights Main and waits for your selection.
+- Booking preferences and enabled ride types are separate. General driving settings are shared by the normal profiles. A script restart highlights Main and waits for your selection.
 - Developer starts at Gold and 5.00. Selecting a level or rating seeds simulated totals. Completed test rides can then change those totals. Test receipts, settings and holds last only for the session. Returning to a normal profile restores normal safety enforcement. Real game actions such as getting wanted still affect the world.
-- In Developer tools, Select cycles a value. Return to Home and press **Generate request** once, then close the phone. The job ends after completion, cancellation, decline or expiry without a replacement. A failed route search can take up to 30 active seconds. Requested service and group types depend on enabled services, rating, eligible seats and routes. Use Economy with two available seats for Shared. Select Random for normal dispatch rules.
-- Reset clears career progress, services and booking preferences. Main reset affects the current story save's totals. Reset or deletion hides that profile's receipts across saves by starting a new history. Old records still consume storage. Neither operation reverses game payments. Back up data before testing.
+- In Developer tools, Select cycles a value. Return to Home and press **Generate request** once, then close the phone. The job ends after completion, cancellation, decline or expiry without a replacement. A failed route search can take up to 30 active seconds. Requested ride types and bookings depend on enabled ride types, rating, eligible seats and routes. Use RydeGo with two available seats for RydePool. Select Random for normal dispatch rules.
+- Reset clears career progress, ride types and booking preferences. Main reset affects the current story save's totals. Reset or deletion hides that profile's receipts across saves by starting a new history. Old records still consume storage. Neither operation reverses game payments. Back up data before testing.
 
 ### Profile verification
 
 1. Check Main totals against your previous session. Enter Developer and check TEST MODE.
-2. Open Career > Partner programme > Booking preferences. Turn Shared off, check the Gold benefit, then turn it back on.
+2. Open Career > Partner programme > Booking preferences. Turn RydePool off, check the Gold benefit, then turn it back on.
 3. Complete a Developer ride. Check the estimated test earnings and confirm the game balance is unchanged.
 4. Go offline. Switch to Main and verify the original totals and history. Create Profile 2, try cancelling a reset, then reload and verify Main is highlighted and Profile 2 is retained.
 
@@ -40,13 +40,12 @@ Pick a driver on the first app launch after each script load. To switch, finish 
 
 The vehicle health readings measure damage from any source. Samples in a burst less than 1.2 seconds apart count together. A drop of 3 percentage points in body or engine health counts as a strike. The final strike ends the ride with one star and zero pay. Severe damage, destruction and rollover rules still apply. At 75% comfort the passenger is Uneasy.
 
-| Service | Strike limit | First strike fee | Pump allowance | Comfort points lost |
+| Ride type | Strike limit | First strike fee | Pump allowance | Comfort points lost |
 | --- | ---: | ---: | ---: | ---: |
-| Saver | 3 | 5% | 120s | 5 |
-| Moto, Economy, Economy XL | 2 | 10% | 90s | 10 |
-| Comfort | 2 | 15% | 60s | 15 |
-| Premium, Premium XL | 2 | 20% | 45s | 20 |
-| Executive | 2 | 25% | 30s | 25 |
+| RydeLite | 3 | 5% | 120s | 5 |
+| RydeBike, RydeGo, RydeXL | 2 | 10% | 90s | 10 |
+| RydePlus, RydePlus XL | 2 | 20% | 45s | 20 |
+| RydeBlack | 2 | 25% | 30s | 25 |
 
 The strike fee is a minimum when damage penalties are enabled. The higher of this fee and the damage band applies once. Safety cancellation remains active if fees are disabled.
 
@@ -54,54 +53,53 @@ Only a stationary stop near a detected pump with a rider on the way to the next 
 
 - [ ] Try a long destination label and check the card, prompt and full phone text.
 - [ ] Decline, expire, cancel and finish separate Developer requests. Check there is no next offer until another tap.
-- [ ] Disable Shared at a simulated Bronze level. Check a forced Shared request gives a reason.
+- [ ] Disable RydePool at a simulated Bronze level. Check a forced RydePool request gives a reason.
 - [ ] Compare a scratch, one split impact, two separate hits and a severe first hit. Confirm no extra payment.
 - [ ] Stop at a pump briefly, then repeat past the allowance. Check comfort, receipt, timer and cancellation in separate jobs.
 - [ ] Check repair navigation appears again after leaving the station.
 
 ## Driver guide
 
-Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. Offers expire after 30 seconds without an automatic acceptance.
+Use Left and Right for pages, Up and Down for rows, Select to activate, and Back to return. You can go online on foot. Offers start once you are driving an eligible vehicle with a free seat and a ride type enabled. Accept on the HUD or phone within 30 seconds. Back returns from a booking to Home. Select **Open booking** to resume.
 
 | Page | Features |
 | --- | --- |
 | Home | Shift, demand, suspension, fuel and repair, current booking |
-| Drive | Health, services, eligibility and navigation |
+| Ride Types | Vehicle health, usable seats, eligibility, rates and individual choices |
 | Activity | Receipts and performance across saves |
 | Career | Rating, dispatch, Late Pickup Protection and Partner programme with booking preferences |
-| Settings | Impact details, comfort, driving rules, booking card, journey challenge and humour |
+| Settings (from Home or the driver chooser) | Impact details, comfort, driving rules, booking card, journey challenge and humour |
 
 ## Booking types and fares
 
-Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A Shared job collects two riders at different stops. Both have a single destination, one payment and one review. The Shared distance includes both paid legs. Drive to the first pickup is unpaid.
+Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A RydePool job collects two riders at different stops. Both have a single destination, one payment and one review. The RydePool distance includes both paid legs. Drive to the first pickup is unpaid.
 
-| Service | Solo | Group | Shared |
+| Ride type | Solo | Group | RydePool |
 | --- | ---: | ---: | ---: |
-| Moto | 100% | 0% | 0% |
-| Saver | 25% | 20% | 55% |
-| Economy | 45% | 30% | 25% |
-| Economy XL | 10% | 70% | 20% |
-| Comfort | 65% | 35% | 0% |
-| Premium | 70% | 30% | 0% |
-| Premium XL | 10% | 90% | 0% |
-| Executive | 85% | 15% | 0% |
+| RydeBike | 100% | 0% | 0% |
+| RydeLite | 25% | 20% | 55% |
+| RydeGo | 45% | 30% | 25% |
+| RydeXL | 10% | 70% | 20% |
+| RydePlus | 70% | 30% | 0% |
+| RydePlus XL | 10% | 90% | 0% |
+| RydeBlack | 85% | 15% | 0% |
 
 - These are selection weights when two seats are accessible. Only seats 0 through 2 are used. With a single reachable seat the offer is Solo. Two-door cars and small cargo vans stay Solo. No passengers are displaced to create space.
-- Choose **Career > Partner programme > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base Shared weight. Gold (30 trips) unlocks the Shared toggle and a trip length preference. Skipped Shared weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, Economy XL tries Group when enabled and otherwise falls back to Solo.
-- Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled services and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and service access.
-- The fare is ($5 + $8 per km) times the service and demand multipliers, rounded once with a minimum of $8 before tips, bonuses and penalties. For example, a 3 km Economy trip at 1x quotes $29. The original quote stays locked if a rider fails to board. There is no additional passenger fee.
+- Choose **Career > Partner programme > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, RydeXL tries Group when enabled and otherwise falls back to Solo.
+- Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled ride types and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and ride type access.
+- The fare is ($5 + $8 per km) times the ride type and demand multipliers, rounded once with a minimum of $8 before tips, bonuses and penalties. For example, a 3 km RydeGo trip at 1x quotes $29. The original quote stays locked if a rider fails to board. There is no additional passenger fee.
 - Each pickup gets 60 seconds plus 90 seconds per km. After any eligible grace, the 10% late fee applies once at most. Another 30 seconds late cancels the job.
-- At a Group pickup, keep the vehicle stopped near the riders. Each gets a separate seat. The second spawn is staggered by at least 1.5 seconds. Both receive their boarding task together when ready. If boarding stalls, the mod retries each stuck rider once after 12 stopped seconds with at least four seconds of little movement and continues with one confirmed rider after 25 stopped seconds. If neither boards, the failed attempt closes without pay or a cancellation review. Shared rides use the existing sequential boarding retries and may continue with rider one if boarding fails while parked at the second pickup. A rider lost on the road cannot trigger this fallback.
-- The tracker appears during pickup, boarding and exit. Check Activity > Ride history for booking type, passenger count, boarding duration, stop names and any recovery reason. The optional journey challenge covers the final leg of Shared rides.
+- At a Group pickup, keep the vehicle stopped near the riders. Each gets a separate seat. The second spawn is staggered by at least 1.5 seconds. Both receive their boarding task together when ready. If boarding stalls, the mod retries each stuck rider once after 12 stopped seconds with at least four seconds of little movement and continues with one confirmed rider after 25 stopped seconds. If neither boards, the failed attempt closes without pay or a cancellation review. RydePool rides use the existing sequential boarding retries and may continue with rider one if boarding fails while parked at the second pickup. A rider lost on the road cannot trigger this fallback.
+- The tracker appears during pickup, boarding and exit. Check Activity > Ride history for booking type, passenger count, boarding duration, stop names and any recovery reason. The optional journey challenge covers the final leg of RydePool rides.
 - Source settings in scripts/lib/rdyeme_config.luau include fares, groups.weights, groups.approach (175 m), groups.spawnGap, groups.stalled, groups.enterSpeed, groups.retry, groups.recover and groups.boardLimit (90 seconds). Set groups.enabled to false for Solo only. Rebuild the installer from source after changes. Editing managed files directly breaks verification.
 
 ### In-game verification
 
-1. Use a separate test save. Confirm the version in vise.log. For frequent Group requests enable only Premium XL on an eligible vehicle, or Economy XL if available.
+1. Use a separate test save. Confirm the version in vise.log. For frequent Group requests enable only RydePlus XL on an eligible vehicle, or RydeXL if available.
 2. Accept a Group request. Confirm one pickup, two distinct pedestrians, separate seats, two exits and a single credit, review and receipt. Watch each spawn for a hitch.
 3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check both NPCs and all markers are released.
-4. Enable Saver or Economy. Accept a Shared job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
-5. On a Gold save switch Shared bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
+4. Enable RydeLite or RydeGo. Accept a RydePool job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
+5. On a Gold save switch RydePool bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
 6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below.
 
 ## Career rules
@@ -116,20 +114,20 @@ Membership uses completed rides on the current save, including earlier versions.
 | Platinum | 75 | 3 |
 | Diamond | 150 | 3 |
 
-- Earn $25 on the fifth completed trip of an in-game day and $100 on the twentieth of a Mondayâ€“Sunday game week. Both can be earned on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
+- Earn $25 on the fifth completed trip of an in-game day and $100 on the twentieth of a Monday–Sunday game week. Both can be earned on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
 - Request statistics begin with 0.2.3. Acceptance uses accepted, declined and expired offers. The cancellation rate counts driver cancellations, including safety and late-pickup terminations charged to the driver, divided by accepted jobs.
 - Achievements track the first fare, five consecutive jobs and 100 km. They carry no extra payment.
 - A detected wanted level stops dispatch and interrupts open jobs without a payout. Lose the stars, wait 60 unpaused seconds and manually go online. New stars restart the hold. The longer hold wins when penalties overlap.
 - With a rider aboard, a grounded inversion for at least 0.7 seconds triggers a two-minute suspension. A destroyed vehicle triggers three minutes. Both end the trip with one star and zero payment. Empty rollovers warn only. A second serious incident within 30 active minutes doubles the next hold, up to ten minutes. Wanted levels are separate.
 - Open Home > View suspension or Career > Safety history. The last five holds and remaining unpaused seconds use shared VISE storage across saves. Abrupt termination can replay up to five seconds of a hold. When storage fails, new events may last only until reload. A fast roll that lands on the wheels may be missed.
 - Test on a disposable save. Verify an empty rollover, a jump, a sustained occupied rollover, destruction and a second incident. Check one receipt, no money, pause and reload the timer, and confirm that going online again requires a manual selection.
-- XL requires an approved model, five usable passenger positions, rear-door access and at least one free seat. Review the [vehicle list](scripts/lib/rdyeme_vehicle_db.luau). Other eligible cars keep their regular services.
+- XL requires an approved model, five usable passenger positions, rear-door access and at least one free seat. Review the [vehicle list](scripts/lib/rdyeme_vehicle_db.luau). Other eligible cars keep their regular ride types.
 
 Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib/rdyeme_config.luau) in a source checkout. Editing managed files in place breaks updater verification.
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. For upgrade tests, place the private 0.3.4.7, 0.3.4.8 and 0.3.4.10 Python installers in dist.
+From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the offline previews in `dist/phone`.
 
 See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 
@@ -141,7 +139,7 @@ See the [R3 verification](../releases/v0.3.4.11-r3/#verification).
 - 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
-- The full UI redesign, first-run tutorial, additional payouts, more than two passengers and separate drop-offs are deferred.
+- See the [0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) for approved changes and deferred features.
 
 ## Credits
 

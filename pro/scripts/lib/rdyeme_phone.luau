@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's screen inside the phone: a display surface of ours put on the phone in the hand, drawn every frame with
+-- RydeME Partner's screen inside the phone: a display surface of ours put on the phone in the hand, drawn every frame with
 -- sprites of our own pictures (as VICEHUSTLING's TRAP app does). Needs VISE ticking every game frame (0.6.0,
 -- game_tick = frame): a frame without the sprites shows the surface empty.
 -- 1.0.2.1: _ALLOCATE_RENDER_TARGET i32,i32,i32,b->i32 (690 x 1206 as the phone's), _UPDATE_RENDER_TARGET_ON_ENTITY
@@ -53,6 +53,7 @@ function M.load()
     load("media/rdyeme_masks.png", "rdyeme_masks", 512, 256)
     load("media/rdyeme_timer.png", "rdyeme_timer", 1024, 1024)
     load("media/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
+    load("media/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
 end
 
 function M.ready(): boolean
@@ -197,7 +198,14 @@ local UI = {
 
 } :: { [string]: { number } }
 
+local UNTINTED={255,255,255}
 function M.drawing(name: string, x: number, y: number, w: number, h: number, c: Colour, a: number?)
+    -- Preserve the transparent border and original colours. The old atlas
+    -- still supplies a fallback on hosts that reject the standalone picture.
+    if name=="mark" and pics.rdyeme_mark then
+        sprite(pics.rdyeme_mark,x,y,w,h,UNTINTED,a or 1,0,0,1,1)
+        return
+    end
     local p, b = pics.rdyeme_ui, UI[name]
     if p ~= nil then
         sprite(p, x, y, w, h, c, a or 1, b[1] / p.w, b[2] / p.h, (b[1] + b[3]) / p.w, (b[2] + b[4]) / p.h)

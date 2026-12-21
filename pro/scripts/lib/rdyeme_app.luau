@@ -1,5 +1,5 @@
 --!strict
--- RdyeMe's phone app: a tile that opens a borrowed Settings screen with RdyeMe's words.
+-- RydeME Partner's phone app: a tile that opens a borrowed Settings screen with RydeME Partner's words.
 
 local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
@@ -36,7 +36,9 @@ end
 -- focused app's name is in the pill under it. The phone reports on UI channel 0xC44A10D7: type
 -- 0x984750E7 = the highlight moved (+4 slot, +8 tile id; 0 for rows inside an app), type 0xB841988C = an action
 -- (+8): 0xE15DE0A1 an app opened, 0x728E4B44 ("exit") going back, 0xDE4D21CB the phone closed.
-local APP_NAME = "RdyeMe"
+-- Keep the original VISE registration key for callers of open_app(name).
+-- The tile, stock labels and custom screen all use Text.TITLE.
+local APP_KEY = "RdyeMe"
 -- Observed in 1.0.2.1 Settings clone row 0 (UIEVENTS action parameter).
 local ACTION_SELECT = 0xE4985CC2
 local APP_ICON = "media/rdyeme_icon.png"
@@ -77,11 +79,11 @@ local function add_app()
         log("phone app: no vise.gameui.phone.app_add")
         return
     end
-    local ok, id, err = pcall(phone.app_add, APP_NAME, Text.TITLE, app_icon, CLONE_OF)
+    local ok, id, err = pcall(phone.app_add, APP_KEY, Text.TITLE, app_icon, CLONE_OF)
     if ok and type(id) == "number" and id ~= 0 then
         app_id = id
     end
-    log(string.format("phone app %s: %s %s", APP_NAME, tostring(if ok then id else "error"),
+    log(string.format("phone app %s: %s %s", Text.TITLE, tostring(if ok then id else "error"),
         tostring(if ok then err else id)))
 end
 

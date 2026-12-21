@@ -8,6 +8,12 @@ local function check(v,what)
     checks += 1
 end
 local kv, blobs, logs, keys, buttons, ids = {}, {}, {}, {}, {}, {}
+-- Use the R3 Economy-only test driver's explicit preferences in fare fixtures.
+-- The 0.4 migration suite also starts with empty storage for default checks.
+if not freshProfile then
+    kv.pro_disabled={Saver=true}
+    kv.rdyeme_second_services={Saver=true}
+end
 local gen, writes, credits, money, health, mode, status = 1, 0, 0, 0, 1, "bank", nil
 local low, high, xl = "0xE72C86983FEF4C16", "0x503D4B6178ED53FF", "0x96CED66C211414ED"
 local model, class, doors, seats, bike, blocked, dead, full = low, 1, 6, 3, false, false, false, false

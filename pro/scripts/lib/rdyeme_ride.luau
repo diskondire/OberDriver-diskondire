@@ -5,6 +5,7 @@ local Profiles=require("rdyeme_profiles")
 local Party = require("rdyeme_party")
 local Group = require("rdyeme_group")
 local Groups = require("rdyeme_config").groups
+local rideName = require("rdyeme_config").rideName
 local Services = require("rdyeme_services")
 local Journey = require("rdyeme_journey")
 local Demand = require("rdyeme_demand")
@@ -898,6 +899,11 @@ end
 
 -- No route on the map: it would run from the cab, not from the pickup.
 local function offer(sh: Shift, p: Plan)
+    if not Seat.sits or current_cab()~=sh.cab then
+        plan_cancel(p)
+        sh.next_at=U.clock+2
+        return
+    end
     local here = position(sh.cab)
     local pickup, dest, length = planned(p)
     local q, d = pickup :: Place, dest :: Place
@@ -912,7 +918,7 @@ local function offer(sh: Shift, p: Plan)
     local forced=Profiles.value(3)
     if forced and forced~="Random" and p.kind~=forced then
         plan_cancel(p)
-        dismissed="No "..forced.." route / Try again"
+        dismissed="No "..rideName(forced).." route / Try again"
         return
     end
     if (p.kind~="Solo" and not Group.eligible(sh.cab))
@@ -925,7 +931,12 @@ local function offer(sh: Shift, p: Plan)
     local quote = p.quote or Tiers.choose(profile)
     if not quote then
         plan_cancel(p)
-        dismissed = profile.reason or "no services"
+        if Profiles.dev() then dismissed = profile.reason or "No ride types available"
+        else
+            sh.searching=nil
+            Line.off("search")
+            sh.next_at=U.clock+5
+        end
         return
     end
     p.quote = quote
@@ -962,11 +973,11 @@ local function offer(sh: Shift, p: Plan)
         route=route.."~n~"..note
     end
     log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
-    card.title = string.format("%s  Est. $%d", quote.name, price)
-    card.heading=quote.name.." / "..card.pax.." PAX"
+    card.title = string.format("%s  Est. $%d", rideName(quote.name), price)
+    card.heading=rideName(quote.name).." / "..card.pax.." PAX"
     card.amount="$"..price
-    card.footer=card.kind.." booking / "..(if card.via then "2 pickups" else "1 pickup")
-    route=card.pax.." PAX / "..card.kind.."~n~"..route
+    card.footer=rideName(card.kind).." booking / "..(if card.via then "2 pickups" else "1 pickup")
+    route=card.pax.." PAX / "..rideName(card.kind).."~n~"..route
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
     if Profiles.dev() then
@@ -1050,13 +1061,16 @@ local function start_shift()
         return
     end
     local check = Tiers.check(cab)
-    if check.reason then dismissed = check.reason return end
+    if check.reason then
+        if Profiles.dev() then dismissed = check.reason end
+        return
+    end
     if Profiles.dev() then
         local requested=Profiles.value(4)
         local kind=Profiles.value(3)
         if kind=="Group" or kind=="Shared" then
             if not Group.allowed(kind,Stats.now) then
-                dismissed=kind.." off / Check preferences"
+                dismissed=rideName(kind).." off / Check preferences"
                 return
             end
             if not Group.eligible(cab) then dismissed="Two free seats required" return end
@@ -1065,12 +1079,12 @@ local function start_shift()
                 local w=Groups.weights[row.name]
                 if (requested=="Any" or requested==row.name) and w and w[if kind=="Shared" then 3 else 2]>0 then eligible=true break end
             end
-            if not eligible then dismissed="No enabled service for "..kind return end
+            if not eligible then dismissed="No enabled ride type for "..rideName(kind) return end
         end
         if requested~="Any" then
             local found=false
             for _,row in check.enabled do if row.name==requested then found=true break end end
-            if not found then dismissed=requested.." unavailable / Check Drive" return end
+            if not found then dismissed=rideName(requested).." unavailable / Check Ride Types" return end
         end
     end
     shift = { cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay()) }
@@ -2209,7 +2223,7 @@ local function step(j: Job, dt: number)
             local group = j.info and j.info.kind == "Group"
             Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
             if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
-            local fare_price, tip, in_cash = result.fare, result.tip, result.cash
+            local fare_price, tip = result.fare, result.tip
             local route_m = j.route_m or j.ticket.meters
             local rolled = j.rolled or 0
             if rolled >= 10 then
@@ -2236,7 +2250,6 @@ local function step(j: Job, dt: number)
                     else dest.front, dest.traffic)
             end
             Line.off("leg")
-            Line.note(string.format("%s  |  %s  %d/5", Text.get(Text.TRIP_COMPLETE), j.ticket.name, result.stars))
             survey_doors("drop-off", dest)
             j.home_after = own_house(dest)
             if dest.home and dest.door == nil then
@@ -2248,7 +2261,6 @@ local function step(j: Job, dt: number)
                 j.door_after = dest.front
                 j.no_way_after = dest.no_way_in
             end
-            hud(11, if result.simulated then "TEST MODE / No payout" else Text.income(fare_price + result.reward + result.incentive, tip, in_cash), 3)
             Marks.clear()
             j.phase = "leave"
             j.timer = 0
@@ -2417,7 +2429,11 @@ function M.shift_tick(dt: number)
     if shift and not Seat.inside then
         local other = current_cab()
         if other and other ~= (shift :: Shift).cab then
-            dismissed = "driver changed vehicles"
+            if not job and not Offer.pending() and not Profiles.dev() then
+                stop_shift(nil)
+            else
+                dismissed = "driver changed vehicles"
+            end
             return
         end
     end

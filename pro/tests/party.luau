@@ -26,7 +26,7 @@ local standard,priority=premiumCount(74),premiumCount(75)
 check(standard>425 and standard<575 and priority>675 and priority<825,"Platinum priority within enabled services")
 open()
 Stats.now.rides=30 Stats.now.stars=3 Stats.now.reviews=3
-move(37) move(37) selectRow() selectRow()
+move(37) selectRow() selectRow()
 check(lines["BOOKING PREFERENCES"],"partner preferences")
 selectRow()
 check(Group.draw("Premium XL",Stats.now,.99)=="Solo","group disabled")
@@ -70,7 +70,7 @@ local function startGroup(failure)
     ready()
     local o=Offer.peek().info
     check(o.kind=="Group" and o.pax==2 and o.via==nil,"group offer one stop")
-    check(lines["Economy / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
+    check(lines["RydeGo / 2 PAX"] and lines["Group booking / 1 pickup"],"booking HUD")
     take()
     x=100
     return Ride.trip()

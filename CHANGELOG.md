@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## 0.4.0-dev.1 · In development
+
+- Use the supplied circular logo and RydeME Partner name on launch, in the phone and on the HUD.
+- Open Settings before choosing a driver or from Home. Choose how often the driver chooser appears. Keep Fuel & repair on Home.
+- Browse seven ride types. Combine Economy and Comfort under RydeGo, keep old receipt amounts and label two-stop Shared bookings RydePool.
+- Sign in before entering a vehicle. Eligible vehicles, safety restrictions and explicit acceptance still govern dispatch. Return to a live booking from Home.
+- Verify the Python installer against the R3 ZIP in temporary fixtures. Native validation and public release remain pending.
+
 ## [0.3.4.11 R3](releases/v0.3.4.11-r3/)
 
 R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
