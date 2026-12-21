@@ -2,6 +2,10 @@
 
 Start with the [live board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner), [master index](https://trello.com/c/pXyUwCe0) and [published releases](https://github.com/diskondire/RydeME-Partner/releases). This snapshot covers v0.3.4.11 R3 and planning for v0.4. Check for newer releases and card activity before making changes. Trello links require board access.
 
+## Approved v0.4 UI/UX status — 21 December 2026
+
+The UI design is approved. Read the [approved UI/UX status and handoff](ui-ux-agent-handoff.md) for the menu decisions and remaining implementation checklist. Use **Ride Types** as the main tab/page name; keep Fuel & repair on Home; retain Driver guide and remove the in-app quick walkthrough. Reconcile older service-page and help/tutorial descriptions with these decisions. Keep design approval separate from native implementation, VISE validation, testing and release completion.
+
 ## Current baseline
 
 Use [v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3) for player testing. The release tag and main matched [43cd40e](https://github.com/diskondire/RydeME-Partner/commit/43cd40e1727a906b3758acde07433045b758df54) at publication. Documentation commits can advance main independently. Use `develop` for v0.4 work. Older v0.3.4.7 handoffs describe an earlier build.
