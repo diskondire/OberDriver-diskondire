@@ -34,6 +34,10 @@ You’ll now see why someone needs a ride before you accept. The requests you ge
 - **Picking someone up at a hotel?** You can now take riders to and from hotels, motels, inns and resorts. If you’re taking someone from a hotel to the airport or picking them up for the trip back, it counts as an airport transfer.
 - **Taking the bike out?** RydeBike now checks for a free passenger seat on supported bikes. Stop within two metres of your rider. If they’re still struggling to get on after five seconds, the game will try once to put them on the back.
 - **What’s changed with pay?** Longer drives to pick someone up now count for more, and Group and RydePool trips pay extra. You can also earn new rewards during a shift, across a day or over the week. Your driver rating affects how far you can take a rider on a single trip.
+- **Two riders, one stop or two?** Check the top of the offer for the number of riders and the bottom for pickups. On a Group ride, you collect both people together. On RydePool, you pick them up separately and both legs count towards your fare.
+- **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides right away. You’ll see fewer RydePool offers at Silver (10 trips). At Gold (30 trips), you can switch them off and choose Short, Long or Any.
+- **How far can you go?** New drivers start with a 7 km limit. Once you’ve completed 10 trips and received a review, your rating sets the limit. A rating of 4.80 or higher opens up trips of up to 10 km.
+- **Bonuses can stack.** Finish five rides in one shift on the same in-game day and you can earn both the $50 shift bonus and the $100 daily bonus on that fifth ride. Ten rides in a shift earn another $150. Complete 20 rides in a game week for $500.
 
 ## Driver app
 
@@ -82,11 +86,16 @@ A fresh new look inspired by modern ride-hailing applications, organised into fo
 | X | Open Settings |
 | Y | View Driver Updates |
 
+**A few phone shortcuts from v0.4**
+
+Ride Types shows all seven services across three pages. In Activity, press Left or Right to switch between Rides, Earnings and Insights. You’ll find the Help Centre in both Career and Settings. Go offline before switching between Lucia and Jason.
+
 ### ⚠️ Known Issues
 
-- Occasional performance stuttering when passengers appear.
-- Performance warnings associated with the VISE menu are under investigation.
-- A crash following a cinematic jump has been reported. The cause is still being investigated.
+- **A brief pause at pickup.** The game can stutter when a passenger appears, especially on your first pickup. We’re also looking into separate performance warnings from the VISE menu.
+- **RydeBike passengers can struggle to get on.** Stop within two metres and give them five seconds. The mod can try placing them on the seat once. We’ve seen two riders get on normally on one bike model. We still need to test other bikes and that backup step in game.
+- **Hotel and airport stops.** The game uses the existing pickup and drop-off points. We haven’t checked whether they line up with the valet area at each location.
+- **Crash after a cinematic jump.** We’ve had a report of the game crashing after a jump. We don’t know what caused it yet. If it happens to you, please [tell us where you were and what happened](https://github.com/diskondire/RydeME-Partner/issues).
 
 RydeME Partner remains under active development. Feedback and bug reports are always welcome through [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues).
 
