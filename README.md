@@ -27,7 +27,9 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
 
-## What changed in v0.4
+## What's New in v0.4.0
+
+RydeME Partner has received a complete visual overhaul, with a redesigned driver app, easier navigation and more control over your driving career.
 
 <p>
   <img src="docs/screenshots/0.4/splash.png" width="30%" alt="RydeME Partner opening screen">
@@ -35,18 +37,54 @@ Keep the installer. With the game closed, choose **3** to roll back or uninstall
   <img src="docs/screenshots/0.4/ride-types.png" width="30%" alt="RydeME Partner Ride Types">
 </p>
 
-The [approved design](docs/ui-preview/v0.4/) is included with its artwork and preview instructions. These [offline screenshots](docs/screenshots/0.4/) use the Luau phone renderer with simulated data. Colours and scale still need checking in the game.
+### 📱 Redesigned Driver App
 
-- **Home** shows earnings, trips, rating, demand, incentives and vehicle eligibility. Go online before you get into a vehicle. Offers wait until you can take them. Press Up once from the availability card for Driver updates or twice for Settings.
-- **Ride Types** shows what your vehicle qualifies for. RydeGo combines Economy and Comfort for new requests at Economy pricing. RydePool is a two-pickup booking with one destination.
-- **Activity** shows receipts and driving performance. Older fares keep their recorded amounts.
-- **Career** shows ratings, five membership tiers, illustrated benefits, the Help Centre, safety history and driver profiles. Go offline before switching drivers.
+A fresh new look inspired by modern ride-hailing applications, organised into four main sections.
 
-On main pages, use LB and RB to switch pages, X for Settings and Y for Driver updates. [Safety history](docs/screenshots/0.4/wanted.png) explains active restrictions. [Milestones](docs/screenshots/0.4/milestones.png) tracks membership and ride goals. Press Down for [booking performance and achievements](docs/screenshots/0.4/achievements.png).
+- **Home** — Check your earnings, completed trips, driver rating, demand and available bonuses at a glance.
+- **Ride Types** — Choose the services you want to offer and see which ones your vehicle qualifies for.
+- **Activity** — Review previous trips, earnings, receipts and driving performance.
+- **Career** — Track your reputation, unlock membership benefits, view achievements and manage driver profiles.
 
-Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/fuel-focus.png) and [Ride activity](docs/screenshots/0.4/activity-focus.png). The [footer](docs/screenshots/0.4/footer.png) shows the current page. The native HUD labels the bumper actions **Previous page** and **Next page**. In Activity, Left and Right switch between Rides, Earnings and Insights.
+### 🚕 Updated Ride Services
 
-[Configuration and INI sync](pro/README.md#configuration-and-help) are available alongside the [Help Centre](docs/screenshots/0.4/help-centre.png), fixed Lucia and Jason profiles and optional daylight contrast. [Session 45](docs/performance-vise-0.9.5.md#session-45) confirmed a solo payment and rider cleanup. Passenger spawn hitches and separate VISE Menu warnings remain under investigation. The [cinematic-jump crash](releases/v0.4.0/#known-issues) remains unresolved.
+- **RydeGo** — Economy and Comfort are now combined into one convenient, affordable service.
+- **RydePool** — Pick up two passengers from different locations and bring them to a shared destination.
+- **Vehicle eligibility** — Easily see which services are available for your current vehicle.
+
+### 🏆 Driver Career & Rewards
+
+- Progress through five membership tiers, from Bronze to Diamond.
+- Discover the benefits available at each membership level.
+- Track milestones, achievements and driving performance.
+- Review your safety history and understand any driving restrictions.
+
+### ⚙️ More Control & Customisation
+
+- **Driver Profiles** — Maintain separate driving careers for Lucia and Jason.
+- **Help Centre** — Access useful guides and frequently asked questions directly from the app.
+- **Daylight Contrast** — Improve screen visibility when driving during the day.
+- **Customisable Settings** — Adjust your gameplay preferences directly from your phone.
+- **Improved Navigation** — Move between screens using a simpler, controller-friendly interface.
+
+### 🎮 Getting Around
+
+| Button | Action |
+|---|---|
+| LB / RB | Switch between main pages |
+| D-Pad | Navigate menus |
+| X | Open Settings |
+| Y | View Driver Updates |
+
+### ⚠️ Known Issues
+
+- Occasional performance stuttering when passengers appear.
+- Performance warnings associated with the VISE menu are under investigation.
+- A crash following a cinematic jump has been reported. The cause is still being investigated.
+
+RydeME Partner remains under active development. Feedback and bug reports are always welcome through [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues).
+
+*Go online. Accept a ride. Build your reputation.*
 
 ## Gameplay showcase
 
@@ -55,7 +93,7 @@ Use Left and Right within a row, including [Fuel & repair](docs/screenshots/0.4/
 
 ## Community feedback
 
-Share suggestions and report bugs in [GitHub Issues](https://github.com/diskondire/RydeME-Partner/issues). For bugs, include your game and mod versions, what you were doing, what you expected and what happened instead.
+When reporting a bug, include your game and mod versions, what you were doing, what you expected and what happened instead.
 
 ## AI usage disclosure
 
