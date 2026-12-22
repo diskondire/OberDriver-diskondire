@@ -24,7 +24,15 @@ function M.length(s)
     return if Profiles.dev() or Career.gold(s) then Pref.values.length else "Any"
 end
 
-function M.draw(name,s,roll)
+function M.range(s)
+    if s.rides<10 or s.reviews<1 then return 7000 end
+    local avg=tonumber(string.format("%.2f",s.stars/s.reviews)) or 0
+    if avg<4.2 then return 3000 end
+    if avg>=4.8 then return 10000 end
+    return if avg>=4.5 then 8000 else 7000
+end
+
+function M.draw(name,s,roll,purpose)
     local w=config.weights[name]
     if not config.enabled or not w then return "Solo" end
     local forced=Profiles.value(3)
@@ -36,6 +44,8 @@ function M.draw(name,s,roll)
     if Career.silver(s) then shared*=0.5 end
     local group=if Pref.values.group then w[2]+w[3]-shared else 0
     local solo=w[1]+(if Pref.values.group then 0 else w[2]+w[3]-shared)
+    if purpose==1 or purpose==3 or purpose==5 or purpose==8 then group*=1.25
+    elseif purpose==4 or purpose==6 then solo*=1.25 end
     local total=solo+group+shared
     if total<=0 or name=="Moto" then return "Solo" end
     local n=roll*total

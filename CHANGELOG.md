@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## [0.5.0](releases/v0.5.0/)
+
+- Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
+- Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
+- RydeBike recognises a free rear seat on supported two-person motorcycles. Stop close to the rider. If mounting stalls within two metres for five seconds, the mod can try direct seating once.
+- Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
+
+
 ## [0.4.0](releases/v0.4.0/)
 
 - Navigate Home, Ride Types, Activity and Career from the four-tab footer.

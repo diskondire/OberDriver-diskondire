@@ -153,4 +153,5 @@ function M.sample(from: Point, lo: number, hi: number, count: number, home_weigh
     return out, #rows, set_aside
 end
 
+M.decode = drop_of
 return M

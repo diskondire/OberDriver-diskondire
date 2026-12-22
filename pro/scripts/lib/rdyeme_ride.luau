@@ -46,9 +46,9 @@ local M = {}
 -- A shuffled deck of bands: declines run through every length, and no length comes many times in a row.
 type Band = { cards: number, lo: number, hi: number }
 local RIDE_BANDS: { Band } = {
-    { cards = 4, lo = Pick.RIDE_MIN, hi = 2000 },
-    { cards = 4, lo = 2000, hi = 3500 },
-    { cards = 3, lo = 3500, hi = Pick.RIDE_MAX },
+    { cards = 7, lo = Pick.RIDE_MIN, hi = 2000 },
+    { cards = 8, lo = 2000, hi = 4000 },
+    { cards = 5, lo = 4000, hi = Pick.RIDE_MAX },
 }
 local deck: { Band } = {}
 local SPAWN_RANGE = 150
@@ -208,6 +208,7 @@ type Job = {
     closest: number,
     stuck: number,
     beside: number?,
+    pillion: string?, placed: boolean?,
     on_seat: number?,
     side: string?,
     around: number?,
@@ -228,8 +229,10 @@ local NEXT_AFTER_FAIL = 9
 -- them out: an offer never comes at a fixed moment nor the instant the driver sits down. After a drop-off it
 -- counts once more from the end of the stop's goodbye: the ride ends before the fare is out of the cab and speaks.
 local NEXT_MORE_MIN, NEXT_MORE_MAX = 1, 2
-local function dispatchWait(seconds:number):number
-    return if Profiles.dev() then 0 else seconds
+local function dispatchWait(seconds:number,premiumOnly:boolean?):number
+    if Profiles.value(10)=="Instant" then return 0 end
+    if premiumOnly and Demand.current().rate==1 then return math.ceil(seconds*1.25) end
+    return seconds
 end
 local function next_more(): number
     if Profiles.dev() then return 0 end
@@ -237,11 +240,11 @@ local function next_more(): number
 end
 local UNSEATED_LIMIT = 2
 local DEST_RETRY_WAIT = 3
-type Plan = { kind: string?, via: Pick.Choice?, checked: boolean?, info: any?, quote: any?, pick: Pick.Choice, dest: Pick.Choice?, wide: boolean, wish: number, lo: number, hi: number,
+type Plan = { airport:string?, ratingRange:number?, maxRide:number?, kind: string?, via: Pick.Choice?, checked: boolean?, info: any?, quote: any?, pick: Pick.Choice, dest: Pick.Choice?, wide: boolean, wish: number, lo: number, hi: number,
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { eligibilityAt:number?, singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { premiumOnly:boolean?, eligibilityAt:number?, singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -483,7 +486,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
             plan_cancel(sh.choosing)
             sh.choosing = nil
         end
-        sh.next_at = U.clock + dispatchWait((if failed then NEXT_AFTER_FAIL else NEXT_AFTER_DROP) + Demand.delay() + Stats.delay())
+        sh.next_at = U.clock + dispatchWait((if failed then NEXT_AFTER_FAIL else NEXT_AFTER_DROP) + Demand.delay() + Stats.delay(),sh.premiumOnly)
         sh.parting = if failed then nil else U.clock
     end
 end
@@ -732,7 +735,7 @@ local function take_fare(j: Job, ped: string, how: string)
 end
 
 local lastLength="Any"
-local function draw_wish(): (Band, number)
+local function draw_wish(limit:number): (Band, number)
     local length=Group.length(Stats.now)
     if length~=lastLength then table.clear(deck) lastLength=length end
     if #deck == 0 then
@@ -748,15 +751,43 @@ local function draw_wish(): (Band, number)
         end
     end
     local band = table.remove(deck) :: Band
+    if limit==3000 then
+        band={cards=band.cards,lo=if band.lo==4000 then 2300 elseif band.lo==2000 then 1400 else 500,
+            hi=if band.lo==4000 then 3000 elseif band.lo==2000 then 2300 else 1400}
+    elseif band.lo==4000 then band={cards=band.cards,lo=4000,hi=limit} end
     return band, band.lo + math.random() * (band.hi - band.lo)
 end
 
--- Far from the player the road nodes may not be loaded: one start at the pickup itself then.
-local function plan_ride(from: Point): Plan
-    math.randomseed(math.floor(U.clock * 1000 + from.x * 7 + from.y * 13) + Pick.session * 7919)
-    local band, wish = draw_wish()
-    return { pick = Pick.pickup_choice(from, Donor.get() ~= nil), dest = nil, wide = false, wish = wish,
-        lo = band.lo, hi = band.hi, done = false }
+local Context = require("rdyeme_context")
+local seeded=false
+local function plan_ride(from: Point)
+    if not seeded then
+        math.randomseed(math.floor(U.clock*1000 + from.x*7 + from.y*13) + Pick.session*7919)
+        seeded=true
+    end
+    local sh = shift
+    local quote = if sh then Tiers.choose(Tiers.check(sh.cab)) else nil
+    local multi=quote and Group.eligible(sh.cab)
+    local roll=math.random()
+    local kind = if multi then Group.draw(quote.name,Stats.now,roll) else "Solo"
+    local airport=Profiles.value(7)
+    if airport and airport~="Off" and Profiles.value(3)=="Random" then kind="Solo" end
+    local ok,hour = call("CLOCK::GET_CLOCK_HOURS","->i32")
+    local ratingRange=Group.range(Stats.now)
+    local limit,approach=Context.limits(from,ratingRange)
+    local band,wish = draw_wish(limit)
+    local p = Context.new(from,if ok and type(hour)=="number" then hour else 12,
+        Donor.get()~=nil,kind,band.lo,band.hi,wish,airport,sh and sh.lastPurpose,sh and sh.lastPickup,sh and sh.lastDrop)
+    p.quote=quote
+    if not p.airport then
+        p.ratingRange,p.maxRide,p.maxPickup=ratingRange,limit,approach
+        p.priority=require("rdyeme_career").platinum(Stats.now) and limit>=7000
+        if multi then
+            p.party=function(id) return Group.draw(quote.name,Stats.now,roll,id) end
+        end
+    end
+    if not quote then Context.cancel(p,"service unavailable") end
+    return p
 end
 
 -- From a lot or a lane no route plans; its gate does.
@@ -766,84 +797,21 @@ local function start_from(at: Point, stop: Place): Point
         gate_m = if there then stop.gate_m else nil } :: any
 end
 
-local function ride_over_way(p: Plan, way: number?)
-    if p.floor ~= nil or way == nil or way <= p.lo then
-        return
-    end
-    p.lo = math.min(way, Pick.RIDE_MAX * 0.8)
-    p.floor = p.lo
-    p.hi = math.max(p.hi, p.lo * 1.4)
-    p.wish = math.max(p.wish, p.lo + math.random() * (p.hi - p.lo))
-    log(string.format("%.1f km to the pickup: the ride at least as long, wish %.1f km", way / 1000, p.wish / 1000))
-end
-
-local function plan_tick(p: Plan, dt: number)
-    if p.done then
-        return
-    end
-    if not p.pick.done then
-        Pick.choose_tick(p.pick, dt)
-        if not p.pick.done then
-            return
+local function plan_tick(p,dt)
+    local started=vise.time.clock()
+    -- Instant Developer shifts construct the plan before the first donor scan.
+    -- Refresh at sampling time, also covering loss or reacquisition between legs.
+    if p.leg~="dest" then p.donor=Donor.get()~=nil end
+    Context.tick(p,dt)
+    local ms=(vise.time.clock()-started)*1000
+    p.work=(p.work or 0)+ms
+    p.peak=math.max(p.peak or 0,ms)
+    if p.done and Profiles.value(11)~="Off" then
+        log(Context.describe(p)..string.format(" work_ms=%.3f peak_ms=%.3f",p.work,p.peak))
+        if Profiles.value(11)=="Detailed" and p.misses then
+            for _,why in p.misses do log("Context retry / "..why) end
         end
     end
-    local pickup = p.pick.result
-    if pickup == nil then
-        p.done = true
-        return
-    end
-    -- Probe only one leg at a time. A failed second pickup falls back to a direct ride before quoting.
-    if not p.checked then
-        p.checked=true
-        local sh=shift
-        p.kind="Solo"
-        if sh then
-            p.quote=Tiers.choose(Tiers.check(sh.cab))
-            if p.quote and Group.eligible(sh.cab) then
-                p.kind=Group.draw(p.quote.name,Stats.now,math.random())
-            end
-        end
-        if p.kind=="Shared" then
-            p.via=Pick.pickup_choice(start_from(pickup,pickup),Donor.get()~=nil)
-        end
-    end
-    local via=p.via
-    if via then
-        if not via.done then Pick.choose_tick(via,dt) end
-        if not via.done then return end
-        if not via.result or not via.length or via.length>Groups.maxRoute or via.length<Groups.minGap
-            or distance(pickup,via.result)<Groups.minGap then
-            p.kind=if p.quote.name=="Economy XL" and Group.allowed("Group",Stats.now) then "Group" else "Solo"
-            log("no second route: "..p.kind.." booking")
-            p.via=nil
-        end
-    end
-    local d = p.dest
-    if d == nil then
-        local q = if p.via then (p.via.result :: Place) else pickup :: Place
-        ride_over_way(p, p.pick.length)
-        local c = Pick.destination_choice(start_from(q, q), p.wish, q,
-            if p.wide then math.max(p.wish * 0.8, p.floor or 0) else p.lo, if p.wide then p.wish * 1.2 else p.hi, p.wide, p.floor)
-        p.dest = c
-        log(string.format("ride wish %.1f km, destination planned from the pickup %s (%d starts, first %.0f m off)%s",
-            p.wish / 1000, q.name, #c.starts, distance(c.starts[1], q), if p.wide then ", wider" else ""))
-        return
-    end
-    local c = d :: Pick.Choice
-    Pick.choose_tick(c, dt)
-    if not c.done then
-        return
-    end
-    if (c.result == nil or c.length == nil) and not p.wide then
-        p.wide = true
-        p.dest = nil
-        return
-    end
-    if c.result == nil then
-        log(string.format("no destination from the pickup %s: not drawn again this session", (pickup :: Place).name))
-        Pick.skip(pickup :: Place)
-    end
-    p.done = true
 end
 
 local function start_ride(cab: string, p: Plan)
@@ -855,7 +823,7 @@ local function start_ride(cab: string, p: Plan)
         return
     end
     local _, _, meters = planned(p)
-    local ticket = Pay.accept(cab, p.quote, meters :: number, p.info.surge, p.kind~="Solo")
+    local ticket = Pay.accept(cab, p.quote, meters :: number, p.info.surge, p.kind~="Solo",p.info.supplement,p.info.gross)
     if ticket == nil then dismissed = "booking unavailable" return end
     Stats.offer("accept")
     job = {
@@ -897,6 +865,16 @@ local function from_cab(sh: Shift, here: Point): Point
     return if sh.stop ~= nil then start_from(here, sh.stop :: Place) else here
 end
 
+local function retry_search(sh,reason)
+    if Profiles.dev() then
+        dismissed=reason
+    else
+        local wait=math.random(10,20)
+        sh.next_at=U.clock+wait
+        log("Context waiting "..wait.."s / "..reason)
+    end
+end
+
 -- No route on the map: it would run from the cab, not from the pickup.
 local function offer(sh: Shift, p: Plan)
     if not Seat.sits or current_cab()~=sh.cab then
@@ -907,14 +885,27 @@ local function offer(sh: Shift, p: Plan)
     local here = position(sh.cab)
     local pickup, dest, length = planned(p)
     local q, d = pickup :: Place, dest :: Place
+    if not Context.donorOK(p,Donor.get()~=nil) then
+        plan_cancel(p)
+        retry_search(sh,"Pickup unavailable")
+        log("C donor lost")
+        return
+    end
     local extra=Services.allowance(here,q)
     if not extra then
         plan_cancel(p)
-        sh.next_at=U.clock+5
+        retry_search(sh,"Service detour too long")
         log("smart dispatch skipped long detour")
         return
     end
+    if p.ratingRange and p.ratingRange~=Group.range(Stats.now) then
+        -- A prefetched trip may predate the review just received.
+        plan_cancel(p)
+        sh.next_at=U.clock
+        return
+    end
     local profile = Tiers.check(sh.cab)
+    sh.premiumOnly=Tiers.premiumOnly(profile)
     local forced=Profiles.value(3)
     if forced and forced~="Random" and p.kind~=forced then
         plan_cancel(p)
@@ -925,7 +916,7 @@ local function offer(sh: Shift, p: Plan)
         or not Group.allowed(p.kind,Stats.now)
         or (p.quote and not Tiers.valid(sh.cab,p.quote,profile)) then
         plan_cancel(p)
-        sh.next_at=U.clock+2
+        retry_search(sh,"Service or seats unavailable")
         return
     end
     local quote = p.quote or Tiers.choose(profile)
@@ -949,10 +940,12 @@ local function offer(sh: Shift, p: Plan)
         (length :: number) / 1000, d.name, d.x, d.y, q.name, q.x, q.y,
         if p.pick.length ~= nil then string.format("%.1f km", (p.pick.length :: number) / 1000) else "?"))
     local demand=Demand.current()
-    local base=Pay.estimate(length :: number, quote.rate)
-    local price=Pay.estimate(length :: number,quote.rate*demand.rate)
     local pickup_m = p.pick.length or (if here then distance(here, q) else nil)
     local route, card = Text.offer(q, pickup_m, d, length :: number)
+    card.supplement=Pay.extra(pickup_m or 0,p.kind)
+    local base=Pay.estimate(length :: number,quote.rate)+card.supplement
+    local price=Pay.estimate(length :: number,quote.rate*demand.rate)+card.supplement
+    card.gross=price
     if p.via then
         local via=p.via.result :: Place
         Pick.mark(via)
@@ -974,29 +967,24 @@ local function offer(sh: Shift, p: Plan)
         route=route.."~n~"..note
     end
     log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
-    card.title = string.format("%s  Est. $%d", rideName(quote.name), price)
-    card.heading=rideName(quote.name)
+    card.purpose,card.context=p.purpose,p.context
+    card.heading=rideName(quote.name).." / "..p.purpose
+    card.title=card.heading.."  $"..price
     card.test=Profiles.dev()
     card.minutes=math.max(1,math.ceil(Journey.estimate(length,demand)/60))
     card.amount="$"..price
     card.footer=rideName(card.kind).."  /  "..(if card.via then "2 pickups" else "1 pickup")
     route=(if card.pax==1 then "1 rider" else "2 riders").." / "..rideName(card.kind).."~n~"..route
+    sh.lastPurpose,sh.lastPickup,sh.lastDrop=p.id,q.slot,d.slot
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
     if Profiles.dev() then
         sh.singleSent=true
         return
     end
-    if sh.alt == nil and here ~= nil then
-        sh.alt = plan_ride(from_cab(sh, here :: Point))
-    end
 end
 
 local function offer_tick(sh: Shift, dt: number)
-    local alt = sh.alt
-    if alt ~= nil then
-        plan_tick(alt, dt)
-    end
     local answer = Offer.tick(dt, Seat.sits, sh.cab)
     if answer == nil then
         return
@@ -1004,9 +992,8 @@ local function offer_tick(sh: Shift, dt: number)
     local p = sh.offered :: Plan
     sh.offered = nil
     if answer == "accept" and Seat.sits and current_cab() == sh.cab
-        and Tiers.valid(sh.cab, p.quote) and (p.kind=="Solo" or Group.eligible(sh.cab)) and Group.allowed(p.kind,Stats.now) then
-        plan_cancel(alt)
-        sh.alt = nil
+        and Context.donorOK(p,Donor.get()~=nil) and Tiers.valid(sh.cab, p.quote) and (p.kind=="Solo" or Group.eligible(sh.cab)) and Group.allowed(p.kind,Stats.now) then
+        log("C accepted "..p.purpose)
         start_ride(sh.cab, p)
         return
     end
@@ -1022,13 +1009,7 @@ local function offer_tick(sh: Shift, dt: number)
         log(string.format("the run of %d rides in a row ends", sh.streak))
         sh.streak = 0
     end
-    sh.offer_at = U.clock + dispatchWait(math.max(DECLINE_PAUSE,Demand.delay()) + Stats.delay())
-    sh.alt = nil
-    if alt ~= nil and planned(alt) ~= nil then
-        sh.ready = alt
-        return
-    end
-    sh.choosing = if alt ~= nil and not alt.done then alt else nil
+    sh.offer_at = U.clock + dispatchWait(math.max(DECLINE_PAUSE,Demand.delay()) + Stats.delay(),sh.premiumOnly)
     sh.next_at = U.clock
 end
 
@@ -1047,7 +1028,8 @@ local function choose_pickup(sh: Shift, dt: number)
     end
     sh.choosing = nil
     if planned(p) == nil then
-        sh.next_at = U.clock + NEXT_DELAY
+        plan_cancel(p)
+        retry_search(sh,p.help or p.reason or "No matching route / Try again")
         return
     end
     if U.clock < (sh.offer_at or 0) then
@@ -1090,7 +1072,7 @@ local function start_shift()
             if not found then dismissed=rideName(requested).." unavailable / Check Ride Types" return end
         end
     end
-    shift = { cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay()) }
+    shift = { premiumOnly=Tiers.premiumOnly(check), cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay(),Tiers.premiumOnly(check)) }
     -- 6 s of title dragged (user 12-18)
     hud(6, Text.TITLE, 4)
     Line.hold(4.5)
@@ -1134,6 +1116,12 @@ local function shift_tick(dt: number)
         unavailable=not Tiers.valid(sh.cab,sh.offered.quote)
     end
     if dt>0 and unavailable then
+        if sh.choosing or sh.ready then
+            plan_cancel(sh.choosing)
+            plan_cancel(sh.ready)
+            sh.choosing,sh.ready=nil,nil
+            dismissed="Driver unavailable"
+        end
         if sh.offered then
             Offer.stop()
             plan_cancel(sh.offered)
@@ -1155,7 +1143,7 @@ local function shift_tick(dt: number)
             dismissed="Test finished / Generate another on Home"
             return
         end
-        if U.clock-(sh.startedAt or U.clock)>30 then
+        if not sh.choosing and U.clock-(sh.next_at or sh.startedAt or U.clock)>30 then
             dismissed="No test route / Try again"
             return
         end
@@ -1228,12 +1216,12 @@ end
 local function make_fare(j: Job): boolean
     local began=vise.time.clock()
     local spot = j.spot :: Point
-    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel)
+    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
     if source == nil then
         local ped = H.player_ped()
         local here = if ped ~= nil then position(ped) else nil
         if here ~= nil then
-            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel)
+            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
         end
     end
     if source == nil then
@@ -1358,7 +1346,18 @@ local function enter(j: Job, fare: string, cab: string, seat: number?)
         log("pair: reserved seat became unavailable")
         return
     end
-    local wants = if Cabs.is_bike(cab) then nil else Cabs.side_of_seat(cab, s)
+    local bike = Cabs.is_bike(cab)
+    if bike and s==0 and not j.ticket.pair then
+        local v=Cabs.inspect(cab)
+        j.pillion=if v.pillion and v.free==1 then v.model else nil
+        if v.reason or v.free<1 then
+            j.no_way=true
+            log("[RydeBike D2] seat lost before mount")
+            return
+        end
+        log("[RydeBike D2] normal mount seat=0 model="..tostring(v.model))
+    end
+    local wants = if bike then nil else Cabs.side_of_seat(cab, s)
     local side, clear = Board.side_of(cab, fare)
     if wants ~= nil and side ~= nil and (side ~= wants or not clear) then
         if not walk_round(j, fare, cab, s, wants :: string) then
@@ -1898,6 +1897,9 @@ local function step(j: Job, dt: number)
                     table.insert(seats, tostring(s))
                 end
             end
+            if j.pillion then
+                log("[RydeBike D2] seated after "..(if j.placed then "placement attempt" else "normal mount"))
+            end
             Marks.clear()
             log(string.format("fare seated in seat %s after %.1f s (on it after %.1f s)", table.concat(seats, ","), j.timer,
                 j.held_at or j.timer))
@@ -1961,18 +1963,9 @@ local function step(j: Job, dt: number)
                 log(string.format("pair #%d: both seated, routing to shared destination",j.ticket.id))
             end
             local c = j.choice
-            if c ~= nil and c.done and c.length == nil then
-                log("destination planned ahead has no checked route: planned again from here")
-                c = nil
-                j.dest_marked = false
-            elseif c ~= nil and not c.done then
-                log("destination planned ahead: still planning")
-            end
-            if c == nil then
-                local band, wish = draw_wish()
-                log(string.format("ride wish %.1f km", wish / 1000))
-                c = Pick.destination_choice(start_from(at, j.pickup), wish, j.pickup, band.lo, band.hi)
-                j.wish, j.band_lo, j.band_hi = wish, band.lo, band.hi
+            if not c or not c.done or not c.length or not c.result then
+                end_job("Route unavailable",false)
+                return
             end
             j.choice = c
             Condition.start(j.record,cab)
@@ -2073,6 +2066,23 @@ local function step(j: Job, dt: number)
             end
             local idle = d <= STUCK_RANGE and not (oke and entering) and not door_open
             j.beside = if idle then (j.beside or 0) + dt else 0
+            if j.pillion and idle and speed(cab)>=0.25 then j.beside=0 end
+            -- One placement attempt only after the normal task has stalled beside a stopped bike.
+            -- The next tick still has to confirm boarding through the normal seat checks.
+            if j.pillion and not j.placed and j.seat==0 and not j.ticket.pair and not held
+                and in_cab and oke and entering==false and math.abs(fp.z-cp.z)<1.5
+                and d<=2.0 and j.timer<BOARD_LIMIT and (j.beside :: number)>BESIDE_SECONDS
+                and speed(cab)<0.25 and current_cab()==cab then
+                j.beside=0
+                local ok,onVehicle=call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",fare,false,false,false)
+                local v=Cabs.inspect(cab)
+                if ok and onVehicle==false and v.pillion and v.free==1 and v.model==j.pillion then
+                    j.placed=true
+                    local sent=call("PED::SET_PED_INTO_VEHICLE","h,h,i32->",fare,cab,0)
+                    log(string.format("[RydeBike D2] placement attempt sent=%s distance=%.1fm",tostring(sent),d))
+                    return
+                end
+            end
             if (j.beside :: number) > BESIDE_SECONDS and #(j.seats :: { number }) > 0 then
                 log(string.format("fare beside the cab for %.0f s, not seated: next seat", j.beside :: number))
                 Cabs.stuck(cab, 2)
@@ -2092,27 +2102,12 @@ local function step(j: Job, dt: number)
         if j.fare ~= nil then
             keep_seated(j.fare :: string)
         end
-        if j.choice == nil then
-            if U.clock < (j.dest_retry_at or 0) then
-                return
-            end
-            local wish = j.wish or 1500
-            j.choice = Pick.destination_choice(start_from(at, j.pickup), wish, j.pickup, j.band_lo or wish * 0.8, j.band_hi or wish * 1.2,
-                true)
-        end
-        local c = j.choice :: Pick.Choice
-        Pick.choose_tick(c, dt)
-        if not c.done then
+        local c=j.choice
+        if not c or not c.done or not c.result or not c.length then
+            end_job("Route unavailable",false)
             return
         end
-        j.choice = nil
-        if c.result == nil then
-            local n = (j.dest_tries or 0) + 1
-            j.dest_tries = n
-            j.dest_retry_at = U.clock + (if n == 1 then 0 else DEST_RETRY_WAIT)
-            log(string.format("no destination with a route (search %d): searching wider from the cab", n))
-            return
-        end
+        j.choice=nil
         local dest = c.result :: Place
         j.dest = dest
         if j.info then
@@ -2141,10 +2136,6 @@ local function step(j: Job, dt: number)
         local sh = shift
         if sh ~= nil then
             sh.stop = dest
-        end
-        if sh ~= nil and sh.choosing == nil and not Groups.enabled then
-            begin_pickup(sh, start_from(dest, dest))
-            log("next ride planned ahead from the destination")
         end
         return
     end
@@ -2251,7 +2242,7 @@ local function step(j: Job, dt: number)
                 if U.clock-(j.verifyAt :: number)>2 then group_abort(j,"Group incomplete") end
                 return
             end
-            local result = Pay.finish(j.ticket, cab, Text.area_label(dest),j.record,ready==true)
+            local result = Pay.finish(j.ticket, cab, Text.area_label(dest),j.record,ready==true,if shift then shift.streak+1 else 0)
             if not result then
                 Journal.finish(j.record,"Unconfirmed","Check the payment log",nil,nil,Stats.rating())
                 end_job("Payment unconfirmed. Check log.", true)

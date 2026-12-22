@@ -31,6 +31,11 @@ P.tools={
     {"Ride type",rideTypes,1},
     {"Distance",{"Auto","Any","Short","Long"},1},
     {"Demand",{"Live","Normal","Peak","Surge"},1},
+    {"Airport test",{"Off","To Central","From Central","To North","From North","To South","From South"},1},
+    {"Purpose",{"Auto","Airport transfer","Hospitality","Nightlife","Business","Shopping","Residential commute","Transport connection","Leisure","Standard"},1},
+    {"Direction",{"Auto","Outbound","Return"},1},
+    {"Timing",{"Instant","Normal"},1},
+    {"Diagnostics",{"Basic","Detailed","Off"},1},
 }
 local choices={}
 function P.defaults()
@@ -42,7 +47,10 @@ function P.value(i)
     return P.tools[i][2][choices[i]]
 end
 function P.cycle(i)
-    if P.dev() then choices[i]=choices[i]%#P.tools[i][2]+1 end
+    if not P.dev() then return end
+    choices[i]=choices[i]%#P.tools[i][2]+1
+    if i==7 then choices[8],choices[9]=1,1 end
+    if i==8 or i==9 then choices[7]=1 end
 end
 function P.seed(s,field)
     if field~=2 then s.rides=require("rdyeme_config").career.levels[choices[1]][2] end

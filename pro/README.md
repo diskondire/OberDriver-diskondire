@@ -1,8 +1,8 @@
-# RydeME Partner v0.4.0
+# RydeME Partner v0.5.0
 
 Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 bundle with Luau and shared libraries · Python 3.10 or newer
 
-[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.4.0/RydeME-Partner-0.4.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.4.0)
+[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.0/RydeME-Partner-0.5.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.0)
 
 ## Known issues
 
@@ -11,9 +11,9 @@ Passenger spawning can cause a brief stutter. Separate VISE Menu performance war
 ## Installation
 
 1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
-2. Extract **RydeME-Partner-0.4.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.4.0.py`.
+2. Extract **RydeME-Partner-0.5.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.5.0.py`.
 3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
-4. Launch the game and look for `[RydeME Partner] v0.4.0 loaded` in `vise.log`.
+4. Launch the game and look for `[RydeME Partner] v0.5.0 loaded` in `vise.log`.
 
 Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
 
@@ -99,22 +99,30 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 
 ## Booking types and fares
 
-Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A RydePool job collects two riders at different stops. Both have a single destination, one payment and one review. The RydePool distance includes both paid legs. Drive to the first pickup is unpaid.
+- Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
+- Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
+- RydeBike recognises a free rear seat on supported two-person motorcycles. Stop close to the rider. If mounting stalls within two metres for five seconds, the mod can try direct seating once.
+- Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
+
+After ten completed trips and a review, route limits depend on rating. Below 4.20 the limit is 3 km in dense areas or 5 km in sparse areas. At 4.20, 4.50 and 4.80 it rises to 7, 8 and 10 km. New drivers start with 7 km.
+
+Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A RydePool job collects two riders at different stops. Both have a single destination, one payment and one review. The RydePool distance includes both paid legs. Longer approaches qualify for a pickup allowance.
 
 | Ride type | Solo | Group | RydePool |
 | --- | ---: | ---: | ---: |
 | RydeBike | 100% | 0% | 0% |
-| RydeLite | 25% | 20% | 55% |
-| RydeGo | 45% | 30% | 25% |
-| RydeXL | 10% | 70% | 20% |
-| RydePlus | 70% | 30% | 0% |
-| RydePlus XL | 10% | 90% | 0% |
-| RydeBlack | 85% | 15% | 0% |
+| RydeLite | 60% | 15% | 25% |
+| RydeGo | 65% | 25% | 10% |
+| RydeXL | 30% | 60% | 10% |
+| RydePlus | 80% | 20% | 0% |
+| RydePlus XL | 35% | 65% | 0% |
+| RydeBlack | 90% | 10% | 0% |
 
 - These are selection weights when two seats are accessible. Only seats 0 through 2 are used. With a single reachable seat the offer is Solo. Two-door cars and small cargo vans stay Solo. No passengers are displaced to create space.
-- Choose **Career > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. If a second pickup route fails, RydeXL tries Group when enabled and otherwise falls back to Solo.
+- Choose **Career > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. The planner retries unavailable routes before showing an offer.
 - Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled ride types and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and ride type access.
-- The fare is ($5 + $8 per km) times the ride type and demand multipliers, rounded once with a minimum of $8 before tips, bonuses and penalties. For example, a 3 km RydeGo trip at 1x quotes $29. The original quote stays locked if a rider fails to board. There is no additional passenger fee.
+- Default quotes start at $24 plus $14 per planned kilometre, scaled by service, demand up to 2x and your multiplier, with a $40 minimum. Add $6 per pickup kilometre beyond 500 m, capped at $18, and $6 for Group or $16 for RydePool. These extras do not surge. A nearby 3 km RydeGo Solo at 1x quotes $66.
+- Airport, nightlife, shopping and leisure favour Group. Business and commuting favour Solo.
 - Each pickup gets 60 seconds plus 90 seconds per km. After any eligible grace, the 10% late fee applies once at most. Another 30 seconds late cancels the job.
 - At a Group pickup, keep the vehicle stopped near the riders. Each gets a separate seat. The second spawn is staggered by at least 1.5 seconds. Both receive their boarding task together when ready. If boarding stalls, the mod retries each stuck rider once after 12 stopped seconds with at least four seconds of little movement and continues with one confirmed rider after 25 stopped seconds. If neither boards, the failed attempt closes without pay or a cancellation review. RydePool rides use the existing sequential boarding retries and may continue with rider one if boarding fails while parked at the second pickup. A rider lost on the road cannot trigger this fallback.
 - The tracker appears during pickup, boarding and exit. Check Activity > Ride history for booking type, passenger count, boarding duration, stop names and any recovery reason. The optional journey challenge covers the final leg of RydePool rides.
@@ -141,7 +149,7 @@ Membership uses completed rides on the current save, including earlier versions.
 | Platinum | 75 | 3 |
 | Diamond | 150 | 3 |
 
-- Earn $25 on the fifth completed trip of an in-game day and $100 on the twentieth of a Monday–Sunday game week. Both can be earned on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
+- Earn $100 on the fifth completed trip of an in-game day and $500 on the twentieth of a Monday–Sunday game week. Shift streaks also pay $50 at five and $150 at ten. Rewards can coincide on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
 - Request statistics begin with 0.2.3. Acceptance uses accepted, declined and expired offers. The cancellation rate counts driver cancellations, including safety and late-pickup terminations charged to the driver, divided by accepted jobs.
 - Achievements track the first fare, five consecutive jobs and 100 km. They carry no extra payment.
 - A detected wanted level stops dispatch and interrupts open jobs without a payout. Lose the stars, wait 60 unpaused seconds and manually go online. New stars restart the hold. The longer hold wins when penalties overlap.
@@ -166,7 +174,7 @@ See the [v0.4 verification record](../docs/v0.4-development.md) and [live test e
 - 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
-- See the [0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) for approved changes and deferred features.
+- See the [0.4 specification](../docs/RydeME-v0.5.0-Master-Specification.md) for approved changes and deferred features.
 
 ## Credits
 

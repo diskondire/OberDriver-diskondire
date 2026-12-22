@@ -3,10 +3,10 @@
     "luau-web": "^1.5.1"
   },
   "name": "rdyeme-partner",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "scripts": {
-    "test": "node tests/run.mjs",
+    "test": "node tests/context/run.mjs",
     "preview:svg": "node tools/export_phone.mjs",
     "preview:art": "node tools/menu_art.mjs ../docs/ui-preview/v0.4/dist dist"
   },

@@ -2,13 +2,13 @@
 
 # RydeME Partner
 
-**v0.4.0 · Windows**
+**v0.5.0 · Windows**
 
-[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.4.0/RydeME-Partner-0.4.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.4.0)
+[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.0/RydeME-Partner-0.5.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.0)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-[Installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [Specification](docs/RydeME-v0.4.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
+[Installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [Specification](docs/RydeME-v0.5.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](pro/ROADMAP.md) · [VISE 0.9.5 performance report](docs/performance-vise-0.9.5.md) · [Notification previews](docs/screenshots/0.4/hud/) · [Group ride](docs/screenshots/0.4/group-ride.png) · [Career driver chooser](docs/screenshots/0.4/career-drivers.png)
 
@@ -16,22 +16,27 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 - Windows and GTA VI build `1.0.2.1`
 - Complete VISE 0.9.5 installation with the Luau plugin and shared libraries
-- Python 3.10 or newer to run the v0.4 installer
+- Python 3.10 or newer to run the v0.5 installer
 
-## Install v0.4.0
+## Install v0.5.0
 
 1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
-2. Extract **RydeME-Partner-0.4.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.4.0.py`.
+2. Extract **RydeME-Partner-0.5.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.5.0.py`.
 3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
-4. Launch the game and look for `[RydeME Partner] v0.4.0 loaded` in `vise.log`.
+4. Launch the game and look for `[RydeME Partner] v0.5.0 loaded` in `vise.log`.
 
 Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
 
-## What's New in v0.4.0
+## What's new in v0.5.0
 
-RydeME Partner has received a complete visual overhaul, with a redesigned driver app, easier navigation and more control over your driving career.
+- Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
+- Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
+- RydeBike recognises a free rear seat on supported two-person motorcycles. Stop close to the rider. If mounting stalls within two metres for five seconds, the mod can try direct seating once.
+- Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
 
-<p>
+## Driver app
+
+<p align="center">
   <img src="docs/screenshots/0.4/splash.png" width="30%" alt="RydeME Partner opening screen">
   <img src="docs/screenshots/0.4/home.png" width="30%" alt="RydeME Partner Home">
   <img src="docs/screenshots/0.4/ride-types.png" width="30%" alt="RydeME Partner Ride Types">

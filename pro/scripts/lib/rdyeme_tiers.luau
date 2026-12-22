@@ -132,6 +132,26 @@ function M.toggle(row: any):boolean
     return save(Profiles.id,flags)
 end
 
+local weights: {[string]:number} = {Moto=100,Saver=30,Economy=35,["Economy XL"]=15,
+    Premium=12,["Premium XL"]=5,Executive=3}
+local function weighted(enabled:any):any
+    local total=0
+    for _,v in enabled do total+=weights[v.name] or 1 end
+    local roll=math.random()*total
+    for _,v in enabled do
+        roll-=weights[v.name] or 1
+        if roll<0 then return v end
+    end
+    return enabled[#enabled]
+end
+
+function M.premiumOnly(profile:any):boolean
+    for _,v in profile.enabled do
+        if v.name~="Premium" and v.name~="Premium XL" and v.name~="Executive" then return false end
+    end
+    return #profile.enabled>0
+end
+
 function M.choose(profile: any): any
     if #profile.enabled == 0 then return nil end
     local forced=Profiles.value(4)
@@ -153,10 +173,10 @@ function M.choose(profile: any): any
         if #options==0 then return nil end
         enabled=options
     end
-    local row = enabled[math.random(#enabled)]
+    local row = weighted(enabled)
     -- One extra draw from enabled services only. Never change a quoted fare.
     if #enabled>1 and Career.platinum(Stats.now) then
-        local alternate=enabled[math.random(#enabled)]
+        local alternate=weighted(enabled)
         if alternate.rate>row.rate then row=alternate end
     end
     return table.freeze({ name = row.name, rate = row.rate, model = profile.model })

@@ -367,6 +367,8 @@ local function availability(a:number)
         elseif view.online then "You're Online" else "You're Offline")
     local detail=if hold then safetySummary() elseif shown then shown.info.title
         elseif paused then profile.reason
+        elseif Profiles.dev() and Profiles.value(7)~="Off" then "Airport / "..Profiles.value(7).." / No payout"
+        elseif Profiles.dev() and Profiles.value(8)~="Auto" then Profiles.value(8).." / No payout"
         elseif Profiles.dev() then "Simulation only. No real payouts."
         elseif not view.online then "Go online to receive rides"
         elseif Services.paused() then "Requests paused" elseif profile.reason then profile.reason
@@ -512,7 +514,7 @@ local benefits={
 }
 local perks={
     "Group booking control","Half the base RydePool weight","RydePool control and trip length",
-    "Favour higher rates among eligible types","Keep all Platinum benefits",
+    "Higher rates and more business trips","Keep all Platinum benefits",
 }
 local function compare(a:number)
     label(LEFT,175,"Compare memberships",41,610,WHITE,a)
@@ -667,13 +669,13 @@ local function booking(a: number)
     local rideId=if b.ticket then b.ticket.name else info.rideId
     if rideId=="Comfort" then rideId="Economy" end
     local hasArt=rideId and Phone.menu(rideId,LEFT,236,106,77,nil,a)
-    label(if hasArt then 161 else LEFT,274,info.title,43,if hasArt then 488 else 610,WHITE,a)
+    label(if hasArt then 161 else LEFT,274,info.title,if info.purpose then 27 else 43,if hasArt then 488 else 610,WHITE,a)
     local riders=if count==1 then "1 rider" elseif info.via then "RydePool, 2 riders" else "Group of 2"
     local caption=b.tracker or info.note
     if b.phase=="ride" and b.record and b.record.journey and not b.record.closed then
         caption=b.record.journey.status..(if b.record.journey.traffic>=1 then ", adjusted for traffic" else "")
     elseif incoming and Pref.values.journey and not caption then
-        caption="Trip bonus up to 15%"
+        caption="Trip bonus up to 10%"
     end
     label(LEFT,330,riders,24,216,GREY,a)
     if caption then right(330,caption,23,382,GREEN,a) end
@@ -948,8 +950,10 @@ local function drawProfiles(a:number)
         elseif mode=="tools" then "DEVELOPER TOOLS" elseif mode=="delete" then "DELETE PROFILE?" else "RESET PROFILE?"
     label(LEFT,181,title,32,610,WHITE,a)
     label(LEFT,249,Profiles.name().."   /   "..Career.membership(Stats.now).."   /   "..Stats.now.rides.." trips",27,610,if testing then PINK else GREEN,a)
+    local offset=if mode=="tools" and focus>8 then 8 else 0
     local function row(i:number,name:string,state:string)
-        local y=337+(i-1)*(if mode=="tools" then 81 else 130)
+        if i<=offset or i>offset+8 then return end
+        local y=337+(i-offset-1)*(if mode=="tools" then 81 else 130)
         local on=focus==i
         Phone.round_rect(LEFT,y-36,610,72,18,if on then SELECTED else CARD,a)
         if on then Phone.rect(51,y-15,5,30,GREEN,a) end
@@ -966,7 +970,7 @@ local function drawProfiles(a:number)
     elseif mode=="tools" then
         for i,tool in Profiles.tools do row(i,tool[1],Config.rideName(Profiles.value(i))) end
         row(profileCount(),"Reset simulation","Review")
-        hint="Vehicle and seat rules apply."
+        hint=if offset>0 then "2 / 2    Simulation only" elseif Profiles.value(7)~="Off" then "1 / 2    VCIA and Nauticus Condos" else "1 / 2    Vehicle and seat rules apply."
     else
         row(1,"Keep profile","Cancel")
         row(2,if mode=="delete" then "Confirm deletion" else "Confirm reset","Permanent")

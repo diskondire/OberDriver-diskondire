@@ -31,6 +31,8 @@ local BACK_SECONDS, BACK_SHARE = 20, 0.7
 local noticeFault = false
 local Career=require("rdyeme_career")
 local Profiles=require("rdyeme_profiles")
+local survey = require("rdyeme_survey")
+survey.finished=true -- automatic live profiling was limited to dev.1
 local ready = false
 local start_at: number? = nil
 local had_shift = false
@@ -250,6 +252,7 @@ vise.on_tick(function(dt)
     if Stats.tick() then
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
+        if survey.started then survey.stop() end
         jump_until = nil
         last_at = nil
         Services.stop(true)
@@ -262,6 +265,7 @@ vise.on_tick(function(dt)
         require("rdyeme_cleanup").reset()
         Pick.forget_marks()
     end
+    if not survey.finished then survey.tick(dt,held,ready or Ride.busy() or on_mission()) end
     local far = jumped()
     -- signed out, a fare of the last ride may still be on foot and a door of theirs still unlocked
     local ours = ready or Ride.busy() or Fare.on_foot() > 0 or Doors.watching()
@@ -335,6 +339,7 @@ vise.on_unload(function(_reason)
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
+    pcall(survey.stop)
     pcall(Pick.release_routes)
     Services.stop(true)
     pcall(Marks.clear_all)
@@ -348,4 +353,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v0.4.0 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))
+vise.log(string.format("[%s] v0.5.0 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))

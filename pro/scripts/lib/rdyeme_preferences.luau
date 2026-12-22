@@ -12,17 +12,17 @@ P.items={
     {"recover","Comfort recovery",true,"Smooth driving restores comfort"},
     {"strict","Sensitivity",false,"Strict increases driving penalties"},
     {"card","Booking card",true,"Off uses the standard text offer"},
-    {"journey","Journey performance",false,"Smooth, timely rides earn up to 15% extra"},
+    {"journey","Journey performance",false,"Smooth, timely rides earn up to 10% extra"},
     {"humour","Corporate humour",true,"Use playful messages for routine updates"},
     {"chooseEveryOpen","Choose driver",false,"Ask on every idle, offline opening or once per session"},
     {"daylight","Daylight contrast",true,"Reduce glare during daylight hours"},
     {"developer","Developer profile",true,"Show the separate test profile"},
     -- Integer settings use the same bounds in the installer and the phone.
-    {"baseFare","Base fare",5,"Starting price before multipliers",0,100,1,"$"},
-    {"perKm","Distance rate",8,"Price per kilometre",1,100,1,"$"},
-    {"minimum","Minimum fare",8,"Lowest quoted price",1,100,1,"$"},
+    {"baseFare","Base fare",24,"Starting price before multipliers",0,100,1,"$"},
+    {"perKm","Distance rate",14,"Price per kilometre",1,100,1,"$"},
+    {"minimum","Minimum fare",40,"Lowest quoted price",1,100,1,"$"},
     {"farePercent","Fare multiplier",100,"Scale the base and distance charges",10,500,10,"%"},
-    {"tipMax","Maximum tip",50,"Tip ceiling for smooth, fast rides",0,100,5,"%"},
+    {"tipMax","Maximum tip",25,"Tip ceiling for highly rated rides",0,100,5,"%"},
     {"waitPercent","Dispatch interval",100,"Lower values shorten the wait for requests",25,400,25,"%"},
     {"window","Offer duration",30,"Time to respond to new requests",5,120,5,"s"},
     {"boardLimit","Boarding time",90,"Boarding allowance at each group stop",30,300,15,"s"},
@@ -39,7 +39,13 @@ P.booking={
 }
 local key="pro_settings_v1"
 local ok,t=pcall(function() return vise.storage.get(key) end)
-P.values={}
+-- Upgrade only a complete legacy default economy. Keep custom pricing intact.
+if ok and type(t)=="table" and not t.economy6 and t.baseFare==5 and t.perKm==8
+    and t.minimum==8 and t.tipMax==50 and t.farePercent==100 then
+    t=table.clone(t)
+    t.baseFare,t.perKm,t.minimum,t.tipMax=nil,nil,nil,nil
+end
+P.values={economy6=true}
 for _,list in {P.items,P.booking} do
     for _,item in ipairs(list) do
         local k=item[1]

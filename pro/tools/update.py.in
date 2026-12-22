@@ -282,6 +282,13 @@ def sync_settings(root):
             if set(cfg[section]) - SCHEMA.keys():
                 raise ValueError("Unknown setting in " + section)
     lines, changed = [], False
+    legacy = dict(baseFare=5,perKm=8,minimum=8,tipMax=50,farePercent=100)
+    if not values.get("economy6") and all(values.get(k)==v for k,v in legacy.items()):
+        values = dict(values)
+        for key in legacy:
+            values[key] = SCHEMA[key][0]
+        values["economy6"] = True
+        changed = True
     for key, rule in SCHEMA.items():
         default = rule[0]
         current = values.get(key, default)

@@ -14,17 +14,17 @@ return {
     -- Trips for each membership level and seconds off Standard Priority wait.
     career = {
         levels={{"Bronze",0,0},{"Silver",10,1},{"Gold",30,2},{"Platinum",75,3},{"Diamond",150,3}},
-        daily={5,25}, weekly={20,100}, cooldown=60,
+        daily={5,100}, weekly={20,500}, cooldown=60,
         rollover=120, destroyed=180, maxHold=600, repeatWindow=1800, invertedTime=0.7,
     },
     -- Route metres between the two pickup locations and seconds for boarding at each stop.
     groups = {enabled=true, minGap=150, maxRoute=3000, boardLimit=90,
         approach=175, spawnGap=1.5, retry=12, stalled=4, recover=25, enterSpeed=1.5,
         -- Relative weights: solo, group (one pickup), shared (two pickups).
-        weights={Moto={100,0,0}, Saver={25,20,55}, Economy={45,30,25},
-            ["Economy XL"]={10,70,20}, Comfort={65,35,0}, Premium={70,30,0},
-            ["Premium XL"]={10,90,0}, Executive={85,15,0}}},
-    fares={base=5, perKm=8, minimum=8, multiplier=1, tipMax=0.5},
+        weights={Moto={100,0,0}, Saver={60,15,25}, Economy={65,25,10},
+            ["Economy XL"]={30,60,10}, Comfort={65,35,0}, Premium={80,20,0},
+            ["Premium XL"]={35,65,0}, Executive={90,10,0}}},
+    fares={base=24, perKm=14, minimum=40, multiplier=1, tipMax=0.25},
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.
     condition = {minimum=60,comfort=75,premium=85,executive=95,
@@ -41,10 +41,10 @@ return {
         Comfort={60,15}, Premium={45,20}, ["Premium XL"]={45,20}, Executive={30,25}}},
     journey = {base=30,perKm=65,peak=0.15,rain=0.10,heavy=0.20,
         progress=50,stopLimit=16,maxTraffic=0.25,speed=190/3.6,speedSeconds=8,
-        excellent=0.15,onTime=0.10,slight=0.05},
+        excellent=0.10,onTime=0.05,slight=0},
     stops = {Fuel=60,Repair=90,perKm=90,maximum=240,radius=40},
     demand = {
-        refresh=15, waitScale=1, cap=2.5, rampMinutes=10,
+        refresh=15, waitScale=1, cap=2, rampMinutes=10,
         -- Start hour, additive premium, name, ordered from midnight
         periods={{0,0.30,"Nightlife"},{3,0,"Quiet hours"},{6,0.35,"Morning peak"},
             {10,0,"Daytime"},{12,0.15,"Lunch"},{14,0,"Afternoon"},
@@ -70,13 +70,13 @@ return {
         standardDelay = 3, lowDelay = 7 },
     cancelBefore = 2, cancelAboard = 1, -- one review, integer stars 1..5
     services = {
-        { name = "Moto",       rate = 0.6 },
-        { name = "Saver",      rate = 0.75 },
+        { name = "Moto",       rate = 0.75 },
+        { name = "Saver",      rate = 0.85 },
         { name = "Economy",    rate = 1.0 },
-        { name = "Economy XL", rate = 1.4 },
-        { name = "Premium",    rate = 2.0 },
-        { name = "Premium XL", rate = 2.5 },
-        { name = "Executive",  rate = 3.0 },
+        { name = "Economy XL", rate = 1.3 },
+        { name = "Premium",    rate = 1.65 },
+        { name = "Premium XL", rate = 2.0 },
+        { name = "Executive",  rate = 2.4 },
     },
     xlSeats = 5, -- passenger positions, excluding driver.
     maxSafeSpeed = 190 / 3.6, -- m/s. Set to 0 to disable the sustained speed penalty.

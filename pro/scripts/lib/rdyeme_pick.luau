@@ -564,7 +564,8 @@ local function empty_route(c: Choice, p: Place): boolean
         return false
     end
     table.insert(c.start_empty, p)
-    if #c.start_empty < START_EMPTY_MAX then
+    -- A single fixed airport probe has no second candidate to trigger the start check.
+    if #c.start_empty < START_EMPTY_MAX and not c.singleTest then
         return false
     end
     while c.start_i >= #c.starts and c.ring_i < #START_RINGS do
@@ -626,6 +627,10 @@ function M.choose_tick(c: Choice, dt: number)
         return
     end
     if not sim_works and sim_misses >= SIM_GIVE_UP then
+        if c.attempts then
+            finish(c,nil,nil,"Contextual planner unavailable")
+            return
+        end
         local p = c.list[c.next_i] or fallback(c)
         finish(c, p, nil, "route planner off this session")
         return
@@ -635,6 +640,15 @@ function M.choose_tick(c: Choice, dt: number)
         c.next_i += 1
         if dead[key(p)] then
             continue
+        end
+        if c.attempts then
+            if c.attempts >= (c.budget or 12) then
+                if #c.probes>0 then c.next_i-=1 break end
+                finish(c,nil,nil,"Contextual route budget")
+                return
+            end
+            c.attempts+=1
+            if c.probed then c.probed[p.slot]=true end
         end
         local s = c.start
         local q = p.gate or p
@@ -700,6 +714,53 @@ function M.choose_tick(c: Choice, dt: number)
             return
         end
     end
+end
+
+-- A read-only survey cannot mark stops dead or disable the planner for a later shift.
+function M.isolate()
+    local saved,works,misses = dead,sim_works,sim_misses
+    dead,sim_works,sim_misses = {},false,0
+    return function()
+        dead,sim_works,sim_misses = saved,works,misses
+    end
+end
+
+-- Private experiment uses the same decoder, cooldowns, geometry and route judge.
+function M.contextPlace(row,drop,repeatTest)
+    local d = Drops.decode(row)
+    if dead[key(d)] or d.no_way_in or (drop and d.pickup_only) then return nil end
+    local heat = if repeatTest then 1 elseif drop then freshness(d,ZONE_RADIUS,ZONE_HEAT) else freshness(d,SPOT_RADIUS,SPOT_HEAT)
+    if heat<=0 then return nil end
+    d.front = door_of(d)
+    if not d.home or d.mailbox then d.door=nil end
+    return d,heat
+end
+
+function M.contextRound(dist)
+    for i,r in PICKUP_ROUNDS do
+        if dist>=r.min and dist<=r.max then return i end
+    end
+    return nil
+end
+
+function M.contextChoice(from,lists,leg,wish,floor,limit,approach)
+    local drop = leg=="dest"
+    local g = require("rdyeme_config").groups
+    local o = {lo=if drop then floor elseif leg=="via" then g.minGap else 0,
+        hi=if drop then limit else math.huge, wish=wish,
+        ratio_max=if drop then 2.2 else math.huge, end_max=DROP_END_MAX,
+        rounds=if drop then 1 else #PICKUP_ROUNDS, blind_pick=false, checked_only=true,
+        best_first=false, refill=function(i) return lists[i] end,
+        len_min=math.huge} -- never retain an out-of-band route as "best"
+    if not drop then
+        o.hi_of=function(i)
+            local max=math.min(PICKUP_ROUNDS[i].route,approach or math.huge)
+            return if leg=="via" then math.min(max,g.maxRoute) else max
+        end
+    end
+    local c=choice("C "..leg,from,o)
+    c.attempts=0
+    return c
 end
 
 return M

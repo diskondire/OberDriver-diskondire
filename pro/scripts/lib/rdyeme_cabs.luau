@@ -8,9 +8,32 @@ local function native(name: string, sig: string, ...: any): (boolean, any)
 end
 
 -- A van's cargo bench: no way in on foot, the enter task puts the ped there with the door left open.
-local function warp_only(veh: string, seat: number): boolean
-    local ok, yes = native("VEHICLE::IS_SEAT_WARP_ONLY", "h,i32->b", veh, seat)
-    return not ok or yes ~= false
+-- The engine marks the pillion as warp-only even on a two-person motorcycle.
+-- Require an explicit native result. Missing data never enables an extra seat.
+local function access(veh: string, index: number, class: number?, seats: number?): (boolean, boolean, any)
+    local ok, warp = native("VEHICLE::IS_SEAT_WARP_ONLY", "h,i32->b", veh, index)
+    if not ok or type(warp)~="boolean" then return false,false,"error" end
+    if not warp then return true,false,false end
+    if index==0 and seats==1 and class==8 then
+        local got,model=native("ENTITY::GET_ENTITY_MODEL","h->u64",veh)
+        if got then
+            local valid,bike=native("VEHICLE::IS_THIS_MODEL_A_BIKE","u64->b",model)
+            if valid and bike==true then return true,true,true end
+        end
+    end
+    return false,false,true
+end
+
+local function vacant(veh: string, index: number, pillion: boolean): (boolean, string)
+    local ok,free=native("VEHICLE::IS_VEHICLE_SEAT_FREE","h,i32->b",veh,index)
+    if not ok or free~=true then return false,if ok and free==false then "occupied" else "free-check-error" end
+    if pillion then
+        local read,who=native("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",veh,0)
+        if not read or type(who)~="string" then return false,"occupant-error" end
+        local valid,present=pcall(vise.native.handle_valid,who)
+        if not valid or present~=false then return false,"occupied-or-unknown" end
+    end
+    return true,"empty"
 end
 
 -- Passenger seats (seats 0..n-1), nil when the game does not say. A seat a vehicle lacks reads as free.
@@ -36,6 +59,8 @@ local NOT_ROAD = { "VEHICLE::IS_THIS_MODEL_A_BOAT", "VEHICLE::_IS_THIS_MODEL_A_J
 
 -- One snapshot for the dashboard, offer and acceptance. The upstream boarder
 -- only tries seats 0, 1, 2. A free seat farther back cannot justify a booking.
+local lastBike, lastSample = "", -100
+vise.log("[RydeBike D2] motorcycle seat fix loaded")
 function M.inspect(veh: string): any
     local okm, model = native("ENTITY::GET_ENTITY_MODEL", "h->u64", veh)
     local okc, class = native("VEHICLE::GET_VEHICLE_CLASS", "h->i32", veh)
@@ -59,14 +84,30 @@ function M.inspect(veh: string): any
         end
     end
     if v.reason then return v end
+    local sample=false
+    local warpResult, freeResult="skipped","skipped"
+    if bike or class==8 then
+        local now=vise.time.clock()
+        if lastBike~=veh or now-lastSample>=5 then
+            lastBike,lastSample,sample=veh,now,true
+        end
+    end
     for index = 0, (seats :: number) - 1 do
-        if not warp_only(veh, index) then
+        local allowed,pillion,warp=access(veh,index,class,seats)
+        if sample and index==0 then warpResult=tostring(warp) end
+        if allowed then
             v.usable += 1
             if index == 0 or (index <= 2 and doors > 4 and not bike) then
-                local ok, free = native("VEHICLE::IS_VEHICLE_SEAT_FREE", "h,i32->b", veh, index)
-                if ok and free == true then v.free += 1 end
+                local free,state=vacant(veh,index,pillion)
+                if sample and index==0 then freeResult=state end
+                if free then v.free += 1 end
+                if pillion then v.pillion=true end
             end
         end
+    end
+    if sample then
+        vise.log(string.format("[RydeBike D2] model=%s class=%s bike=%s passengers=%s seat=0 warpOnly=%s state=%s usable=%s available=%s",
+            tostring(model),tostring(class),tostring(bike),tostring(seats),warpResult,freeResult,tostring(v.usable),tostring(v.free)))
     end
     return v
 end
@@ -120,9 +161,9 @@ function M.free_seats(veh: string, order: { number }, strict: boolean?): { numbe
     end
     local out, skipped = {}, {}
     for _, s in order do
-        if seats and s < seats and not warp_only(veh, s) then
-            local ok, free = native("VEHICLE::IS_VEHICLE_SEAT_FREE", "h,i32->b", veh, s)
-            if ok and free then
+        if seats and s>=0 and s < seats then
+            local allowed,pillion=access(veh,s,if okc then class else nil,seats)
+            if allowed and vacant(veh,s,pillion) then
                 table.insert(if unreachable(model, s) then skipped else out, s)
             end
         end

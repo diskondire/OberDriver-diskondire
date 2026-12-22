@@ -73,7 +73,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         local x,y=anchor(sw,sh,c.height)
         Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
         Draw.drawing("mark",x+10,y+6,26,26,RAW)
-        line(x+44,y+19,c.heading,"bold",17,145,WHITE)
+        line(x+44,y+19,c.heading,"bold",if c.purpose then 12 else 17,145,WHITE)
         line(x+246,y+19,if c.pax==2 then "2 riders" else "1 rider","medium",12,54,LIGHT,true)
         line(x+293,y+19,math.ceil(left).."s","bold",17,43,accent,true)
         Draw.rect(x+11,y+36,282,3,TRACK)

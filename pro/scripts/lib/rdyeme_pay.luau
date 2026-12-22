@@ -1,7 +1,5 @@
 --!strict
--- What a ride pays: a base fare and a price per km of the planned route (a detour pays nothing), and a tip for a
--- fast ride that the cab's damage on the way cuts down (fast alone would be too cheap).
-
+-- Pay the planned route once. Final passenger reviews determine tip odds.
 local U = require("rdyeme_util")
 local call, log = U.call, U.log
 
@@ -27,15 +25,24 @@ function M.estimate(meters: number, rate: number): number
     return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate * fares.multiplier + 0.5))
 end
 
-function M.accept(cab: string, quote: any, meters: number, premium: number?, pair: boolean?): any
+function M.extra(pickup:number,kind:string?):number
+    local approach=math.floor(math.clamp((pickup-500)*0.006,0,18)+0.5)
+    return approach+(if kind=="Shared" then 16 elseif kind=="Group" then 6 else 0)
+end
+
+function M.accept(cab: string, quote: any, meters: number, premium: number?, pair: boolean?, extra:number?, offered:number?): any
     local surge=premium or 1
     if not (surge>=1 and surge<=require("rdyeme_config").demand.cap) then return nil end
     if active or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
+    local supplement=extra or 0
+    if supplement%1~=0 or supplement<0 or supplement>34 then return nil end
+    local gross=M.estimate(meters,quote.rate*surge)+supplement
+    if offered and offered~=gross then return nil end
     serial += 1
     local ticket = table.freeze({ id = serial, epoch=P.epoch, simulated=P.dev(), cab = cab, name = quote.name, rate = quote.rate, surge = surge,
-        gross=M.estimate(meters,quote.rate*surge), meters = meters, pair = pair==true, generation = Stats.generation() })
+        gross=gross, meters = meters, pair = pair==true, generation = Stats.generation() })
     active = { ticket = ticket, accepted = U.clock, t = 0, risky = 0, reboarded = false }
-    log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate*ticket.surge, M.estimate(meters, ticket.rate*ticket.surge)))
+    log(string.format("accepted #%d %s x%.2f, estimate $%d", serial, ticket.name, ticket.rate*ticket.surge, ticket.gross))
     return ticket
 end
 
@@ -85,12 +92,19 @@ function M.cancel(ticket: any, failed: boolean?)
     if failed and r.started and (ticket.epoch==P.epoch and Stats.current(ticket.generation)) then Stats.failed() end
 end
 
+local tips={[5]={75,10,25},[4]={45,5,15},[3]={15,3,8}}
+function M.tip(gross:number,stars:number,roll:number,percentile:number):number
+    local band=tips[stars]
+    if not band or roll>=band[1] then return 0 end
+    local rate=math.min(fares.tipMax,(band[2]+(band[3]-band[2])*percentile)/100)
+    return math.floor(gross*rate+0.5)
+end
+
 local function amounts(r: any): (number, number, number)
     local ticket = r.ticket
     local cab = ticket.cab
     local fare = ticket.gross
     local target = ticket.meters / REF_SPEED + PULL_AWAY
-    local share = if r.t > 0 then math.clamp(target / r.t - 1, 0, fares.tipMax) else 0
     local body, engine = health(cab)
     local damage = 0
     if r.body >= 0 and body >= 0 then
@@ -100,11 +114,7 @@ local function amounts(r: any): (number, number, number)
         damage += math.max(0, r.engine - engine)
     end
     if r.ignoreDamage then damage=0 end
-    local kept = math.clamp(1 - damage / DAMAGE_ALL, 0, 1)
-    local tip = math.floor(fare * share * kept + 0.5)
-    log(string.format("pay: %d $ + tip %d $ (%.0f s for a target of %.0f s, speed share %.2f; body %.3f, engine %.3f, "
-        .. "damage %.3f, kept %.2f)", fare, tip, r.t, target, share, body, engine, damage, kept))
-    return fare, tip, Rating.score(true, damage, r.t, target, r.waitTime, r.reboarded, if ticket.name=="Saver" then 0 else r.risky)
+    return fare, damage, Rating.score(true, damage, r.t, target, r.waitTime, r.reboarded, if ticket.name=="Saver" then 0 else r.risky)
 end
 
 -- The pay goes to the bank account (the shared account the pay app's income notice stands for).
@@ -137,7 +147,7 @@ local function credit(amount: number): (boolean, boolean)
     return false, false
 end
 
-function M.finish(ticket: any, cab: string, area: number, record: any?, pairReady: boolean?): any
+function M.finish(ticket: any, cab: string, area: number, record: any?, pairReady: boolean?, run:number?): any
     local r = active
     if not r or r.ticket ~= ticket or not r.started or ticket.cab ~= cab or (ticket.pair and not pairReady) then
         log("settlement refused: stale, cancelled or unboarded trip")
@@ -158,10 +168,14 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         r.ignoreDamage = not record.policy.damage
         r.risky = record.speedSeconds or 0
     end
-    local gross, rawTip, rawStars = amounts(r)
-    local fare, tip, stars, late, damage, fuel = Journal.net(record,gross,rawTip,rawStars)
+    local gross, loss, rawStars = amounts(r)
+    local fare, tip, stars, late, damage, fuel = Journal.net(record,gross,0,rawStars)
+    if fare>0 and loss<DAMAGE_ALL and (not record or record.damage<25) then
+        tip=M.tip(gross,stars,math.random()*100,math.random())
+    end
     local reward=Journey.reward(record,fare)
     local incentive,day=Stats.incentive()
+    incentive+=if run==5 then 50 elseif run==10 then 150 else 0
     local total=fare+tip+reward+incentive
     local paid,cash=false,false
     if ticket.simulated then

@@ -121,19 +121,46 @@ function M.describe(ped: string): string
         tostring(flag("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", ped)))
 end
 
+-- Optional VISE example models. Never request or whitelist an asset.
+local beach, business = {}, {}
+if vise.mm3_64 then
+    for name, pool in {a_m_y_beach_01=beach, a_f_y_beach_01=beach, a_m_m_business_01=business} do
+        local ok, hash=pcall(vise.mm3_64,name)
+        if ok and hash and Passers[hash] then pool[hash]=true end
+    end
+end
 local NEAR = 40
 -- Nobody at work, no police, no gang: a fare gets the passer-by's model and clothes.
-function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?): string?
+function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, context: any?): string?
+    local preferred=nil
+    if context then
+        if context.pickup==4 or context.dropoff==4 or context.via==4 then
+            preferred=business
+        elseif context.accommodation=="Resort" or context.pickup==8 or context.dropoff==8 or context.via==8 then
+            preferred=beach
+        end
+    end
     local alternative: string? = nil
+    local first: string? = nil
+    local remaining=4
     -- close by first: in town that is a handful of people, and the first who fits ends the search
     for _, r in { math.min(radius, NEAR), radius } do
         for _, ped in nearest(x, y, z, r) do
             local ok, model = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
-            if ok and Passers[model :: string] and M.ordinary(ped, cars) then
-                if model~=exclude then return ped end
-                alternative=ped
+            if first then remaining-=1 end
+            if ok and Passers[model :: string] and (not first or (preferred and preferred[model :: string]))
+                and M.ordinary(ped, cars) then
+                if model==exclude then
+                    alternative=ped
+                elseif not preferred or not next(preferred) or preferred[model :: string] then
+                    return ped
+                else
+                    first=ped
+                end
             end
+            if remaining==0 then return first end
         end
+        if first then return first end
         if r == radius then
             break
         end
