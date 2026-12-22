@@ -1,4 +1,4 @@
--- Session 30, Ambrosia. Use Ober's real pavement candidate selection,
+-- Session 30, Ambrosia. Use the original pavement candidate selection,
 -- route requests, cooldown and settling for both passengers. Ground,
 -- roadside geometry and NPCs are synthetic, including all new Y points.
 local Pick=require("rdyeme_pick")
@@ -36,7 +36,7 @@ local function run(mode,hz)
     vise.native.call=function(n,s,a,b,c,d,e,f,g,k)
         if n=="PATH::GET_SAFE_COORD_FOR_PED" then
             searches+=1
-            demand(s=="v3,b,buf,i32->b" and d and f==13,"Ober pavement flags")
+            demand(s=="v3,b,buf,i32->b" and d and f==13,"pavement flags")
             local y=lead.y
             if not close(a,stop.x) then
                 sideQueries+=1

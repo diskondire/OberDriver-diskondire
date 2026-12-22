@@ -214,7 +214,7 @@ local function pavementAim(j,p)
     local side=if p.stage==1 then SIDE_GAP else -SIDE_GAP
     local aim={x=a.x+tx*side,y=a.y+ty*side,z=a.z,name=b.name,front=b.front}
     -- The pickup's precomputed wait point belongs to rider 1. Give
-    -- Ober's pavement / entrance selection a new origin and no fixed wait.
+    -- the pavement / entrance search a new origin and no fixed wait.
     local q=Pick.fare_spot(aim,false)
     if not q or not nearby(a,q) or U.distance(q,aim)>2 or
         ((q.x-a.x)*tx+(q.y-a.y)*ty)*side<=0 then
@@ -278,7 +278,7 @@ local function separateWalk(j,p,at)
         p.aim=pavementAim(j,p)
         p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0}
         p.untilAt=U.clock+1.35
-        p.method="Ober pavement walk"
+        p.method="pavement walk"
         return nil,"pending"
     end
     if U.clock>=p.untilAt then return nil,"path timeout" end

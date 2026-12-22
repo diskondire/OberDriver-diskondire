@@ -98,9 +98,31 @@ def manual_version(scripts, manifests):
 
 
 def describe(version):
+    if version == OLD:
+        return "legacy driver 0.1.5.2"
     if version.startswith(".rdyeme-"):
         return "RydeME Partner " + version[len(".rdyeme-"):-len(".json")]
     return version or "clean install target"
+
+
+def checked_manifest(version, record, expected):
+    actual = record.get("files") if isinstance(record, dict) else None
+    if actual == expected:
+        return expected
+    # The pickup log label changed after publication. Require an exact match
+    # for the entire receipt, then check every installed or restored file.
+    if version in (".rdyeme-0.4.0.json", ".rdyeme-0.4.0-dev.10.json"):
+        key = "lib/rdyeme_spawn.luau"
+        variants = {
+            "7eb3e79df2f4e0d7760089987e4f8f5d92157373ae25ae0cf1fe9dc3d5a116ee",
+            "18f5e9a5e8cbc7de2328d1ba42369af56c305e5e357fefc8414dc903700f17d6",
+        }
+        if expected.get(key) in variants:
+            for value in variants:
+                candidate = {**expected, key: value}
+                if actual == candidate:
+                    return candidate
+    raise ValueError("Version manifest mismatch")
 
 
 def plan(root):
@@ -114,7 +136,7 @@ def plan(root):
     if not (scripts/"lib/vise_helpers.luau").is_file():
         raise ValueError("VISE helpers missing. Choose the game folder with VISE 0.9.1 or 0.9.5 installed.")
     if inspect(scripts/"ober_driver.luau") is not None:
-        raise ValueError("Disable original OberDriver before installing.")
+        raise ValueError("Disable the original driver script before installing RydeME Partner.")
     manifests, current = package()
     receipts = [p.name for p in scripts.iterdir() if p.name.lower().startswith((".ober-pro-", ".rdyeme-")) and p.name.lower().endswith(".json")]
     if len(receipts)>1 or (receipts and receipts[0] not in manifests):
@@ -124,8 +146,8 @@ def plan(root):
     original = read(scripts/first) if receipts else None
     record = json.loads(original) if receipts else None
     src = manifests.get(first,{})
-    if receipts and (not isinstance(record,dict) or record.get("files") != src):
-        raise ValueError("Version manifest mismatch")
+    if receipts:
+        src = checked_manifest(first, record, src)
     installed = {}
     for name, expected in src.items():
         data = read(scripts/name)
@@ -134,7 +156,7 @@ def plan(root):
         installed[name] = data
     for entry in ("ober_driver_pro.luau","rdyeme_partner.luau"):
         if entry not in installed and inspect(scripts/entry) is not None:
-            raise ValueError(f"Conflicting driver: {entry}")
+            raise ValueError("Conflicting driver script. Disable the other driver before installing.")
     if reverse:
         last = record["from"]
         if last and (last not in manifests or last == NEW):
@@ -145,8 +167,10 @@ def plan(root):
             target = None
         else:
             target = base64.b64decode(record["receipt"],validate=True) if last else None
-            if last and (digest(target)!=record["receipt_hash"] or json.loads(target)["files"]!=manifests[last]):
+            if last and digest(target)!=record["receipt_hash"]:
                 raise ValueError("Damaged rollback receipt")
+        if last and target is not None:
+            manifests[last] = checked_manifest(last, json.loads(target), manifests[last])
         desired = {}
         for name, expected in manifests.get(last,{}).items():
             data = installed[name] if src.get(name)==expected else base64.b64decode(record["backup"][name],validate=True)

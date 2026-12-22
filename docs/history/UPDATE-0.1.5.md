@@ -1,13 +1,13 @@
-# Ober Driver Pro 0.1.5
+# Legacy driver 0.1.5
 
 This test build combines the 0.1.4.4 changes and demand pricing in one update from managed 0.1.4.3. No intermediate install is required. Targets Windows, VISE 0.9.0, game 1.0.2.1 and VODKA 0.7.7.
 
 ## Install and roll back
 
-1. Close the game and launcher. Keep the existing Pro scripts and hidden version receipt together. Leave original OberDriver disabled.
-2. Run `OberDriverPro-0.1.5.py` from its download location with Python 3. Select **1** to check a managed copy. Press Enter to use the suggested game folder, or enter the folder that contains `scripts`.
-3. Run it again, select **2**, confirm the folder and type **YES**. Look for `Verified Ober Driver Pro 0.1.5`. On a mismatch, stop and restore a clean matching installation. Do not delete the receipt.
-4. Start the game. Look for `[Ober Pro]` and `v0.1.5 / Ober 0.5.0 loaded` in `vise.log`.
+1. Close the game and launcher. Keep the existing Pro scripts and hidden version receipt together. Leave the original driver disabled.
+2. Run the 0.1.5 Python installer from its download location with Python 3. Select **1** to check a managed copy. Press Enter to use the suggested game folder, or enter the folder that contains `scripts`.
+3. Run it again, select **2**, confirm the folder and type **YES**. Look for the 0.1.5 verification message. On a mismatch, stop and restore a clean matching installation. Do not delete the receipt.
+4. Start the game. Look for the version 0.1.5 startup message in `vise.log`.
 
 To remove this update, close both programs and run the same file with **3**. It restores the 0.1.4.3 receipt and prior script bytes, removing three added modules. It leaves existing ride history, game saves and settings in place. For full removal continue reversing earlier managed updates in order and use the original installer to uninstall. Avoid editing managed files, even line endings. Manual changes prevent hash-checked rollback. Use a separate development copy for tuning.
 
@@ -21,7 +21,7 @@ To remove this update, close both programs and run the same file with **3**. It 
 
 ## Pricing and configuration
 
-The tuning tables live in `scripts/lib/pro_ober_config.luau`. The driver app controls individual service preferences and driving sensitivity. Detour mode is session-only.
+The tuning tables live in the legacy driver configuration module. The driver app controls individual service preferences and driving sensitivity. Detour mode is session-only.
 
 **Fare** = round(($12 + $15 per planned km) × service rate × surge). Time and rain premiums add together before the 2.50× cap. The offer locks the price and shows the extra dollars already included. Acceptance copies the rate into the payment ticket. Tips and deductions use that locked fare. For example, 2 km Economy at 1.75× pays $74 before deductions, including $32 surge. A 15% damage fee costs $11, leaving $63 before any tip.
 
@@ -69,4 +69,4 @@ Five runs of 10,000 offline idle ticks had median times of 76.73 ms on 0.1.4.3 a
 - [ ] Decline an offer, let another expire, then accept one with the HUD. Verify only the accepted ride starts and the timer survives opening the phone.
 - [ ] In a disposable test session, compare pre-boarding damage with new damage after boarding. Check comfort caps, rating, fees, safe exits and no reward on cancellation.
 - [ ] Open Activity, Ride summary, then a trip. Check Back returns to the table. Check Driving insights, old receipts, save reload and no double credit.
-- [ ] Compare similar one-minute idle, offering and driving segments in `vise.log`. Look for `[Ober Pro]` tick averages and longest ticks, script errors and dropped lines.
+- [ ] Compare similar one-minute idle, offering and driving segments in `vise.log`. Look for driver tick averages and longest ticks, script errors and dropped lines.

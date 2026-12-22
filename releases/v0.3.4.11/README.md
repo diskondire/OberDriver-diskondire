@@ -23,7 +23,7 @@ Download [the RydeME Partner 0.3.4.11 ZIP](RdyeMePartner-0.3.4.11.zip) under Ass
 2. Install the complete VISE runner bundle with its Luau plugin and shared
    libraries. Use VISE 0.9.5 or 0.9.1. Check scripts/lib/vise_helpers.luau.
    If missing, repair the matching VISE bundle before continuing.
-3. Disable any older OberDriver entry. When switching from a prior Python
+3. Disable the original driver script. When switching from a prior Python
    install move its scripts/.rdyeme-<old version>.json receipt to the backup.
    Leave matching v0.3.4.11 receipts alone.
 4. Extract the ZIP to a temporary folder. Copy only the scripts folder

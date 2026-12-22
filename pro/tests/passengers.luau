@@ -11,7 +11,7 @@ local function vacate(p)
     seatOf[p]=nil
 end
 loaded.rdyeme_marks.target=function(_,where) target=where end
--- Keep the lead at the synthetic pickup by default. Run the actual Ober
+-- Keep the lead at the synthetic pickup by default. Run the original
 -- settling code for the companion against deterministic pedestrian paths.
 local settling=loaders.rdyeme_spot()
 loaded.rdyeme_spot.settle=function(j,d,companion)

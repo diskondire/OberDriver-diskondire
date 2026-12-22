@@ -189,7 +189,7 @@ for _,mode in {"pavement","beside","other side","positive blocked","snapped","ap
     local q=requested[2]
     local other=mode=="other side" or mode=="positive blocked" or mode=="beside"
     check(probes==(if other then 2 else 1) and groundCalls>=probes and groundCalls<=probes+1,"bounded probes")
-    check(queries==probes,"Ober walk required even for pavement match")
+    check(queries==probes,"Walk required even for pavement match")
     check(q.x==100+(if other or mode=="beside" then -1.5 else 1.5) and q.y==0 and math.abs(q.z-.1)<.001,"side and ground")
     deliver(j)
 end

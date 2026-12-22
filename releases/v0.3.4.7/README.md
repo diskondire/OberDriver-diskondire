@@ -15,14 +15,14 @@ Experimental Windows release for GTA VI with VISE. This build improves passenger
    hidden files. Keep a copy of any custom configuration.
 2. Extract this ZIP to a temporary folder. Copy ONLY the scripts folder into
    the game root beside vise.ini and merge folders. Do not replace the whole
-   scripts directory. Disable any original OberDriver entry first.
+   scripts directory. Disable the original driver script first.
 3. Check scripts/rdyeme_partner.luau exists, without a nested scripts/scripts.
    Launch the game. Look for v0.3.4.7 loaded in vise.log.
 
 Already on the Python-installed v0.3.4.7? No installation is needed.
 Older Python installs: move the old scripts/.rdyeme-<version>.json receipt
 to your backup before merging. Keep it for rollback. This ZIP does not
-migrate legacy Ober Pro installations or preserve edits to packaged files.
+migrate legacy Pro installations or preserve edits to packaged files.
 Replace only matching mod files. Keep scripts/.data and other mods intact.
 After switching to ZIP, use manual upgrades and rollback.
 

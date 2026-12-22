@@ -6,7 +6,7 @@ Start from v0.3.4.7 on [develop](https://github.com/diskondire/RydeME-Partner/tr
 
 Windows, GTA VI 1.0.2.1, VISE 0.9.1, VODKA 0.7.7 target. Inspect the installed version in vise.log. Read logs only with permission. Work in a separate checkout. Never modify game saves or overwrite the original mod. Keep profiles, logs, bridge credentials and personal paths out of Git. Preserve armaku's MIT notice, destination and facility CC BY attribution, and both font licences.
 
-Compare relevant [OberDriver](https://github.com/armaku-mods/OberDriver) code first. The fork uses 0.5.0 as a reference. Record intentional differences in pro/OBER_REFERENCE.md. Verify Luau bindings against [VISE 0.9.1](https://github.com/letilav0/VISE/tree/v0.9.1) before adding natives. DevBridge is optional. Check readiness before relying on live diagnostics.
+Compare relevant [upstream](../upstream/) code first. The fork uses 0.5.0 as a reference. Record intentional differences in [the upstream comparison](../pro/UPSTREAM_REFERENCE.md). Verify Luau bindings against [VISE 0.9.1](https://github.com/letilav0/VISE/tree/v0.9.1) before adding natives. DevBridge is optional. Check readiness before relying on live diagnostics.
 
 ## What to preserve
 

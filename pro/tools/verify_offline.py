@@ -54,6 +54,22 @@ def verify():
     manifests, files = app["package"]()
     assert len(files) == 73
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
+    # Verify both pickup log variants without executing historical installers.
+    key = "lib/rdyeme_spawn.luau"
+    published = "7eb3e79df2f4e0d7760089987e4f8f5d92157373ae25ae0cf1fe9dc3d5a116ee"
+    for version in (".rdyeme-0.4.0.json", ".rdyeme-0.4.0-dev.10.json"):
+        if version not in manifests:
+            continue
+        expected = manifests[version]
+        for digest in (published, hashlib.sha256(files[key]).hexdigest()):
+            candidate = {**expected, key: digest}
+            assert app["checked_manifest"](version, {"files": candidate}, expected) == candidate
+        try:
+            app["checked_manifest"](version, {"files": {**expected, key: "0"*64}}, expected)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unexpected pickup file accepted")
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         game = fixture(folder)

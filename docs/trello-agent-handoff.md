@@ -93,8 +93,8 @@ The board's version lists give the current targets. The master index still says 
 - [Daily net profit reporting](https://trello.com/c/aqNdYiLt)
 - [Earnings and expense history](https://trello.com/c/AaAAoVME)
 - [Platform commissions](https://trello.com/c/Ca5eLIul)
-- [Ober Wallet](https://trello.com/c/XkPnSKGB) — on hold
-- [Ober Cash](https://trello.com/c/tUyZhAyY) — on hold
+- [Wallet](https://trello.com/c/XkPnSKGB) — on hold
+- [Cash](https://trello.com/c/tUyZhAyY) — on hold
 - [Wallet withdrawals](https://trello.com/c/1wEMaJOm) — on hold
 - [Business transaction history](https://trello.com/c/A3Xp9EJt) — on hold
 
