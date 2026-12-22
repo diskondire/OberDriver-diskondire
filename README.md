@@ -20,24 +20,23 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 ## Install v0.5.0
 
-1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
-2. Extract **RydeME-Partner-0.5.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.5.0.py`.
+1. Back up the entire `scripts` folder outside the game directory
+2. Extract **RydeME-Partner-0.5.0.zip** to a writable folder.Run the `RydeME-Partner-0.5.0.py`. 
 3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
-4. Launch the game and look for `[RydeME Partner] v0.5.0 loaded` in `vise.log`.
+4. Launch the game
 
+**Upgrading from previous versions?**
 Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
 
 ## What's new in v0.5.0
 
-You’ll now see why someone needs a ride before you accept. The requests you get depend on the time of day, what’s nearby and where you can get to by road.
+Ride requests now display the passenger’s trip purpose before acceptance. Bookings are generated based on time of day, nearby locations and road accessibility.
 
-- **Picking someone up at a hotel?** You can now take riders to and from hotels, motels, inns and resorts. If you’re taking someone from a hotel to the airport or picking them up for the trip back, it counts as an airport transfer.
-- **Taking the bike out?** RydeBike now checks for a free passenger seat on supported bikes. Stop within two metres of your rider. If they’re still struggling to get on after five seconds, the game will try once to put them on the back.
-- **What’s changed with pay?** Longer drives to pick someone up now count for more, and Group and RydePool trips pay extra. You can also earn new rewards during a shift, across a day or over the week. Your driver rating affects how far you can take a rider on a single trip.
-- **Two riders, one stop or two?** Check the top of the offer for the number of riders and the bottom for pickups. On a Group ride, you collect both people together. On RydePool, you pick them up separately and both legs count towards your fare.
-- **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides right away. You’ll see fewer RydePool offers at Silver (10 trips). At Gold (30 trips), you can switch them off and choose Short, Long or Any.
-- **How far can you go?** New drivers start with a 7 km limit. Once you’ve completed 10 trips and received a review, your rating sets the limit. A rating of 4.80 or higher opens up trips of up to 10 km.
-- **Bonuses can stack.** Finish five rides in one shift on the same in-game day and you can earn both the $50 shift bonus and the $100 daily bonus on that fifth ride. Ten rides in a shift earn another $150. Complete 20 rides in a game week for $500.
+- Added support for RydeBike improvements
+- Improved earnings: Longer pickup distances receive additional compensation. Group and RydePool bookings offer higher fares, alongside new shift, daily and weekly bonuses.
+- Booking preferences: Disable Group bookings at any membership level. Silver (10 trips) reduces RydePool requests. Gold (30 trips) unlocks the RydePool toggle and trip length preferences under Career → Booking preferences.
+- Trip distance limits: New drivers are limited to 7 km trips. After completing 10 trips and receiving a review, distance eligibility is determined by driver rating. A rating of 4.80 or higher unlocks trips of up to 10 km.
+- Stackable bonuses: Earn $50 for completing 5 rides per shift, an additional $150 for 10 rides per shift, $100 for 5 daily rides and $500 for 20 weekly rides. Eligible bonuses can be awarded on the same trip.
 
 ## Driver app
 
@@ -93,7 +92,7 @@ Ride Types shows all seven services across three pages. In Activity, press Left 
 ### ⚠️ Known Issues
 
 - **A brief pause at pickup.** The game can stutter when a passenger appears, especially on your first pickup. We’re also looking into separate performance warnings from the VISE menu.
-- **RydeBike passengers can struggle to get on.** Stop within two metres and give them five seconds. The mod can try placing them on the seat once. We’ve seen two riders get on normally on one bike model. We still need to test other bikes and that backup step in game.
+- **RydeBike passengers can struggle to get on.** Stop within two metres and give them five seconds.  We’ve seen two riders get on normally on one bike model. We still need to test other bikes and that backup step in game.
 - **Hotel and airport stops.** The game uses the existing pickup and drop-off points. We haven’t checked whether they line up with the valet area at each location.
 - **Crash after a cinematic jump.** We’ve had a report of the game crashing after a jump. We don’t know what caused it yet. If it happens to you, please [tell us where you were and what happened](https://github.com/diskondire/RydeME-Partner/issues).
 
@@ -118,7 +117,7 @@ People set the creative direction, choose features and decide development priori
 
 ## Credits
 
-RydeME Partner began as a fork of [OberDriver by armaku-mods](https://github.com/armaku-mods/OberDriver). The original developer's work provided the foundation for this independent project, which focuses on expanding ride-hailing into a driver career.
+RydeME Partner began as a fork of [OberDriver by armaku-mods](https://github.com/armaku-mods/OberDriver). The original developer's work provided the foundation for this independent project, which focuses on expanding ride-hailing into a driver career. 
 
 Credit remains with the original creators, including armaku-mods, the VISE developers and contributors from the wider modding community.
 
