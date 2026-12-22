@@ -29,10 +29,11 @@ Keep the installer. With the game closed, choose **3** to roll back or uninstall
 
 ## What's new in v0.5.0
 
-- Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
-- Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
-- RydeBike recognises a free rear seat on supported two-person motorcycles. Stop close to the rider. If mounting stalls within two metres for five seconds, the mod can try direct seating once.
-- Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
+You’ll now see why someone needs a ride before you accept. The requests you get depend on the time of day, what’s nearby and where you can get to by road.
+
+- **Picking someone up at a hotel?** You can now take riders to and from hotels, motels, inns and resorts. If you’re taking someone from a hotel to the airport or picking them up for the trip back, it counts as an airport transfer.
+- **Taking the bike out?** RydeBike now checks for a free passenger seat on supported bikes. Stop within two metres of your rider. If they’re still struggling to get on after five seconds, the game will try once to put them on the back.
+- **What’s changed with pay?** Longer drives to pick someone up now count for more, and Group and RydePool trips pay extra. You can also earn new rewards during a shift, across a day or over the week. Your driver rating affects how far you can take a rider on a single trip.
 
 ## Driver app
 
