@@ -113,14 +113,20 @@ function M.monitor(cab: string?)
     Condition.watch(cab,band)
 end
 
+-- Avoid writing the identical unavailable vehicle every dispatch tick.
+local lastVehicle,lastLogged="",-60
 function M.check(cab: string, quiet: boolean?): any
     local v: any = Cabs.inspect(cab)
     v.condition = Condition.percent(cab)
     local profile = M.classify(v)
     if quiet then return profile end
-    U.log(string.format("vehicle %s %s class=%s doors=%s usable=%s free=%s tier=%s enabled=%d %s",
+    local detail=string.format("vehicle %s %s class=%s doors=%s usable=%s free=%s tier=%s enabled=%d %s",
         tostring(v.model), profile.name, tostring(v.class), tostring(v.doors), tostring(v.usable),
-        tostring(v.free), profile.rank, #profile.enabled, profile.reason or ""))
+        tostring(v.free), profile.rank, #profile.enabled, profile.reason or "")
+    if detail~=lastVehicle or U.clock<lastLogged or U.clock-lastLogged>=60 then
+        U.log(detail)
+        lastVehicle,lastLogged=detail,U.clock
+    end
     return profile
 end
 

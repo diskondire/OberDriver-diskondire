@@ -133,19 +133,32 @@ function M.preview(id:number): Stats?
     return secondaryPreview
 end
 
+-- Mirror the last confirmed career records only. Story saves and the
+-- existing profile store remain authoritative across upgrades and rollback.
+local lucia: string? = nil
+local function snapshot()
+    local events=(vise :: any).events
+    if not lucia or not events or not events.emit or not P.readable() then return end
+    local jason=if P.exists() then P.secondary() else ""
+    if type(jason)~="string" then return end
+    pcall(events.emit,"rdyeme.drivers.v1",{Lucia=lucia,Jason=jason})
+end
+
 local function save()
     local s = M.now
     if P.dev() then return true end
     if P.id==2 then
         local done=P.update({stats=text_of(s)})
-        if not done then U.log("Jason storage unavailable") end
+        if done then snapshot() else U.log("Jason storage unavailable") end
         return done
     end
     local g = gameui()
     if save_gen == nil or not_read or g == nil or g.save_set == nil then
         return
     end
-    local ok, done, err = pcall(g.save_set, BLOB, save_gen, text_of(s))
+    local payload=text_of(s)
+    local ok, done, err = pcall(g.save_set, BLOB, save_gen, payload)
+    if ok and done==true then lucia=payload snapshot() end
     if not (ok and done) then
         U.log("stats not handed to the save: " .. tostring(if ok then err else done))
     end
@@ -184,6 +197,7 @@ function M.activate(id:number,action:string?):boolean
     if id==2 and not P.exists() then
         if not P.update({created=true,stats=text_of(empty())}) then return false end
     end
+    if old==2 or id==2 then snapshot() end
     secondaryPreview=nil
     slots[old]=M.now
     if not slots[id] then
@@ -364,6 +378,8 @@ function M.tick(): boolean
     end
     slots[1] = from_text(if type(data) == "string" then data else nil)
     if P.id==1 then M.now=slots[1] end
+    lucia=if not_read then nil else text_of(slots[1])
+    snapshot()
     U.log(string.format("save generation %d%s: %d rides, %.1f km, %d $, best run %d", gen,
         if not_read then " (not read at this load: counted, not saved)" elseif data == nil then " (none)" else "",
         M.now.rides, M.now.meters / 1000, M.now.money, M.now.best))

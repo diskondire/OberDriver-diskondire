@@ -98,6 +98,7 @@ local moved=true
 vise.native.call=function(name,sig,...)
     if name=="MAP::BLIP_ADD_FOR_COORDS" then return 7 end
     local answer=native(name,sig,...)
+    if name=="PATH::_HAS_ROUTE_IN_GPS_SLOT" then return U.stood==0 and (natives[gps] or 0)>0 and (natives[gps] or 0)>(natives["PATH::_STOP_ROUTE_IN_GPS_SLOT"] or 0) end
     if name==gps then return 1 end
     if name==mapSet then return moved end
     return answer

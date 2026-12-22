@@ -66,6 +66,7 @@ local retryAt, attempts = 0, 0
 local app_id: number? = nil
 local app_icon: any = 0
 local in_ours = false
+function M.isOpen(): boolean return in_ours end
 local our_row = 0
 local screen_ours = false
 local page_labels_ready = false

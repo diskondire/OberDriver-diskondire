@@ -27,6 +27,7 @@ local words, promptLabels = {}, {}
 local function native(name,sig,a,b,c,d)
     natives[name] = (natives[name] or 0)+1
     if name=="ENTITY::GET_ENTITY_MODEL" then return if a=="cab" then model else "human"
+    elseif name=="VEHICLE::_GET_NUM_AVAILABLE_VEHICLE_SEATS" then error("legacy vehicle fixture")
     elseif name=="VEHICLE::GET_VEHICLE_CLASS" then return class
     elseif name=="VEHICLE::GET_NUMBER_OF_VEHICLE_DOORS" then return doors
     elseif name=="VEHICLE::GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS" then return seats

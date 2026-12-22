@@ -259,6 +259,7 @@ vise.on_tick(function(dt)
         Demand.reset()
         Career.reset()
         Marks.forget()
+        Journal.clearMessages()
         Prompt.forget()
         Voice.clear()
         go_offline("a save was loaded", nil)
@@ -328,6 +329,7 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
+    Journal.tickBanner(App.isOpen(),Ride.trip())
     local displayed, err = pcall(Notice.events,Ride.trip(),Offer.peek())
     if not displayed and not noticeFault then
         noticeFault = true
@@ -353,4 +355,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v0.5.0 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))
+vise.log(string.format("[%s] v0.5.1 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))

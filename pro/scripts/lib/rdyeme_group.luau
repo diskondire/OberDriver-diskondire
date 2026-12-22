@@ -63,7 +63,7 @@ end
 
 function M.seat(cab,ped)
     if not ped then return nil end
-    for i=0,2 do
+    for _,i in Cabs.indices(cab) do
         local ok,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",cab,i)
         if ok and who==ped then return i end
     end
@@ -71,7 +71,7 @@ function M.seat(cab,ped)
 end
 
 function M.available(cab,index,firstSeat)
-    if index==nil or index<0 or index>2 or index==firstSeat then return false end
+    if index==nil or not table.find(Cabs.indices(cab),index) or index==firstSeat then return false end
     local ok,free=U.call("VEHICLE::IS_VEHICLE_SEAT_FREE","h,i32->b",cab,index)
     return ok and free==true
 end

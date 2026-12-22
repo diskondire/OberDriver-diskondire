@@ -1,5 +1,25 @@
 # RydeME Partner
 
+## [0.5.1](releases/v0.5.1/)
+
+- New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
+- Passengers send short messages when they appear near pickup. Passenger and payment alerts can appear as native banners after the phone closes. Open **Home → Up → Driver updates** for the last three messages.
+- Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
+- Manual ZIP installation and managed upgrades support VISE 0.9.7. A separate local driver snapshot preserves compatibility with existing story saves and RydeME storage.
+
+## [0.5.1-dev.2](docs/dev051.md) · Private owner testing
+
+- Passengers now use conversational messages without a location prefix. Driver updates and the native banner request share the same text.
+- Hold the latest banner while the phone is open. Drop stale booking and pickup alerts. Log the text and native queue result separately.
+
+## [0.5.1-dev.1](docs/dev051.md) · Private owner testing
+
+- The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
+- Keep a personal waypoint while navigating to a pickup or destination. If both job route slots are busy, the marker stays visible while RydeME retries.
+- Check vehicle seats, doors and entry points before assigning riders. RydeME reuses vehicle geometry for up to one second and checks occupancy at assignment.
+- Riders stay near the vehicle during a short, slow roll. Group riders can adjust their approach while keeping their reserved seats.
+- Test booking and passenger messages in the RydeME phone UI and through native notifications on VISE 0.9.7. Normal and Developer profiles retain explicit booking controls.
+
 ## [0.5.0](releases/v0.5.0/)
 
 - Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.

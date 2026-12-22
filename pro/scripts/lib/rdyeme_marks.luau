@@ -18,9 +18,9 @@ M.NAME_FARE = 0x5BBBAF27
 M.NAME_DEST = 0xDCA49336
 M.NAME_CAB = 0x013C62B2
 
--- Turn indicators follow a route in slot 0 only; missions route there too, so on a mission ours is forgotten,
--- not stopped.
-local SLOT = 0
+-- Slot zero belongs to the player. Never start or clear a job there.
+local JOB_SLOTS = {1,2}
+local slot: number? = nil
 local COLOR_OBJECTIVE = 0x0490DEB3
 local ROUTE_FLAGS = 0
 local NO_ENTITY = string.rep("\0", 16)
@@ -39,14 +39,9 @@ local blipAt: Point? = nil
 local blip_style = 0
 local blip_label: number? = nil
 local routed: Point? = nil
-local left_over = false
 local since_route = 0
-local route_ok = true
--- The player's waypoint takes slot 0 and removing it drops our route: while it is set ours is only remembered.
--- No tick comes while the map is open, so after every stand-still the route is started again.
-local WAYPOINT_CHECK_EVERY = 1
 local since_check = 0
-local waypoint = false
+local missionActive = false
 
 local second: number? = nil
 local second_style: number? = nil
@@ -111,64 +106,43 @@ local function remove_blip()
 end
 
 local function stop_route()
-    if routed ~= nil then
-        if not waypoint then
-            call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", SLOT)
-        end
-        routed = nil
+    if slot and not missionActive then
+        call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", slot)
     end
+    slot,routed = nil,nil
 end
 
 local function route(p: Point)
-    if not route_ok then
-        return
+    if missionActive then return end
+    if slot and routed and distance(routed :: Point,p)<=1 then return end
+    stop_route()
+    routed,since_route,since_check = p,0,0
+    for _,candidate in JOB_SLOTS do
+        local ok,busy=call("PATH::_HAS_ROUTE_IN_GPS_SLOT","i32->b",candidate)
+        if ok and busy==false then
+            local sent,started=call("VISE::_START_GPS_ROUTE","i32,u32,u32,v3,h->i32",
+                candidate,COLOR_OBJECTIVE,ROUTE_FLAGS,p.x,p.y,p.z,NO_ENTITY)
+            if sent and started==1 then
+                slot=candidate
+                log("job GPS slot "..candidate)
+                return
+            end
+        end
     end
-    if waypoint then
-        routed = p
-        return
-    end
-    -- Stopped first: a new route in the slot may leave the old one's end mark on the minimap.
-    if routed ~= nil and distance(routed :: Point, p) > 1 then
-        stop_route()
-    end
-    local ok, started = call("VISE::_START_GPS_ROUTE", "i32,u32,u32,v3,h->i32", SLOT, COLOR_OBJECTIVE, ROUTE_FLAGS,
-        p.x, p.y, p.z, NO_ENTITY)
-    if not ok then
-        route_ok = false
-        log("no route: VISE::_START_GPS_ROUTE unavailable")
-        return
-    end
-    if started ~= 1 then
-        log(string.format("route to %.1f %.1f refused", p.x, p.y))
-    end
-    routed = p
-    since_route = 0
+    -- Keep the marker and retry later if another script owns both slots.
 end
 
-local function watch_waypoint(dt: number)
-    local back = U.stood > 0
-    since_check += dt
-    if since_check < WAYPOINT_CHECK_EVERY and not back then
-        return
+local function watch_route(dt: number)
+    if not routed or missionActive then return end
+    since_check+=dt
+    if since_check<1 and U.stood==0 then return end
+    since_check=0
+    if slot then
+        local ok,has=call("PATH::_HAS_ROUTE_IN_GPS_SLOT","i32->b",slot)
+        if not ok or has~=false then return end
+        slot=nil
     end
-    since_check = 0
-    local okw, w = call("MAP::IS_WAYPOINT_ACTIVE", "->b")
-    local on = okw and w == true
-    if on ~= waypoint then
-        waypoint = on
-        local okh, has = call("PATH::_HAS_ROUTE_IN_GPS_SLOT", "i32->b", SLOT)
-        log(string.format("player's waypoint %s (route in slot %d: %s)", if on then "set" else "removed", SLOT,
-            if okh then tostring(has) else "?"))
-    elseif not back or on or routed == nil then
-        return
-    else
-        log(string.format("the game stood still for %.1f s: our route started again", U.stood))
-    end
-    if not on and routed ~= nil then
-        local p = routed :: Point
-        routed = nil
-        route(p)
-    end
+    route(routed :: Point)
 end
 
 local function moveBlip(p: Point)
@@ -270,12 +244,12 @@ end
 
 -- A save was loaded: the old world's blips and route went with it, and their numbers may be the new world's.
 function M.forget()
-    second, blip, blip_label, routed, blipAt = nil, nil, nil, nil, nil
+    second, blip, blip_label, routed, blipAt, slot = nil, nil, nil, nil, nil, nil
     ride, cab = nil, nil
 end
 
 function M.tick(dt: number)
-    watch_waypoint(dt)
+    watch_route(dt)
     local t = current()
     if t == nil or t.entity == nil or blip == nil then
         return
@@ -292,31 +266,20 @@ function M.tick(dt: number)
     end
 end
 
--- A reload leaves the last session's route in our slot (not stopped while a mission holds the slot).
+-- Never clear an unowned route at startup, world changes or mission handoff.
 function M.reset(mission: boolean)
-    local okw, w = call("MAP::IS_WAYPOINT_ACTIVE", "->b")
-    if mission then
-        left_over = true
-    elseif not (okw and w == true) then
-        call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", SLOT)
-    end
+    missionActive=mission
+    slot,routed=nil,nil
 end
 
--- A mission started: our marks off, our route only forgotten (the mission may have set its own in the slot).
 function M.mission_started()
-    if routed ~= nil then
-        left_over = true
-        routed = nil
-    end
+    stop_route()
+    missionActive=true
     M.clear_all()
 end
 
 function M.mission_over()
-    if left_over then
-        left_over = false
-        call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", SLOT)
-        log("route slot cleared after the mission")
-    end
+    missionActive=false
 end
 
 return M

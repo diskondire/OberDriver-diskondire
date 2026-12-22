@@ -57,8 +57,69 @@ M.BLOCKED_CLASSES = { [18] = "emergency", [19] = "military" } :: { [number]: str
 local NOT_ROAD = { "VEHICLE::IS_THIS_MODEL_A_BOAT", "VEHICLE::_IS_THIS_MODEL_A_JETSKI", "VEHICLE::IS_THIS_MODEL_A_HELI",
     "VEHICLE::IS_THIS_MODEL_A_PLANE", "VEHICLE::IS_THIS_MODEL_A_TRAIN" }
 
--- One snapshot for the dashboard, offer and acceptance. The upstream boarder
--- only tries seats 0, 1, 2. A free seat farther back cannot justify a booking.
+-- Based on Ober Driver 0.6.0 seat/door probes (c) 2026 armaku, MIT.
+-- Cache structural reads for one vehicle only. Occupancy is always live.
+local U=require("rdyeme_util")
+local H=require("vise_helpers")
+local Doors=require("rdyeme_doors")
+local cache:any=nil
+local normal={0,1,2}
+local alternate={0,6,5}
+local seatBones={0xA5E7C55C,0x0DB45630,0x8C981385}
+local function bone(veh:string, hash:number):boolean
+    local ok,id=native("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME","h,u32->i32",veh,hash)
+    return ok and type(id)=="number" and id>=0 and id<65536
+end
+
+local function geometry(veh:string,model:string,class:number,seats:number,doors:number):any
+    if class==8 or class==13 then cache=nil return nil end
+    local last=cache
+    if last and last.veh==veh and last.model==model and last.class==class and last.count==seats
+        and last.doors==doors and U.clock>=last.at and U.clock-last.at<1 then return last.result end
+    cache={veh=veh,model=model,class=class,count=seats,doors=doors,at=U.clock}
+    local ok,total=native("VEHICLE::_GET_NUM_AVAILABLE_VEHICLE_SEATS","h,b->i32",veh,true)
+    if not ok or type(total)~="number" or total<0 or total>16 then return nil end
+    local got,layout=native("VEHICLE::GET_VEHICLE_LAYOUT_HASH","h->u32",veh)
+    local ids=if got and type(layout)=="number" and bit32.band(layout,0xFFFFFFFF)==0xA3F915B9 then alternate else normal
+    local result:any={ids=ids,side={},capacity=math.min(seats,math.max(0,total-1))}
+    cache.result=result
+    if total<2 or seats==0 then return result end
+    local ped,at=H.player_ped(),U.position(veh)
+    local read,fx,fy=pcall(vise.native.call,"ENTITY::GET_ENTITY_FORWARD_VECTOR","h->v3",veh)
+    if not ped or not at or not read or type(fx)~="number" or type(fy)~="number" then
+        cache.result=nil
+        return nil
+    end
+    local box=Doors.dimensions(model)
+    for i,index in ids do
+        if i>1 and (total<4 or seats<3 or doors<=4 or (class==12 and seats<=3)) then continue end
+        if not bone(veh,seatBones[i]) then continue end
+        local found,x,y,z=pcall(vise.native.call,"VEHICLE::_GET_ENTRY_POINT_POSITION","h,h,i32->v3",ped,veh,index)
+        if not found or type(x)~="number" or type(y)~="number" or type(z)~="number"
+            or (x==0 and y==0 and z==0) or math.abs(z-at.z)>3 then continue end
+        local dx,dy=x-at.x,y-at.y
+        local ahead,right=dx*fx+dy*fy,dx*fy-dy*fx
+        if math.abs(right)<0.5 or math.abs(right)>4 or math.abs(ahead)>8 then continue end
+        if box and box[5]>box[2] and (ahead<box[2]-0.2 or ahead>box[5]+0.2) then continue end
+        local door=if index==0 then 0x98303B0F elseif right<0 then 0xE179BCEE else 0x41628D75
+        if bone(veh,door) then result.side[index]=if right<0 then "left" else "right" end
+    end
+    return result
+end
+
+local function seatAccess(veh:string,index:number,class:number?,seats:number?,geo:any):(boolean,boolean,any)
+    local valid,pillion,warp=access(veh,index,class,seats)
+    if not geo then return valid,pillion,warp end
+    -- Never expand warp-only access for cargo vans. Open cars need a verified door and seat.
+    return geo.side[index]~=nil and (valid or (warp==true and class~=12)),false,warp
+end
+
+function M.indices(veh:string):{number}
+    local c=cache
+    if c and c.veh==veh and c.result then return c.result.ids end
+    return normal
+end
+
 local lastBike, lastSample = "", -100
 vise.log("[RydeBike D2] motorcycle seat fix loaded")
 function M.inspect(veh: string): any
@@ -92,12 +153,21 @@ function M.inspect(veh: string): any
             lastBike,lastSample,sample=veh,now,true
         end
     end
-    for index = 0, (seats :: number) - 1 do
-        local allowed,pillion,warp=access(veh,index,class,seats)
+    if bike then cache=nil end
+    local geo=if bike then nil else geometry(veh,model,class,seats,doors)
+    local ids=if geo then geo.ids else normal
+    for i=1,seats do
+        local index=ids[i] or i-1
+        if i>3 then
+            -- Extra capacity counts toward XL only, never toward a booking seat.
+            if not bike and not table.find(ids,i-1) and access(veh,i-1,class,seats) then v.usable+=1 end
+            continue
+        end
+        local allowed,pillion,warp=seatAccess(veh,index,class,seats,geo)
         if sample and index==0 then warpResult=tostring(warp) end
         if allowed then
             v.usable += 1
-            if index == 0 or (index <= 2 and doors > 4 and not bike) then
+            if index == 0 or (doors > 4 and not bike and (class~=12 or seats>3)) then
                 local free,state=vacant(veh,index,pillion)
                 if sample and index==0 then freeResult=state end
                 if free then v.free += 1 end
@@ -105,6 +175,7 @@ function M.inspect(veh: string): any
             end
         end
     end
+    if geo then v.usable=math.min(v.usable,geo.capacity) end
     if sample then
         vise.log(string.format("[RydeBike D2] model=%s class=%s bike=%s passengers=%s seat=0 warpOnly=%s state=%s usable=%s available=%s",
             tostring(model),tostring(class),tostring(bike),tostring(seats),warpResult,freeResult,tostring(v.usable),tostring(v.free)))
@@ -141,8 +212,10 @@ local function two_door(veh: string): boolean
 end
 
 -- The side of the cab a fare gets in on for a seat: 0 front right, 1 rear left, 2 rear right; a two-door has only the
--- front right door for them.
+-- front right door for them. Verified entry geometry takes precedence.
 function M.side_of_seat(veh: string, seat: number): string?
+    local c=cache
+    if c and c.veh==veh and c.result then return c.result.side[seat] end
     if seat < 0 or seat > 2 then
         return nil
     end
@@ -154,15 +227,17 @@ function M.free_seats(veh: string, order: { number }, strict: boolean?): { numbe
     local model = model_key(veh)
     local okc, class = native("VEHICLE::GET_VEHICLE_CLASS", "h->i32", veh)
     local cargo = okc and class == CLASS_VAN and (seats or 0) <= CARGO_SEATS
-    if two_door(veh) then
+    local okd,doors=native("VEHICLE::GET_NUMBER_OF_VEHICLE_DOORS","h->i32",veh)
+    if not model or not seats or not okc or not okd or type(doors)~="number" or type(class)~="number" then return {} end
+    local geo=geometry(veh,model,class,seats,doors)
+    if doors<=4 or cargo then
         order = { 0 }
-    elseif cargo and order[#order] == 0 then
-        order = { 0, order[1], order[2] }
     end
     local out, skipped = {}, {}
-    for _, s in order do
-        if seats and s>=0 and s < seats then
-            local allowed,pillion=access(veh,s,if okc then class else nil,seats)
+    for _, logical in order do
+        local s=if geo then geo.ids[logical+1] else logical
+        if s and s>=0 and (geo or s<seats) then
+            local allowed,pillion=seatAccess(veh,s,class,seats,geo)
             if allowed and vacant(veh,s,pillion) then
                 table.insert(if unreachable(model, s) then skipped else out, s)
             end

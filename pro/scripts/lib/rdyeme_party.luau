@@ -147,7 +147,7 @@ local function seatsFor(j,p)
     local y=b and Board.seen_from(j.cab,b)
     if not x or not y then return seats end
     local function cost(pos,index)
-        local side=if index==1 then -1 else 1
+        local side=if Cabs.side_of_seat(j.cab,index)=="left" then -1 else 1
         local front=if index==0 then 0.6 else -0.6
         return math.sqrt((pos.r-side)^2+(pos.f-front)^2)
     end
@@ -240,6 +240,7 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         if not ready then return nil end
         local seats=seatsFor(j,p)
         if not seats[1] then return "blocked" end
+        p.routeOrigin=at
         p.started=U.clock
         p.last=U.clock
         U.log(string.format('group #%d boarding starts, seats %s and %s',j.ticket.id,tostring(seats[1]),tostring(seats[2])))
@@ -282,6 +283,19 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
     p.last=U.clock
     local elapsed=p.elapsed or 0
     if parked and elapsed<C.recover then
+        -- Rebuild stale walking goals after a short roll, preserving both
+        -- reservations. Never interrupt a live entry animation or seated rider.
+        if p.routeOrigin and U.distance(p.routeOrigin,at)>1.5 then
+            p.routeOrigin=at
+            local function redirect(r,confirmed)
+                if confirmed or not r.path or not r.fare or not r.seat or Board.on_seat(r.fare,j.cab) then return end
+                Walk.forget(r.fare)
+                r.path=nil
+                assign(r,r.seat)
+            end
+            redirect(j,a)
+            redirect(p,b)
+        end
         if not a then approach(j,delta) end
         if not b and p.fare then
             if p.lateSeat then lateBoard(j,p,a) else approach(p,delta) end

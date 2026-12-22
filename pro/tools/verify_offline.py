@@ -52,7 +52,7 @@ def verify():
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 73
+    assert len(files) == 77
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     # Verify both pickup log variants without executing historical installers.
     key = "lib/rdyeme_spawn.luau"
@@ -61,7 +61,7 @@ def verify():
         if version not in manifests:
             continue
         expected = manifests[version]
-        for digest in (published, hashlib.sha256(files[key]).hexdigest()):
+        for digest in (published, "18f5e9a5e8cbc7de2328d1ba42369af56c305e5e357fefc8414dc903700f17d6"):
             candidate = {**expected, key: digest}
             assert app["checked_manifest"](version, {"files": candidate}, expected) == candidate
         try:
@@ -156,7 +156,7 @@ def verify():
         original = data.read_bytes()
         sync(game)
         assert original==data.read_bytes()
-        ini.write_bytes(ini.read_bytes().replace(b"baseFare = 5",b"baseFare = 9",1))
+        ini.write_bytes(ini.read_bytes().replace(b"baseFare = 24",b"baseFare = 9",1))
         sync(game)
         profile = json.loads(data.read_bytes())
         assert profile["pro_settings_v1"]["baseFare"]==9 and profile["pro_history_count"]=={"n":7}

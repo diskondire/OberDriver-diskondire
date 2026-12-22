@@ -13,6 +13,7 @@ function P.update(changes)
     if success and result==true then data=copy return true end
     return false
 end
+function P.readable() return valid end
 function P.exists() return data.created==true end
 function P.secondary() return data.stats end
 function P.revision(i) return tonumber(data["rev"..i]) or 0 end

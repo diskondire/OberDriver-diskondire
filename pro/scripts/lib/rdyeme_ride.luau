@@ -728,6 +728,9 @@ local function take_fare(j: Job, ped: string, how: string)
     end
     j.phase = "wait"
     j.timer = 0
+    if not j.dest and j.ordinal~=2 then
+        Journal.passenger(j)
+    end
     local model = model_of(ped)
     local fp = position(ped)
     log(string.format("fare %s (model %s, %s, %.0f m from the spot), waits: %s", how, tostring(model),
@@ -1332,7 +1335,8 @@ end
 
 local function enter(j: Job, fare: string, cab: string, seat: number?)
     local seats = j.seats :: { number }
-    seat = seat or if #seats > 0 then table.remove(seats, 1) else -2
+    if seat==nil and #seats==0 then j.no_way=true return end
+    seat = seat or table.remove(seats, 1)
     local s = seat :: number
     j.around = nil
     j.closest = math.huge
@@ -1341,9 +1345,9 @@ local function enter(j: Job, fare: string, cab: string, seat: number?)
     j.on_seat = 0
     j.timer = 0
     -- A bike has no doors: the fare mounts from their own side.
-    if j.ticket.pair and not Group.available(cab,s,j.firstSeat) then
+    if not Group.available(cab,s,j.firstSeat) then
         j.no_way=true
-        log("pair: reserved seat became unavailable")
+        log("reserved seat became unavailable")
         return
     end
     local bike = Cabs.is_bike(cab)
@@ -1383,6 +1387,16 @@ local function waits_again(j: Job, fare: string, fp: Point, why: string)
     Walk.forget(fare)
     call("TASK::CLEAR_PED_TASKS", "h,b->", fare, false)
     Marks.target(Marks.STYLE_FARE, fp, fare, Marks.NAME_FARE)
+    -- A slow roll should not send a rider back to the original pickup.
+    local at,v=position(j.cab),speed(j.cab)
+    if Seat.sits and at and v<3 and distance(at,fp)<MEET_RANGE
+        and math.abs(at.z-fp.z)<UPPER_FLOOR then
+        if v>=STOPPED and Walk.start(fare,at,3) then
+            j.meeting,j.meet_aim=at,0
+        end
+        log("rolling pickup: stay by the cab and recheck seats")
+        return
+    end
     local back = distance(fp, j.spot :: Point)
     if back > SPOT_LEFT and Walk.start(fare, j.spot :: Point, 0.5) then
         j.walking = true
@@ -1399,7 +1413,7 @@ local function fare_state(fare: string, cab: string): string
         return if ok then tostring(v) else "?"
     end
     local seats, doors = {}, {}
-    for s = 0, 3 do
+    for _,s in Cabs.indices(cab) do
         local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
         if okp and who == fare then
             table.insert(seats, tostring(s))
@@ -1871,7 +1885,7 @@ local function step(j: Job, dt: number)
         if not seated then
             local okv, inside = call("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", fare, cab, false, false, false)
             local holds = false
-            for s = 0, 3 do
+            for _,s in Cabs.indices(cab) do
                 local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
                 holds = holds or (okp and who == fare)
             end
@@ -1891,7 +1905,7 @@ local function step(j: Job, dt: number)
         end
         if seated then
             local seats = {}
-            for s = -1, 3 do
+            for s = -1, 6 do
                 local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
                 if okp and who == fare then
                     table.insert(seats, tostring(s))
@@ -1976,9 +1990,16 @@ local function step(j: Job, dt: number)
             return
         end
         local fp = position(fare)
-        if fp ~= nil and not held and distance(at, j.stood_at :: Point) > MOVED_ON then
-            waits_again(j, fare, fp, "the cab moved on")
-            return
+        -- Retain an active entry task through a short forward creep. Bound
+        -- the total drift, even if the driver inches forward for many ticks.
+        local drift=distance(at,j.stood_at :: Point)
+        if fp ~= nil and not held and drift > MOVED_ON then
+            local near=in_cab and drift<=6 and distance(at,fp)<=6 and speed(cab)<STOPPED
+                and math.abs(at.z-fp.z)<UPPER_FLOOR and not j.around and not j.approach
+            if not near then
+                waits_again(j, fare, fp, "the cab moved on")
+                return
+            end
         end
         if j.no_way then
             if j.timer > BOARD_LIMIT then
@@ -2018,7 +2039,7 @@ local function step(j: Job, dt: number)
         local d = if fp ~= nil and cp ~= nil then distance(cp, fp) else 0
         if (okj and jacking) or (okc and fighting) or (j.closest < 10 and d > 20) then
             local held = {}
-            for s = -1, 3 do
+            for s = -1, 6 do
                 local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
                 if okp and exists(who) then
                     table.insert(held, string.format("%d:%s", s, if who == H.player_ped() then "player"

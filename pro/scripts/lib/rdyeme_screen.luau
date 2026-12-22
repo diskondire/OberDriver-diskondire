@@ -1250,7 +1250,14 @@ local function app(a: number)
         panel(249,157,"panel",a)
         label(66,302,if shown then shown.info.title elseif view.online then "You're Online" else "You're Offline",30,550,WHITE,a)
         label(66,357,Career.status() or (if shown then "Open booking" else Stats.last~="" and Stats.last or serviceStatus()),23,555,GREY,a)
-        button(500,if shown then "Open booking" else "Back",true,false,a)
+        local messages=Journal.messages
+        for i,message in messages do
+            local top=431+(i-1)*143
+            panel(top,126,"panel",a)
+            label(66,top+39,message.title,23,550,GREEN,a)
+            label(66,top+85,message.body,22,550,WHITE,a)
+        end
+        button(500+143*#messages,if shown then "Open booking" else "Back",true,false,a)
         return
     end
     if settingsOpen then settings(a) return end

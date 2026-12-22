@@ -1,8 +1,8 @@
-# RydeME Partner v0.5.0
+# RydeME Partner v0.5.1
 
-Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.5 bundle with Luau and shared libraries · Python 3.10 or newer
+Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.7 bundle with Luau and shared libraries
 
-[Download the Windows installer ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.0/RydeME-Partner-0.5.0.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.0)
+[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.1/RydeME-Partner-0.5.1.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.1)
 
 ## Known issues
 
@@ -10,28 +10,28 @@ Passenger spawning can cause a brief stutter. Separate VISE Menu performance war
 
 ## Installation
 
-1. Close GTA VI and the launcher. Back up the entire `scripts` folder outside the game directory, including hidden receipts and driver data.
-2. Extract **RydeME-Partner-0.5.0.zip** to a writable folder. Open a terminal there and run `python RydeME-Partner-0.5.0.py`.
-3. Check the displayed game folder. Press **F** to change it, then **1** to install. Choose **2** to verify the installation.
-4. Launch the game and look for `[RydeME Partner] v0.5.0 loaded` in `vise.log`.
+Close the game and launcher. Back up the entire `scripts` folder, including hidden receipts and `.data`, plus your story saves.
 
-Keep the installer. With the game closed, choose **3** to roll back or uninstall, or **4** to sync `RydeME.ini`.
+- **Manual install** — Extract `RydeME-Partner-0.5.1.zip` outside the game. Merge the included `scripts` folder into the game folder beside `vise-bundle.json`. Keep VISE libraries and other mods. Check that `scripts/rdyeme_partner.luau` and `scripts/rdyeme_drivers.luau` sit directly under `scripts`. Python is optional for a fresh install.
+- **Existing installer users** — If you used a previous installer or have a hidden RydeME receipt, run `python RydeME-Partner-0.5.1.py` from the extracted ZIP instead of copying over managed files. Use Python 3.10 or newer. Check the target folder, choose **1** to upgrade and **2** to verify. Keep the installer.
+- **Verify** — Start the game and look for `[RydeME Partner] v0.5.1 loaded` in `vise.log`. After a readable story load, check for `Driver snapshot saved`.
+- **Rollback** — Close the game and launcher. For a managed upgrade use option **3**. For a manual installation remove only the files listed under `scripts/` in the ZIP and restore any replaced files from your backup. Keep current saves, `.data` and `RydeME.ini`.
 
-The installer supports clean installs and verified upgrades. If it detects conflicting files, restore the matching backup before retrying.
+The ZIP contains no player records, settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
+
+- New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
+- Passengers send short messages when they appear near pickup. Passenger and payment alerts can appear as native banners after the phone closes. Open **Home → Up → Driver updates** for the last three messages.
+- Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
 
 ### Configuration and help
 
 Open **Settings → Configuration** before going online. Use Left and Right to adjust numbers. Select toggles switches or increases a number. Select **Restore defaults** twice to confirm, or use Back to cancel. This resets shared settings only. Driver records and booking preferences stay intact. The Developer switch controls visibility of the test profile. Switch to Lucia or Jason before hiding it.
 
-For external configuration, close GTA VI and the launcher. Run the installed version’s installer and choose **4** to create or synchronize `scripts/RydeME.ini`. Change values under `[Settings]`, keep `[LastSync]` intact and run **4** again before launching. The installer exports phone changes and imports edits into VISE storage. It refuses out-of-range values and conflicting edits. In a conflict, restore the affected line to its LastSync value, sync to retrieve the phone value, then edit again. The game uses VISE storage between syncs. Keep custom notes outside this generated file.
+For external configuration, close GTA VI and the launcher. Run the matching optional installer from the ZIP and choose **4** to create or synchronize `scripts/RydeME.ini`. Change values under `[Settings]`, keep `[LastSync]` intact and run **4** again before launching. The installer exports phone changes and imports edits into VISE storage. It refuses out-of-range values and conflicting edits. In a conflict, restore the affected line to its LastSync value, sync to retrieve the phone value, then edit again. The game uses VISE storage between syncs. Keep custom notes outside this generated file.
 
 **Daylight contrast** darkens the phone between 07:00 and 19:00 using the game clock. Switch it off to compare the original palette. Scene lighting and the HUD remain unchanged.
 
 **Settings → Help Centre** opens seven topics. Use the D-pad or arrow keys, Select to expand a question and Back to return to the last topic. Walking and riding as a passenger allow browsing. Leaving the driver seat withdraws pending offers without a rating penalty. An online driver can resume dispatch by returning to an eligible vehicle. Accepted trips retain their existing rules.
-
-### Rollback
-
-Close the game and launcher. Run the same installer, select the game folder with **F** and choose **3** to restore the prior managed files or uninstall. The installer leaves current profile data and saves in place. If verification fails, restore the backed-up files together with their matching receipt before starting the game.
 
 ## Driver profiles
 

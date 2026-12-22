@@ -6,7 +6,98 @@ local C = require("rdyeme_config").pickup
 local rideName = require("rdyeme_config").rideName
 local Pref=require("rdyeme_preferences")
 local P=require("rdyeme_profiles")
-local J = { queue = {}, count = 0 }
+local J = { queue = {}, count = 0, messages = {} }
+
+-- VISE 0.9.7 notification bridge. Keep the phone feed independent of native
+-- availability and the transient HUD queue. No address-book or save writes.
+local nativeName="VISE::_PHONE_NOTIFY"
+local supported=nil
+local function cstr(text)
+    local b=buffer.create(#text+1)
+    buffer.writestring(b,0,text)
+    return b
+end
+local function banner(title,body)
+    if supported==nil then
+        local ok,hash=pcall(vise.native.resolve,nativeName)
+        supported=ok and type(hash)=="string" and hash~=""
+        if not supported then U.log("Native messages unavailable, using Driver updates") end
+    end
+    if not supported then return false end
+    local result=vise.native.call(nativeName,"u32,buf,buf,buf,u32,u64,u32->u32",
+        vise.joaat("rydeme_partner"),cstr("RydeME Partner"),cstr(title),cstr(body),0,0,4000)
+    return if type(result)=="number" and result>0 then result else nil
+end
+
+-- The native queue retires banners while the phone is open. Keep only
+-- the newest alert here. Driver updates always gets its copy immediately.
+local pending=nil
+function J.clearMessages()
+    pending=nil
+    table.clear(J.messages)
+end
+local function record(title,body,uiOnly,rider)
+    if type(body)~="string" or body=="" then return end
+    if P.dev() then title="Test / "..title end
+    local q=J.messages
+    if #q==3 then table.remove(q) end
+    table.insert(q,1,{title=title,body=body})
+    if not uiOnly then pending={title=title,body=body,rider=rider,at=U.clock} end
+    U.log("Driver updates / "..title.." / "..body)
+end
+function J.booking(body)
+    record("New booking",body,true,nil)
+end
+function J.message(title,body,rider)
+    record(title,body,false,rider)
+end
+function J.tickBanner(appOpen,job)
+    local b=pending
+    if not b then return end
+    if (b.rider and (job~=b.rider or job.phase~="wait"))
+        or U.clock-b.at>15 then
+        pending=nil
+        U.log("Banner stale / "..b.title)
+        return
+    end
+    local phone=vise.gameui and vise.gameui.phone
+    local open=appOpen
+    if not open and phone and phone.is_open then
+        local ok,value=pcall(phone.is_open)
+        open=not ok or value==true
+    end
+    if open then
+        if not b.deferred then U.log("Banner deferred / "..b.title) end
+        b.deferred=true
+        b.closed=nil
+        return
+    end
+    if b.deferred then
+        b.closed=b.closed or U.clock
+        if U.clock-b.closed<0.5 then return end
+    end
+    pending=nil
+    local ok,id=pcall(banner,b.title,b.body)
+    if not ok then supported=false end
+    U.log(string.format("Banner %s / %s / delay=%.1fs",if ok and id then "queued id="..tostring(id)
+        else "unavailable",b.title,U.clock-b.at))
+end
+-- Rotate each situation separately without consuming gameplay randomness.
+local pickupLines={
+    waiting={"Hey, I'm here! I'll keep an eye out for you.", "Hi! I'm ready when you are.", "I'm here. Give me a wave when you pull up!"},
+    door={"Hey, I'm by the entrance.", "I'm just outside the door. See you in a sec!", "I'll wait by the door for you."},
+    walking={"Hey, I'm walking over now.", "On my way over. See you in a sec!", "Just heading over to meet you!"},
+    group={"Hey, we're both here!", "We're ready. We'll keep an eye out for you.", "Hi! There are two of us. See you soon!"}
+}
+local lastLine={}
+function J.passenger(j)
+    local key=if j.info.kind=="Group" and not j.reduced then "group" elseif j.porch then "door"
+        elseif j.walking then "walking" else "waiting"
+    local lines=pickupLines[key]
+    local index=(lastLine[key] or 0)%#lines+1
+    lastLine[key]=index
+    J.message(if j.first then "Second passenger" else "Passenger",lines[index],j)
+end
 local memory = {}
 local head = "pro_history_count"
 local writable = true
@@ -36,6 +127,7 @@ function J.switch(old,reset)
     if reset then sessions[old]=nil
     else sessions[old]={count=J.count,memory=memory,writable=writable,head=head,prefix=prefix} end
     table.clear(J.queue)
+    J.clearMessages()
     local state=sessions[P.id]
     if state then
         J.count,memory,writable,head,prefix=state.count,state.memory,state.writable,state.head,state.prefix
@@ -76,6 +168,10 @@ function J.notify(title, detail, warning, value)
             local t=q[i].title
             if t~="History storage unavailable" and t~="Driver rating" and t~="Ride complete" then table.remove(q,i) end
         end
+    end
+    if title=="Ride complete" or title=="Dispatch suspended" or title=="Suspension ended"
+        or title=="Second pickup" or title=="Rider waiting" then
+        J.message(title,(if value then value.." / " else "")..(detail or ""))
     end
     if #q >= 4 then table.remove(q,1) end
     q[#q+1] = {title=title,detail=detail or "",warning=warning,value=value,untilAt=0}

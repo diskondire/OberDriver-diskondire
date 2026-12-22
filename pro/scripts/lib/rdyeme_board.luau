@@ -2,6 +2,7 @@
 -- Getting in. Sent to a seat across the cab the game walks through the driver's door and pulls the player out:
 -- the fare walks round first.
 
+local Cabs = require("rdyeme_cabs")
 local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
 local Line = require("rdyeme_line")
@@ -82,9 +83,9 @@ M.seen_from = seen_from
 function M.groupRoute(cab: string, fare: string, seat: number): {Point}?
     local p = position(fare)
     local from = if p then seen_from(cab,p) else nil
-    if not from or seat < 0 or seat > 2 then return nil end
+    if not from or not table.find(Cabs.indices(cab),seat) then return nil end
     local _,back,half = size(cab)
-    local sign = if seat == 1 then -1 else 1
+    local sign = if Cabs.side_of_seat(cab,seat)=="left" then -1 else 1
     local side = sign * (half + OUT)
     local rear = -back - 1.35
     local path: {Point} = {}
@@ -108,7 +109,7 @@ function M.atDoor(cab: string, fare: string, seat: number): boolean
     local at = if p then seen_from(cab,p) else nil
     if not at then return false end
     local _,_,half = size(cab)
-    local lateral = if seat == 1 then -at.r else at.r
+    local lateral = if Cabs.side_of_seat(cab,seat)=="left" then -at.r else at.r
     return lateral > half * 0.6 and lateral < half + 2.2
         and (if seat == 0 then at.f > 0 and at.f < 2.1 else at.f < -0.05 and at.f > -2.2)
 end

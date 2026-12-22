@@ -5,6 +5,7 @@ local U = require("rdyeme_util")
 local Line = require("rdyeme_line")
 local Marks = require("rdyeme_marks")
 
+local Journal = require("rdyeme_journal")
 local Notice = require("rdyeme_notification")
 local Prompt = require("rdyeme_prompt")
 local Pump = require("rdyeme_pump")
@@ -55,8 +56,17 @@ local function phone_out(): boolean
     return ok and open == true
 end
 
+local function firstDisplay(c: Choice)
+    if c.started then return end
+    c.started=true
+    if c.info and c.info.title then
+        Journal.booking(c.info.title)
+    end
+end
+
 local function put_up(c: Choice)
-    c.up, c.started = true, true
+    firstDisplay(c)
+    c.up = true
     if not Services.active then Marks.spot(Marks.STYLE_PLACE, c.pickup, Marks.NAME_PICKUP) end
     Marks.second(c.dest, Marks.NAME_DEST)
 end
@@ -70,7 +80,7 @@ function M.peek(): any
 end
 
 function M.visible(c: any): number
-    if c == now and not c.started then c.started = true end
+    if c == now and not c.started then firstDisplay(c) end
     return math.max(0, math.ceil(SECONDS - c.t))
 end
 

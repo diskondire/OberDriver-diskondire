@@ -1,14 +1,25 @@
 # Roadmap
 
-## v0.5 development
+[Public release v0.5.1](../releases/v0.5.1/) · [Previous release v0.5.0](../releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
 
-Use `develop` for v0.5. Start from the [accepted v0.4 build](../docs/v0.4-development.md). Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion.
+## v0.5.1 · Compatibility and driving
 
-Track [passenger spawn delays and VISE Menu warnings](../docs/performance-vise-0.9.5.md#session-45) separately. Neither investigation is closed.
+[v0.5.1](../releases/v0.5.1/) adds VISE 0.9.7 compatibility, simultaneous routes, seat checks, rolling pickups and passenger updates. Follow up on native banner visibility and verify driver snapshots across live story loads. Keep new offers in the UI only.
 
-## v0.4 baseline
+Further phone ideas include passenger replies, optional calls, milestone notices and a [support contact](https://trello.com/c/J7r1z2mI). Preserve the existing booking deadline and require an explicit driver response.
 
-`main` carries [v0.4.0](../releases/v0.4.0/). The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the approved scope. The [R3 package](../releases/v0.3.4.11-r3/) remains the previous public download.
+## v0.5.2 · Performance and seat investigation
+
+- Repeat matched CPU and passenger spawn tests with VISE 0.9.5 and 0.9.7. Compare idle, dispatch, menu, first spawn and subsequent Solo, Group and RydePool spawns. Separate [ped creation](https://trello.com/c/kPuvsezm) from [VISE Menu hitches](https://trello.com/c/vDhqWEM0) using the [previous measurements](../docs/performance-vise-0.9.5.md#session-45).
+- Compare [upstream seat geometry](https://github.com/armaku-mods/OberDriver/blob/v0.6.0/scripts/lib/ober_cabs.luau) with live entry and exit results. Exercise motorcycles, convertibles, two-door cars, vans, XL vehicles and unusual rear layouts before expanding eligibility.
+
+## v0.8.0 · Earnings and payments
+
+Place BuckMe debit and purchasable upgrades with the [payments roadmap](https://trello.com/c/Nbz8tpBb). Start with [profile icons](https://trello.com/c/Td82LF0Z). Require sufficient funds, duplicate-charge protection, recovery after interrupted purchases and profile isolation. Developer simulations must never debit a real balance.
+
+## Other planning references
+
+Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion. The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the earlier scope.
 
 ## Historical planning notes
 

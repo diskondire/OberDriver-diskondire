@@ -8,7 +8,7 @@ const read = path => fs.readFileSync(path, 'utf8')
 try {
   for (const mode of ['release']) {
     const root = 'scripts'
-    const files = ['rdyeme_partner.luau', ...fs.readdirSync(root+'/lib').filter(n=>n.endsWith('.luau')).map(n=>'lib/'+n)]
+    const files = ['rdyeme_partner.luau','rdyeme_drivers.luau', ...fs.readdirSync(root+'/lib').filter(n=>n.endsWith('.luau')).map(n=>'lib/'+n)]
     let bundle = `local vise,loaders,loaded = {},{},{}
 local function require(k)
     if loaded[k]==nil then loaded[k]=assert(loaders[k],k)() end
@@ -22,15 +22,15 @@ local experiment = true
       bundle+='loaders.'+file.split('/').pop().slice(0,-5)+' = function()\n'+s+'\nend\n'
     }
     console.log(mode, files.length, 'modules compiled')
-    const tests = ['bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn']
+    const tests = ['storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn']
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
-      const own=['bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
+      const own=['storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
       const pair=['group','party','boarding','spawn'].includes(test)
-      if(pair || ['safety34','profiles','integration','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
+      if(pair || ['safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
-        if (['integration','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
+        if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
           world=world.replace(/local Pick=stub[\s\S]*?loaded.rdyeme_pick=Pick/,'')
           world=world.replace('local Ride=require',read('tests/context/drive.luau')+'\nlocal Ride=require')
         }
