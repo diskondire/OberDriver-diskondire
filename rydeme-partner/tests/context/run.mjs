@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { LuauState } from 'luau-web'
 import { fileURLToPath } from 'node:url'
@@ -62,8 +63,21 @@ local experiment = true
         if(test==='group') source=source.replace(/direct=true ready\(\)\ncheck\(.*\)/,'')
         fixture=read('tests/context/fixture.luau')+'\n'+fixture
       }
+      const trace = process.env.RYDE_TRACE && ['flow','group','party','boarding','spawn','bike_mount','bike_place','bike_block','bike_fail','rolling','integration'].includes(test)
+      if (trace) {
+        fixture = 'math.randomseed(521)\n'+fixture+'\n'+read('tests/context/trace.luau')
+        source += '\nreturn table.concat(traceRows,"\\n")'
+      }
       const cpu=process.cpuUsage()
-      try { await vm.loadstring(bundle+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)() } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
+      try { const result=await vm.loadstring(bundle+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)()
+        if (trace) {
+          const rows = result[0]
+          const digest = createHash('sha256').update(rows).digest('hex')
+          console.log('trace',test,rows.split('\n').length,digest)
+          if (process.env.RYDE_TRACE==='verify' && JSON.parse(read('tests/context/dev1-traces.json'))[test]!==digest)
+            throw Error('passenger trace diverged from dev.1')
+        }
+      } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
       const used=process.cpuUsage(cpu)
       console.log(mode,test,'passed',(used.user+used.system)/1000,'CPU ms')
     }
