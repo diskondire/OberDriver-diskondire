@@ -38,9 +38,10 @@ local Offer = require("rdyeme_offer")
 local Exit = require("rdyeme_exit")
 local U = require("rdyeme_util")
 local Behaviour = require("rdyeme_behaviour")
+local Passenger = require("rdyeme_passenger")
 
-local call, log, hud, handle_buffer = U.call, U.log, U.hud, U.handle_buffer
-local distance, position, speed, exists, model_of = U.distance, U.position, U.speed, U.exists, U.model_of
+local call, log, hud = U.call, U.log, U.hud
+local distance, position, speed, exists = U.distance, U.position, U.speed, U.exists
 Pick.init(call, log)
 
 local M = {}
@@ -53,7 +54,7 @@ local RIDE_BANDS: { Band } = {
     { cards = 5, lo = 4000, hi = Pick.RIDE_MAX },
 }
 local deck: { Band } = {}
-local SPAWN_RANGE = 150
+local SPAWN_RANGE = Passenger.SPAWN_RANGE
 local SHOW_FARE = 40
 local BOARD_RANGE = 40
 -- Stops keep 25 m from a crossing's centre: within this range the cab stands clear of it.
@@ -71,10 +72,8 @@ local STAND_LIMIT, STAND_WARN = 60, 40
 local LOOSE_MEMORY = 5
 local WAITS_SECONDS, WAITS_METRES = 120, 50
 local FIRST_FARE_DELAY = 3
-local FIND_LIMIT = 5
 local SEARCH_SAID = 4
-local SPAWN_TRIES = 3
-local RETRY_EVERY = 2
+local RETRY_EVERY = Passenger.RETRY_EVERY
 local BOARD_LIMIT = 30
 -- Planned only near the stop: from farther off the cab's halt and the walk's start are not known yet.
 local PLAN_AHEAD = 20
@@ -86,12 +85,6 @@ local DOOR_ENTER = 12
 local STANDS_SECONDS, STANDS_NEAR = 1, 12
 local MOVED_ON = 3
 local UPPER_FLOOR = Spot.UPPER_FLOOR
-local SOURCE_RANGE = 120
--- The rear seat on the fare's own side: sent across, they climb over and leave the door open.
-local SEAT_LEFT, SEAT_RIGHT = { 1, 2, 0 }, { 2, 1, 0 }
--- SET_PED_CONFIG_FLAG ids: ePedScriptConfigFlags indices of 1.0.2.1.
-local PCF_DISABLE_PANIC_IN_VEHICLE = 69
-local PCF_DONT_CLOSE_VEHICLE_DOOR = 546
 local PASSENGER_DOORS = Fare.PASSENGER_DOORS
 
 type Point = { x: number, y: number, z: number }
@@ -235,37 +228,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
     Nav.drop(j.spot_ask)
     Nav.drop(j.door_ask)
     Spot.release()
-    -- First rider stays owned by this job until the shared exit or any interruption.
-    if j.first then
-        local first=j.first :: string
-        Board.forget(first)
-        Walk.forget(first)
-        Exit.forget(first)
-        if exists(first) then
-            Fare.release(first,if exists(j.cab) then j.cab else nil,j.door_after,j.yard_after,j.home_after,j.no_way_after,j.phase~="leave")
-        else
-            Fare.lost(first)
-        end
-        j.first=nil
-    end
-    if failed and not fled and j.fare ~= nil then
-        Conversation.cancel(j.fare, angry)
-    end
-    if j.fare ~= nil then
-        Board.forget(j.fare :: string)
-        Walk.forget(j.fare :: string)
-        Exit.forget(j.fare :: string)
-        if dragged then
-            Fare.dragged(j.fare :: string, j.cab)
-        elseif own then
-            Fare.own(j.fare :: string)
-        elseif fled then
-            Fare.flee(j.fare :: string)
-        else
-            -- The last argument: not at the stop, the ride broke off on the way.
-            Fare.release(j.fare :: string, j.cab, j.door_after, j.yard_after, j.home_after, j.no_way_after, j.phase ~= "leave")
-        end
-    end
+    Passenger.release(j, failed, fled, dragged, angry, own)
     if exists(j.cab) then
         cab_light(j.cab, true)
     end
@@ -321,96 +284,9 @@ local function stop_shift(text: string?, failed: boolean?)
     end
 end
 
--- A spawned ped is invisible and unclothed until it takes the outfit of a ped of its model.
-local function dress(fare: string, model: string?, source: string?, near: Point): boolean
-    local src = source
-    if src == nil or not exists(src) or model_of(src) ~= model then
-        src = nil
-        for _, p in Peds.walkers(near.x, near.y, near.z, SPAWN_RANGE) do
-            if p ~= fare and model_of(p) == model then
-                src = p
-                break
-            end
-        end
-    end
-    if src == nil then
-        log("no ped of model " .. tostring(model) .. " to copy an outfit from")
-        return false
-    end
-    local okr, coll = call("MISC::_REQUEST_OUTFIT_COLLECTION", "->u32")
-    if not okr or bit32.band(coll :: number, 0xFFFF) == 0xFFFF then
-        log("no outfit collection")
-        return false
-    end
-    local okc, copied = call("MISC::_COPY_APPEARANCE_OF_PED_TO_OUTFIT_COLLECTION", "h,u32->b", src, coll)
-    if not okc or not copied then
-        okc, copied = call("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,u32->b", src, coll)
-    end
-    local applied = false
-    if okc and copied then
-        local oka, a = call("MISC::_FORCE_APPLY_OUTFIT_AND_OVERRIDES_FROM_COLLECTION_TO_PED",
-            "u32,u64,h,u64,u64,u32->b", coll, 0, fare, 0, 0, 0)
-        applied = oka and a == true
-        if not applied then
-            local okb, b = call("MISC::_FORCE_APPLY_OUTFIT_FROM_COLLECTION_TO_PED", "u32,u64,h,u32->b", coll, 0, fare, 0)
-            applied = okb and b == true
-        end
-    end
-    call("MISC::_RELEASE_OUTFIT_COLLECTION", "u32->", coll)
-    call("ENTITY::RESET_ENTITY_ALPHA", "h->", fare)
-    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", fare, true)
-    log(string.format("outfit copied=%s applied=%s", tostring(copied), tostring(applied)))
-    return applied
-end
-
 -- Open grounds are houses in the data but have a name: not a home.
 local function own_house(p: Place): boolean
     return p.home == true and (p.label or 0) == 0
-end
-
--- In the player's relationship group: let go otherwise, fares attack.
-local function befriend(ped: string)
-    local player = H.player_ped()
-    if player == nil then
-        return
-    end
-    local okp, group = call("PED::GET_PED_RELATIONSHIP_GROUP_HASH", "h->u32", player)
-    local okf, was = call("PED::GET_PED_RELATIONSHIP_GROUP_HASH", "h->u32", ped)
-    if not okp then
-        return
-    end
-    call("PED::SET_PED_RELATIONSHIP_GROUP_DEFAULT_HASH", "h,u32->", ped, group)
-    call("PED::SET_PED_RELATIONSHIP_GROUP_HASH", "h,u32->", ped, group)
-    Mind.remember(ped, if okf then was :: number else nil)
-    log(string.format("fare relationship group %08X -> %08X (the player's)", if okf then was :: number else 0,
-        group :: number))
-end
-
-local function take_fare(j: Job, ped: string, how: string)
-    Cleanup.forget(ped)
-    j.fare = ped
-    call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
-    call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, true)
-    -- A panicking passenger leaves a moving car.
-    call("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, PCF_DISABLE_PANIC_IN_VEHICLE, true)
-    call("PED::SET_PED_CONFIG_FLAG", "h,i32,b->", ped, PCF_DONT_CLOSE_VEHICLE_DOOR, false)
-    -- As the game's scripts turn gestures on for someone who speaks to the player.
-    call("PED::SET_PED_CAN_PLAY_GESTURE_ANIMS", "h,b,i32->", ped, true, 2)
-    Behaviour.choose(j)
-    befriend(ped)
-    -- A spawned ped without a task hangs a little above the ground until it gets one.
-    call("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY", "h,b->b", ped, false)
-    local spot = j.spot
-    local how_wait = Behaviour.start(j, ped, how)
-    j.phase = "wait"
-    j.timer = 0
-    if not j.dest and j.ordinal~=2 then
-        Journal.passenger(j)
-    end
-    local model = model_of(ped)
-    local fp = position(ped)
-    log(string.format("fare %s (model %s, %s, %.0f m from the spot), waits: %s", how, tostring(model),
-        Peds.describe(ped), if fp ~= nil and spot ~= nil then distance(fp, spot) else -1, how_wait))
 end
 
 local lastLength="Any"
@@ -878,99 +754,7 @@ local function shift_tick(dt: number)
     end
 end
 
--- Turned toward the kerb stop: with heading 0 many face a wall.
-local function street_heading(j: Job, at: Point): number
-    local p = j.pickup
-    local from = at
-    if distance(at, p) < 1.5 and p.front ~= nil then
-        from = p.front :: Point
-    end
-    local dx, dy = p.x - from.x, p.y - from.y
-    if dx * dx + dy * dy < 0.01 then
-        return 0
-    end
-    return math.deg(math.atan2(-dx, dy)) % 360
-end
-
-local function make_fare(j: Job): boolean
-    local began=vise.time.clock()
-    local spot = j.spot :: Point
-    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
-    if source == nil then
-        local ped = H.player_ped()
-        local here = if ped ~= nil then position(ped) else nil
-        if here ~= nil then
-            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
-        end
-    end
-    if source == nil then
-        source = Donor.get()
-        if source ~= nil then
-            log("outfit from the donor held on the way")
-        end
-    end
-    if not source and j.ordinal==2 and exists(j.first) then source=j.first end
-    local model = if source ~= nil then model_of(source) else nil
-    if source ~= nil and model ~= nil and j.tries < SPAWN_TRIES then
-        j.source = source
-        local cab_at = position(j.cab)
-        if not j.spawn_decided then
-            j.spawn_decided = true
-            if (j.variant == "door" or j.variant == "porch") and j.door_at ~= nil then
-                if Nav.visible(j.door_at :: Point, 1.5) then
-                    log("the door is in view: the fare waits at the street instead")
-                    j.variant = "street"
-                else
-                    j.spawn_at = j.door_at
-                    j.porch = j.variant == "porch"
-                end
-            end
-        end
-        if not j.ordinal and j.spawn_at == nil and cab_at ~= nil and distance(cab_at, spot) < Spot.SPAWN_GAP then
-            j.spawn_at = Spot.away_spawn(spot, cab_at, j.door_at)
-        end
-        local before: { [string]: boolean } = {}
-        local born = j.spawn_at or spot
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, model) do
-            before[p] = true
-        end
-        j.before = before
-        local heading=street_heading(j,born)
-        local submitted=vise.time.clock()
-        local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
-        local returned=vise.time.clock()
-        log(string.format("spawn #%d %s rider=%d attempt=%d prep=%.2fms create_ped=%.2fms queued=%s",
-            j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.first then 2 else 1), j.tries+1,
-            (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
-        if okc and queued == 1 then
-            j.spawnQueuedAt = returned
-            j.model = model
-            j.phase = "find"
-            j.nextLookup=nil
-            j.timer = 0
-            j.tries += 1
-            log(string.format("fare asked for at %.1f %.1f %.1f, model %s (try %d)", born.x, born.y, born.z, model,
-                j.tries))
-            return true
-        end
-        log("spawn refused, model " .. model)
-    end
-    if not j.nobody_said then
-        j.nobody_said = true
-        log(if source == nil then string.format("no fare yet: nobody within %d m of the spot or the player", SOURCE_RANGE)
-            else string.format("no fare yet: %d spawns failed", j.tries))
-    end
-    j.tries = 0
-    return false
-end
-
 local REBOARD_RANGE = 60
-
--- Right of the forward vector: seat 2.
-local function rear_seats(cab: string, fare: string, strict: boolean?): ({ number }, string)
-    local side = Board.side_of(cab, fare)
-    return Cabs.free_seats(cab, if side == "left" then SEAT_LEFT else SEAT_RIGHT,strict), side or "unknown side"
-end
 
 -- A fare who stops short cannot reach that seat (the car may lack it).
 local STUCK_SECONDS, STUCK_RANGE = 4, 2.5
@@ -978,124 +762,6 @@ local STUCK_SECONDS, STUCK_RANGE = 4, 2.5
 local BESIDE_SECONDS = 5
 -- On some bikes the game never reports sitting.
 local ON_SEAT_SECONDS = 2
-local ROUND_RANGE, ROUND_TRIES = 8, 2
-
-local function walk_round(j: Job, fare: string, cab: string, seat: number, side: string): boolean
-    local at, fp = position(cab), position(fare)
-    j.seat = seat
-    if (j.round or 0) > ROUND_TRIES then
-        return false
-    end
-    if at ~= nil and fp ~= nil and distance(at, fp) > ROUND_RANGE then
-        local near = Board.near(cab, fare)
-        if near ~= nil and Walk.start(fare, near :: Point, 0.5) then
-            j.approach = true
-            log(string.format("fare walks up to the cab first, %.0f m, then to seat %d", distance(at, fp), seat))
-            return true
-        end
-    end
-    if Board.around(fare, cab, side) then
-        j.around = seat
-        log(string.format("fare walks around the cab to seat %d", seat))
-        return true
-    end
-    j.round = (j.round or 0) + 1
-    local door = Board.beside(cab, side)
-    if (j.round :: number) <= ROUND_TRIES and door ~= nil and Walk.start(fare, door :: Point, 0.3) then
-        j.approach = true
-        log(string.format("no end of the cab is free: the game's own walk to its %s side", side))
-        return true
-    end
-    return false
-end
-
-local function enter(j: Job, fare: string, cab: string, seat: number?)
-    local seats = j.seats :: { number }
-    if seat==nil and #seats==0 then j.no_way=true return end
-    seat = seat or table.remove(seats, 1)
-    local s = seat :: number
-    j.around = nil
-    j.closest = math.huge
-    j.stuck = 0
-    j.beside = 0
-    j.on_seat = 0
-    j.timer = 0
-    -- A bike has no doors: the fare mounts from their own side.
-    if not Group.available(cab,s,j.firstSeat) then
-        j.no_way=true
-        log("reserved seat became unavailable")
-        return
-    end
-    local bike = Cabs.is_bike(cab)
-    if bike and s==0 and not j.ticket.pair then
-        local v=Cabs.inspect(cab)
-        j.pillion=if v.pillion and v.free==1 then v.model else nil
-        if v.reason or v.free<1 then
-            j.no_way=true
-            log("[RydeBike D2] seat lost before mount")
-            return
-        end
-        log("[RydeBike D2] normal mount seat=0 model="..tostring(v.model))
-    end
-    local wants = if bike then nil else Cabs.side_of_seat(cab, s)
-    local side, clear = Board.side_of(cab, fare)
-    if wants ~= nil and side ~= nil and (side ~= wants or not clear) then
-        if not walk_round(j, fare, cab, s, wants :: string) then
-            j.no_way = true
-            log(string.format("no way to the cab's %s side for seat %d: waits for it to move", wants :: string, s))
-        end
-        return
-    end
-    j.side = side
-    j.seat = seat
-    if not j.phone_kept then
-        Fare.unwait(fare)
-    end
-    call("TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->", fare, cab, 30000, seat, 1.0, 0)
-    Cabs.entering(cab, s)
-    log(string.format("enter task, seat %d (%d more to try)", s, #seats))
-end
-
-local function fare_state(fare: string, cab: string): string
-    local function b(name: string, sig: string, ...: any): string
-        local ok, v = call(name, sig, ...)
-        return if ok then tostring(v) else "?"
-    end
-    local seats, doors = {}, {}
-    for _,s in Cabs.indices(cab) do
-        local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
-        if okp and who == fare then
-            table.insert(seats, tostring(s))
-        end
-    end
-    for _, d in PASSENGER_DOORS do
-        local okd, r = call("VEHICLE::GET_VEHICLE_DOOR_ANGLE_RATIO", "h,i32->f32", cab, d)
-        table.insert(doors, if okd and type(r) == "number" then string.format("%.2f", r) else "?")
-    end
-    local at, fp = position(cab), position(fare)
-    local okh, heading = call("ENTITY::GET_ENTITY_HEADING", "h->f32", cab)
-    return string.format("pulled=%s ragdoll=%s jumping_out=%s fleeing=%s in_car=%s in_any=%s seat=%s doors=%s water=%s "
-        .. "cab_speed=%.1f cab=%.1f,%.1f,%.1f heading=%.2f fare=%.1f,%.1f,%.1f",
-        b("PED::IS_PED_BEING_JACKED", "h->b", fare), b("PED::IS_PED_RAGDOLL", "h->b", fare),
-        b("PED::IS_PED_JUMPING_OUT_OF_VEHICLE", "h->b", fare),
-        b("PED::IS_PED_FLEEING", "h->b", fare), b("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", fare, cab, false, false, false),
-        b("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", fare, false, false, false),
-        if #seats > 0 then table.concat(seats, ",") else "none", table.concat(doors, "/"),
-        b("ENTITY::IS_ENTITY_IN_WATER", "h->b", cab), speed(cab), if at then at.x else 0, if at then at.y else 0,
-        if at then at.z else 0, if okh and type(heading) == "number" then heading else -1, if fp then fp.x else 0,
-        if fp then fp.y else 0, if fp then fp.z else 0)
-end
-
--- Garage doors give every passenger of the player's car this task (53): a riding fare cancels it.
-local TASK_LEAVE_ANY_VEHICLE = 53
-local function keep_seated(fare: string)
-    local ok, st = call("TASK::GET_SCRIPT_TASK_STATUS", "h,i32->i32", fare, TASK_LEAVE_ANY_VEHICLE)
-    if ok and (st == 0 or st == 1) then
-        call("TASK::CLEAR_PED_TASKS", "h,b->", fare, false)
-        log(string.format("fare told to leave the cab by the game (task status %d): cancelled", st))
-    end
-end
-
 local function leg_line(j: Job)
     if not Seat.inside then
         return
@@ -1133,51 +799,6 @@ local function second_pickup(j: Job, fare: string, seat: number)
     Marks.target(Marks.STYLE_PLACE,via,nil,Marks.NAME_PICKUP)
     leg_line(job :: Job)
     log(string.format("pair #%d: first seated in %d, heading to pickup 2",j.ticket.id,seat))
-end
-
-local function find_spawn(j: Job)
-    if j.phase == "find" then
-        -- Probe next frame, then at most ten times per second if creation is delayed.
-        if U.clock<(j.nextLookup or 0) then return end
-        j.nextLookup=U.clock+0.1
-        local lookup=vise.time.clock()
-        local spot = j.spot :: Point
-        local born = j.spawn_at or spot
-        local ped_found: string? = nil
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, j.model :: string) do
-            if p~=j.first and not (j.before :: { [string]: boolean })[p] and Peds.ours(p) then
-                ped_found = p
-                break
-            end
-        end
-        if ped_found ~= nil then
-            local found=vise.time.clock()
-            log("spawn found: " .. Peds.describe(ped_found))
-            local beforeDress=vise.time.clock()
-            local dressed=dress(ped_found :: string, j.model, j.source, spot)
-            local afterDress=vise.time.clock()
-            -- The gap includes intervening frames. Only lookup and outfit
-            -- are synchronous samples, separate from the submission above.
-            log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s",
-                j.ticket.id, j.ordinal or (if j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
-                (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed)))
-            if dressed then
-                Donor.release(j.source)
-                take_fare(j, ped_found :: string, "spawned")
-                return
-            end
-            call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string))
-            j.phase = "pickup"
-            j.timer = -RETRY_EVERY
-            return
-        end
-        if j.timer > FIND_LIMIT then
-            log("spawned fare not found near the spot")
-            j.phase = "pickup"
-            j.timer = 0
-        end
-        return
-    end
 end
 
 local function reduced(j: Job,why: string,beforeBoard: boolean?)
@@ -1231,7 +852,7 @@ local function step(j: Job, dt: number)
         return
     end
     if j.first and j.phase~="leave" and not j.record.closed then
-        local lost=Group.watch(j,keep_seated)
+        local lost=Group.watch(j,Passenger.keep_seated)
         if lost then group_abort(j,lost) return end
         if not j.both then Pay.tick(dt,0) end
     end
@@ -1314,7 +935,7 @@ local function step(j: Job, dt: number)
             if shift then (shift :: Shift).stop = nil end
             end_job("Ride cancelled - passenger exiting",true)
         elseif j.fare then
-            keep_seated(j.fare :: string)
+            Passenger.keep_seated(j.fare :: string)
         end
         return
     end
@@ -1357,7 +978,7 @@ local function step(j: Job, dt: number)
             j.spawnPrepared=true
             return
         end
-        if not make_fare(j) then
+        if not Passenger.make_fare(j) then
             j.timer = -RETRY_EVERY
             if not j.waiting_said then
                 j.waiting_said = true
@@ -1368,12 +989,12 @@ local function step(j: Job, dt: number)
     end
 
     if j.phase=="find" then
-        find_spawn(j)
+        Passenger.find_spawn(j)
         return
     end
 
     if j.phase=="wait" and j.info.kind=="Group" and not j.dest then
-        local state=Party.tick(j,at,in_cab,dt,make_fare,find_spawn,keep_seated)
+        local state=Party.tick(j,at,in_cab,dt,Passenger.make_fare,Passenger.find_spawn,Passenger.keep_seated)
         local p=j.party
         if p.failed and not j.reduced then reduced(j,p.failed,true) end
         if j.boarded then Condition.start(record,cab) end
@@ -1478,7 +1099,7 @@ local function step(j: Job, dt: number)
         j.still = if v < STOPPED then (j.still or 0) + dt else 0
         if in_cab and d < BOARD_RANGE and v < STOPPED and (d < STANDS_NEAR or (j.still :: number) >= STANDS_SECONDS)
             and not j.porch and not far_out and Behaviour.unwait(j, fare) then
-            local seats, side = rear_seats(cab, fare, j.ticket.pair)
+            local seats, side = Passenger.rear_seats(cab, fare, j.ticket.pair)
             if j.ticket.pair then
                 local usable={}
                 for _,index in seats do
@@ -1513,7 +1134,7 @@ local function step(j: Job, dt: number)
             end
             j.boardingAt=j.boardingAt or U.clock
             j.stood_at = at
-            enter(j, fare, cab)
+            Passenger.enter(j, fare, cab)
             Conversation.hail(j, fare, cab, d)
             Marks.end_route()
             j.phase = "board"
@@ -1631,7 +1252,7 @@ local function step(j: Job, dt: number)
         end
         if j.no_way then
             if j.timer > BOARD_LIMIT then
-                log("no way to a seat: " .. fare_state(fare, cab))
+                log("no way to a seat: " .. Passenger.fare_state(fare, cab))
                 if j.ticket.pair then shared_failure(j,"Seat unavailable") return end
                 end_job(Text.get(Text.TRIP_CANCELED), true)
             end
@@ -1640,8 +1261,8 @@ local function step(j: Job, dt: number)
         if j.around ~= nil then
             local state = Board.tick(fare, dt)
             if state == "there" then
-                enter(j, fare, cab, j.around)
-            elseif state == "stuck" and not walk_round(j, fare, cab, j.around :: number, Cabs.side_of_seat(cab, j.around :: number) :: string) then
+                Passenger.enter(j, fare, cab, j.around)
+            elseif state == "stuck" and not Passenger.walk_round(j, fare, cab, j.around :: number, Cabs.side_of_seat(cab, j.around :: number) :: string) then
                 j.no_way = true
             end
             return
@@ -1658,7 +1279,7 @@ local function step(j: Job, dt: number)
             if state == "stuck" then
                 j.round = (j.round or 0) + 1
             end
-            enter(j, fare, cab, j.seat)
+            Passenger.enter(j, fare, cab, j.seat)
             return
         end
         local okj, jacking = call("PED::IS_PED_JACKING", "h->b", fare)
@@ -1676,7 +1297,7 @@ local function step(j: Job, dt: number)
             end
             log(string.format("fare gave up boarding: jacking %s, combat %s, %.0f m away, seat %s, seats held %s",
                 tostring(jacking), tostring(fighting), d, tostring(j.seat), table.concat(held, ",")))
-            log(fare_state(fare, cab))
+            log(Passenger.fare_state(fare, cab))
             end_job(Text.get(Text.TRIP_CANCELED), true)
             return
         end
@@ -1703,7 +1324,7 @@ local function step(j: Job, dt: number)
             if j.stuck > STUCK_SECONDS and d < 15 and #(j.seats :: { number }) > 0 then
                 log(string.format("fare stuck %.1f m from the cab", d))
                 Cabs.stuck(cab)
-                enter(j, fare, cab)
+                Passenger.enter(j, fare, cab)
                 return
             end
             -- Getting in (door open, climbing in) is not standing beside the cab.
@@ -1735,12 +1356,12 @@ local function step(j: Job, dt: number)
             if (j.beside :: number) > BESIDE_SECONDS and #(j.seats :: { number }) > 0 then
                 log(string.format("fare beside the cab for %.0f s, not seated: next seat", j.beside :: number))
                 Cabs.stuck(cab, 2)
-                enter(j, fare, cab)
+                Passenger.enter(j, fare, cab)
                 return
             end
         end
         if j.timer > BOARD_LIMIT then
-            log("fare did not get in: " .. fare_state(fare, cab))
+            log("fare did not get in: " .. Passenger.fare_state(fare, cab))
             if j.ticket.pair then shared_failure(j,"Boarding timed out") return end
             end_job(Text.get(Text.TRIP_CANCELED), true)
         end
@@ -1749,7 +1370,7 @@ local function step(j: Job, dt: number)
 
     if j.phase == "choose_dest" then
         if j.fare ~= nil then
-            keep_seated(j.fare :: string)
+            Passenger.keep_seated(j.fare :: string)
         end
         local c=j.choice
         if not c or not c.done or not c.result or not c.length then
@@ -1792,7 +1413,7 @@ local function step(j: Job, dt: number)
     if j.phase == "ride" then
         local fare = j.fare :: string
         local dest = j.dest :: Place
-        keep_seated(fare)
+        Passenger.keep_seated(fare)
         local okSpeed, measured = call("ENTITY::GET_ENTITY_SPEED", "h->f32", cab)
         local velocity = if okSpeed and type(measured) == "number" and measured >= 0 then measured else math.huge
         Pay.tick(dt, velocity)
@@ -1835,11 +1456,11 @@ local function step(j: Job, dt: number)
         local oks, seated = call("PED::IS_PED_SITTING_IN_VEHICLE", "h,h->b", fare, cab)
         if oks and not seated then
             if j.unseated == 0 then
-                log("fare not seated (watching): " .. fare_state(fare, cab))
+                log("fare not seated (watching): " .. Passenger.fare_state(fare, cab))
             end
             j.unseated += dt
             if j.unseated > UNSEATED_LIMIT then
-                log("fare out on the way: " .. fare_state(fare, cab))
+                log("fare out on the way: " .. Passenger.fare_state(fare, cab))
                 local _, fleeing = call("PED::IS_PED_FLEEING", "h->b", fare)
                 local _, fighting = call("PED::IS_PED_IN_COMBAT", "h,h->b", fare, H.player_ped() or fare)
                 local fp = position(fare)
