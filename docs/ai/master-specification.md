@@ -10,15 +10,51 @@ Use this file for current decisions across development, UI, planning, compatibil
 - [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
 - [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
-## Current private build - 0.5.2-dev.4
+## Current private build - 0.5.2-dev.5
 
-Private branch `testing/v0.5.2-dev.4` extends dev.3. Keep editable settings and [phone templates](../../rydeme-partner/messages.json) together under `scripts/RydeME/`. See the [owner guide](../../rydeme-partner/README.md#settings-and-passenger-messages). Preserve native banner filtering, the in-app offer, explicit acceptance, monetary values, Developer labels and future-event-only updates. All 51 offline suites, 11 trace checks, eight foundation tests and ten installer scenarios passed. A disposable copy restored 224 files exactly. Live custom banner delivery still needs observation.
+Owner-approved Phase 1 on `testing/v0.5.2-dev.5` at `8f76a74` follows the phone templates in dev.4. The verified Windows installation advanced directly from dev.3. Public 0.5.1-R1 remains unchanged. No merge, tag or public release.
+
+### Approved hierarchy and schedule
+
+The long-term structure keeps `scripts/rdyeme_partner.luau` as the entry, feature modules under `scripts/rydeme/`, editable files under `scripts/config/`, assets under `scripts/media/`, VISE libraries in `scripts/lib/` and licenses in `scripts/licenses/`. The story-backed and supplementary data files remain `scripts/.data/rdyeme_partner.json` and `scripts/.data/rdyeme_drivers.json`. The installed loader currently requires a library prefix for feature modules. Revisit that constraint before moving anything to a new module root.
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| 1 · v0.5.2 | passengers, storage, notifications, config | Ten modules and two editable files migrated. Keep the remaining flat dependencies until their individual moves are justified. |
+| 2 | dispatch, rides, locations including navigation | Future, unversioned |
+| 3 | vehicles, driving including comfort and safety, economy including payments | Future, unversioned |
+| 4 | career, ui, core, developer | Future, unversioned |
+
+Future phases need separate approval. Keep this specification as the architecture record. Phase 1 status was sent to the Trello Agent for coordination.
+
+### Installed Phase 1 structure
+
+- [Passenger modules](../../rydeme-partner/scripts/lib/rydeme/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers still use their existing implementations. The ride coordinator retains job state and clocks.
+- [Storage modules](../../rydeme-partner/scripts/lib/rydeme/storage/) contain `stats` for story and snapshot totals and `preferences` for settings and companion validation. The driver listener is still a distinct entry. The migration adds no tick handlers, executables, forwarding modules or alternate storage keys.
+- [Notification modules](../../rydeme-partner/scripts/lib/rydeme/notifications/) contain `journal` for activity, receipts, phone updates and the banner queue, and `card` for the in-app offer graphic. The 23 arrays cover phone headings, passenger text and event-specific bodies. Live amounts, timers and routing remain game values. Offers still require input. No change to HUD-only notices or other apps.
+- [Configuration and rollback](../../rydeme-partner/README.md#settings-and-passenger-messages) use `scripts/config/RydeME.ini` and `scripts/config/messages.json`. For each file check config, former RydeME subfolder and root. A single legacy copy is accepted. Ambiguity stops the operation. The managed installer records origins and moves contents with rollback. Only the exact previous example expands to the new template. Retain custom files and later edits. The watcher reads either layout and retains its last valid cache during conflicts. The generated `rdyeme_sync.luau`, `.data/rdyeme_sync.json` and `.data/rydeme-ini.baseline` stay in place. Stop the watcher before installation or rollback, then refresh the matching companion before launch.
+
+### Compatibility evidence and limitations
+
+The installed Windows plugin and validator matched the 0.9.7 runner bundle byte for byte. The installed validator accepted `require("rydeme/passengers/manager")` under `scripts/lib/` and rejected a disposable probe under `scripts/rydeme/`. [VISE resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/luau_config.cpp) requires forward slashes, no extension, up to four segments and 128 bytes. Short filenames are scoped by their full import path. The build checks case-folded uniqueness and the exact module set. Use identical source and runtime paths. No packaging rewrite is necessary.
+
+[VISE discovery](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/README.md) runs direct regular Luau entries. The VM caches imports by name and file. It tracks only the first 64 distinct requests per VM and requires two matching polls at least 250 ms apart. A change to a later dependency can require an entry refresh. Avoid moving modules during live play. Asset paths were preserved and the image loads were observed. There is no direct JSON or INI read from the VM. The Python companion publishes validated values to the existing event bridge.
+
+- Windows checks passed for 51 Luau suites, 11 unchanged traces, phone sprites, nine foundation tests, 12 transition scenarios including manual R1 and managed/manual dev.1 through dev.4, and 262 injected interruptions across two legacy releases. The optional previous-version and 0.3.4.8 fixtures were unavailable. The installed validator reported zero errors and warnings across all 27 changed Luau files in the extracted package.
+- The private Python installer SHA-256 is `dd8244d1df7763d4596bfd6fc913f25036ddae923b59db44ee15596e040e39f9`. The manual ZIP hash is `dd7d63b05ca139996b1d0dd17a1f8866efe3d3f94be24d508c712ad241a8429c`. All 127 packaged files matched installation. A verified private backup covered 379 files. A copy of the actual installation returned byte for byte to dev.3 after rollback and cache refresh.
+- Sessions 93–95 on GTA VI 1.0.2.1 showed one phone registration attempt per load, no logged errors and two idle reloads. A temporary count-only probe in nested preferences confirmed 27 settings and 23 message arrays. Restoring the packaged bytes triggered the second reload. Session 95 recorded one launch for the observed app opening and a normal back exit. One settings watcher remained active. Both snapshots and the INI matched the backup. Only the session counter differed in the Partner store immediately afterwards.
+- Both outgoing VMs reported suspension storage unavailable during `Career.flush`. [VISE freezes disk-backed storage on watched reload](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/plugin.cpp#L7921-L7926). Avoid relying on unload writes. Check checkpoint timing under active holds separately. One reload hitch was 207.7 ms, led by VISE Luau. Avoid routine module reloads during gameplay.
+- Three alternating dev.4/dev.5 offline trials gave median mean tick times of 0.0571/0.0575 ms and mean search times of 1.0429/1.0499 ms. Each trial sampled 181,071 ticks and 10,000 searches. HUD timing for 3,600 frames rose from 55.49 to 75.06 ms in that sample. Seven further pairs with alternating run order under variable host load gave 146.63/149.82 ms medians and overlapping ranges. Counts stayed at 115,200 sprites and 60 timer formats. No stable gameplay slowdown was established. Keep matched live frame timing, visible customized text, pickup and settlement, and absence of duplicate input or timers under sustained gameplay open.
+
+## Previous private build - 0.5.2-dev.4
+
+Private branch `testing/v0.5.2-dev.4` extends dev.3. The staged dev.4 build used `scripts/RydeME/` before dev.5 adopted `scripts/config/`. See the [owner guide](../../rydeme-partner/README.md#settings-and-passenger-messages). Preserve native banner filtering, the in-app offer, explicit acceptance, monetary values, Developer labels and future-event-only updates. All 51 offline suites, 11 trace checks, eight foundation tests and ten installer scenarios passed. A disposable copy restored 224 files exactly. Live custom banner delivery still needs observation.
 
 ## Previous private build - 0.5.2-dev.3
 
 Local branch `testing/v0.5.2-dev.3` starts from dev.2 at `4291e85`. Developer now uses continuous dispatch. Completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures, require explicit acceptance and preserve simulation-only earnings. Keep at least three seconds after a decline to choose Go offline. Existing mission, safety and vehicle checks still apply. See [owner testing](../../rydeme-partner/README.md#owner-testing) and [profile regression](../../rydeme-partner/tests/profiles.luau).
 
-Session 91 on dev.2 recorded a forced sign-out after a decline. In session 92 VISE loaded dev.3 once with one phone registration and no script errors. The driver snapshots and INI matched the private backup. Only the Partner session counter changed in the main store. The game advanced its own save generation after resuming. Live consecutive bookings still need confirmation.
+Session 91 on dev.2 recorded a forced sign-out after a decline. In session 92 VISE loaded dev.3 once with one phone registration and no script errors. The driver snapshots and INI matched the private backup. Only the Partner session counter changed in the main store. The game advanced its own save generation after resuming. Session 92 confirmed five successive declines and replacement offers. A wanted level ended the shift with a misleading Trip canceled notice despite no accepted ride.
 
 Windows checks passed across 51 offline suites, 11 unchanged traces, the phone sprite check, eight installer paths and eight foundation tests. The simulated profile test failed on dev.2 after completion and passed on dev.3 across all four outcomes and manual sign-out. A disposable copy of the installed tree rolled back exactly to dev.2. The private Python installer SHA-256 is bd4a41db1b7119c2ff612c4d9e036ffcf971921ffa37816c075db1a3dd8ba12b.
 

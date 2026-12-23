@@ -1,5 +1,10 @@
 # RydeME Partner
 
+## 0.5.2-dev.5 - Private hierarchy migration
+
+- Grouped ten modules under `scripts/lib/rydeme/` for VISE 0.9.7. Existing entry names and driver storage stay in place.
+- Moved editable settings and phone text to `scripts/config/` with conflict detection and reversible migration.
+
 ## 0.5.2-dev.4 - Private phone customization
 
 - Configure all Partner phone notification titles and bodies in `scripts/RydeME/messages.json`. The watcher and installer support `RydeME.ini` alongside it.
