@@ -2,7 +2,9 @@
 
 # RydeME Partner
 
-**RydeME Partner v0.5.2 · Windows · VISE 0.9.7**
+**Private v0.5.3-dev.1 · Windows · VISE 0.9.8** adds three-rider Groups and updated passenger behaviour. See [candidate installation](rydeme-partner/README.md#installation) and [offline evidence](docs/testing/0.5.3-dev1-evidence.md).
+
+**Published rollback v0.5.2 · Windows · VISE 0.9.7**
 
 [Download RydeME-Partner-0.5.2.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.2/RydeME-Partner-0.5.2.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.2) · [Repository ZIP](rydeme-partner/releases/v0.5.2/RydeME-Partner-0.5.2.zip) · [SHA-256](rydeme-partner/releases/v0.5.2/SHA256SUMS.txt)
 
@@ -13,6 +15,8 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/testing/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
 
 ## Installation
+
+The following instructions cover the published v0.5.2 ZIP.
 
 Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.7** runner. Extract `RydeME-Partner-0.5.2.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
 
@@ -36,7 +40,7 @@ The ZIP contains no player records, personal settings, receipts or saves. VISE c
 Before you accept a ride, check why the passenger is travelling and how many stops you’ll make. You have 30 seconds of active game time to decide.
 
 - **Hotel or airport?** You can take riders to and from hotels, motels, inns and resorts. Trips between accommodation and the airport count as airport transfers.
-- **Two passengers?** Group riders get in together. On RydePool, you collect them at separate stops and take them to one destination. Both legs count towards your fare.
+- **Travelling together?** Group riders get in together, up to three in the private build. On RydePool, you collect them at separate stops and take them to one destination. Both legs count towards your fare.
 - **Taking the bike?** RydeBike offers solo trips on supported motorcycles with a free rear seat.
 - **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides at any level. Silver (10 trips) reduces RydePool offers. Gold (30 trips) lets you turn them off and choose Short, Long or Any.
 - **How far can you drive?** You start with a 7 km trip limit. After 10 trips and at least one review, your rating sets the limit. A rating of 4.80 or higher unlocks trips up to 10 km.

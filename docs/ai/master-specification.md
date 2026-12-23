@@ -12,7 +12,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current testing build
 
-**0.5.2** is the [stable rollback baseline](../../rydeme-partner/releases/v0.5.2/), promoted from owner-approved dev.9 at 209ed8f. Keep VISE 0.9.7 and GTA VI 1.0.2.1. The stable ZIP includes the Python installer and manual files.
+**0.5.3-dev.1** is a private offline candidate targeting GTA VI 1.0.2.1 and VISE 0.9.8. Keep slot 0 for the player and use only a free job slot. Keep all storage identities, preferences, service weights, supplements and Developer isolation unchanged.
+
+Group offers request two or three reachable passenger seats, rechecked at acceptance. Stagger validated spawns, reserve separate doors and retain only confirmed riders after partial boarding. One pickup, destination, quote, review and settlement per booking. Check every retained rider before payment. RydePool still collects two riders separately. Prefer varied contextual models and limit held donors to one normally or two during Group acquisition. Enter only unlocked doors and reserve activity points until released.
+
+**0.5.2** is the [stable rollback baseline](../../rydeme-partner/releases/v0.5.2/), promoted from owner-approved dev.9 at 209ed8f. Its recorded environment uses VISE 0.9.7 and GTA VI 1.0.2.1. The stable ZIP includes the Python installer and manual files.
 
 Routine Developer notifications use the normal event title. Keep the test marker in logs and show **No payout** on simulated receipts. Normal payments retain the actual amount. Declines show **Booking declined** alone. Native banners reuse the registered launcher picture. Keep booking offers on the HUD and in the app.
 
@@ -56,6 +60,8 @@ The installed Windows core, Luau plugin and validator matched the 0.9.7 runner b
 
 ### Current verification
 
+See [v0.5.3-dev.1 offline evidence](../testing/0.5.3-dev1-evidence.md) for VISE 0.9.8, passenger checks, packaging and remaining gameplay risks.
+
 See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offline reproductions, package hashes, rollback and owner UAT sign-off. Retain the [dev.8 baseline](../testing/0.5.2-dev8-evidence.md) for comparison. Use the [owner checklist](../../rydeme-partner/README.md#owner-checklist) for live acceptance.
 
 [Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Those results apply only to the recorded builds.
@@ -78,7 +84,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 | --- | --- |
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
-| Compatibility | Verify a clean manual install with VISE 0.9.7 and check that version labels match the published build. |
+| Compatibility | Check VISE 0.9.8 startup, version labels, compass distance, waypoint coexistence and mission handoff in game. |
 | Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#open-performance-and-seat-investigations). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
 | Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
 | Packaging | R1 and dev.1 rollback passed in Windows fixtures. Retain the actual receipt, INI pair and matching saves. |

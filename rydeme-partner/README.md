@@ -1,8 +1,6 @@
-# RydeME Partner v0.5.2
+# RydeME Partner v0.5.3-dev.1
 
-Windows · GTA VI 1.0.2.1 · Complete VISE 0.9.7 bundle with Luau and shared libraries
-
-[Download RydeME-Partner-0.5.2.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.2/RydeME-Partner-0.5.2.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.2) · [Repository ZIP](releases/v0.5.2/RydeME-Partner-0.5.2.zip) · [SHA-256](releases/v0.5.2/SHA256SUMS.txt)
+Private Windows candidate for GTA VI 1.0.2.1 and the full [VISE 0.9.8 runner](https://github.com/letilav0/VISE/releases/tag/v0.9.8). [Stable v0.5.2](releases/v0.5.2/) remains the rollback version for VISE 0.9.7.
 
 ## Known issues
 
@@ -10,12 +8,12 @@ Passenger spawning can cause a brief stutter. Separate VISE Menu performance war
 
 ## Installation
 
-Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.7** runner. Extract `RydeME-Partner-0.5.2.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
+Close the game, launcher and settings watcher. Back up the entire scripts folder including hidden receipts, configuration and .data, plus the matching profiles and story saves. Check the private files against SHA256SUMS.txt. Install the complete VISE runner separately.
 
-1. **Python installer** (recommended for upgrades). Run `python RydeME-Partner-0.5.2.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`. Check the folder, then press **1**. Reopen, select the same folder and use **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized installation or uninstalls a fresh copy.
-2. **Manual installation** (fresh installs only). Copy `Manual Installation/scripts` into the game root. Merge folders, skip identical shared files and stop on conflicts. For manual rollback use your backup. Preserve your latest data and remove only files added by the ZIP.
+1. **Installer for upgrades or fresh installs.** Run `python RydeME-Partner-0.5.3-dev.1.py`. Press **F**, select the root containing `vise-bundle.json` and `scripts`, then **1**. Reopen, select the same folder and press **2** to verify. **3** restores the previous recognized Partner files or removes a fresh copy. Keep the installer. It leaves VISE and its shared libraries in place.
+2. **Manual ZIP for fresh installs.** Extract outside the game and merge the top-level `scripts` folder into the game root. Skip identical files and stop on conflicts. For manual rollback remove only added files and restore the backed-up scripts while retaining current data.
 
-Start the game and look for `v0.5.2 loaded` in `vise.log`. The optional settings companion and message template are in `Optional/`. See `README.txt` in the ZIP.
+Check for `v0.5.3-dev.1 loaded` in `vise.log`. To restore the exact stable environment, restore the matching 0.9.7 runner separately after rolling Partner back.
 
 The ZIP contains no player records, personal settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
 
@@ -106,7 +104,7 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 
 After ten completed trips and a review, route limits depend on rating. Below 4.20 the limit is 3 km in dense areas or 5 km in sparse areas. At 4.20, 4.50 and 4.80 it rises to 7, 8 and 10 km. New drivers start with 7 km.
 
-Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two riders together. A RydePool job collects two riders at different stops. Both have a single destination, one payment and one review. The RydePool distance includes both paid legs. Longer approaches qualify for a pickup allowance.
+Read the PAX count at the top of the offer and the pickup count at the bottom. A Group collects two or three riders together, based on available doors and seats. A RydePool job collects two riders at different stops. Both have a single destination, one payment and one review. The RydePool distance includes both paid legs. Longer approaches qualify for a pickup allowance.
 
 | Ride type | Solo | Group | RydePool |
 | --- | ---: | ---: | ---: |
@@ -124,15 +122,15 @@ Read the PAX count at the top of the offer and the pickup count at the bottom. A
 - Default quotes start at $24 plus $14 per planned kilometre, scaled by service, demand up to 2x and your multiplier, with a $40 minimum. Add $6 per pickup kilometre beyond 500 m, capped at $18, and $6 for Group or $16 for RydePool. These extras do not surge. A nearby 3 km RydeGo Solo at 1x quotes $66.
 - Airport, nightlife, shopping and leisure favour Group. Business and commuting favour Solo.
 - Each pickup gets 60 seconds plus 90 seconds per km. After any eligible grace, the 10% late fee applies once at most. Another 30 seconds late cancels the job.
-- At a Group pickup, keep the vehicle stopped near the riders. Each gets a separate seat. The second spawn is staggered by at least 1.5 seconds. Both receive their boarding task together when ready. If boarding stalls, the mod retries each stuck rider once after 12 stopped seconds with at least four seconds of little movement and continues with one confirmed rider after 25 stopped seconds. If neither boards, the failed attempt closes without pay or a cancellation review. RydePool rides use the existing sequential boarding retries and may continue with rider one if boarding fails while parked at the second pickup. A rider lost on the road cannot trigger this fallback.
+- Stop near the group. Spawns are at least 1.5 seconds apart. Each companion has a bounded placement search and each rider gets a separate seat. After 25 stopped boarding seconds the trip can continue with confirmed riders at the original fare. If nobody boards, the attempt closes without pay or a cancellation review. RydePool can retain the first rider after a failed second pickup. Missing riders on the road cannot trigger recovery.
 - The tracker appears during pickup, boarding and exit. Check Activity > Ride history for booking type, passenger count, boarding duration, stop names and any recovery reason. The optional journey challenge covers the final leg of RydePool rides.
 - Source settings in scripts/rydeme/lib/core/config.luau include fares, groups.weights, groups.approach (175 m), groups.spawnGap, groups.stalled, groups.enterSpeed, groups.retry, groups.recover and groups.boardLimit (90 seconds). Set groups.enabled to false for Solo only. Rebuild the installer from source after changes. Editing managed files directly breaks verification.
 
 ### In-game verification
 
 1. Use a separate test save. Confirm the version in vise.log. For frequent Group requests enable only RydePlus XL on an eligible vehicle, or RydeXL if available.
-2. Accept a Group request. Confirm one pickup, two distinct pedestrians, separate seats, two exits and a single credit, review and receipt. Watch each spawn for a hitch.
-3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check both NPCs and all markers are released.
+2. Accept a Group request. Confirm one pickup, two or three distinct pedestrians, separate seats, matching exits and a single credit, review and receipt. Watch each spawn for a hitch.
+3. Keep one passenger door obstructed and wait for retries. Check the driver retains the quoted fare if only one boards. Cancel another attempt while boarding and check all NPCs and all markers are released.
 4. Enable RydeLite or RydeGo. Accept a RydePool job and confirm pickup 2 follows pickup 1. Drive to the drop-off and verify a single payment. Test Solo with a bike or a vehicle with one free seat.
 5. On a Gold save switch RydePool bookings off, reload and confirm the preference. Check a lower rating does not remove the switch. Before Gold the row should show Gold required.
 6. Verify damage or a wanted level never triggers a recovery payout. Test safety holds as described below.
@@ -162,7 +160,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/ryd
 
 ## Verification
 
-See the [v0.5.2 verification record](releases/v0.5.2/) and [accepted dev.9 gameplay test](../docs/testing/0.5.2-dev9-evidence.md).
+See [candidate evidence](../docs/testing/0.5.3-dev1-evidence.md), the [v0.5.2 verification record](releases/v0.5.2/) and [accepted dev.9 gameplay test](../docs/testing/0.5.2-dev9-evidence.md).
 
 For source checks, run `npm ci --ignore-scripts` and `npm test` from `rydeme-partner` with Node.js 22 or newer. To test the installer in temporary game folders, run `python tools/build.py` followed by `python tools/test_dev051.py`. These checks cannot confirm in-game performance.
 
@@ -172,7 +170,7 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.2 · Windows · GTA VI 1.0.2.1 · VISE 0.9.7**. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. Build the installer or manual ZIP before deploying. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
+**0.5.3-dev.1 · Windows · GTA VI 1.0.2.1 · VISE 0.9.8**. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. Build the installer or manual ZIP before deploying. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
 
 **Developer shifts** continue between bookings. Select Developer, set your test options and choose **Home > Go online** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Go offline** on Home. Test earnings remain simulated.
 
@@ -192,14 +190,14 @@ Offline previews use the phone sprite stream. In-game appearance still needs a c
 
 The installer maps [source modules](scripts/rydeme/lib/) to `scripts/lib/rydeme/`. VISE loads imports such as `require("rydeme/core/config")` from there. Only VISE shared files belong directly in `scripts/lib/` in a Partner-only installation. Keep the Partner and driver entry scripts at the scripts root. The optional sync companion also runs there.
 
-Use the managed installer to upgrade from dev.8 or dev.9. For dev.7 or earlier, use the same installer. It checks the previous installation, retires 55 flat modules and records their original paths for rollback. A ZIP overlay leaves old files behind. If the installer reports unmanaged modules, keep a backup and repair the previous installation before retrying.
+Use the managed installer to upgrade from stable 0.5.2, dev.8 or dev.9. For dev.7 or earlier, use the same installer. It checks the previous installation, retires 55 flat modules and records their original paths for rollback. A ZIP overlay leaves old files behind. If the installer reports unmanaged modules, keep a backup and repair the previous installation before retrying.
 
 ### Install and recover
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
-2. From this directory run `python tools/package_combined.py` if building locally. Open `dist/RydeME-Partner-0.5.2.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
-3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
-4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the v0.5.2 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
+2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.3-dev.1.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
+3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.3-dev.1 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
+4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the v0.5.3-dev.1 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
 5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. If rolling back to a build that expects sync metadata in `scripts/.data/`, check that `rydeme-ini.baseline` is there. Option **3** returns a migrated baseline automatically. For a baseline first created on dev.7, move it there with the game and watcher closed after checking for duplicates. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
 
 ### Driver data
@@ -231,7 +229,7 @@ Run `python tools/sync.py "C:\Example\Game\scripts" --watch` once from this chec
 - [ ] On both profiles, go online, back out to the grid and close the phone. Wait for consecutive HUD offers without reopening. Check decline, expiry, cancellation, completion, eligible re-entry and manual sign-in after safety clearance. During a competing native prompt, release held buttons and check that the next fresh press acts once.
 - [ ] Check the Partner logo in passenger and payment banners for clipping and transparency. Check plain titles, a title-only decline, Developer **No payout** and actual normal-profile payment amounts.
 
-- [ ] On v0.5.2, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
+- [ ] On v0.5.3-dev.1, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
 - [ ] In Career, check the membership shown, both switches, Gold locks, the three trip length choices and both dialogs. Reopen the page to verify saved preferences. Check that an existing offer keeps its original terms.
 - [ ] Open the app once. Check the version, chooser, totals, safety holds and System Information. Decline an offer, then explicitly accept one. Offers stay off native banners.
 - [ ] Complete and decline successive Developer rides without signing in again. Check that Go offline stops new offers and the game balance stays unchanged.

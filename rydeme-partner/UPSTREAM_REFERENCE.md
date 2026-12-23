@@ -8,7 +8,25 @@ Compared the local upstream 0.5.0 snapshot in [screen](../upstream/scripts/lib/o
 
 ## Current development baseline
 
-Use [v0.3.4.11 R3](releases/v0.3.4.11-r3/) for regression comparisons.
+Use [v0.5.2](releases/v0.5.2/) at 1ed6e36 for [candidate comparisons](../docs/testing/0.5.3-dev1-evidence.md).
+
+### VISE 0.9.8
+
+Compared [0.9.7 to 0.9.8](https://github.com/letilav0/VISE/compare/v0.9.7...v0.9.8) at 55d46f9 and 3e5177e. ABI 1.10 remains supported. No removed or deprecated Partner binding or changed Luau storage/import code surfaced. Pause entries default to a submenu, pause close and focus handling changed, phone dots are optional and the SMS flag changes chat navigation. Keep Partner app notifications at flag zero. Of 45 runner library files only phone_comms.luau changed. Ship that file with the VISE licence and reuse the other identical files. The installer leaves runner files untouched.
+
+[GPS to blip](https://github.com/letilav0/VISE/blob/3e5177ef8791db513c12c6522a041d66af00e963/docs/gps-route.md) follows updates without rebuilding the route. Only free slot 1 gains straight-line distance. Stop the owned route before removing its marker. Retain coordinates for unavailable or rejected calls and slot 2. Never use the player destination setter.
+
+### OberDriver 0.7.0
+
+Compared [armaku’s MIT sources at 8cdaa6b](https://github.com/armaku-mods/OberDriver/tree/8cdaa6b1c7faccb66f191bf559605267198d0fad/scripts/lib). Preserve attribution and the historical snapshot.
+
+| Modules | Decision |
+| --- | --- |
+| ober_group, ober_person | Adapt individual state and minimum-distance seat permutations. Retain sequential validated placement, outfit copy/release and the existing recovery clock. Skip ring placement with repeated synchronous line probes. |
+| ober_donor, ober_peds | Avoid recent riders and prefer distinct models with contextual fallback. Cap the additional held donor at one during Group pickup. Avoid per-frame pool scans. |
+| ober_board, ober_cabs | Reuse fore/aft entry offsets and physical seat IDs. Keep rear-corner crossing and existing eligibility. Do not add synchronous shape tests for Group routes. |
+| ober_inside, ober_doors, ober_fare | Reserve activity handles in transit and try lateral paths. Limit scenario lookups to four per rider per tick. Require a confirmed unlocked entrance, leave door motion to the game and bound the offset retry. |
+| Ride rules | Omit upstream stop-by-stop payment, price changes, extra stops and booking weights. |
 
 ## Historical v0.3.4.7 baseline
  Preserve the 69-file manifest in `tools/baselines/0.3.4.7.json`. The workspace, installer and installed runtime matched byte for byte on 21 December 2026. Installer SHA-256 is `c807f33083593332bc496e3692cfe6f77a87306e9248aaa140c0fc1a7a2c536e`.

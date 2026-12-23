@@ -27,6 +27,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 ## Evidence and history
 
 - [Current verification and open checks](ai/master-specification.md#open-checks)
+- [Passenger expansion and VISE 0.9.8 verification](testing/0.5.3-dev1-evidence.md)
 - [Dev.8 verification evidence](testing/0.5.2-dev8-evidence.md)
 - [Earlier private testing evidence](testing/0.5.2-dev1-dev7-evidence.md)
 - [Windows dev.2 evidence](../rydeme-partner/tests/evidence/dev2.md)

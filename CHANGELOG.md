@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.5.3-dev.1 · Private Windows candidate · VISE 0.9.8
+
+- Group bookings use two or three available passenger seats. Riders board independently and share one destination, quote, payment and review. RydePool retains two pickups.
+- Passengers favour different models, approach assigned doors and reserve separate activities inside accessible buildings. Door locks stay under game control.
+- The new GPS route follows the job blip when slot 1 is free. Coordinate fallback and personal waypoints remain available.
+- The installer recognizes managed and manual v0.5.2 copies. See [offline testing and limits](docs/testing/0.5.3-dev1-evidence.md).
+
 ## [0.5.2](rydeme-partner/releases/v0.5.2/) · Windows · VISE 0.9.7
 
 - Set Group, RydePool and trip length preferences under Career. Existing membership requirements still apply.
