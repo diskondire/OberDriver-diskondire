@@ -1,6 +1,6 @@
 # AI handoffs and project context
 
-See the [current testing evidence](../../rydeme-partner/tests/evidence/dev2.md) and [owner guide](../../rydeme-partner/README.md#owner-testing). The [dev.1 handoff](local-codex-handoff.md) documents the previous baseline.
+See the [current testing evidence](master-specification.md#dev7-evidence), [local verification commands](local-codex-handoff.md) and [owner guide](../../rydeme-partner/README.md#owner-testing).
 
 Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
 
@@ -16,8 +16,8 @@ These documents record earlier decisions and test results. Their version numbers
 - [Phone design and artwork](ui-ux-agent-handoff.md)
 - [VISE compatibility and in-game checks](vise-compatibility-handoff.md)
 
-## Adding a handoff
+## Recording a change
 
-Create a Markdown file here and link it from this page. Include the version, branch, commit, changes, tests run, remaining questions and next step. Separate offline checks from results seen in game. Keep private chat transcripts, credentials and local user paths out of this public folder.
+Update the master specification with the version, branch, commit, changes, tests run and open checks. Link technical evidence where useful. Separate offline checks from results seen in game. Keep private chat transcripts, credentials and local user paths out of this public folder.
 
 Keep player instructions in the [driver guide](../../rydeme-partner/README.md) and shipped packages in the [release archive](../../rydeme-partner/releases/).

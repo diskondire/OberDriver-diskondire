@@ -1,5 +1,11 @@
 # RydeME Partner
 
+## 0.5.2-dev.7 - Booking preferences and script cleanup
+
+- Career shows membership access, Group and RydePool switches, a three-way trip length selector, help and membership benefits. Changes apply to future offers. Existing membership rules and stored choices carry over.
+- The managed upgrade moves `rydeme-ini.baseline` beside the INI in `scripts/rydeme/config/`. It checks for duplicate files and restores the original location on rollback. VISE keeps the three active JSON stores in `scripts/.data/`.
+- Retired the unused area picture index. The installer preserves the old module for rollback. [Testing notes](docs/ai/master-specification.md#dev7-evidence) distinguish offline checks from pending gameplay tests.
+
 ## 0.5.2-dev.6 - Private runtime layout
 
 - Find settings and notification templates in `scripts/rydeme/config/` and artwork in `scripts/rydeme/media/`. The managed upgrade preserves editable files and records their original paths for rollback.

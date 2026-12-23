@@ -6,6 +6,8 @@ node_modules/
 *.asi
 .env*
 scripts/.data/
+scripts/rdyeme_sync.luau
+scripts/rydeme/config/rydeme-ini.baseline
 scripts/.ober-pro-*.json
 *.pro-off
 *.sav
