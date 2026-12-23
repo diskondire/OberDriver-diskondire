@@ -1,6 +1,6 @@
 # RydeME Partner v0.4 — approved UI/UX status
 
-> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [Master specification](master-specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+> **Historical record — not an active work plan.** Version targets, branch names, checklists and instructions below reflect the original handoff. For current work, follow [Master Coordination](MASTER-COORDINATION.md) and the [master specification](master-specification.md). Do not reopen old tasks solely because they appear here.
 
 **Design status: approved on 21 December 2026.**
 

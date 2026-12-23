@@ -19,11 +19,11 @@ Place BuckMe debit and purchasable upgrades with the [payments roadmap](https://
 
 ## Other planning references
 
-Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion. The [Master specification](../docs/ai/master-specification.md) records the earlier scope.
+Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion. The [Master specification](../docs/ai/master-specification.md) records current decisions and open checks.
 
 ## Historical planning notes
 
-See the [Trello handoff](../docs/ai/trello-agent-handoff.md) for context on earlier builds.
+See the [Trello handoff](../docs/ai/trello-agent-handoff.md) for context on earlier builds. The dated testing notes below are historical, not new assignments; confirm open checks in the current master specification. The UI overhaul shipped in v0.4 and is recorded in the changelog.
 
 ### 0.3.4 field testing
 
@@ -41,7 +41,6 @@ Compare group boarding and creation times on VISE 0.9.1. Test independent retrie
 
 - Three-person XL groups. Wait for two-person performance data before scheduling.
 - Shift earnings reports and more membership perks remain unscheduled.
-- 0.4 UI redesign, including receipt typography, a dedicated service page and first-run help.
 
 ## 0.3.1 testing
 
@@ -79,6 +78,6 @@ Give drivers a business balance with a transaction history. Show fares, tips, bo
 - Keep balances separate by save. Show pending and failed withdrawals and reconcile interrupted transfers before allowing a retry.
 - Decide which expenses can be deducted automatically and whether negative balances are allowed.
 
-## 0.4 release packaging
+## Release packaging principles
 
-Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves. Keep the UI redesign planned.
+Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves. 

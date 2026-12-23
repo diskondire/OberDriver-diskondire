@@ -1,6 +1,6 @@
 # AI handoffs and project context
 
-See the [current testing evidence](master-specification.md#dev7-evidence), [local verification commands](local-codex-handoff.md) and [owner guide](../../rydeme-partner/README.md#owner-testing).
+Start with [Master Coordination](MASTER-COORDINATION.md). See the [current testing evidence](master-specification.md#dev7-evidence), [local verification commands](local-codex-handoff.md) and [owner guide](../../rydeme-partner/README.md#owner-testing).
 
 Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
 
@@ -10,7 +10,6 @@ Start with the [current README](../../README.md), [changelog](../../CHANGELOG.md
 
 These documents record earlier decisions and test results. Their version numbers and task lists reflect the dates they were written.
 
-- [Project coordination and responsibilities](MASTER-COORDINATION.md)
 - [Development handoff for v0.4](RdyeMePartner-v0.4-Handoff-0.3.4.7.md)
 - [Trello and release history](trello-agent-handoff.md)
 - [Phone design and artwork](ui-ux-agent-handoff.md)
