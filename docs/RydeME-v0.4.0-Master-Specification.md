@@ -1,13 +1,15 @@
 # RydeME Partner v0.4.0 — Master Specification
 
+> **Historical record — not an active work plan.** Version targets, branch names, checklists and instructions below reflect the original handoff. Start with [Master Coordination](MASTER-COORDINATION.md) for current requirements and evidence. Do not reopen old tasks solely because they appear here.
+
 | Field | Value |
 |---|---|
 | Document revision | 1.0 |
 | Updated | 21 December 2026 (Asia/Singapore) |
-| Status | Approved product scope; implementation details and native validation gates remain open |
+| Status | Archived approved scope; implementation and validation statements below are the original snapshot |
 | Product owner | User |
 | Requirements owner | Planning / coordination agent |
-| Canonical copy | This file on the repository's main branch |
+| Canonical copy | Historical approved v0.4 scope; see [current coordination](MASTER-COORDINATION.md) for active requirements |
 | Agent entry point | [MASTER-COORDINATION.md](MASTER-COORDINATION.md) |
 | Repository reviewed | main at [ab4fcc8](https://github.com/diskondire/RydeME-Partner/commit/ab4fcc8e17220e41432d56bddced87d00183e557), including the newly published UI and VISE handoffs |
 

@@ -1,5 +1,7 @@
 # RydeME Partner | v0.4 development handoff
 
+> **Historical record — not an active work plan.** Version targets, branch names, checklists and instructions below reflect the original handoff. Start with [Master Coordination](MASTER-COORDINATION.md) for current requirements and evidence. Do not reopen old tasks solely because they appear here.
+
 Start from v0.3.4.7 on [develop](https://github.com/diskondire/RydeME-Partner/tree/develop). Keep main unchanged during development. The verified runtime lives in pro/scripts. Before editing, compare the 69 files with pro/tools/baselines/0.3.4.7.json and preserve that manifest. The ZIP in releases/v0.3.4.7 has SHA-256 `8d70b4deebb78e026baf1fb3badbd879b9be837c808dd80b7d1f420089ead8ac`.
 
 ## Environment and boundaries
