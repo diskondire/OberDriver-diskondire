@@ -151,12 +151,37 @@ end
 -- Mirror the last confirmed career records only. Story saves and the
 -- existing profile store remain authoritative across upgrades and rollback.
 local lucia: string? = nil
+-- Build only from the last confirmed payload, never from a mutable session or the mirror.
+local function summary(payload: string, id: number)
+    local s=checked(payload)
+    local membership,nextGoal=Career.membership(s)
+    return {
+        id=id, name=P.names[id], revision=P.revision(id),
+        source=if id==1 then "story" else "partner",
+        completedRides=s.rides, distanceMeters=s.meters, earningsDollars=s.money,
+        bestStreakRides=s.best, acceptedOffers=s.accepted, declinedOffers=s.declined,
+        expiredOffers=s.expired, driverCancellations=s.cancelled,
+        rating={display=Rating.display(s.stars,s.reviews), stars=s.stars, reviews=s.reviews},
+        career={membership=membership, nextGoal=nextGoal, goalDayCode=s.goalDay,
+            dailyRides=s.daily, weekIndex=s.week, weeklyRides=s.weekly},
+        lastDay={gameDateCode=s.day, rides=s.day_rides, earningsDollars=s.day_money,
+            drivingSeconds=if s.day_seconds>=0 then s.day_seconds else nil},
+        -- Expand after crossing the event boundary to stay below its 512-node limit.
+        areas=string.match(payload,'"areas":"([^"]*)"') or "",
+    }
+end
+local function sendSnapshot(primary: string, secondary: string)
+    local data:any={Lucia=summary(primary,1)}
+    if secondary~="" then data.Jason=summary(secondary,2) end
+    (vise :: any).events.emit("rdyeme.drivers.v2",data)
+end
 local function snapshot()
     local events=(vise :: any).events
     if unified or not lucia or not events or not events.emit or not P.readable() then return end
     local jason=if P.exists() then P.secondary() else ""
     if type(jason)~="string" then return end
-    pcall(events.emit,"rdyeme.drivers.v1",{Lucia=lucia,Jason=jason})
+    local ok=pcall(sendSnapshot,lucia,jason)
+    if not ok then U.log("Driver snapshot skipped: invalid or unavailable source") end
 end
 
 local function save()

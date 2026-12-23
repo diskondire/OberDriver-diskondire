@@ -1,23 +1,43 @@
 --!nonstrict
--- Dedicated VISE store in scripts/.data/rdyeme_drivers.json. Never used
--- to pay fares or overwrite story progress when a different save loads.
+-- Supplementary only. Never send data back to the career or payment VM.
 local events=vise.events
 if not events or not events.on then return end
-local lastLucia,lastJason
-local function valid(s)
-    return type(s)=="string" and #s<=8192 and string.match(s,'^{"v":%d+,') and string.find(s,'"rides":%d+') and string.match(s,'}%s*$')
+local ok,last=pcall(vise.storage.get,"drivers")
+if not ok or (last~=nil and (type(last)~="table" or (last.version~=1 and last.version~=2))) then
+    vise.log("[RydeME Partner] Unknown driver snapshot. Original preserved.")
+    return
 end
+
+local function same(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" then return false end
+    for key,value in a do if not same(value,b[key]) then return false end end
+    for key in b do if a[key]==nil then return false end end
+    return true
+end
+
+local function driver(row,id,name)
+    if type(row)~="table" or row.id~=id or row.name~=name or type(row.areas)~="string"
+        or type(row.completedRides)~="number" or row.completedRides<0
+        or type(row.rating)~="table" or type(row.career)~="table" then return nil end
+    local copy=table.clone(row)
+    local areas={}
+    for label,count in row.areas:gmatch("(%x+):(%d+)") do areas[label]=tonumber(count) end
+    copy.areas=nil
+    if next(areas) then copy.dropOffsByAreaHash=areas end
+    return copy
+end
+
 local function receive(data)
-    if type(data)~="table" or not valid(data.Lucia) or (data.Jason~="" and not valid(data.Jason)) then return end
-    if data.Lucia==lastLucia and data.Jason==lastJason then return end
-    local record={version=1,Lucia=data.Lucia}
-    if data.Jason~="" then record.Jason=data.Jason end
-    local ok,saved=pcall(vise.storage.set,"drivers",record)
-    if ok and saved then
-        if not lastLucia then vise.log("[RydeME Partner] Driver snapshot saved") end
-        lastLucia,lastJason=data.Lucia,data.Jason
+    if type(data)~="table" then return end
+    local record={version=2, Lucia=driver(data.Lucia,1,"Lucia"), Jason=driver(data.Jason,2,"Jason")}
+    if not record.Lucia or (data.Jason~=nil and not record.Jason) or same(last,record) then return end
+    local success,saved=pcall(vise.storage.set,"drivers",record)
+    if success and saved then
+        if not last or last.version==1 then vise.log("[RydeME Partner] Driver snapshot saved") end
+        last=record
     else
         vise.log("[RydeME Partner] Driver snapshot unavailable")
     end
 end
-events.on("rdyeme.drivers.v1",receive)
+events.on("rdyeme.drivers.v2",receive)
