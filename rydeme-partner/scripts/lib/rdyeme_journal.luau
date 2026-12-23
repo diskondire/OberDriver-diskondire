@@ -89,14 +89,31 @@ local pickupLines={
     walking={"Hey, I'm walking over now.", "On my way over. See you in a sec!", "Just heading over to meet you!"},
     group={"Hey, we're both here!", "We're ready. We'll keep an eye out for you.", "Hi! There are two of us. See you soon!"}
 }
-local lastLine={}
+-- Shuffle each category without touching the dispatch RNG. Remember text across edits.
+local seed=1
+if vise.time and vise.time.clock then seed=1+math.floor(vise.time.clock()*1000000)%2147483646 end
+local bags,last={},{}
+local function choose(key)
+    local lines=Pref.messages[key] or pickupLines[key]
+    local bag=bags[key]
+    if not bag or bag.source~=lines or #bag==0 then
+        bag=table.clone(lines)
+        bag.source=lines
+        bags[key]=bag
+        for i=#bag,2,-1 do
+            seed=seed*48271%2147483647
+            local j=1+seed%i
+            bag[i],bag[j]=bag[j],bag[i]
+        end
+        if #bag>1 and bag[#bag]==last[key] then bag[1],bag[#bag]=bag[#bag],bag[1] end
+    end
+    last[key]=table.remove(bag)
+    return last[key]
+end
 function J.passenger(j)
     local key=if j.info.kind=="Group" and not j.reduced then "group" elseif j.porch then "door"
         elseif j.walking then "walking" else "waiting"
-    local lines=pickupLines[key]
-    local index=(lastLine[key] or 0)%#lines+1
-    lastLine[key]=index
-    J.message(if j.first then "Second passenger" else "Passenger",lines[index],j)
+    J.message(if j.first then "Second passenger" else "Passenger",choose(key),j)
 end
 local memory = {}
 local head = "pro_history_count"
@@ -124,6 +141,7 @@ local function restore()
 end
 restore()
 function J.switch(old,reset)
+    table.clear(bags)
     if reset then sessions[old]=nil
     else sessions[old]={count=J.count,memory=memory,writable=writable,head=head,prefix=prefix} end
     table.clear(J.queue)

@@ -22,13 +22,13 @@ local experiment = true
       bundle+='loaders.'+file.split('/').pop().slice(0,-5)+' = function()\n'+s+'\nend\n'
     }
     console.log(mode, files.length, 'modules compiled')
-    const tests = ['storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn']
+    const tests = ['modules','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn']
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
       const pair=['group','party','boarding','spawn'].includes(test)
-      if(pair || ['safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
+      if(pair || ['flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
         if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
           world=world.replace(/local Pick=stub[\s\S]*?loaded.rdyeme_pick=Pick/,'')
@@ -63,7 +63,7 @@ local experiment = true
         fixture=read('tests/context/fixture.luau')+'\n'+fixture
       }
       const cpu=process.cpuUsage()
-      try { await vm.loadstring(bundle+'local freshProfile='+(test==='migration04')+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)() } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
+      try { await vm.loadstring(bundle+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)() } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
       const used=process.cpuUsage(cpu)
       console.log(mode,test,'passed',(used.user+used.system)/1000,'CPU ms')
     }

@@ -4,7 +4,15 @@ local P={id=1,epoch=0, names={"Lucia","Jason","Developer"}}
 local key="rdyeme_profiles_v1"
 local ok,raw=pcall(vise.storage.get,key)
 local data=if ok and type(raw)=="table" then raw else {}
+-- Never mix fixture data with legacy story authority, including during rollback.
+if data.schema~=nil or data.migration~=nil or data.lucia~=nil then
+    assert(require("rdyeme_config").unifiedFixture,"Migrated fixture detected. Restore the legacy backup.")
+end
 local valid=ok and (raw==nil or type(raw)=="table")
+function P.primary()
+    assert(valid and data.schema==1 and data.migration=="complete","Missing verified profile migration")
+    return data.lucia
+end
 function P.update(changes)
     if not valid then return false end
     local copy=table.clone(data)

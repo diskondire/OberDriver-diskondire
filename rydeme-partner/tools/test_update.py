@@ -38,6 +38,7 @@ class Update(unittest.TestCase):
         (self.s/"ober_driver.luau.pro-off").write_bytes(b"upstream")
         (self.s/"lib/ober_app.luau").write_bytes(b"not managed")
         (self.s/"lib/vise_helpers.luau").write_bytes(b"stub")
+        (self.s/"lib/game_ui.luau").write_bytes(b"stub")
         (self.root/"save.sav").write_bytes(b"untouched")
         self.a,self.b = self.s/self.tool.OLD_DATA,self.s/self.tool.NEW_DATA
 

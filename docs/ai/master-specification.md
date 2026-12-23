@@ -4,11 +4,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## What already works
 
-- [Driver app](../../rydeme-partner/README.md) â€” Home, Ride Types, Activity and Career include settings, help, receipts and separate Lucia and Jason profiles.
-- [Bookings and pay](../../CHANGELOG.md) â€” Trip purpose, accommodation transfers, RydeBike, Group and RydePool bookings, rating limits and rewards shipped in v0.5.
+- [Driver app](../../rydeme-partner/README.md) — Home, Ride Types, Activity and Career include settings, help, receipts and separate Lucia and Jason profiles.
+- [Bookings and pay](../../CHANGELOG.md) — Trip purpose, accommodation transfers, RydeBike, Group and RydePool bookings, rating limits and rewards shipped in v0.5.
 - [Airport transfers](../../rydeme-partner/tests/context/airport.luau) — Airport bookings take priority on accommodation–airport trips. Airport bonuses are deferred and physical luggage remains experimental.
-- [Driving and messages](../../rydeme-partner/releases/v0.5.1/) â€” v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
-- [Showcases](../../README.md#gameplay-showcase) â€” The v0.4 previews are historical. Use footage from the build being promoted for future videos.
+- [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
+- [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
 ## Next update — v0.5.2 Foundation & Customisation (owner-approved scope)
 
@@ -54,6 +54,67 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 Membership rework, service banner themes/flair, RydeTaxi/RydeVan/VIP, gameplay presets, dedicated profile import/export UI, standalone configuration validator, automatic update installation, new passenger event mechanics, broad performance refactor and periodic rotating backup feature are deferred or not yet approved. Required migration backups and bounded runtime overhead remain in scope.
 
+## Offline evidence for owner review
+
+**0.5.2-dev.1 is a development build. Keep R1 as the installed build.** Work started from `cleanup/repository-layout` at `58fcb28cef1d4fa8fe06717257259db8e8916c7d`. The R1 tag resolves to `d0818c35dae9e48d9b763c6dc0f82ba4e208defd`. All writes and installs used disposable Linux fixtures. No live save, Windows game installation, publication or branch merge was involved. Open checklist items still require the checks below.
+
+### VISE capability audit
+
+Verified the [0.9.7 tag](https://github.com/letilav0/VISE/tree/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41) against the plugin source and compiled Linux offline host.
+
+| Capability | Observed boundary |
+| --- | --- |
+| Persistence | [Storage source](https://github.com/letilav0/VISE/tree/v0.9.7/plugins/luau/src) supports nested JSON objects and arrays under `scripts/.data/<entry stem>.json`. Default 65,536 bytes per store, configurable from 4 KiB to 1 MiB. Limits include 256 keys, 128-byte keys, 1,024 nodes per value, depth 8 and 16 KiB strings. |
+| Failure handling | Replaces a whole file from a temporary file. Initialization stages writes. Loaded values are cached. Malformed or oversized stores can freeze writes, unsafe paths can give in-memory storage and empty files can look fresh. No cross-file transaction, independent disk readback from Luau or demonstrated power-loss guarantee. |
+| Configuration | [Watcher and sandbox](https://github.com/letilav0/VISE/blob/v0.9.7/plugins/luau/README.md) cover Luau entries and tracked module changes. No general INI or JSON file read, JSON decoder, file watcher for assets or HTTP client found in the script bindings. Memory reads are unrelated. Events allow 512 nodes and 4 KiB strings. |
+| Time and identity | Tick deltas, `vise.time.clock()` and math are available. A separate seeded shuffle leaves dispatch RNG alone. `vise.version().version` reports Luau plugin 0.2.0. Game and bundle versions remain unknown in the phone. |
+| Real host | The Linux host loaded both entry scripts with fake natives. Game UI save access reported unavailable and icon registration reported unsupported. No cash call occurred. No inference about live banner visibility, story saves, Windows durability or GTA frame rate follows from this run. |
+
+### What changed and where to use it
+
+* **Packaging.** Both READMEs distinguish the public 0.5.1 ZIP from the R1 runtime. The pinned R1 ZIP contains 44 shared Luau modules plus one UI atlas and two licenses alongside 77 mod files. The original 0.5.1 manifest differs in the main entry hash. `tools/build.py` recognizes both and checks package, lock and runtime versions together. `scripts/lib/rdyeme_config.luau` supplies the displayed version to the menu, splash, settings and entry log. `tools/package051.py` writes a manual ZIP under ignored `dist/` with no installer, private data, INI, generated sync VM or user messages. Published archives and historical manifests are unchanged.
+* **Storage.** `tools/migrate_fixture.py` rehearses migration using a flat disposable directory containing a decoded `story.json` and any original store, settings and mock save files. JSON null means a confirmed empty story. Missing or unreadable story evidence is an error. A separate staged output holds byte-checked backups, a schema 1 marker and a candidate named `rdyeme_partner.json` to match the VISE entry stem. Writes are flushed and reread before directory publication. Originals stay untouched. Conflicting snapshot totals, missing receipts, receipts exceeding counters, invalid scores and unsupported formats stop the rehearsal. No sums are added to career totals. A repeated run validates the existing target. Copy only the candidate to a compatible **fixture** for portability tests.
+* **Key audit.** Lucia uses the current `Ober Pro Stats` blob with `Ober Stats` fallback in the legacy path. The fixture puts canonical Lucia counters beside Jason's `stats`, `created` and revisions in `rdyeme_profiles_v1`. The `drivers` snapshot supplies corroboration only. The whole partner store survives, including `pro_settings_v1` with Lucia booking fields, `rdyeme_second_preferences`, `pro_disabled`, `rdyeme_second_services`, `rdyeme_safety_v1`, `rdyeme_guide_v1`, `ober_net`, `ober_session`, original and revision-prefixed `pro_history_count` and `pro_trip_N` rows, and unknown keys. Runtime cleanup still owns obsolete `ober_recent`, `ober_noroute` and `ober_seat_misses`. Membership and rating use counters. Developer and payable tickets remain session-only.
+* **Migration gate.** `rdyeme_profiles` and `rdyeme_stats` use independent careers only when the test harness enables `unifiedFixture`. The normal build rejects a marked fixture and retains legacy authority. The offline importer requires complete v3 counters. It cannot extract real saves, audit unvisited saves, detect every possible missing file or prove the origin of a receipt without an identifier. A live migration needs a verified, read-only capture of current and fallback save evidence before R1 can refresh its snapshot, a complete backup and a recovery procedure tested on Windows. Retain both original stores. No automatic migration, retirement, history pruning or payment replay.
+* **Settings.** In a disposable installer fixture, option 4 generates or merges all 27 phone settings using the existing bounds and defaults. `tools/update.py.in` accepts the legacy Settings section and writes grouped sections with units and hints. LastSync stays inline for compatibility. A change on only one side wins. Divergent edits stop for review. Booking preferences stay outside the INI.
+* **Managed reload.** After building the matching installer, copy the [message example](../../rydeme-partner/messages.json) to the disposable scripts folder. Run `python tools/sync.py <fixture-scripts> --watch`. The companion samples bounded files every five seconds and confirms stability after 0.5 seconds. Invalid edits retain the session cache. Instruction fields are ignored. Only waiting, door, walking and group accept 1–12 distinct printable ASCII variants of up to 96 bytes. Omitted categories use built-ins. Normally no file access occurs in the game tick.
+* **Reload boundary.** The tool writes only its own JSON cache and a fixed `rdyeme_sync.luau` with a digest comment. VISE reloads that isolated VM. The event listener in `rdyeme_preferences` validates again and waits for the offer and trip to clear. Phone edits cannot silently commit unrelated session overrides. `rdyeme_journal` chooses once per event for both surfaces. Settings → System Information in `rdyeme_screen` requests the latest managed cache. This cannot force an external disk read. The watcher must run for new edits. Stop it before closed-game sync or rollback. After a crash between publishing the two files, preserve both for review if the tool reports a cache conflict.
+* **Updates.** Run `python tools/check_updates.py` separately for one bounded request to the [official releases](https://github.com/diskondire/RydeME-Partner/releases). Only fixtures were queried here. The tool compares the source build to stable tags on the first page of 100, orders numeric R revisions, and only identifies a target match for an explicit matching release-note line such as `Target: GTA VI 1.0.2.1 / VISE 0.9.7`. Other compatibility is unconfirmed. Review the release notes and download manually. No automatic install, player data, background requests or in-phone network check.
+
+### Reproduction and results
+
+Commands run from `rydeme-partner/` unless noted. Linux, Node 24.22.3, luau-web, Python 3.12, VISE tag v0.9.7. Only synthetic data was used.
+
+| Command or fixture | Result |
+| --- | --- |
+| `npm ci --cache /workspace/scratch/npm --ignore-scripts`, `npm test` | Baseline 35 suites. Development 65 compiled Luau files and 50 passing suites including formerly separate legacy gameplay tests, foundation and System Information. Updated stale fare, journey, navigation and demand expectations. Verified the new tests reject duplicate settlement, prevent cross-generation cash, exclude Developer and preserve the story on load. |
+| `node --test ../docs/ui-preview/v0.4/tests/model.test.mjs`, `npm run preview:svg`, `node tests/run.mjs --hud-sprites` | 16 model checks, 38 screen exports and 743 HUD checks. Mock phone visibility only. |
+| `python tools/test_foundation.py`, `python tools/test_update.py`, `python tools/test_release05.py` | 8 foundation and 11 updater tests, plus 3 historical ZIP paths. Includes malformed and interrupted migration, compatible copy, settings conflict, partial saves, invalid categories, rate limits, offline and stable revision parsing. |
+| `python tools/package051.py`, `python tools/test_dev051.py` | Fresh, 0.5.0, D2 and manual R1 transitions verified with exact rollback. Private ZIP 6,022,452 bytes, SHA-256 `d48268f0f61bc20fc5a70a8a64064b2503d2c3c7a563fd3796bbf2a15d9e4819`. |
+| `python -I -S tools/verify_offline.py` | Verified clean and blocked scenarios, two-way INI and 200 injected interruptions across R3 and 0.3.4.7. Optional 0.3.4.8 and 0.3.4.10 installers missing. Separate `python tools/test_releases.py` stopped on absent `dist/RdyeMePartner-0.2.4.py`. No synthetic replacement for private installer history. |
+| Linux VISE host below | 9 selected upstream CTests passed. Real plugin startup passed. The listener saw 29/First through tick 3, 31/Second on tick 4 and manual refresh on tick 5. Independent profile decline counter survived host write and disk reopen. |
+
+For a source checkout at `$VISE` and a disposable build directory `$HOST` use the following Linux commands.
+
+```bash
+cmake -S "$VISE" -B "$HOST" -G Ninja -DVISE_BUILD_CORE=ON -DVISE_BUILD_HOSTS=ON -DVISE_BUILD_LUAU_PLUGIN=ON -DVISE_BUILD_LUAU_TESTS=ON
+cmake --build "$HOST" -j4
+ctest --test-dir "$HOST" -R 'luau_ecosystem_(unit|story|events|storage|require_and_config|module_reload|directory_watch|hot_reload|timers_hashes)$'
+"$HOST/hosts/mod-test/vise-mod-test" scripts --lib "$VISE/scripts/lib" --plugin "$HOST/plugins/luau/libvise-luau.so" --tests tests/vise --verbose --natives "$VISE/profiles/natives.1.0.2.1.json"
+python tools/host_probe.py "$VISE" "$HOST"
+src="$VISE/plugins/luau/src"
+g++ -std=c++20 -O2 -I"$src" tools/storage_probe.cpp "$src/storage.cpp" -o "$HOST/probe"
+"$HOST/probe" "$HOST/new-empty-probe-directory"
+```
+
+### Measured cost and rollback
+
+Three alternating `node tests/context/run.mjs trials performance` runs per revision used 10,000 searches and 181,071 simulated dispatch ticks each. Median of run means was 0.0515 ms at the planning commit and 0.0518 ms in development. Median p95 was 0.1148 and 0.1162 ms respectively. Median time for 3,600 pickup HUD frames rose from 42.75 to 48.49 ms, with development ranging from 44.52 to 54.99 ms. Investigate this variable result before drawing performance conclusions. Stationary blip writes stayed zero over 600 ticks. This does not measure live spawns.
+
+The tagged C++ storage implementation averaged 163, 324 and 379 microseconds per set over 100 writes at 551, 30,809 and 61,609 bytes. A second run measured 109, 291 and 482 microseconds respectively. With synthetic 500-byte rows it refused row 128 and preserved 65,207 bytes. Key 257 was rejected. These are Linux whole-store replacement costs. The career path writes on events, without per-frame history scans. Existing safety checkpoints remain. The default cap, multi-key receipt consistency and a crash between a cash credit and the profile write remain blockers for unrestricted career growth. Never retry an ambiguous credit.
+
+**Rollback in fixtures.** Stop the watcher and close the host. Preserve the current fixture before recovery. Use the matching generated installer's option 3 for managed rollback. Restore the complete pre-test scripts tree for manual overlays, including shared libraries, receipts, settings and both stores. Restore the corresponding disposable story files together. Compare to the backup byte for byte. Keep generated companion files out of the restored tree. Do not copy the marked candidate into an ordinary installation. Owner approval is still required before deployment, merge or release.
+
 ## Open checks
 
 | Area | What remains |
@@ -63,7 +124,7 @@ Membership rework, service banner themes/flair, RydeTaxi/RydeVan/VIP, gameplay p
 | Compatibility | Verify a clean manual install with VISE 0.9.7 and check that version labels match the published build. |
 | Performance | Compare first and later passenger spawns on matched routes. Track [VISE Menu warnings](../performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
 | Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
-| Packaging | Resolve the old ZIP builderâ€™s 0.5.1 check against the 0.5.1-R1 installer version. The public ZIP is a manual install. Preserve rollback fixtures and published archives. |
+| Packaging | R1 recognition and offline ZIP creation passed. Verify the final candidate on Windows after approval. |
 
 ## Scope and evidence
 

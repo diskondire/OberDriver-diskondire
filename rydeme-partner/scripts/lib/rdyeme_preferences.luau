@@ -59,6 +59,9 @@ end
 local length=if ok and type(t)=="table" then t.length else nil
 P.values.length=if length=="Short" or length=="Long" then length else "Any"
 local normal=P.values
+-- External changes are session overrides until closed-game synchronization.
+local underlying={}
+local applied={}
 local function applyRules()
     local f,c=config.fares,config.career
     f.base,f.perKm,f.minimum=normal.baseFare,normal.perKm,normal.minimum
@@ -86,6 +89,7 @@ end
 local function save(global)
     if Profiles.dev() and not global then return true end
     local copy=table.clone(normal)
+    for key,value in underlying do copy[key]=value end
     if Profiles.id==2 then
         secondary=snapshot()
         local ok2,result=pcall(vise.storage.set,extraKey,secondary)
@@ -117,6 +121,7 @@ function P.switch(old,reset)
 end
 function P.configure(i,direction)
     local function set(k,v)
+        underlying[k]=nil
         normal[k]=v
         if testing then testing[k]=v end
     end
@@ -179,5 +184,89 @@ function P.policy(name)
     p.floor=rule[2]
     p.factor=rule[3]
     return table.freeze(p)
+end
+-- The optional settings VM only supplies data. Never read live profile edits here.
+P.status="Phone defaults / saved"
+P.lastReload="Never"
+P.messages={}
+local pending=nil
+local function valid(item,v)
+    if not item[5] then return type(v)=="boolean" end
+    return type(v)=="number" and v%1==0 and item[5]<=v and v<=item[6]
+end
+local function validate(data)
+    if type(data)~="table" or type(data.settings)~="table" or type(data.messages)~="table" then return false end
+    local keys={}
+    for _,item in P.items do keys[item[1]]=item end
+    for k,pair in data.settings do
+        local item=keys[k]
+        if not item or type(pair)~="table" or not valid(item,pair.old) or not valid(item,pair.value) then return false end
+    end
+    if next(data.settings) then
+        for key in keys do if not data.settings[key] then return false end end
+    end
+    for key,lines in data.messages do
+        if key~="waiting" and key~="door" and key~="walking" and key~="group" then return false end
+        if type(lines)~="table" or #lines<1 or #lines>12 then return false end
+        local seen={}
+        for i,line in lines do
+            if type(i)~="number" or i%1~=0 or i<1 or i>#lines or type(line)~="string" or #line>96
+                or not line:find("%S") or line:find("[^ -~]") or seen[line] then return false end
+            seen[line]=true
+        end
+        for i=1,#lines do if not lines[i] then return false end end
+    end
+    return true
+end
+function P.listen()
+    if not vise.events or not vise.events.on then return end
+    vise.events.on("rdyeme.config.v1",function(data)
+        if not validate(data) then
+            if P.status~="Invalid configuration" then vise.log("[RydeME] Invalid configuration") end
+            P.status="Invalid configuration"
+            pending=nil
+            return
+        end
+        pending=data
+        P.status="Pending safe reload"
+    end)
+    P.reload()
+end
+function P.reload()
+    if not vise.events or not vise.events.emit then P.status="No companion" return end
+    local ok,n=pcall(vise.events.emit,"rdyeme.reload.v1",true)
+    if not ok or n==0 then P.status="No companion response" end
+end
+function P.refresh(now,busy)
+    if not pending or busy then return end
+    local data=pending
+    pending=nil
+    local changes={}
+    for key,pair in data.settings do
+        local current=normal[key]
+        local prior=applied[key]
+        if pair.value~=pair.old or prior~=nil then
+            if current==pair.old or current==pair.value or current==prior then
+                changes[key]=pair.value
+            else
+                P.status="Conflict: "..key
+                return
+            end
+        end
+    end
+    for k,v in changes do
+        if data.settings[k].old~=v then
+            if underlying[k]==nil then underlying[k]=normal[k] end
+            applied[k]=v
+        else
+            underlying[k],applied[k]=nil,nil
+        end
+        normal[k]=v
+        if testing then testing[k]=v end
+    end
+    applyRules()
+    P.messages=data.messages
+    P.status="Companion loaded"
+    P.lastReload=math.floor(now).."s into session"
 end
 return P

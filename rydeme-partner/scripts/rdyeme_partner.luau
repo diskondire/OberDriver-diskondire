@@ -33,6 +33,8 @@ local Career=require("rdyeme_career")
 local Profiles=require("rdyeme_profiles")
 local survey = require("rdyeme_survey")
 survey.finished=true -- automatic live profiling was limited to dev.1
+local Pref=require("rdyeme_preferences")
+Pref.listen()
 local ready = false
 local start_at: number? = nil
 local had_shift = false
@@ -249,6 +251,7 @@ vise.on_tick(function(dt)
     end
     GameUI.update()
     U.game_clock_tick()
+    if Pref.status=="Pending safe reload" then Pref.refresh(U.clock,Ride.trip()~=nil or Offer.pending()) end
     if Stats.tick() then
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
@@ -355,4 +358,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v0.5.1-R1 loaded (armaku base 0.5.0), session %d", Text.TITLE, Pick.session))
+vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rdyeme_config").version, Pick.session))

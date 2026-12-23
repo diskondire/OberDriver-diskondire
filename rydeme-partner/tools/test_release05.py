@@ -1,6 +1,6 @@
 """Exercise the public ZIPs in isolated VISE folders."""
 from pathlib import Path
-import json, runpy, tempfile, zipfile
+import hashlib, json, runpy, tempfile, zipfile
 root=Path(__file__).resolve().parents[2]
 
 def load(version, folder):
@@ -16,8 +16,8 @@ def test():
         old,new=load('0.4.0',t),load('0.5.0',t)
         files=new['package']()[1]
         assert len(files)==76
-        for n,data in files.items():
-            assert data==(root/'rydeme-partner/scripts'/n).read_bytes()
+        expected=json.loads((root/'rydeme-partner/tools/baselines/0.5.0.json').read_bytes())
+        assert {n: hashlib.sha256(data).hexdigest() for n,data in files.items()} == expected
         for scenario in ('clean','upgrade','custom'):
             game=t/scenario
             s=game/'scripts'

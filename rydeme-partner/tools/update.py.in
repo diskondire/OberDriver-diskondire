@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -278,6 +278,36 @@ def apply(root, action):
 
 
 SCHEMA = @SCHEMA@
+HINTS = @HINTS@
+GROUPS = {
+    "Gameplay": ("speed","turns","damage","recover","strict","journey","waitPercent","window","boardLimit"),
+    "Pricing": ("baseFare","perKm","minimum","farePercent","tipMax"),
+    "Penalties": ("latePercent","cancelBefore","cancelAboard","cooldown","rollover","destroyed"),
+    "Notifications": ("hitDetails","hud","card","humour"),
+    "Appearance": ("chooseEveryOpen","daylight"),
+    "Diagnostics": ("developer",),
+}
+
+
+def parse_ini(original, complete=False):
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.optionxform = str
+    cfg.read_string(original.decode("utf-8-sig"))
+    groups = {"Settings": tuple(SCHEMA)} if "Settings" in cfg else GROUPS
+    if set(cfg.sections()) != set(groups) | {"LastSync"} or cfg.defaults():
+        raise ValueError("Missing or unknown settings section")
+    result = {}
+    for section, keys in {**groups, "LastSync": tuple(SCHEMA)}.items():
+        if set(cfg[section]) - set(keys) or (complete and set(cfg[section]) != set(keys)):
+            raise ValueError("Incomplete or unknown setting in " + section)
+        for key in cfg[section]:
+            rule = SCHEMA[key]
+            get = cfg.getboolean if type(rule[0]) is bool else cfg.getint
+            value = get(section,key)
+            if len(rule)>1 and not rule[1]<=value<=rule[2]:
+                raise ValueError(f"{key} must be between {rule[1]} and {rule[2]}")
+            result.setdefault(key, {})["old" if section=="LastSync" else "value"] = value
+    return result
 
 
 def sync_settings(root):
@@ -287,20 +317,21 @@ def sync_settings(root):
     scripts = Path(root) / "scripts"
     path, ini = scripts / NEW_DATA, scripts / "RydeME.ini"
     raw, original = read(path), read(ini)
-    profile = json.loads(raw) if raw is not None else {}
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate profile keys. Preserve both files.")
+        return result
+    if raw is not None and len(raw) > 65536:
+        raise ValueError("Profile exceeds default VISE storage.")
+    profile = json.loads(raw, object_pairs_hook=unique) if raw is not None else {}
     if not isinstance(profile, dict) or not isinstance(profile.get("pro_settings_v1", {}), dict):
         raise ValueError("Unreadable settings. Both files left unchanged.")
+    if len(profile) >= 256 and "pro_settings_v1" not in profile:
+        raise ValueError("No VISE key available for settings.")
     values = profile.get("pro_settings_v1", {})
-    cfg = configparser.ConfigParser(interpolation=None)
-    cfg.optionxform = str
-    if original is not None:
-        cfg.read_string(original.decode("utf-8-sig"))
-        if set(cfg.sections()) != {"Settings", "LastSync"} or cfg.defaults():
-            raise ValueError("Expected Settings and LastSync sections.")
-        for section in cfg.sections():
-            if set(cfg[section]) - SCHEMA.keys():
-                raise ValueError("Unknown setting in " + section)
-    lines, changed = [], False
+    edits = parse_ini(original) if original is not None else {}
+    lines, changed = {}, False
     legacy = dict(baseFare=5,perKm=8,minimum=8,tipMax=50,farePercent=100)
     if not values.get("economy6") and all(values.get(k)==v for k,v in legacy.items()):
         values = dict(values)
@@ -315,14 +346,9 @@ def sync_settings(root):
             current = default
         chosen = current
         if original is not None:
-            try:
-                get = cfg.getboolean if type(default) is bool else cfg.getint
-                old = get("LastSync",key,fallback=current)
-                edited = get("Settings",key,fallback=old)
-            except ValueError as exc:
-                raise ValueError("Invalid value for " + key) from exc
-            if len(rule)>1 and not rule[1]<=edited<=rule[2]:
-                raise ValueError(f"{key} must be between {rule[1]} and {rule[2]}")
+            entry = edits.get(key,{})
+            old = entry.get("old",current)
+            edited = entry.get("value",old)
             if edited != old:
                 if current not in (old, edited):
                     raise ValueError(f"Conflict for {key}. Phone has {current}. Set the INI to that value or revert your edit first.")
@@ -330,14 +356,17 @@ def sync_settings(root):
         if chosen != current:
             changed = True
             values[key] = chosen
-        lines.append(f"{key} = {str(chosen).lower()}")
-    text = ("; Edit Settings with GTA VI closed, then run installer option 4.\n"
-            "; Leave LastSync unchanged. Boolean values are true or false.\n[Settings]\n")
-    for line,rule in zip(lines,SCHEMA.values()):
-        if len(rule)>1:
-            text += f"; Range {rule[1]} to {rule[2]}\n"
-        text += line+"\n"
-    output = (text+"\n[LastSync]\n"+"\n".join(lines)+"\n").encode()
+        lines[key] = f"{key} = {str(chosen).lower()}"
+    text = ("; With GTA VI closed, use installer option 4 to sync phone changes.\n"
+            "; The optional sync companion applies edits after the current job.\n")
+    for section, keys in GROUPS.items():
+        text += f"\n[{section}]\n"
+        for key in keys:
+            hint, unit = HINTS[key]
+            rule = SCHEMA[key]
+            bounds = f", range {rule[1]} to {rule[2]}" if len(rule)>1 else ""
+            text += f"; {hint} ({unit.strip()}, default {str(rule[0]).lower()}{bounds})\n{lines[key]}\n"
+    output = (text+"\n; Internal sync baseline. Leave unchanged.\n[LastSync]\n"+"\n".join(lines.values())+"\n").encode()
     if changed:
         profile["pro_settings_v1"] = values
         updated = json.dumps(profile,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()

@@ -120,7 +120,22 @@ local function log_failure(why: any)
     end
 end
 
+local unified=Config.unifiedFixture
+local storageFailed=false
+local function checked(text:any):Stats
+    assert(type(text)=="string" and #text<=4096,"Missing migrated counters")
+    local s=from_text(text)
+    assert(text_of(s)==text and s.rides>=0 and s.money>=0 and s.meters>=0 and s.best>=0
+        and s.day_rides>=0 and s.day_rides<=s.rides and s.day_money>=0 and s.day_money<=s.money,
+        "Invalid migrated counters")
+    return s
+end
 local slots:any={}
+if unified then
+    slots[1]=checked(P.primary())
+    if P.exists() then slots[2]=checked(P.secondary()) end
+    M.now=slots[1]
+end
 -- Preview the other slot without switching profiles, loading a new save or
 -- writing defaults. Reuse its decoded copy until the next profile switch.
 local secondaryPreview: Stats? = nil
@@ -138,7 +153,7 @@ end
 local lucia: string? = nil
 local function snapshot()
     local events=(vise :: any).events
-    if not lucia or not events or not events.emit or not P.readable() then return end
+    if unified or not lucia or not events or not events.emit or not P.readable() then return end
     local jason=if P.exists() then P.secondary() else ""
     if type(jason)~="string" then return end
     pcall(events.emit,"rdyeme.drivers.v1",{Lucia=lucia,Jason=jason})
@@ -147,6 +162,15 @@ end
 local function save()
     local s = M.now
     if P.dev() then return true end
+    if unified then
+        local key=if P.id==1 then "lucia" else "stats"
+        local done=P.update({[key]=text_of(s)})
+        if not done then
+            storageFailed=true
+            U.log("Career write failed. Stop and recover before further payments.")
+        end
+        return done
+    end
     if P.id==2 then
         local done=P.update({stats=text_of(s)})
         if done then snapshot() else U.log("Jason storage unavailable") end
@@ -166,7 +190,7 @@ local function save()
 end
 
 function M.activate(id:number,action:string?):boolean
-    if id<1 or id>3 then return false end
+    if storageFailed or id<1 or id>3 then return false end
     local old=P.id
     local reset=action=="reset" or action=="delete"
     if action=="delete" and old~=2 then return false end
@@ -178,8 +202,9 @@ function M.activate(id:number,action:string?):boolean
             changes.stats=text_of(blank)
             changes.created=action~="delete"
         end
+        if old==1 and unified then changes.lucia=text_of(blank) end
         if not P.update(changes) then return false end
-        if old==1 then
+        if old==1 and not unified then
             local previous=M.now
             M.now=blank
             if not save() then
@@ -216,12 +241,19 @@ function M.rating(): string
     return Rating.display(M.now.stars, M.now.reviews)
 end
 
+function M.storageStatus():string
+    if storageFailed then return "Write failed" end
+    if unified then return "Unified fixture" end
+    if not P.readable() or not_read then return "Read error" end
+    return if save_gen then "Story + VISE" else "Waiting for save"
+end
+
 function M.generation(): number?
     return save_gen
 end
 
 function M.current(expected: number?): boolean
-    if expected ~= save_gen then return false end
+    if storageFailed or (unified and not save_gen) or expected ~= save_gen then return false end
     local g = gameui()
     if not g or not g.save_get then return expected == nil end
     local ok, gen = pcall(g.save_get, BLOB)
@@ -356,6 +388,12 @@ function M.tick(): boolean
         return false
     end
     local first = save_gen == nil
+    if unified then
+        -- Keep the generation guard for real cash, never import another save's career.
+        save_gen=gen
+        M.last=""
+        return not first
+    end
     -- Never write the original name. Import only when the existing slot really is absent.
     if data == nil and why ~= "not_read" then
         local read, oldGen, legacy, status = pcall(g.save_get, LEGACY)

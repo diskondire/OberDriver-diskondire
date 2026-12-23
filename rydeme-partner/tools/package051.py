@@ -6,12 +6,11 @@ from pathlib import Path
 import build
 
 root = build.ROOT
-name = "RydeME-Partner-0.5.1"
-release = root / "releases/v0.5.1"
+name = "RydeME-Partner-" + build.VERSION
+release = root / "dist"
 
 
 def package():
-    assert build.VERSION == "0.5.1"
     installer = root / "dist" / (name + ".py")
     build.build(installer)
     app = runpy.run_path(str(installer))
@@ -20,8 +19,13 @@ def package():
     assert all((Path(k).suffix in (".luau", ".png") or k.endswith("-LICENSE.txt")) and Path(k).name.startswith("rdyeme_")
                and Path(k).parent.as_posix() in (".", "lib", "media") for k in files)
     content = {"scripts/" + k: v for k, v in files.items()}
-    content.update({"README.md": (release / "README.md").read_bytes(),
-                    "LICENSE": (root / "LICENSE").read_bytes(), installer.name: installer.read_bytes()})
+    # Reuse only the verified shared libraries and licences from the R1 hotfix.
+    with build.r1_archive() as archive:
+        shared = {k:archive.read(k) for k in archive.namelist() if
+                  (k.startswith("scripts/lib/") and k.endswith(".luau") and not Path(k).name.startswith("rdyeme_"))
+                  or k in ("scripts/lib/ui_kit_atlas.png", "scripts/licenses/VISE.txt", "scripts/licenses/RydeME-Partner.txt")}
+        assert len(shared) == 47
+        content.update(shared)
     path = release / (name + ".zip")
     with zipfile.ZipFile(path, "w") as archive:
         for key, data in sorted(content.items()):
@@ -32,7 +36,7 @@ def package():
         game = Path(tmp)
         archive.extractall(game)
         scripts = game / "scripts"
-        (scripts / "lib/vise_helpers.luau").write_bytes(b"fixture")
+        assert (scripts / "lib/vise_helpers.luau").is_file()
         assert build.VERSION in app["apply"](game, "2")
         assert not (scripts / ".data").exists()
         (scripts / ".data").mkdir()

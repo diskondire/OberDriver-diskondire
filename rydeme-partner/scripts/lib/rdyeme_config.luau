@@ -6,6 +6,9 @@ local labels: {[string]: string} = {
     Executive="RydeBlack", Shared="RydePool",
 }
 return {
+    -- Only the offline migration harness enables this before loading modules.
+    unifiedFixture = false,
+    version = "0.5.2-dev.1",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end

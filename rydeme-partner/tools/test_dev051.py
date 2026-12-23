@@ -11,7 +11,7 @@ def main():
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
-        for scenario in ['new','public','D2']:
+        for scenario in ['new','public','D2','R1']:
             game=root/scenario
             scripts=game/'scripts'
             for d in ['lib','media','.data']:
@@ -20,7 +20,10 @@ def main():
             (scripts/'lib/game_ui.luau').write_bytes(b'fixture')
             (scripts/'.data/rdyeme_partner.json').write_bytes(b'{"history":37}')
             (scripts/'RydeME.ini').write_bytes(b'; preserve')
-            if scenario=='public':
+            if scenario=='R1':
+                with build.r1_archive() as archive:
+                    archive.extractall(game)
+            elif scenario=='public':
                 public['apply'](game,'1')
             elif scenario=='D2':
                 for name,data in public['package']()[1].items():

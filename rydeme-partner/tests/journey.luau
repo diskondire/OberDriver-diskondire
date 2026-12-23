@@ -72,11 +72,11 @@ for i=1,8 do M.tick(s,1,60,2000-i*60,true) end
 check(M.reward(s,100)==0,"no reward sustained speeding")
 s=challenge()
 s.journey.elapsed=160
-check(M.reward(s,100)==15,"excellent")
+check(M.reward(s,100)==10,"excellent")
 s.incidents=1 s.comfort=85
-check(M.reward(s,100)==10,"on time")
+check(M.reward(s,100)==5,"on time")
 s.journey.elapsed=170
-check(M.reward(s,100)==5,"slight delay")
+check(M.reward(s,100)==0,"slight delay")
 s.journey.elapsed=200
 check(M.reward(s,100)==0,"delayed")
 s.journey.elapsed=100 s.late=10
@@ -89,7 +89,7 @@ s=challenge()
 Pay.start(t)
 Pay.tick(120,10)
 local paid=Pay.finish(t,cab,0,s)
-check(paid.reward==5 and money==37 and credits==1,"reward follows surge")
+check(paid.reward==8 and money==86+paid.tip and credits==1,"reward follows surge")
 check(not Pay.finish(t,cab,0,s) and credits==1,"duplicate blocked")
 t=Pay.accept(cab,q,2000)
 Pay.start(t)

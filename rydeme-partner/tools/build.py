@@ -4,9 +4,18 @@ import hashlib
 import json
 from pathlib import Path
 import zlib
+import re
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.1-R1"
+VERSION = json.loads((ROOT/"package.json").read_bytes())["version"]
+R1 = ROOT/"releases/v0.5.1/RydeME-Partner-0.5.1.zip"
+
+
+def r1_archive():
+    if digest(R1.read_bytes()) != "848146b065ba3dd724aab9f4eb6aec5cf0af838d7ba9ed75bddb0c815a77d819":
+        raise ValueError("R1 archive mismatch")
+    return zipfile.ZipFile(R1)
 
 
 def digest(data):
@@ -55,6 +64,13 @@ def build(output):
     if len(names)!=77 or not set(manifests[".rdyeme-0.4.0.json"]) <= names:
         raise ValueError("Incomplete 0.5 runtime")
     data = {name:(folder/name).read_bytes() for name in sorted(names)}
+    version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
+    lock = json.loads((ROOT/"package-lock.json").read_bytes())
+    if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:
+        raise ValueError("Runtime and package version mismatch")
+    with r1_archive() as archive:
+        manifests[".rdyeme-0.5.1-R1.json"] = {
+            k:digest(archive.read("scripts/"+k)) for k in manifests[".rdyeme-0.5.1.json"]}
     manifests[f".rdyeme-{VERSION}.json"] = {k:digest(v) for k,v in data.items()}
     assets = {k:base64.b64encode(v).decode() for k,v in data.items()}
     packed = zlib.compress(json.dumps([manifests,assets],sort_keys=True).encode(),9)
@@ -63,14 +79,15 @@ def build(output):
     result = template.replace("@VERSION@",VERSION).replace("@CREDITS@",repr(credits)).replace("@SHA@",digest(packed))
     # Preferences use JSON-compatible rows so the installer shares the phone defaults and bounds.
     rows = data["lib/rdyeme_preferences.luau"].decode().split("P.items={",1)[1].split("\n}",1)[0]
-    schema = {}
+    schema, hints = {}, {}
     for line in rows.splitlines():
         if line.strip().startswith("{"):
             key, label, default, hint, *limits = json.loads("["+line.strip()[1:-2]+"]")
+            hints[key] = (hint, limits[3] if limits else "true/false")
             schema[key] = (default, *limits[:2])
     if len(schema) != 27:
         raise ValueError("Incomplete INI settings")
-    result = result.replace("@SCHEMA@",repr(schema))
+    result = result.replace("@SCHEMA@",repr(schema)).replace("@HINTS@",repr(hints))
     payload = base64.b64encode(packed).decode()
     result = result.replace("@PACKAGE@", "\n".join(repr(payload[i:i+100]) for i in range(0,len(payload),100)))
     output.parent.mkdir(parents=True,exist_ok=True)

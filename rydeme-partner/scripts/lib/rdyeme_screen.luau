@@ -48,6 +48,12 @@ local pages={"Home","Ride Types","Activity","Career"}
 local page=1
 local submenu=false
 local settingsOpen=false
+local systemOpen=false
+local pluginVersion="Unknown"
+if (vise :: any).version then
+    local ok,v=pcall((vise :: any).version)
+    if ok and type(v)=="table" and type(v.version)=="string" then pluginVersion=v.version end
+end
 local Help=require("rdyeme_help")
 local updatesOpen=false
 local BODY,UPDATES,SETTINGS=0,1,2
@@ -117,6 +123,7 @@ local recent:any={}
 local function switchPage(n: number)
     safetyHome,safetyLog,achievementsOpen=false,false,false
     bookingRow=0
+    systemOpen=false
     settingsOpen,bookingOpen=false,false
     Help.close()
     configRow,restoring=0,false
@@ -211,7 +218,7 @@ local function splash(a: number)
     Phone.line(366,954,"Ready for your next shift","medium",24,WHITE,a,"center")
     panel(997,86,"primary",a)
     Phone.line(mid,1040,"Choose driver","semibold",28,WHITE,a,"center")
-    Phone.line(mid,1140,"v0.4","medium",21,GREY,a,"center")
+    Phone.line(mid,1140,"v"..Config.version,"medium",21,GREY,a,"center")
 end
 
 local navIcons={"home","car","activity","career"}
@@ -241,24 +248,37 @@ local function scrollbar(first:number,visible:number,total:number,a:number)
 end
 
 -- Keep the storage and policy indices independent of their display order.
-local settingsOrder={11,10,-1,0,8,5,1,2,3,4,6,7,9}
+local settingsOrder={11,10,-1,0,8,5,1,2,3,4,6,7,9,-3}
 local section: {[number]:string}={[1]="General",[5]="Notifications",[8]="Gameplay"}
 local function configurationCount()
     return #Pref.items-11+1
 end
 local function settings(a: number)
+    if systemOpen then
+        label(LEFT,165,"System Information",38,610,WHITE,a)
+        local rows={"RydeME Partner v"..Config.version,"VISE bundle / game: Unknown",
+            "Luau plugin: "..pluginVersion,"Profiles: "..Stats.storageStatus(),
+            "Config: "..Pref.status,"Last reload: "..Pref.lastReload,
+            "Updates: Offline / latest unknown","Check GitHub Releases manually"}
+        for i,line in rows do label(LEFT,210+i*80,line,26,610,WHITE,a) end
+        panel(930,84,"primary",a)
+        Phone.line(345,972,"Reload configuration","semibold",27,WHITE,a,"center")
+        label(LEFT,1060,"Requests the latest managed settings.",24,610,GREY,a)
+        return
+    end
     if Help.active() then Help.draw(a,label,glyph) return end
     local advanced=configRow>0
     local count=if advanced then configurationCount() else #settingsOrder
     local selected=if advanced then configRow else settingIndex
     local first=math.clamp(selected-7,1,count-9)
     label(LEFT,165,if advanced then "Configuration" else "Settings",39,610,WHITE,a)
+    right(165,"v"..Config.version,21,215,GREY,a)
     local y=190
     local hint=""
     for i=first,first+9 do
         local id=if advanced then (if i==count then -2 else i+11) else settingsOrder[i]
         local item=Pref.items[id]
-        local title=if id==-1 then "Help Centre" elseif id==0 then "Configuration" elseif id==-2 then "Restore defaults" else item[2]
+        local title=if id==-3 then "System Information" elseif id==-1 then "Help Centre" elseif id==0 then "Configuration" elseif id==-2 then "Restore defaults" else item[2]
         if not advanced and section[i] then
             y+=44
             label(LEFT,y,section[i],23,610,PINK,a)
@@ -277,7 +297,7 @@ local function settings(a: number)
         elseif restoring and on then right(y,"Confirm",24,200,PINK,a)
         else glyph("chevron",615,y,28,WHITE,a) end
         if on then
-            hint=if item then item[4] elseif id==-1 then "Answers about driving with RydeME."
+            hint=if id==-3 then "Versions, profiles and configuration" elseif item then item[4] elseif id==-1 then "Answers about driving with RydeME."
                 elseif id==0 then "Phone display, dispatch, fares and penalties"
                 elseif restoring then "Select again to reset global settings. Back cancels."
                 else "Keep driver records and booking preferences"
@@ -290,6 +310,7 @@ end
 local function changeSetting(direction:number)
     local id=if configRow==0 then settingsOrder[settingIndex]
         elseif configRow==configurationCount() then -2 else configRow+11
+    if id==-3 then systemOpen=true return end
     if id==-1 then Help.open(false) return end
     if id==0 then configRow=1 return end
     if id==13 and Profiles.dev() then
@@ -904,7 +925,8 @@ local function displayName(id:number):string
 end
 
 local function driverCards(a:number)
-    label(LEFT,94,"Select Driver",45,608,WHITE,a)
+    label(LEFT,94,"Select Driver",45,390,WHITE,a)
+    right(94,"v"..Config.version,21,210,GREY,a)
     Phone.line(LEFT,152,"Choose a driver profile to continue.","regular",24,GREY,a)
     for i=1,3 do
         if i==3 and not Pref.values.developer then break end
@@ -1453,7 +1475,8 @@ function M.back(): boolean
         skipGuide,confirmSkip=not skipGuide,false
     elseif updatesOpen then updatesOpen=false
     elseif settingsOpen then
-        if Help.active() then settingsOpen=Help.back()
+        if systemOpen then systemOpen=false
+        elseif Help.active() then settingsOpen=Help.back()
         elseif restoring then restoring=false
         elseif configRow>0 then configRow=0
         else settingsOpen=false end
@@ -1509,7 +1532,7 @@ function M.select(toggle: () -> ())
         return
     end
     if settingsOpen then
-        if Help.active() then Help.select() else changeSetting(1) end
+        if systemOpen then Pref.reload() elseif Help.active() then Help.select() else changeSetting(1) end
         return
     end
     if page==1 then
@@ -1598,6 +1621,7 @@ local function navigate()
     end
     if updatesOpen then return end
     if settingsOpen then
+        if systemOpen then return end
         local dy=if pressed(38,"DPAD_UP") then -1 elseif pressed(40,"DPAD_DOWN") then 1 else 0
         local dx=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
         if Help.active() then

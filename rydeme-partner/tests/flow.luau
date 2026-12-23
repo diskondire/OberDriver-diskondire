@@ -43,7 +43,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["RydeGo"] and lines["1 rider"] and lines["Estimated fare"] and lines["$21"] and lines["30s"],"HUD quote")
+check(lines["RydeGo / Business"] and lines["1 rider"] and lines["Estimated fare"] and lines["$52"] and lines["30s"],"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end
@@ -70,7 +70,7 @@ end
 accept() board()
 check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
-check(Ride.doing()=="ride: leave" and credits==1 and money==32 and not seated,"paid and exit")
+check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rdyeme_journal").read(1).tip and not seated,"paid and exit")
 frame()
 check(not Ride.on_ride() and Stats.now.best==1 and Stats.now.rides==1,"complete")
 open() tabs(2) move(39) selectRow()
@@ -126,8 +126,8 @@ services.mode=1
 x=-90
 waitPrompt()
 local info=Offer.peek().info
-check(info.surge==1.75 and info.bonus==16 and info.extra==77,"peak detour quote")
-check(lines["Surge 1.75x  +$16"] and lines["Stop +77s"],"quoted on HUD")
+check(info.surge==1.75 and info.bonus==39 and info.extra==77,"peak detour quote")
+check(lines["Surge 1.75x  +$39"] and lines["Stop +77s"],"quoted on HUD")
 hour=11 rain=0 demand.reset()
 frame() buttons[1]=true frame() buttons[1]=false
 check(Ride.trip().ticket.surge==1.75 and Ride.trip().record.row.extra==77 and routed==stop,"keep detour")
@@ -142,7 +142,7 @@ board()
 health=.88
 for i=200,2100,100 do x=i frame() end
 local gain=Ride.trip().record.row
-check(gain.gross==37 and gain.bonus==16 and gain.damage==6 and gain.stars<=3 and credits==2,"discount locked surged fare")
+check(gain.gross==91 and gain.bonus==39 and gain.damage==14 and gain.stars<=3 and credits==2,"discount locked surged fare")
 frame()
 health=1
 open() selectRow() close()
@@ -159,7 +159,7 @@ check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on
 local pendingBefore=#require("rdyeme_journal").queue
 selectRow()
 check(not pref.values.humour and #require("rdyeme_journal").queue<=pendingBefore,"quiet tone preference")
-move(38) move(38) selectRow()
+move(38) move(38) move(38) selectRow()
 check(lines["Journey performance"] and pref.values.journey,"enable challenge")
 back() close()
 x=0 spawned=false health=.90
@@ -181,10 +181,10 @@ pref.toggle(9)
 local before=money
 for i=200,2100,100 do x=i frame() end
 local receipt=Ride.trip().record.row
-check(receipt.reward==3 and receipt.total==35 and money==before+35 and credits==3,"challenge paid once after changing setting")
+check(receipt.reward==5 and receipt.total==57+receipt.tip and money==before+receipt.total and credits==3,"challenge paid once after changing setting")
 frame()
 open() tabs(2) selectRow()
-check(lines["Journey bonus"] and lines["+$3"],"receipt reflects bonus")
+check(lines["Journey bonus"] and lines["+$5"],"receipt reflects bonus")
 back() back() selectRow() close()
 check(not Ride.busy(),"offline after challenge")
 -- Run the skip action through the phone and check that two real impacts

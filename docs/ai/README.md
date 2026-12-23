@@ -1,5 +1,7 @@
 # AI handoffs and project context
 
+See the [local Codex handoff](local-codex-handoff.md) for the pending Windows test of 0.5.2-dev.1.
+
 Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
 
 Start with the [current README](../../README.md), [changelog](../../CHANGELOG.md) and [published downloads](https://github.com/diskondire/RydeME-Partner/releases). Check the branch and commit before relying on an older note.
