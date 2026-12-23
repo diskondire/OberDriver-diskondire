@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## [0.5.2](rydeme-partner/releases/v0.5.2/) · Windows · VISE 0.9.7
+
+- Set Group, RydePool and trip length preferences under Career. Existing membership requirements still apply.
+- Developer shifts continue after a ride, decline, cancellation or missed offer. Each booking requires acceptance. Developer fares show **No payout**.
+- Phone notifications reuse the Partner logo. Routine titles are shorter and declined bookings show just the title.
+- Going online can recover from a missed phone-close event. Failed or invalid HUD prompts retry without resetting the booking timer.
+- One download includes the Python installer and manual files. Partner modules are grouped under `scripts/lib/rydeme/`. Existing installs should use the installer to migrate and preserve rollback.
+
 ## 0.5.2-dev.9 - Notification and HUD hotfix (testing)
 
 - Removed the routine Developer title prefix and the extra line beneath Booking declined. Simulated payments keep No payout. Normal payments retain the credited amount.

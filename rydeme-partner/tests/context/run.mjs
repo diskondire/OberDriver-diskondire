@@ -12,7 +12,8 @@ try {
     const files = modules()
     files.set('rdyeme_partner','scripts/rdyeme_partner.luau')
     files.set('rdyeme_drivers','scripts/rdyeme_drivers.luau')
-    let bundle = `local vise,loaders,loaded = {},{},{}
+    let bundle = `local expectedVersion=${JSON.stringify(JSON.parse(read("package.json")).version)}
+local vise,loaders,loaded = {},{},{}
 local function require(k)
     if loaded[k]==nil then loaded[k]=assert(loaders[k],k)() end
     return loaded[k]

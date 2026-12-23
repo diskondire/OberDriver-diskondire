@@ -279,7 +279,8 @@ class Foundation(unittest.TestCase):
         self.assertIn("Latest stable v0.5.1-R10. Compatibility unconfirmed",check(fetch(data),"0.5.1-R2"))
         match=dict(release("v0.5.2"),body="Target: GTA VI 1.0.2.1 / VISE 0.9.7")
         newer=dict(release("v0.6.0"),body="Requires GTA VI 1.0.2.1 / VISE 0.9.8")
-        self.assertIn("Target match v0.5.2.",check(fetch(m.encode([newer,match]))))
+        self.assertIn("Target match v0.5.2.",check(fetch(m.encode([newer,match])),"0.5.2-dev.9"))
+        self.assertIn("No newer",check(fetch(m.encode([match])),"0.5.2"))
         self.assertIn("No newer",check(fetch(data)))
         self.assertIn("Invalid",check(fetch(b"[")))
         for code in (403,429,None):

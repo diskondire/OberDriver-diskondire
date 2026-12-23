@@ -12,7 +12,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current testing build
 
-**0.5.2-dev.9** is the local hotfix on the dev.8 baseline at `f579199` on `testing/v0.5.2-dev.7`. Keep VISE 0.9.7 and GTA VI 1.0.2.1. Use the [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. The public v0.5.1 ZIP contains runtime 0.5.1-R1.
+**0.5.2** is the [stable rollback baseline](../../rydeme-partner/releases/v0.5.2/), promoted from owner-approved dev.9 at 209ed8f. Keep VISE 0.9.7 and GTA VI 1.0.2.1. The stable ZIP includes the Python installer and manual files.
 
 Routine Developer notifications use the normal event title. Keep the test marker in logs and show **No payout** on simulated receipts. Normal payments retain the actual amount. Declines show **Booking declined** alone. Native banners reuse the registered launcher picture. Keep booking offers on the HUD and in the app.
 
@@ -79,7 +79,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
 | Compatibility | Verify a clean manual install with VISE 0.9.7 and check that version labels match the published build. |
-| Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#v052--performance-and-seat-investigation). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
+| Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#open-performance-and-seat-investigations). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
 | Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
 | Packaging | R1 and dev.1 rollback passed in Windows fixtures. Retain the actual receipt, INI pair and matching saves. |
 

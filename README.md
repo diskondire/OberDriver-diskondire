@@ -2,41 +2,34 @@
 
 # RydeME Partner
 
-**Testing build · 0.5.2-dev.9** · [Install and recover](rydeme-partner/README.md#owner-testing) · [Booking preferences](rydeme-partner/README.md#booking-preferences) · [Verification and pending gameplay checks](docs/ai/master-specification.md#current-verification)
+**RydeME Partner v0.5.2 · Windows · VISE 0.9.7**
 
-**Public download · v0.5.1 · Windows**
-
-[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.1/RydeME-Partner-0.5.1.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.1)
+[Download RydeME-Partner-0.5.2.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.2/RydeME-Partner-0.5.2.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.2) · [Repository ZIP](rydeme-partner/releases/v0.5.2/RydeME-Partner-0.5.2.zip) · [SHA-256](rydeme-partner/releases/v0.5.2/SHA256SUMS.txt)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.1 release guide](rydeme-partner/releases/v0.5.1/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
+[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.2 release guide](rydeme-partner/releases/v0.5.2/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/testing/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
 
 ## Installation
 
-RydeME Partner v0.5.1 includes the shared libraries needed to open the RydeME phone app. The manual ZIP contains one `scripts` folder with RydeME Partner, 44 VISE 0.9.7 Luau libraries, the VISE UI texture atlas and both licences. It contains no installer, profiles or settings.
+Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.7** runner. Extract `RydeME-Partner-0.5.2.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
 
-Use GTA VI 1.0.2.1 with **VISE 0.9.7** installed. This ZIP includes version-specific libraries. Do not copy them over a different VISE version.
+1. **Python installer** (recommended for upgrades). Run `python RydeME-Partner-0.5.2.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`. Check the folder, then press **1**. Reopen, select the same folder and use **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized installation or uninstalls a fresh copy.
+2. **Manual installation** (fresh installs only). Copy `Manual Installation/scripts` into the game root. Merge folders, skip identical shared files and stop on conflicts. For manual rollback use your backup. Preserve your latest data and remove only files added by the ZIP.
 
-1. Close the game and launcher. Back up the entire `scripts` folder, including hidden receipts and `.data`, and your story saves.
-2. Extract `RydeME-Partner-0.5.1.zip`. Merge its `scripts` folder into the game folder beside `vise-bundle.json`. Allow matching files to be overwritten. Keep unrelated files and folders in place.
-3. Check that `scripts/rdyeme_partner.luau` and `scripts/lib/vise_helpers.luau` exist. Launch the game and look for `phone app RydeME Partner` in `vise.log`, then open RydeME on the phone.
+Start the game and look for `v0.5.2 loaded` in `vise.log`. The optional settings companion and message template are in `Optional/`. See `README.txt` in the ZIP.
 
-**Checking your version** — The public release is **v0.5.1**. Look for `v0.5.1-R1 loaded` in `vise.log`. The phone opening screen still shows an older version number in this ZIP.
+## What's new in v0.5.2
 
-**Existing installer users** — A manual copy changes files tracked by your previous installer. Keep your backup and restore the matching scripts and receipt before using that installer again.
+- Set Group, RydePool and trip length preferences under Career. Existing membership requirements still apply.
+- Developer shifts continue after a ride, decline, cancellation or missed offer. Each booking requires acceptance. Developer fares show **No payout**.
+- Phone notifications reuse the Partner logo. Routine titles are shorter and declined bookings show just the title.
+- Going online can recover from a missed phone-close event. Failed or invalid HUD prompts retry without resetting the booking timer.
+- One download includes the Python installer and manual files. Partner modules are grouped under `scripts/lib/rydeme/`. Existing installs should use the installer to migrate and preserve rollback.
 
-**Rollback** — Close the game and launcher. Restore replaced files from your backup and remove only files added by this release. Keep your current `.data`, settings and story saves.
-
-## What's new in v0.5.1
-
-- New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
-- Passengers send short messages when they appear near pickup. If you miss a passenger or payment banner after closing the phone, check the app. Open **Home → Up → Driver updates** for the last three messages.
-- Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
-
-The ZIP contains no player records, settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
+The ZIP contains no player records, personal settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
 
 ## Booking and reward rules
 

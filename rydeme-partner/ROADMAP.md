@@ -1,6 +1,6 @@
 # Roadmap
 
-[Public release v0.5.1](releases/v0.5.1/) · [Previous release v0.5.0](releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
+[Public release v0.5.2](releases/v0.5.2/) · [Previous release v0.5.0](releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
 
 ## v0.5.1 · Compatibility and driving
 
@@ -8,7 +8,7 @@
 
 Further phone ideas include passenger replies, optional calls, milestone notices and a [support contact](https://trello.com/c/J7r1z2mI). Preserve the existing booking deadline and require an explicit driver response.
 
-## v0.5.2 · Performance and seat investigation
+## Open performance and seat investigations
 
 - Repeat matched CPU and passenger spawn tests with VISE 0.9.5 and 0.9.7. Compare idle, dispatch, menu, first spawn and subsequent Solo, Group and RydePool spawns. Separate [ped creation](https://trello.com/c/kPuvsezm) from [VISE Menu hitches](https://trello.com/c/vDhqWEM0) using the [previous measurements](../docs/testing/performance-vise-0.9.5.md#session-45).
 - Compare [upstream seat geometry](https://github.com/armaku-mods/OberDriver/blob/v0.6.0/scripts/lib/ober_cabs.luau) with live entry and exit results. Exercise motorcycles, convertibles, two-door cars, vans, XL vehicles and unusual rear layouts before expanding eligibility.
@@ -80,4 +80,4 @@ Give drivers a business balance with a transaction history. Show fares, tips, bo
 
 ## Release packaging principles
 
-Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves.
+Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Include both the Python installer and manual files in the stable ZIP. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves.

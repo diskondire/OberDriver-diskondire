@@ -34,7 +34,7 @@ def main():
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
-        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3','dev4','manual-dev4','dev5','manual-dev5','dev6','manual-dev6','dev7','manual-dev7','dev8','manual-dev8']:
+        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3','dev4','manual-dev4','dev5','manual-dev5','dev6','manual-dev6','dev7','manual-dev7','dev8','manual-dev8','dev9','manual-dev9']:
             game=root/scenario
             scripts=game/'scripts'
             for d in ['lib','media','.data']:
@@ -46,7 +46,7 @@ def main():
             if scenario=='R1':
                 with build.r1_archive() as archive:
                     archive.extractall(game)
-            elif scenario.endswith(('dev1','dev2','dev3','dev4','dev5','dev6','dev7','dev8')):
+            elif scenario.endswith(('dev1','dev2','dev3','dev4','dev5','dev6','dev7','dev8','dev9')):
                 import subprocess, io
                 version = scenario[-1]
                 commit = {"1":"5a62b293e68ea3fcc4590d787cfb0531bee8608b",
@@ -56,14 +56,15 @@ def main():
                           "5":"eaf2e2094cebdfd35f6ace87dbf525440c936ec0",
                           "6":"4f9d85844f6d4a6081d8f0e345edd6503e9b2e5f",
                           "7":"e8fe666973d6e4b096403c2e5e99179f728b12e6",
-                          "8":"f579199da938ba80c00ee21dd66d0ed2ba9497f4"}[version]
+                          "8":"f579199da938ba80c00ee21dd66d0ed2ba9497f4",
+                          "9":"209ed8ff5a347dfb0853df00650e53bdb5d6cc33"}[version]
                 archive = subprocess.check_output(["git","-C",str(build.ROOT.parent),"archive",commit,"rydeme-partner/scripts"])
                 import tarfile
                 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
                     key = f".rdyeme-0.5.2-dev.{version}.json"
                     for filename in manifests[key]:
                         (scripts/filename).parent.mkdir(parents=True,exist_ok=True)
-                        source = build.source_file(filename).relative_to(build.ROOT/"scripts").as_posix() if version in ("6","7","8") else filename
+                        source = build.source_file(filename).relative_to(build.ROOT/"scripts").as_posix() if version in ("6","7","8","9") else filename
                         (scripts/filename).write_bytes(tar.extractfile("rydeme-partner/scripts/"+source).read())
                 if not scenario.startswith('manual-'):
                     (scripts/key).write_text(json.dumps({"files":manifests[key],"from":""}))
@@ -77,7 +78,7 @@ def main():
                 (scripts/dev['DEV10']).write_text(json.dumps({'files':manifests[dev['DEV10']]}))
             (scripts/".data/rdyeme_drivers.json").write_bytes(b'{"drivers":{"version":1}}')
             (scripts/"messages.json").write_bytes(b'{"door":["Hello"]}')
-            legacy = "rydeme/config" if scenario.endswith(("dev6","dev7","dev8")) else "config" if scenario.endswith("dev5") else "RydeME" if scenario.endswith("dev4") else ""
+            legacy = "rydeme/config" if scenario.endswith(("dev6","dev7","dev8","dev9")) else "config" if scenario.endswith("dev5") else "RydeME" if scenario.endswith("dev4") else ""
             if legacy:
                 (scripts/legacy).mkdir(parents=True,exist_ok=True)
                 for n in ["RydeME.ini","messages.json"]:

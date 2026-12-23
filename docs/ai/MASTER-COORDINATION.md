@@ -22,7 +22,7 @@ The latest explicit owner decision takes precedence. Record approved changes in 
 | GitHub/Release | Integration, documented provenance, authorized release packages |
 | Trello | Individual feature cards, acceptance checklists and execution status |
 
-Assign one active implementation owner per affected file or tightly coupled change. Check actual working branches before editing; do not reset or overwrite unrelated work. Record the exact branch, commit and runtime version, rather than inferring the build from the branch name. Use a separate branch for isolated experiments. Keep private Python development installers separate from public ZIP releases. No new release, tag or gameplay scope is authorized by this document.
+Assign one active implementation owner per affected file or tightly coupled change. Check actual working branches before editing; do not reset or overwrite unrelated work. Record the exact branch, commit and runtime version, rather than inferring the build from the branch name. Use a separate branch for isolated experiments. Keep development test packages private. The approved stable ZIP includes both the Python installer and manual files. No new release, tag or gameplay scope is authorized by this document.
 
 ## Evidence and handoffs
 
