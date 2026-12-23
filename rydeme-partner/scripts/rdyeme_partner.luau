@@ -306,11 +306,12 @@ vise.on_tick(function(dt)
             local trip=Ride.trip()
             if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
             go_offline("Wanted level",Ride.offline_text())
-            Journal.notify("Dispatch suspended","Lose your wanted level",true)
+            Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
         elseif change=="cooldown" then
-            Journal.notify("Dispatch suspended",Career.status(),true)
+            local status=Career.status() or "Dispatch suspended"
+            Journal.notify("Dispatch suspended",status,true,nil,"cooldown",status:match("(%d+:%d+)$"))
         elseif change=="clear" then
-            Journal.notify("Suspension ended","Go online when ready")
+            Journal.notify("Suspension ended","Go online when ready",false,nil,"suspension_ended")
         end
     end
     guard_tick()

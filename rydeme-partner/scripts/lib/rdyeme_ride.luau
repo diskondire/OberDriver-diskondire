@@ -1422,7 +1422,7 @@ local function step(j: Job, dt: number)
         elseif stood >= STAND_WARN and not j.stand_warned then
             j.stand_warned = true
             log(string.format("the cab stands %.0f s with the fare aboard: the line says where to again", stood))
-            Journal.notify("Rider waiting","Move within 20 seconds",true)
+            Journal.notify("Rider waiting","Move within 20 seconds",true,nil,"rider_waiting","20")
             leg_line(j)
         end
         local sh = shift

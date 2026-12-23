@@ -8,7 +8,7 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    version = "0.5.2-dev.3",
+    version = "0.5.2-dev.4",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end

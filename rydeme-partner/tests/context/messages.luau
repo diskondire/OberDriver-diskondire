@@ -75,6 +75,33 @@ sample.info.kind="Solo"
 J.passenger(sample)
 J.tickBanner(false,sample)
 check(calls[#calls].body=="Hello Developer!" and J.messages[1].body==calls[#calls].body,"same expanded text")
+Pref.messages.booking_title={"Offer for {driver}"}
+Pref.messages.booking={"New: {offer}"}
+local n=#calls
+J.booking("RydeGo $22")
+J.tickBanner(false,nil)
+check(#calls==n and J.messages[1].title=="Test / Offer for Developer" and J.messages[1].body=="New: RydeGo $22","custom offer stays in app")
+Pref.messages.second_passenger_title={"Next rider"}
+sample.first=true
+J.passenger(sample)
+J.tickBanner(false,sample)
+check(calls[#calls].title=="Test / Next rider","second sender")
+for _,case in {
+    {"Dispatch suspended","dispatch_suspended_title","wanted","Lose stars"},
+    {"Dispatch suspended","dispatch_suspended_title","cooldown","Wait {time}","01:02"},
+    {"Suspension ended","suspension_ended_title","suspension_ended","Ready"},
+    {"Second pickup","second_pickup_title","second_pickup","Next {pickup}","100% Mall"},
+    {"Rider waiting","rider_waiting_title","rider_waiting","Go in {seconds}","20"},
+    {"Ride complete","ride_complete_title","payment_bonus","Bonus {bonus}","$4","+$60"},
+} do
+    Pref.messages[case[2]]={"Update"}
+    Pref.messages[case[3]]={case[4]}
+    J.notify(case[1],case[3],false,case[6],case[3],case[5])
+    J.tickBanner(false,nil)
+    local expected=case[4]:gsub("{%w+}",function() return case[5] end)
+    if case[6] then expected=case[6].." / "..expected end
+    check(calls[#calls].title=="Test / Update" and calls[#calls].body==expected and J.messages[1].body==expected,case[3])
+end
 broken=true
 for i=1,4 do J.message("Passenger","Message "..i) J.tickBanner(false,nil) end
 check(#J.messages==3 and J.messages[1].body=="Message 4" and J.messages[3].body=="Message 2","fallback and cap")

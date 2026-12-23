@@ -63,6 +63,7 @@ def build(output):
     names.add("rdyeme_drivers.luau")
     manifests[".rdyeme-0.5.2-dev.1.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.1.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.2.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.2.json").read_bytes())
+    manifests[".rdyeme-0.5.2-dev.3.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.3.json").read_bytes())
     names.update("lib/rdyeme_"+module+".luau" for module in ("passenger","behaviour","conversation"))
     if len(names)!=80 or not set(manifests[".rdyeme-0.4.0.json"]) <= names:
         raise ValueError("Incomplete 0.5 runtime")

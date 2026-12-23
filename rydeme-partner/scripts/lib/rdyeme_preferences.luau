@@ -194,6 +194,31 @@ local function valid(item,v)
     if not item[5] then return type(v)=="boolean" end
     return type(v)=="number" and v%1==0 and item[5]<=v and v<=item[6]
 end
+local messageFields={
+    passenger_title="",
+    second_passenger_title="",
+    booking_title="",
+    booking="{offer}",
+    second_pickup_title="",
+    second_pickup="{pickup}",
+    rider_waiting_title="",
+    rider_waiting="{seconds}",
+    dispatch_suspended_title="",
+    wanted="",
+    cooldown="{time}",
+    suspension_ended_title="",
+    suspension_ended="",
+    ride_complete_title="",
+    payment="",
+    payment_bonus="{bonus}",
+    payment_incentive="{incentive}",
+    payment_deductions="{fees}",
+    test_fare="{fare}",
+    waiting="",
+    door="",
+    group="",
+    walking="",
+}
 local function validate(data)
     if type(data)~="table" or type(data.settings)~="table" or type(data.messages)~="table" then return false end
     local keys={}
@@ -206,14 +231,21 @@ local function validate(data)
         for key in keys do if not data.settings[key] then return false end end
     end
     for key,lines in data.messages do
-        if key~="waiting" and key~="door" and key~="walking" and key~="group" then return false end
+        local token=messageFields[key]
+        if not token then return false end
         if type(lines)~="table" or #lines<1 or #lines>12 then return false end
         local seen={}
         for i,line in lines do
             if type(i)~="number" or i%1~=0 or i<1 or i>#lines or type(line)~="string" or #line>96
                 or not line:find("%S") or line:find("[^ -~]") or seen[line] then return false end
             local expanded=line:gsub("{driver}","Developer")
-            if #expanded>96 or expanded:find("[{}]") then return false end
+            if #expanded>(if key:sub(-6)=="_title" then 32 else 96) then return false end
+            if token~="" then
+                local stripped,count=expanded:gsub(token,"")
+                if count~=1 then return false end
+                expanded=stripped
+            end
+            if expanded:find("[{}]") then return false end
             seen[line]=true
         end
         for i=1,#lines do if not lines[i] then return false end end

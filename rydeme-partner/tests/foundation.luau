@@ -72,6 +72,9 @@ for i=1,100 do
     last=body
 end
 check(math.random()==expected,"dispatch random sequence")
+packet.messages={payment_bonus={"Missing amount"}}
+Pref.reload() Pref.refresh(11,false)
+check(Pref.status=="Invalid configuration","required notification field")
 packet.messages={waiting={"{unknown}"}}
 Pref.reload() Pref.refresh(12,false)
 check(Pref.status=="Invalid configuration" and Pref.messages.waiting[1]=="Hi","placeholder validation")

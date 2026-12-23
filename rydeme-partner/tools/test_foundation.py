@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 import build
 from check_updates import check
 import migrate_fixture as m
-from sync import Sync, messages, SOURCE
+from sync import Sync, messages, SOURCE, MESSAGE_FIELDS
 
 
 def files(folder):
@@ -139,6 +139,9 @@ class Foundation(unittest.TestCase):
         watch=Sync(scripts,self.api)
         watch.poll(lambda _:None)
         self.assertEqual(watch.cache["RydeME.ini"]["baseFare"],dict(old=44,value=44))
+        (scripts/"RydeME").mkdir()
+        ini=ini.rename(scripts/"RydeME/RydeME.ini")
+        self.assertEqual(self.api["config_path"](scripts,"RydeME.ini"),ini)
         ini.write_bytes(ini.read_bytes().replace(b"baseFare = 44",b"baseFare = 45"))
         prev=(ini.read_bytes(),baseline.read_bytes(),path.read_bytes())
         scope=sync.__globals__
@@ -166,7 +169,10 @@ class Foundation(unittest.TestCase):
         self.assertEqual(path.read_bytes(),b'{"money":2,"money":1}')
 
     def test_messages(self):
-        self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),{"door","group","walking","waiting"})
+        self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),set(MESSAGE_FIELDS))
+        for bad in ["No amount","{bonus} {bonus}","{offer}"]:
+            with self.assertRaises(ValueError):
+                messages(m.encode({"payment_bonus":[bad]}))
         self.assertEqual(messages(b'{"waiting":["Hi {driver}"]}')["waiting"],["Hi {driver}"])
         for invalid in (["{passenger}"],["{driver"],["{driver}"*11],[],[""],["  "],["a","a"],["x"*97],list(range(13)),["é"],["x\n"],[1]):
             with self.assertRaises(ValueError):
@@ -182,7 +188,8 @@ class Foundation(unittest.TestCase):
         def poll():
             return sync.poll(lambda _:None)
         self.assertFalse(poll())
-        template=folder/"messages.json"
+        (folder/"RydeME").mkdir()
+        template=folder/"RydeME/messages.json"
         template.write_bytes(b'{"door":["Hi"],"_example":false}')
         self.assertTrue(poll())
         cache=folder/".data/rdyeme_sync.json"

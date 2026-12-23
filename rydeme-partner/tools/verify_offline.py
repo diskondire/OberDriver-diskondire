@@ -152,7 +152,7 @@ def verify():
             print("PASS",version,"upgrade and exact rollback")
         apply(game,"1")
         sync = app["sync_settings"]
-        ini = game / "scripts/RydeME.ini"
+        ini = app["config_path"](game/"scripts","RydeME.ini")
         data = game / "scripts/.data/rdyeme_partner.json"
         original = data.read_bytes()
         sync(game)

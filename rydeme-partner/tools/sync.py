@@ -27,6 +27,33 @@ def unique(pairs):
     return result
 
 
+MESSAGE_FIELDS = {
+    "passenger_title": "",
+    "second_passenger_title": "",
+    "booking_title": "",
+    "booking": "{offer}",
+    "second_pickup_title": "",
+    "second_pickup": "{pickup}",
+    "rider_waiting_title": "",
+    "rider_waiting": "{seconds}",
+    "dispatch_suspended_title": "",
+    "wanted": "",
+    "cooldown": "{time}",
+    "suspension_ended_title": "",
+    "suspension_ended": "",
+    "ride_complete_title": "",
+    "payment": "",
+    "payment_bonus": "{bonus}",
+    "payment_incentive": "{incentive}",
+    "payment_deductions": "{fees}",
+    "test_fare": "{fare}",
+    "waiting": "",
+    "door": "",
+    "group": "",
+    "walking": ""
+}
+
+
 def messages(raw):
     data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
     if type(data) is not dict:
@@ -34,13 +61,17 @@ def messages(raw):
     for key in ("_instructions", "_example"):
         data.pop(key, None)
     for key, lines in data.items():
-        if key not in ("waiting", "door", "walking", "group") or type(lines) is not list or not 1 <= len(lines) <= 12:
+        if key not in MESSAGE_FIELDS or type(lines) is not list or not 1 <= len(lines) <= 12:
             raise ValueError("Invalid category or count")
         for line in lines:
             if type(line) is not str or not line.strip() or not line.isascii() or not line.isprintable():
                 raise ValueError("Invalid passenger text")
             expanded = line.replace("{driver}", "Developer")
-            if len(line)>96 or len(expanded)>96 or "{" in expanded or "}" in expanded:
+            token = MESSAGE_FIELDS[key]
+            limit = 32 if key.endswith("_title") else 96
+            if token and expanded.count(token) != 1:
+                raise ValueError("Missing or repeated notification field")
+            if len(expanded)>limit or "{" in expanded.replace(token,"") or "}" in expanded.replace(token,""):
                 raise ValueError("Invalid passenger text")
         if len(set(lines)) != len(lines):
             raise ValueError("Duplicate variant")
@@ -55,14 +86,15 @@ class Sync:
 
     def poll(self, pause=time.sleep):
         metadata = self.api["BASELINE"]
-        paths = [self.folder/name for name in ("RydeME.ini","messages.json",metadata)]
+        paths = {key:self.api["config_path"](self.folder,key) for key in ("RydeME.ini","messages.json")}
+        paths[metadata] = self.folder/metadata
         self.api["inspect"](self.folder/".data")
         def sample():
             result = {}
-            for path in paths:
+            for key,path in paths.items():
                 if self.api["inspect"](path):
                     with path.open("rb") as f:
-                        result[path.relative_to(self.folder).as_posix()] = f.read(65537)
+                        result[key] = f.read(65537)
             return result
         files = sample()
         # A fresh watcher must not replay a stale cache after both sources disappeared.

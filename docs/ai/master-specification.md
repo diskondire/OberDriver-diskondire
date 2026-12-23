@@ -10,7 +10,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 - [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
 - [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
-## Current private build - 0.5.2-dev.3
+## Current private build - 0.5.2-dev.4
+
+Private branch `testing/v0.5.2-dev.4` extends dev.3. Keep editable settings and [phone templates](../../rydeme-partner/messages.json) together under `scripts/RydeME/`. See the [owner guide](../../rydeme-partner/README.md#settings-and-passenger-messages). Preserve native banner filtering, the in-app offer, explicit acceptance, monetary values, Developer labels and future-event-only updates. All 51 offline suites, 11 trace checks, eight foundation tests and ten installer scenarios passed. A disposable copy restored 224 files exactly. Live custom banner delivery still needs observation.
+
+## Previous private build - 0.5.2-dev.3
 
 Local branch `testing/v0.5.2-dev.3` starts from dev.2 at `4291e85`. Developer now uses continuous dispatch. Completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures, require explicit acceptance and preserve simulation-only earnings. Keep at least three seconds after a decline to choose Go offline. Existing mission, safety and vehicle checks still apply. See [owner testing](../../rydeme-partner/README.md#owner-testing) and [profile regression](../../rydeme-partner/tests/profiles.luau).
 

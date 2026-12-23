@@ -1,5 +1,9 @@
 # RydeME Partner
 
+## 0.5.2-dev.4 - Private phone customization
+
+- Configure all Partner phone notification titles and bodies in `scripts/RydeME/messages.json`. The watcher and installer support `RydeME.ini` alongside it.
+
 ## 0.5.2-dev.3 - Private Developer hotfix
 
 - Developer stays online after completion, decline, expiry or cancellation. Use Home to go offline between requests. No real payout.

@@ -36,6 +36,7 @@ function J.clearMessages()
     pending=nil
     table.clear(J.messages)
 end
+local render
 local function record(title,body,uiOnly,rider)
     if type(body)~="string" or body=="" then return end
     if P.dev() then title="Test / "..title end
@@ -46,7 +47,7 @@ local function record(title,body,uiOnly,rider)
     U.log("Driver updates / "..title.." / "..body)
 end
 function J.booking(body)
-    record("New booking",body,true,nil)
+    record(render("booking_title","New booking"),render("booking",body,body),true,nil)
 end
 function J.message(title,body,rider)
     record(title,body,false,rider)
@@ -110,11 +111,20 @@ local function choose(key)
     last[key]=table.remove(bag)
     return last[key]
 end
+-- Format once before the feed/banner split. Never re-parse inserted user or game text.
+render=function(key,fallback,field)
+    if not Pref.messages[key] then return fallback end
+    local text=choose(key):gsub("{(%w+)}",function(name)
+        return if name=="driver" then P.name() else field
+    end)
+    if #text>96 or text:find("[{}]") then return fallback end
+    return text
+end
 function J.passenger(j)
     local key=if j.info.kind=="Group" and not j.reduced then "group" elseif j.porch then "door"
         elseif j.walking then "walking" else "waiting"
     local body=choose(key):gsub("{driver}",P.name())
-    J.message(if j.first then "Second passenger" else "Passenger",body,j)
+    J.message(if j.first then render("second_passenger_title","Second passenger") else render("passenger_title","Passenger"),body,j)
 end
 local memory = {}
 local head = "pro_history_count"
@@ -152,7 +162,13 @@ function J.switch(old,reset)
         J.count,memory,writable,head,prefix=state.count,state.memory,state.writable,state.head,state.prefix
     else restore() end
 end
-function J.notify(title, detail, warning, value)
+-- Only these notices also reach the phone. Keep queue and receipt identities stable.
+local phoneTitles={
+    ["Ride complete"]="ride_complete_title", ["Dispatch suspended"]="dispatch_suspended_title",
+    ["Suspension ended"]="suspension_ended_title", ["Second pickup"]="second_pickup_title",
+    ["Rider waiting"]="rider_waiting_title",
+}
+function J.notify(title, detail, warning, value, template, field)
     -- Never rewrite financial amounts, warnings or directions.
     if Pref.values.humour and not warning then
         if title=="Booking missed" and detail=="No rating penalty" then
@@ -188,9 +204,10 @@ function J.notify(title, detail, warning, value)
             if t~="History storage unavailable" and t~="Driver rating" and t~="Ride complete" then table.remove(q,i) end
         end
     end
-    if title=="Ride complete" or title=="Dispatch suspended" or title=="Suspension ended"
-        or title=="Second pickup" or title=="Rider waiting" then
-        J.message(title,(if value then value.." / " else "")..(detail or ""))
+    local phoneTitle=phoneTitles[title]
+    if phoneTitle then
+        local body=if template then render(template,detail,field) else detail
+        J.message(render(phoneTitle,title),(if value then value.." / " else "")..(body or ""))
     end
     if #q >= 4 then table.remove(q,1) end
     q[#q+1] = {title=title,detail=detail or "",warning=warning,value=value,untilAt=0}
@@ -259,7 +276,7 @@ function J.second(s,meters)
     s.row.limit=math.ceil(C.base+math.max(0,meters)*C.perKm/1000)
     s.left,s.arrived,s.grace,s.warned,s.legLate=s.row.limit,false,false,false,0
     s.arrivedAt=nil
-    J.notify("Second pickup","1 rider aboard, head to "..s.row.via)
+    J.notify("Second pickup","1 rider aboard, head to "..s.row.via,false,nil,"second_pickup",s.row.via)
 end
 function J.time(t)
     local n=math.ceil(math.abs(t))
@@ -379,7 +396,14 @@ function J.finish(s,status,reason,result,review,rating)
     end
     if result and result.simulated then detail="Test fare $"..row.total.." / No payout" end
     if result then
-        J.notify("Ride complete",detail,false,if result.simulated then nil else "+$"..row.total)
+        local key,amount="payment",nil
+        local fees=row.late+row.damage+row.fuel
+        if result.simulated then key,amount="test_fare",row.total
+        elseif row.incentive>0 then key,amount="payment_incentive",row.incentive
+        elseif row.reward>0 then key,amount="payment_bonus",row.reward
+        elseif fees>0 then key,amount="payment_deductions",fees end
+        J.notify("Ride complete",detail,false,if result.simulated then nil else "+$"..row.total,
+            key,if amount then "$"..amount else nil)
     else
         J.notify(status,detail,true)
     end

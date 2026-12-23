@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1, 0.9.5 or 0.9.7
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports verified managed installs, manual 0.5.1-R1 and the dev.1 and dev.2 testing baselines.
+Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.3 testing baselines.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -329,12 +329,23 @@ def parse_ini(original, complete=False, baseline=None):
     return result
 
 
+def config_path(scripts, name):
+    folder = scripts / "RydeME"
+    inspect(folder)
+    current, legacy = folder / name, scripts / name
+    if inspect(legacy):
+        if inspect(current):
+            raise ValueError(f"Duplicate {name}. Keep only one editable copy.")
+        return legacy
+    return current
+
+
 def sync_settings(root):
     """Merge explicit edits while the game is closed. Never replace unrelated profile keys."""
     if not plan(root)[0]:
         raise ValueError("Install @VERSION@ first.")
     scripts = Path(root) / "scripts"
-    path, ini = scripts / NEW_DATA, scripts / "RydeME.ini"
+    path, ini = scripts / NEW_DATA, config_path(scripts,"RydeME.ini")
     metadata = scripts / BASELINE
     raw, original, previous = read(path), read(ini), read(metadata)
     if previous is not None and not previous.startswith(HEADER):
@@ -399,6 +410,8 @@ def sync_settings(root):
     baseline = HEADER + ("\n".join(lines.values())+"\n").encode()
     path.parent.mkdir(exist_ok=True)
     inspect(path.parent)
+    ini.parent.mkdir(exist_ok=True)
+    inspect(ini.parent)
     updates = []
     if changed:
         profile["pro_settings_v1"] = values
