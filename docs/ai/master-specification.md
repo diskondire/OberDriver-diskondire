@@ -14,6 +14,10 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 Local branch `testing/v0.5.2-dev.3` starts from dev.2 at `4291e85`. Developer now uses continuous dispatch. Completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures, require explicit acceptance and preserve simulation-only earnings. Keep at least three seconds after a decline to choose Go offline. Existing mission, safety and vehicle checks still apply. See [owner testing](../../rydeme-partner/README.md#owner-testing) and [profile regression](../../rydeme-partner/tests/profiles.luau).
 
+Session 91 on dev.2 recorded a forced sign-out after a decline. In session 92 VISE loaded dev.3 once with one phone registration and no script errors. The driver snapshots and INI matched the private backup. Only the Partner session counter changed in the main store. The game advanced its own save generation after resuming. Live consecutive bookings still need confirmation.
+
+Windows checks passed across 51 offline suites, 11 unchanged traces, the phone sprite check, eight installer paths and eight foundation tests. The simulated profile test failed on dev.2 after completion and passed on dev.3 across all four outcomes and manual sign-out. A disposable copy of the installed tree rolled back exactly to dev.2. The private Python installer SHA-256 is bd4a41db1b7119c2ff612c4d9e036ffcf971921ffa37816c075db1a3dd8ba12b.
+
 ## Previous private build · 0.5.2-dev.2
 
 Testing branch `testing/v0.5.2-dev.2` starts from the verified dev.1 spacing build `5a62b29`. Public rollback remains [0.5.1-R1](https://github.com/diskondire/RydeME-Partner/commit/d0818c35dae9e48d9b763c6dc0f82ba4e208defd). Both target GTA VI 1.0.2.1 with VISE 0.9.7. The new build is installed for owner testing. Sessions 90 and 91 verified startup and one idle reload. Both driver snapshots matched after the legacy duration correction. The unload storage warning and a 179 ms reload hitch remain open. No public merge or release is authorized.
