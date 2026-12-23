@@ -4,7 +4,7 @@
   "waiting": ["Hi! I'm ready when you are.", "Hey, I'm here! I'll keep an eye out for you."],
   "door": ["Hey, I'm by the entrance.", "I'll wait by the door for you."],
   "walking": ["Hey, I'm walking over now.", "On my way over. See you in a sec!"],
-  "group": ["Hey, we're both here!", "Hi! There are two of us. See you soon!"],
+  "group": ["Hey, we're here!", "Hi! We're together at pickup. See you soon!"],
   "passenger_title": ["Passenger"],
   "second_passenger_title": ["Second passenger"],
   "booking_title": ["New booking"],

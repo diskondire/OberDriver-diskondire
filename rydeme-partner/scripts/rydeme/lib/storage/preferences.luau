@@ -34,7 +34,7 @@ P.items={
     {"destroyed","Destroyed vehicle",180,"Initial suspension for vehicle loss",15,600,15,"s"},
 }
 P.booking={
-    {"group","Group bookings",true,"Two riders at one stop"},
+    {"group","Group bookings",true,"2 or 3 riders at one stop"},
     {"shared","RydePool bookings",true,"Gold and above can skip two-pickup jobs"},
 }
 local key="pro_settings_v1"

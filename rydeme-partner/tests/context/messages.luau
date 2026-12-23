@@ -118,6 +118,13 @@ Pref.messages.test_fare={"Paid {fare}"}
 J.notify("Ride complete","Test fare $42 / No payout",false,nil,"test_fare","$42")
 J.tickBanner(false,nil)
 check(calls[#calls].body=="Test fare $42 / No payout","simulation disclosure survives custom text")
+sample.info.kind,sample.info.pax,sample.first="Group",3,nil
+Pref.messages.group={"Hey, we're both here!"}
+J.passenger(sample)
+check(J.messages[1].body=="Hey, we're all here!" and Pref.messages.group[1]=="Hey, we're both here!","legacy group wording without mutation")
+Pref.messages.group={"Welcome {driver}!"}
+J.passenger(sample)
+check(J.messages[1].body=="Welcome Developer!","preserve custom group wording")
 broken=true
 for i=1,4 do J.message("Passenger","Message "..i) J.tickBanner(false,nil) end
 check(#J.messages==3 and J.messages[1].body=="Message 4" and J.messages[3].body=="Message 2","fallback and cap")

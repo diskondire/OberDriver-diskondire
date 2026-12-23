@@ -57,7 +57,8 @@ def package():
             assert (scripts / ".data" / key).read_bytes() == b'{"preserve":true}'
         assert not any((scripts / k).exists() for k in files)
     digest = build.digest(path.read_bytes())
-    (release / "SHA256SUMS").write_bytes((digest + "  " + path.name + chr(10)).encode())
+    checksums = "".join(f"{build.digest(item.read_bytes())}  {item.name}\n" for item in (installer,path))
+    (release / "SHA256SUMS").write_bytes(checksums.encode("ascii"))
     print(path.name, path.stat().st_size, digest)
 
 

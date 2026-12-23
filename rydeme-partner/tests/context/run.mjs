@@ -26,12 +26,12 @@ local experiment = true
       bundle+='loaders['+JSON.stringify(key)+'] = function()\n'+s+'\nend\n'
     }
     console.log(mode, files.size, 'modules compiled')
-    const tests = ['modules','lost_close','prompt_retry','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity']
+    const tests = ['modules','lost_close','prompt_retry','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio']
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
-      const pair=['group','party','boarding','spawn'].includes(test)
+      const pair=['group','party','boarding','spawn','trio'].includes(test)
       if(pair || ['lost_close','prompt_retry','passenger_tasks','flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
         if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
@@ -41,6 +41,12 @@ local experiment = true
         fixture+=world
       }
       if(pair) fixture+=read('tests/passengers.luau')
+      // Keep legacy two-person offers on the same three-seat test car.
+      // Preserve real availability checks and the original trace oracle.
+      if(['party','boarding','spawn'].includes(test)) fixture+=`
+local capacity=Group.capacity
+Group.capacity=function(car) return math.min(2,capacity(car)) end
+`
       const bikeRide=['bike_mount','bike_place','bike_block','bike_fail'].includes(test)
       let source=bikeRide ? 'local scenario="'+test+'"\n'+read('tests/context/bike_mount.luau') : test==='hotel_payment' ? read('tests/context/hotel_payment.luau')+'\n'+read('tests/context/integration.luau') : test==='rural' ? 'local ruralRecovery=true\n'+read('tests/context/integration.luau') : test==='matrix' ? read('tests/context/route_matrix.luau')+read('tests/context/matrix.luau') : read((own?'tests/context/':'tests/')+test+'.luau')
       if(!own) {
@@ -77,8 +83,13 @@ local experiment = true
           const rows = result[0]
           const digest = createHash('sha256').update(rows).digest('hex')
           console.log('trace',test,rows.split('\n').length,digest)
-          if (process.env.RYDE_TRACE==='verify' && JSON.parse(read('tests/context/dev1-traces.json'))[test]!==digest)
-            throw Error('passenger trace diverged from dev.1')
+          // Seating now reads each door side once. The 25 boarding cases
+          // each lose one redundant GET_NUMBER_OF_VEHICLE_DOORS call.
+          const expected = test==='boarding'
+            ? 'e2b93fc399bdc16ce897b9876f85f5ccf13a29380a8a5492e55cc83d27415e3d'
+            : JSON.parse(read('tests/context/dev1-traces.json'))[test]
+          if (process.env.RYDE_TRACE==='verify' && expected!==digest)
+            throw Error('passenger trace diverged: '+test)
         }
       } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
       const used=process.cpuUsage(cpu)

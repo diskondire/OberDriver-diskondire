@@ -74,7 +74,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
         Draw.drawing("mark",x+10,y+6,26,26,RAW)
         line(x+44,y+19,c.heading,"bold",if c.purpose then 12 else 17,145,WHITE)
-        line(x+246,y+19,if c.pax==2 then "2 riders" else "1 rider","medium",12,54,LIGHT,true)
+        line(x+246,y+19,if (c.pax or 1)>1 then c.pax.." riders" else "1 rider","medium",12,54,LIGHT,true)
         line(x+293,y+19,math.ceil(left).."s","bold",17,43,accent,true)
         Draw.rect(x+11,y+36,282,3,TRACK)
         Draw.rect(x+11,y+36,282*fraction,3,accent)
@@ -127,6 +127,7 @@ local styles: {[string]:{number}} = {
     ["Booking declined"]={icons.close,PURPLE},["Booking unavailable"]={icons.warn,PURPLE},
     ["At pickup"]={icons.pin,GREEN},["Boarding delayed"]={icons.users,AMBER},
     ["Passenger onboard"]={icons.route,GREEN},["Both riders aboard"]={icons.route,GREEN},
+    ["3 riders aboard"]={icons.route,GREEN},["2 riders aboard"]={icons.route,GREEN},
     ["1 rider aboard"]={icons.users,GREEN},["Rider 2 unavailable"]={icons.users,AMBER},
     ["Second pickup"]={icons.users,PURPLE},["Stop skipped"]={icons.route,PURPLE},
     ["Rider waiting"]={icons.clock,AMBER},["Awaiting repair"]={icons.clock,AMBER},
@@ -167,6 +168,9 @@ end
 -- Party polls seats already. Use those confirmations without any more native queries.
 local function boarding(j:any): (boolean,string)
     local p=j.party
+    if p and p.pending and p.pending>1 then
+        return true,"Wait for "..p.pending.." passengers to enter."
+    end
     if not j.dest and not j.reduced then
         if j.info.kind=="Shared" then
             if j.first then return false,"Wait for the second passenger to enter." end
@@ -235,7 +239,7 @@ function M.events(j:any,offer:any?)
         elseif tracker then
             local pair=(s.row.riders or 1)>1
             if j.phase=="leave" then
-                panel(x,y,"Drop-off",if pair then "Passengers exiting" else "Passenger exiting",icons.users,PURPLE)
+                panel(x,y,"Drop-off",j.tracker or (if pair then "Passengers exiting" else "Passenger exiting"),icons.users,PURPLE)
             elseif j.phase=="board" or (j.party and j.party.started) then
                 local both,instruction=boarding(j)
                 panel(x,y,if both then "Passengers boarding" else "Passenger boarding",

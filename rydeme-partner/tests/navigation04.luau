@@ -48,7 +48,7 @@ check(lines["Dispatch priority"] and lines["Demand sets the base wait."],"dispat
 back() move(40) selectRow()
 check(lines["Booking preferences"] and lines["Membership benefits"],"direct preferences")
 move(38) selectRow()
-check(lines["Two riders at one pickup."] and lines["Done"],"booking help")
+check(lines["2 or 3 riders at one pickup."] and lines["Done"],"booking help")
 move(40) selectRow()
 check(lines["TRIP PREFERENCE"],"Done returns to controls")
 move(37) selectRow()

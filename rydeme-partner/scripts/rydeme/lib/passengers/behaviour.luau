@@ -19,7 +19,7 @@ type Place = Pick.Place
 export type Job = {
     party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?, otherModel: string?, sibling: string?,
     boardingAt: number?, nextLookup: number?, spawnQueuedAt: number?,
-    via: Place?, first: string?, firstSeat: number?, both: boolean?,
+    via: Place?, first: string?, firstSeat: number?, third: string?, confirmed: number?, current: number?, both: boolean?,
     probe: number?, missing: number?, verifyAt: number?,
     record: any,
     info: any?,

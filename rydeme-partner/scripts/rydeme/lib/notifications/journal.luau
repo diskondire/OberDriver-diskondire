@@ -95,7 +95,7 @@ local pickupLines={
     waiting={"Hey, I'm here! I'll keep an eye out for you.", "Hi! I'm ready when you are.", "I'm here. Give me a wave when you pull up!"},
     door={"Hey, I'm by the entrance.", "I'm just outside the door. See you in a sec!", "I'll wait by the door for you."},
     walking={"Hey, I'm walking over now.", "On my way over. See you in a sec!", "Just heading over to meet you!"},
-    group={"Hey, we're both here!", "We're ready. We'll keep an eye out for you.", "Hi! There are two of us. See you soon!"}
+    group={"Hey, we're here!", "We're ready. We'll keep an eye out for you.", "Hi! We're together at pickup. See you soon!"}
 }
 -- Shuffle each category without touching the dispatch RNG. Remember text across edits.
 local seed=1
@@ -131,6 +131,11 @@ function J.passenger(j)
     local key=if j.info.kind=="Group" and not j.reduced then "group" elseif j.porch then "door"
         elseif j.walking then "walking" else "waiting"
     local body=choose(key):gsub("{driver}",P.name())
+    -- Preserve custom files, including the two old shipped examples on disk.
+    if key=="group" and j.info.pax==3 then
+        if body=="Hey, we're both here!" then body="Hey, we're all here!" end
+        if body=="Hi! There are two of us. See you soon!" then body="Hi! There are three of us. See you soon!" end
+    end
     J.message(if j.first then render("second_passenger_title","Second passenger") else render("passenger_title","Passenger"),body,j)
 end
 local memory = {}
@@ -264,7 +269,7 @@ function J.begin(ticket, info, meters,stars,reviews)
         clock("CLOCK::GET_CLOCK_HOURS"),clock("CLOCK::GET_CLOCK_MINUTES"))
     local row = {id=J.count, service=ticket.name, rate=ticket.rate, km=ticket.meters/1000,
         car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=info.destination,
-        kind=info.kind or (if info.via then "Shared" else "Solo"), riders=if ticket.pair then 2 else 1,
+        kind=info.kind or (if info.via then "Shared" else "Solo"), riders=info.pax or (if ticket.pair then 2 else 1),
         date=date, status="Interrupted", reason="No final receipt", total=0,
         gross=ticket.gross or require("rydeme/economy/pay").estimate(ticket.meters,ticket.rate*(ticket.surge or 1)),
         surge=ticket.surge or 1, bonus=info.bonus or 0, demand=info.demand or "", extra=info.extra or 0,

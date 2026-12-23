@@ -213,10 +213,15 @@ def verify():
                     previous={k[8:]:z.read(k) for k in z.namelist() if k.startswith("scripts/") and not k.endswith("/")}
             else:
                 installer=DIST / f"RdyeMePartner-{version}.py"
-                if not installer.exists():
+                manual = DIST / f"RdyeMePartner-{version}-Full.zip"
+                if installer.exists():
+                    previous = runpy.run_path(str(installer))["package"]()[1]
+                elif manual.exists():
+                    with ZipFile(manual) as archive:
+                        previous = {k:archive.read("scripts/"+k) for k in manifests[f".rdyeme-{version}.json"]}
+                else:
                     print("SKIP optional manual",version,"fixture absent")
                     continue
-                previous = runpy.run_path(str(installer))["package"]()[1]
             assert {k:hashlib.sha256(v).hexdigest() for k,v in previous.items()}==manifests[f".rdyeme-{version}.json"]
             for name, raw in previous.items():
                 (scripts / name).write_bytes(raw)

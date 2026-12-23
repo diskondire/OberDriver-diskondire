@@ -674,7 +674,7 @@ local function booking(a: number)
     local info = b.info
     local incoming = b == Offer.peek()
     local remaining = if incoming then Offer.visible(b) else 0
-    local count=if b.reduced then 1 else info.pax or 1
+    local count=if b.record then b.record.row.riders or 1 else info.pax or 1
     local heading = if incoming then "New ride request" elseif confirm then "Cancel this ride?"
         elseif Services.active and Services.active.waiting then "Awaiting repair"
         elseif Services.active then Services.active.point.kind.." stop"
@@ -692,7 +692,7 @@ local function booking(a: number)
     if rideId=="Comfort" then rideId="Economy" end
     local hasArt=rideId and Phone.menu(rideId,LEFT,236,106,77,nil,a)
     label(if hasArt then 161 else LEFT,274,info.title,if info.purpose then 27 else 43,if hasArt then 488 else 610,WHITE,a)
-    local riders=if count==1 then "1 rider" elseif info.via then "RydePool, 2 riders" else "Group of 2"
+    local riders=if count==1 then "1 rider" elseif info.via then "RydePool, 2 riders" else "Group of "..count
     local caption=b.tracker or info.note
     if b.phase=="ride" and b.record and b.record.journey and not b.record.closed then
         caption=b.record.journey.status..(if b.record.journey.traffic>=1 then ", adjusted for traffic" else "")
@@ -1258,7 +1258,7 @@ local function bookingHelp(a:number)
         label(78,y+40,detail,24,535,GREY,a)
     end
     if info then
-        item(388,"Group bookings","Two riders at one pickup.")
+        item(388,"Group bookings","2 or 3 riders at one pickup.")
         item(502,"RydePool bookings","Two pickups with one shared destination.")
         item(616,"Trip length","Favours short, long or any distance.")
         label(78,694,"Preferences do not guarantee a specific trip.",24,535,GREY,a)

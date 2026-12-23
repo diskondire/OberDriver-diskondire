@@ -54,11 +54,15 @@ function M.draw(name,s,roll,purpose)
     return if shared>0 then "Shared" else "Solo"
 end
 
-function M.eligible(cab)
-    if not config.enabled then return false end
+function M.capacity(cab)
+    if not config.enabled then return 0 end
     local v=Cabs.inspect(cab)
-    if v.reason or v.bike or v.free<2 or (v.class==12 and v.seats<=3) then return false end
-    return #Cabs.free_seats(cab,{2,1,0},true)>=2
+    if v.reason or v.bike or v.free<2 or (v.class==12 and v.seats<=3) then return 0 end
+    return math.min(v.free,#Cabs.free_seats(cab,{2,1,0},true))
+end
+
+function M.eligible(cab)
+    return M.capacity(cab)>=2
 end
 
 function M.seat(cab,ped)
@@ -97,23 +101,29 @@ function M.together(j)
         if not ok or dead~=false or not seated(j.cab,ped) then return false end
     end
     local x,y=M.seat(j.cab,a),M.seat(j.cab,b)
-    return x~=nil and y~=nil and x~=y
+    if x==nil or y==nil or x==y then return false end
+    if j.third then
+        local z=M.confirmed(j.cab,j.third)
+        return z~=nil and z~=x and z~=y
+    end
+    return true
 end
 
 function M.watch(j,keep)
     if U.clock<(j.probe or 0) then return nil end
     j.probe=U.clock+0.25
-    local a=j.first
-    if not U.exists(a) then return "First rider missing" end
-    local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",a,true)
-    if ok and dead then return "First rider lost" end
-    if seated(j.cab,a) then
-        j.missing=nil
-        keep(a)
-    else
-        j.missing=j.missing or U.clock
-        if U.clock-j.missing>=2 then return "First rider left" end
+    local missing=false
+    for i=1,if j.third then 2 else 1 do
+        local a=if i==1 then j.first else j.third
+        if not U.exists(a) then return if i==1 then "First rider missing" else "Third rider missing" end
+        local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",a,true)
+        if ok and dead then return if i==1 then "First rider lost" else "Third rider lost" end
+        if seated(j.cab,a) then keep(a) else missing=true end
     end
+    if missing then
+        j.missing=j.missing or U.clock
+        if U.clock-j.missing>=2 then return if j.third then "Passenger left" else "First rider left" end
+    else j.missing=nil end
     return nil
 end
 return M

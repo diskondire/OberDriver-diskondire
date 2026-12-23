@@ -276,13 +276,13 @@ function M.walk_round(j: Job, fare: string, cab: string, seat: number, side: str
             return true
         end
     end
-    if Board.around(fare, cab, side) then
+    if Board.around(fare, cab, side, seat) then
         j.around = seat
         log(string.format("fare walks around the cab to seat %d", seat))
         return true
     end
     j.round = (j.round or 0) + 1
-    local door = Board.beside(cab, side)
+    local door = Board.beside(cab, side, seat)
     if (j.round :: number) <= ROUND_TRIES and door ~= nil and Walk.start(fare, door :: Point, 0.3) then
         j.approach = true
         log(string.format("no end of the cab is free: the game's own walk to its %s side", side))
@@ -380,8 +380,7 @@ end
 
 function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?)
     -- First rider stays owned by this job until the shared exit or any interruption.
-    if j.first then
-        local first=j.first :: string
+    local function releaseCompanion(first: string)
         Board.forget(first)
         Walk.forget(first)
         Exit.forget(first)
@@ -390,8 +389,9 @@ function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, 
         else
             Fare.lost(first)
         end
-        j.first=nil
     end
+    if j.first then releaseCompanion(j.first) j.first=nil end
+    if j.third then releaseCompanion(j.third) j.third=nil end
     if failed and not fled and j.fare ~= nil then
         Conversation.cancel(j.fare, angry)
     end

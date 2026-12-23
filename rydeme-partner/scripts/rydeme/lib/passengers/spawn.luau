@@ -18,7 +18,7 @@ local ORIGINAL=#LABEL
 local STAND={0xA98783F1,0xC6315488,0x219B88D6,0x53C5566F,0x68AA60CB,0xF65E45FB,0xA399EA23}
 
 local function log(j,p,msg)
-    U.log(string.format("group #%d rider 2 %s: %s",j.ticket.id,LABEL[p.stage],msg))
+    U.log(string.format("group #%d rider %d %s: %s",j.ticket.id,p.ordinal or 2,LABEL[p.stage],msg))
 end
 
 function Spawn.close(p)
@@ -33,8 +33,9 @@ end
 
 local function single(j,p,reason)
     Spawn.close(p)
+    if p.ordinal==3 then reason=reason:gsub("Rider 2","Rider 3"):gsub("second","third") end
     p.failed=reason
-    U.log(string.format("group #%d rider 2 unavailable after %.1fs stopped: %s",j.ticket.id,p.waited,reason))
+    U.log(string.format("group #%d rider %d unavailable after %.1fs stopped: %s",j.ticket.id,p.ordinal or 2,p.waited,reason))
 end
 
 local function reject(j,p,why)
@@ -81,9 +82,13 @@ local function ground(j,p,ref)
     return spot
 end
 
-local function occupied(j,q)
+local function occupied(j,p,q)
     local a=U.position(j.fare)
     if not a or U.distance(q,a)<CLEARANCE then return "near rider 1" end
+    if p.sibling then
+        local b=U.position(p.sibling)
+        if not b or U.distance(q,b)<CLEARANCE or U.distance(q,p.siblingSpot)<CLEARANCE then return "near rider 2" end
+    end
     local people=Peds.scan(q.x,q.y,q.z,CLEARANCE,1)
     if not people or people.err or people.size~=0 then return "ped or unknown" end
     local cars=Peds.scan(q.x,q.y,q.z,2.8,2,"MISC::_GET_VEHICLE_FROM_INDEXED_ITEM")
@@ -212,6 +217,7 @@ local function pavementAim(j,p)
         if tx<0 or (tx==0 and ty<0) then tx,ty=-tx,-ty end
     end
     local side=if p.stage==1 then SIDE_GAP else -SIDE_GAP
+    if p.ordinal==3 then side=-side end
     local aim={x=a.x+tx*side,y=a.y+ty*side,z=a.z,name=b.name,front=b.front}
     -- The pickup's precomputed wait point belongs to rider 1. Give
     -- the pavement / entrance search a new origin and no fixed wait.
@@ -370,7 +376,7 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
     -- A parked vehicle or crowd can block the original point for several
     -- seconds. Do not repeat the prop survey until they have moved clear.
     if p.lastBlock then
-        if occupied(j,p.spot) then
+        if occupied(j,p,p.spot) then
             p.nextAt=U.clock+(if parked then 0.25 else 1)
         else
             p.lastBlock=nil
@@ -392,7 +398,7 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         return
     end
     if U.clock<p.createAt then return end
-    local why=stillValid(p) or occupied(j,p.spot)
+    local why=stillValid(p) or occupied(j,p,p.spot)
     if why then
         if p.stage==ORIGINAL then
             log(j,p,"blocked / "..why)
