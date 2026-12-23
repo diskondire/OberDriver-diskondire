@@ -34,7 +34,7 @@ move(40) selectRow()
 check(P.value(3)=="Solo","force solo")
 move(40) move(40) move(40) selectRow()
 check(demand.current().rate==1,"normal demand")
-check(#P.tools==6 and P.tools[6][1]=="Demand","no automatic test loop")
+check(#P.tools==6 and P.tools[6][1]=="Demand","developer tools available")
 back() back() back()
 selectRow() close()
 check(Ride.on_shift(),"dev online")
@@ -42,6 +42,7 @@ check(P.dev(),"developer active")
 x=-90
 for i=1,150 do frame() if Offer.peek() and Offer.peek().started then break end end
 check(Offer.peek() and Offer.peek().info.kind=="Solo","dev request")
+local first=Offer.peek()
 check(Offer.peek().info.note:find("No payout"),"test warning on booking")
 frame() buttons[1]=true frame() buttons[1]=false
 x=100
@@ -52,27 +53,34 @@ frame()
 check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==count,"no native payment or story writes")
 check(Stats.now.money>0 and J.count==1 and J.read(1).total==Stats.now.money,"simulated receipt")
 check(not kv.pro_trip_1 and not kv.pro_history_count,"no receipt leak")
-for i=1,400 do frame() end
-check(not Ride.busy() and not Offer.peek(),"no automatic followup")
-open() check(lines["Generate request"],"one shot action") selectRow() close()
-for i=1,200 do frame() if Offer.peek() and Offer.peek().started then break end end
-check(Offer.peek()~=nil,"next explicit request")
-buttons[2]=true frame() buttons[2]=false
-for i=1,400 do frame() end
-check(not Ride.busy() and not Offer.peek(),"decline returns offline")
-local function generate()
-    open() selectRow() close()
-    for i=1,200 do frame() if Offer.peek() and Offer.peek().started then break end end
-    check(Offer.peek() and Offer.peek().started,"generated one")
+local function replacement(previous,reason)
+    for i=1,650 do
+        frame()
+        check(P.dev() and Ride.on_shift(),reason.." keeps Developer online")
+        local nextOffer=Offer.peek()
+        if nextOffer and nextOffer~=previous and nextOffer.started then
+            check(not Ride.trip() and nextOffer.info.kind=="Solo" and nextOffer.info.test,reason.." requires a fresh response")
+            return nextOffer
+        end
+    end
+    check(false,"missing offer after "..reason)
 end
-generate()
-for i=1,650 do frame() end
-check(not Ride.busy() and not Offer.peek(),"expiry returns offline")
-generate()
+x=-90
+local second=replacement(first,"completion")
+frame() buttons[2]=true frame() buttons[2]=false
+check(not Offer.peek(),"decline clears current offer")
+local third=replacement(second,"decline")
+local fourth=replacement(third,"expiry")
 frame() buttons[1]=true frame() buttons[1]=false
 check(Ride.trip() and Ride.driverCancel(Ride.trip()),"cancel test job")
+local fifth=replacement(fourth,"cancellation")
+Offer.respond(fifth,"decline") frame()
+check(not Offer.peek(),"phone decline clears current offer")
+table.clear(lines)
+open() check(lines["Go offline"],"manual sign out between requests") selectRow() close()
 for i=1,350 do frame() end
-check(not Ride.busy() and not Offer.peek() and credits==0,"cancellation returns offline")
+check(not Ride.busy() and not Offer.peek(),"manual sign out stops dispatch")
+check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==count and not kv.pro_history_count,"repeat offers stay isolated")
 -- Changing Shared is permitted in test mode even below Gold.
 P.defaults()
 P.cycle(1) P.cycle(1) P.cycle(1) P.seed(Stats.now)

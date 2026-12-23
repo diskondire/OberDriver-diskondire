@@ -47,7 +47,7 @@ After the first splash, choose a driver or open Settings. Select a driver card t
 - Lucia retains existing per-save totals and its cross-save receipt history. No import is required. Jason stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
 - Booking preferences and enabled ride types are separate. General driving settings are shared across profiles. A script restart highlights Lucia and waits for your selection.
 - Developer starts at Gold and 5.00. Selecting a level or rating seeds simulated totals. Completed test rides can then change those totals. Test receipts, booking preferences and holds last only for the session. Returning to a normal profile restores normal safety enforcement. Real game actions such as getting wanted still affect the world.
-- In Developer tools, Select cycles a value. Return to Home and press **Generate request** once, then close the phone. The job ends after completion, cancellation, decline or expiry without a replacement. A failed route search can take up to 30 active seconds. Requested ride types and bookings depend on enabled ride types, rating, eligible seats and routes. Use RydeGo with two available seats for RydePool. Select Random for normal dispatch rules.
+- In Developer tools, Select cycles a value. For the public 0.5.1-R1 build only, return to Home and press **Generate request** once, then close the phone. The job ends after completion, cancellation, decline or expiry without a replacement. A failed route search can take up to 30 active seconds. Requested ride types and bookings depend on enabled ride types, rating, eligible seats and routes. Use RydeGo with two available seats for RydePool. Select Random for normal dispatch rules.
 - Reset clears career progress, ride types and booking preferences. Lucia reset affects the current story save's totals. Reset or deletion hides that profile's receipts across saves by starting a new history. Old records still consume storage. Neither operation reverses game payments. Back up data before testing.
 
 ### Profile verification
@@ -73,7 +73,7 @@ The strike fee is a minimum when damage penalties are enabled. The higher of thi
 Only a stationary stop near a detected pump with a rider on the way to the next stop counts. After five seconds the timer includes those first five seconds. This is a proxy for refuelling and can count waiting at a pump. Confirmed stops share one allowance per ride. Comfort drops once. Exceeding the allowance deducts 10% of the quoted fare once. Another 30 stopped seconds cancels the ride. Ordinary pickup deadlines still apply. Keep close to the vehicle. The mod hides its repair navigation at fuel stations. Base-game station actions are unchanged.
 
 - [ ] Try a long destination label and check the card, prompt and full phone text.
-- [ ] Decline, expire, cancel and finish separate Developer requests. Check there is no next offer until another tap.
+- [ ] Decline, expire, cancel and finish separate Developer requests. On 0.5.1-R1 only, check there is no next offer until another tap. See [owner testing](#owner-testing) for dev.3.
 - [ ] Disable RydePool at a simulated Bronze level. Check a forced RydePool request gives a reason.
 - [ ] Compare a scratch, one split impact, two separate hits and a severe first hit. Confirm no extra payment.
 - [ ] Stop at a pump briefly, then repeat past the allowance. Check comfort, receipt, timer and cancellation in separate jobs.
@@ -179,14 +179,16 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.2-dev.2 · private Windows build** · GTA VI 1.0.2.1 and VISE 0.9.7. The public ZIP above remains 0.5.1-R1. Use the development installer for this test. A manual overlay cannot restore the previous receipt.
+**0.5.2-dev.3 · private Windows build** · GTA VI 1.0.2.1 and VISE 0.9.7. The public ZIP above remains 0.5.1-R1. Use the development installer for this test. A manual overlay cannot restore the previous receipt.
+
+**Developer shifts** replace the single-request flow in the public guide. Select Developer, set your test options and choose **Home > Go online** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Go offline** on Home. Test earnings remain simulated.
 
 ### Install and recover
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
-2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.2.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
-3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.2 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in `rdyeme_config.luau`.
-4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.2 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. From a managed dev.1 installation, use dev.1 option **3** only if a second rollback to R1 is desired. A clean install rolls back to no Partner scripts.
+2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.3.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
+3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.3 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in `rdyeme_config.luau`.
+4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.3 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
 5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. Set the dev.2 baseline file aside. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
 
 ### Driver data
@@ -208,6 +210,7 @@ Run `python tools/sync.py "L:\VODKA\scripts" --watch` once from this checkout. O
 ### Owner checklist
 
 - [ ] Open the app once. Check the version, chooser, totals, safety holds and System Information. Decline an offer, then explicitly accept one. Offers stay off native banners.
+- [ ] Complete and decline successive Developer rides without signing in again. Check that Go offline stops new offers and the game balance stays unchanged.
 - [ ] In Developer, try Solo, simultaneous Group, both RydePool pickups, a blocked seat, a reduced group and a motorcycle. Check timed pickup guidance, waiting, walking, voice, boarding retries, exits, cancellation and cleanup. Try airport and hotel routes.
 - [ ] At the two Pool stops check for one passenger at a time and no repeated arrival panel. Check delayed boarding and late warnings. Compare custom messages with Driver updates with the phone open and closed.
 - [ ] Confirm zero Developer cash. On a backed-up test story, complete one normal ride. Compare the bank change, receipt and earnings once, then save and reload. Check both profiles and switch story saves. Stop on any ambiguous credit.

@@ -1,5 +1,9 @@
 # RydeME Partner
 
+## 0.5.2-dev.3 - Private Developer hotfix
+
+- Developer stays online after completion, decline, expiry or cancellation. Use Home to go offline between requests. No real payout.
+
 ## 0.5.2-dev.2 · Private owner testing
 
 - Separated passenger creation, boarding, waiting, phone use and conversations from ride coordination.

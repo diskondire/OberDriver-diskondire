@@ -382,7 +382,6 @@ end
 local function availability(a:number)
     local hold=if shown then nil else Career.status()
     local action=if shown then "Open booking" elseif hold then "View suspension"
-        elseif Profiles.dev() then (if view.online then "Cancel search" else "Generate request")
         elseif view.online then "Go offline" else "Go online"
     local paused=view.online and not shown and not hold and profile.reason~=nil
     local status=if paused then "Dispatch paused" elseif hold then "Dispatch blocked" else (if shown then (if shown==Offer.peek() then "New ride request" else "Ride in progress")

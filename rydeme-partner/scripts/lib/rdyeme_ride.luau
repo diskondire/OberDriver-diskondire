@@ -116,7 +116,7 @@ type Plan = { airport:string?, ratingRange:number?, maxRide:number?, kind: strin
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { premiumOnly:boolean?, eligibilityAt:number?, singleSent:boolean?, startedAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { premiumOnly:boolean?, eligibilityAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -421,13 +421,9 @@ local function from_cab(sh: Shift, here: Point): Point
 end
 
 local function retry_search(sh,reason)
-    if Profiles.dev() then
-        dismissed=reason
-    else
-        local wait=math.random(10,20)
-        sh.next_at=U.clock+wait
-        log("Context waiting "..wait.."s / "..reason)
-    end
+    local wait=math.random(10,20)
+    sh.next_at=U.clock+wait
+    log("Context waiting "..wait.."s / "..reason)
 end
 
 -- No route on the map: it would run from the cab, not from the pickup.
@@ -464,7 +460,7 @@ local function offer(sh: Shift, p: Plan)
     local forced=Profiles.value(3)
     if forced and forced~="Random" and p.kind~=forced then
         plan_cancel(p)
-        dismissed="No "..rideName(forced).." route / Try again"
+        retry_search(sh,"No "..rideName(forced).." route")
         return
     end
     if (p.kind~="Solo" and not Group.eligible(sh.cab))
@@ -477,12 +473,9 @@ local function offer(sh: Shift, p: Plan)
     local quote = p.quote or Tiers.choose(profile)
     if not quote then
         plan_cancel(p)
-        if Profiles.dev() then dismissed = profile.reason or "No ride types available"
-        else
-            sh.searching=nil
-            Line.off("search")
-            sh.next_at=U.clock+5
-        end
+        sh.searching=nil
+        Line.off("search")
+        sh.next_at=U.clock+5
         return
     end
     p.quote = quote
@@ -533,10 +526,6 @@ local function offer(sh: Shift, p: Plan)
     sh.lastPurpose,sh.lastPickup,sh.lastDrop=p.id,q.slot,d.slot
     p.info = card
     Offer.start(card.title .. "~n~" .. route, q, d, card)
-    if Profiles.dev() then
-        sh.singleSent=true
-        return
-    end
 end
 
 local function offer_tick(sh: Shift, dt: number)
@@ -564,7 +553,9 @@ local function offer_tick(sh: Shift, dt: number)
         log(string.format("the run of %d rides in a row ends", sh.streak))
         sh.streak = 0
     end
-    sh.offer_at = U.clock + dispatchWait(math.max(DECLINE_PAUSE,Demand.delay()) + Stats.delay(),sh.premiumOnly)
+    -- Keep Home's Go offline action reachable even with Instant test timing.
+    local delay = dispatchWait(math.max(DECLINE_PAUSE,Demand.delay()) + Stats.delay(),sh.premiumOnly)
+    sh.offer_at = U.clock + math.max(DECLINE_PAUSE,delay)
     sh.next_at = U.clock
 end
 
@@ -627,7 +618,7 @@ local function start_shift()
             if not found then dismissed=rideName(requested).." unavailable / Check Ride Types" return end
         end
     end
-    shift = { premiumOnly=Tiers.premiumOnly(check), cab = cab, startedAt=U.clock, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay(),Tiers.premiumOnly(check)) }
+    shift = { premiumOnly=Tiers.premiumOnly(check), cab = cab, streak = 0, next_at = U.clock + dispatchWait(math.max(FIRST_FARE_DELAY,Demand.delay()) + Stats.delay(),Tiers.premiumOnly(check)) }
     -- 6 s of title dragged (user 12-18)
     hud(6, Text.TITLE, 4)
     Line.hold(4.5)
@@ -692,16 +683,6 @@ local function shift_tick(dt: number)
     if sh.offered ~= nil then
         offer_tick(sh, dt)
         return
-    end
-    if Profiles.dev() then
-        if sh.singleSent then
-            dismissed="Test finished / Generate another on Home"
-            return
-        end
-        if not sh.choosing and U.clock-(sh.next_at or sh.startedAt or U.clock)>30 then
-            dismissed="No test route / Try again"
-            return
-        end
     end
     if Services.paused() then Line.off("search") return end
     if sh.ready ~= nil then

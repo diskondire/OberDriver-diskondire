@@ -55,8 +55,7 @@ local function refusal(): string?
     local hold=Career.status()
     if hold then return hold end
     if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
-    -- Generate request is a one-shot Developer action. Normal drivers can
-    -- sign in before they have a cab.
+    -- Developer presets need an eligible cab at sign-in.
     if not Profiles.dev() then return nil end
     local ped = H.player_ped()
     local veh = if ped ~= nil then H.current_vehicle(ped) else nil
