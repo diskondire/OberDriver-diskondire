@@ -1,8 +1,8 @@
 -- Development-only dispatch, progression and settlement probes.
 Stats.tick()
-local Group=require("rdyeme_group")
+local Group=require("rydeme/dispatch/group")
 local Pref=require("rydeme/storage/preferences")
-local cfg=require("rdyeme_config")
+local cfg=require("rydeme/core/config")
 math.randomseed(605)
 for _,row in {{9,10,7000},{10,41,3000},{10,42,7000},{10,45,8000},{10,48,10000}} do
     check(Group.range({rides=row[1],stars=row[2],reviews=10})==row[3],"route threshold")
@@ -32,9 +32,9 @@ for stars,odds in {0,0,15,45,75} do
     check(n==odds,"tip odds")
 end
 check(Pay.tip(100,5,0,1)==25 and Pay.tip(100,4,0,0)==5 and Pay.tip(100,3,0,1)==8,"tip ranges")
-local Demand=require("rdyeme_demand")
+local Demand=require("rydeme/dispatch/demand")
 check(Demand.quote(18,30,.99).rate==2 and Demand.quote(11,30,0).rate==1,"surge limits")
-local Journey=require("rdyeme_journey")
+local Journey=require("rydeme/driving/journey")
 local rec={journey={base=100,traffic=0,elapsed=95},comfort=100,minComfort=100}
 check(Journey.reward(rec,100)==10,"excellent")
 rec.minComfort=80

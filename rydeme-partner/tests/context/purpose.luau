@@ -1,4 +1,4 @@
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local function request()
     return C.new(dense,12,true,"Solo",500,3500,1900)
 end

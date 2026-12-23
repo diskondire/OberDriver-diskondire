@@ -1,8 +1,8 @@
 --!strict
 -- Conversation choices and timing. Voice owns playback and the turn queue.
-local U = require("rdyeme_util")
+local U = require("rydeme/core/util")
 local H = require("vise_helpers")
-local Voice = require("rdyeme_voice")
+local Voice = require("rydeme/passengers/voice")
 local call, log = U.call, U.log
 local M = {}
 type Job = { hails: boolean?, hailed: boolean?, hailed_at: number? }

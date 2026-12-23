@@ -57,7 +57,7 @@ for area,from in {dense,sparse} do
                     check(not b.pickup_only and not a.no_way_in and not b.no_way_in and Pick.distance(a,b)>400,"geometry")
                     check(a.slot~=b.slot and (a.tag~=1 or b.tag~=1) and p.probes<=36 and p.tried<=1280,"same/limit")
                     local function fits(d,category)
-                        local index=require("rdyeme_index")
+                        local index=require("rydeme/locations/index")
                         return table.find(index[category],d.slot)~=nil
                     end
                     check(fits(a,p.origin) and fits(b,p.target),"pair")

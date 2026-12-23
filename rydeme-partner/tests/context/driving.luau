@@ -1,7 +1,7 @@
-local Cabs=require("rdyeme_cabs")
-local Group=require("rdyeme_group")
+local Cabs=require("rydeme/vehicles/cabs")
+local Group=require("rydeme/dispatch/group")
 loaded.game_ui=stub()
-local Marks=loaders.rdyeme_marks()
+local Marks=loaders["rydeme/locations/marks"]()
 local slots={[0]=true}
 local starts,stops,probes=0,0,0
 local old=vise.native.call

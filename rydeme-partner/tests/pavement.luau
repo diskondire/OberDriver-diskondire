@@ -1,12 +1,12 @@
 -- Session 30, Ambrosia. Use the original pavement candidate selection,
 -- route requests, cooldown and settling for both passengers. Ground,
 -- roadside geometry and NPCs are synthetic, including all new Y points.
-local Pick=require("rdyeme_pick")
-local Spot=require("rdyeme_spot")
-local Spawn=require("rdyeme_spawn")
-local Peds=require("rdyeme_peds")
-local Clear=require("rdyeme_clear")
-local Doors=require("rdyeme_doors")
+local Pick=require("rydeme/locations/pick")
+local Spot=require("rydeme/locations/spot")
+local Spawn=require("rydeme/passengers/spawn")
+local Peds=require("rydeme/passengers/peds")
+local Clear=require("rydeme/passengers/clear")
+local Doors=require("rydeme/locations/doors")
 Pick.init(U.call,U.log)
 local lead={x=-3141.1,y=4030,z=24.7}
 local function run(mode,hz)

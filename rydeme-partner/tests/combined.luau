@@ -1,7 +1,7 @@
-local D=require("rdyeme_demand")
-local S=require("rdyeme_services")
+local D=require("rydeme/dispatch/demand")
+local S=require("rydeme/economy/services")
 local J=require("rydeme/notifications/journal")
-local C=require("rdyeme_condition")
+local C=require("rydeme/driving/condition")
 Stats.tick()
 check(D.quote(nil,nil,nil).rate==1,"no data")
 check(D.quote(11,30,2).rate==1,"invalid rain")
@@ -16,7 +16,7 @@ check(natives["MISC::GET_RAIN_LEVEL"]==4,"rain polling budget")
 local here={x=0,y=0,z=0}
 local stops=S.nearest(here)
 check(stops.Fuel and stops.Repair,"map categories")
-for _,point in ipairs(require("rdyeme_facilities")) do
+for _,point in ipairs(require("rydeme/locations/facilities")) do
     check(stops[point.kind].meters<=U.distance(here,point),"nearest")
 end
 local fuel={x=-500,y=0,z=0,name="Test",kind="Fuel"}

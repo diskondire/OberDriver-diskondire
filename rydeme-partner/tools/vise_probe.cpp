@@ -9,17 +9,11 @@ bool probe(std::filesystem::path source, std::filesystem::path fixture) {
     CHECK(!dir.path.empty());
     std::filesystem::create_directories(dir.path/"lib");
     std::filesystem::create_directories(dir.path/".data");
-    std::filesystem::create_directories(dir.path/"lib/rydeme/storage");
-    for (auto name : {"preferences.luau","stats.luau"})
-        std::filesystem::copy_file(source/"rydeme/lib/storage"/name,dir.path/"lib/rydeme/storage"/name);
-    for (auto name : {"rdyeme_profiles.luau","rdyeme_config.luau"})
-        std::filesystem::copy_file(source/"lib"/name,dir.path/"lib"/name);
-    for (auto name : {"rdyeme_career.luau","rdyeme_rating.luau","rdyeme_util.luau"})
-        std::filesystem::copy_file(source/"lib"/name,dir.path/"lib"/name);
+    std::filesystem::copy(source/"rydeme/lib",dir.path/"lib/rydeme",std::filesystem::copy_options::recursive);
     CHECK(dir.write("lib/vise_helpers.luau","return {}"));
     std::filesystem::copy_file(fixture/"career/rdyeme_partner.json",dir.path/".data/rdyeme_partner.json");
     CHECK(dir.write("rdyeme_partner.luau",R"(
-        require("rdyeme_config").unifiedFixture=true
+        require("rydeme/core/config").unifiedFixture=true
         local stats=require("rydeme/storage/stats")
         assert(stats.now.money==400 and stats.now.rides==12)
         stats.offer("decline")
@@ -33,7 +27,7 @@ bool probe(std::filesystem::path source, std::filesystem::path fixture) {
     publish("a");
     CHECK(dir.write("listener.luau",R"(
         local pref=require("rydeme/storage/preferences")
-        local config=require("rdyeme_config")
+        local config=require("rydeme/core/config")
         local tick=0
         pref.listen()
         vise.on_tick(function()

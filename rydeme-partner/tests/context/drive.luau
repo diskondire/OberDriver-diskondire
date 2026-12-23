@@ -5,7 +5,7 @@ loaded.vise_helpers.entity_coords=function(ped)
     local d=if ped=="cab" or ped=="player" then point else pickup
     return true,d.x,d.y,d.z
 end
-loaded.rdyeme_donor.get=function() return "donor" end
-require("rdyeme_config").groups.enabled=false
-require("rdyeme_survey").finished=true
+loaded["rydeme/passengers/donor"].get=function() return "donor" end
+require("rydeme/core/config").groups.enabled=false
+require("rydeme/locations/survey").finished=true
 math.randomseed(953)

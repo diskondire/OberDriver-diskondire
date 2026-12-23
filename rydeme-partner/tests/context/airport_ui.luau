@@ -1,8 +1,8 @@
 -- Model the real order: the zero-delay plan starts before the donor is held.
 local heldDonor=nil
-loaded.rdyeme_donor.get=function() return heldDonor end
-loaded.rdyeme_donor.tick=function() heldDonor="donor" end
-local P=require("rdyeme_profiles")
+loaded["rydeme/passengers/donor"].get=function() return heldDonor end
+loaded["rydeme/passengers/donor"].tick=function() heldDonor="donor" end
+local P=require("rydeme/career/profiles")
 point={x=-2280,y=-780,z=2}
 frame()
 local hotel=P.dev() and P.value(8)=="Hospitality"

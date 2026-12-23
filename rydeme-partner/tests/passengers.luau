@@ -2,7 +2,7 @@
 -- condition, abandonment and payment code run unchanged against this world.
 
 local second=place(600,"Library")
-local Group=require("rdyeme_group")
+local Group=require("rydeme/dispatch/group")
 local Journal=require("rydeme/notifications/journal")
 local roster,seatOf,occupants,releases,exits={},{},{},{},{}
 local target,denySpawn,waitAtExit=nil,false,false
@@ -10,33 +10,33 @@ local function vacate(p)
     if seatOf[p] then occupants[seatOf[p]]=nil end
     seatOf[p]=nil
 end
-loaded.rdyeme_marks.target=function(_,where) target=where end
+loaded["rydeme/locations/marks"].target=function(_,where) target=where end
 -- Keep the lead at the synthetic pickup by default. Run the original
 -- settling code for the companion against deterministic pedestrian paths.
-local settling=loaders.rdyeme_spot()
-loaded.rdyeme_spot.settle=function(j,d,companion)
+local settling=loaders["rydeme/locations/spot"]()
+loaded["rydeme/locations/spot"].settle=function(j,d,companion)
     if companion then return settling.settle(j,d,true) end
     j.spot=j.pickup j.door_done=true return "done"
 end
-loaded.rdyeme_clear.look=function() return false end
-loaded.rdyeme_clear.release=noop
+loaded["rydeme/passengers/clear"].look=function() return false end
+loaded["rydeme/passengers/clear"].release=noop
 Pick.fare_spot=function(q) return Pick.pavement(q) end
 local routeFrom,routeTo
-loaded.rdyeme_nav.ask=function(a,b)
+loaded["rydeme/locations/nav"].ask=function(a,b)
     routeFrom,routeTo=a,b
     return 0
 end
-loaded.rdyeme_nav.read=function()
+loaded["rydeme/locations/nav"].read=function()
     return "found",{points={routeFrom,routeTo},length=U.distance(routeFrom,routeTo)}
 end
-loaded.rdyeme_fare.release=function(p) releases[p]=(releases[p] or 0)+1 vacate(p) end
-loaded.rdyeme_exit.start=function(p)
+loaded["rydeme/passengers/fare"].release=function(p) releases[p]=(releases[p] or 0)+1 vacate(p) end
+loaded["rydeme/passengers/exit"].start=function(p)
     exits[p]=(exits[p] or 0)+1
     if not (p=="A" and waitAtExit) then vacate(p) end
 end
-loaded.rdyeme_peds.of_model=function() return roster end
-loaded.rdyeme_peds.scan=function() return {size=0} end
-loaded.rdyeme_clear.stands_on=function() return nil end
+loaded["rydeme/passengers/peds"].of_model=function() return roster end
+loaded["rydeme/passengers/peds"].scan=function() return {size=0} end
+loaded["rydeme/passengers/clear"].stands_on=function() return nil end
 loaded["rydeme/passengers/boarding"].side_of=function(_,p) return if p=="A" then "right" else "left",true end
 loaded.vise_helpers.entity_coords=function(p)
     return true,if seatOf[p] then x elseif p=="A" then 100 elseif p=="B" then 600 else x,0,0

@@ -1,9 +1,9 @@
-local index=require("rdyeme_index")
+local index=require("rydeme/locations/index")
 check(table.isfrozen(index) and table.isfrozen(index.data) and #index.data==1372*8,"immutable")
 local homes,excluded,gates=0,0,0
 for i=1,#index.data,8 do
     local r,tag=C.resolve(i)
-    local d=require("rdyeme_drops").decode(r)
+    local d=require("rydeme/locations/drops").decode(r)
     if d.home then homes+=1 end
     if (d.gate_m or 0)>=150 then gates+=1 end
     if d.no_way_in then
@@ -92,7 +92,7 @@ for _,kind in {"Solo","Group","Shared"} do
     end
 end
 x=-886
-local survey=require("rdyeme_survey")
+local survey=require("rydeme/locations/survey")
 for i=1,5000 do
     survey.tick(1/60,false,false)
     if survey.finished then break end

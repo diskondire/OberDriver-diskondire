@@ -3,12 +3,12 @@
 -- area), kept in the story save: VISE writes them as a blob of the save, so they belong to a save like the money,
 -- and a save without them starts at 0.
 
-local U = require("rdyeme_util")
+local U = require("rydeme/core/util")
 
-local Rating = require("rdyeme_rating")
-local Config = require("rdyeme_config")
-local Career=require("rdyeme_career")
-local P=require("rdyeme_profiles")
+local Rating = require("rydeme/career/rating")
+local Config = require("rydeme/core/config")
+local Career=require("rydeme/career/career")
+local P=require("rydeme/career/profiles")
 local M = {}
 M.last = "" -- session-only receipt, no save format change
 

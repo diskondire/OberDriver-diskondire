@@ -1,4 +1,4 @@
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local Pref=require("rydeme/storage/preferences")
 local J=require("rydeme/notifications/journal")
 kv.pro_trip_1={id=1,service="Comfort",rate=1.6,stars=5,status="Completed",total=34}
@@ -12,7 +12,7 @@ vise.gameui.phone.app_add=function(key,label,icon)
     if attempts==1 then return false,"invalid_arg" end
     return 7
 end
-require("rdyeme_config").groups.enabled=false
+require("rydeme/core/config").groups.enabled=false
 frame(.1) frame(.5)
 check(attempts==1,"retry is delayed")
 frame(2.1)

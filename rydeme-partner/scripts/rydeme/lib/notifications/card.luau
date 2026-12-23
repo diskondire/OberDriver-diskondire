@@ -1,13 +1,13 @@
 --!strict
 -- One sprite pass for the supplied notification design. Offer owns the
 -- deadline and input. This renderer never takes a prompt or settles a fare.
-local Config = require("rdyeme_config")
-local Draw = require("rdyeme_phone")
-local U = require("rdyeme_util")
+local Config = require("rydeme/core/config")
+local Draw = require("rydeme/ui/phone")
+local U = require("rydeme/core/util")
 local Pref = require("rydeme/storage/preferences")
-local Services = require("rdyeme_services")
+local Services = require("rydeme/economy/services")
 local Journal = require("rydeme/notifications/journal")
-local Career = require("rdyeme_career")
+local Career = require("rydeme/career/career")
 local M = {}
 local W,H = 304,180
 local RAW,WHITE,LIGHT,MUTED = {255,255,255},{247,244,255},{224,217,234},{195,182,214}

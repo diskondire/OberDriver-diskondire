@@ -94,9 +94,9 @@ class Update(unittest.TestCase):
         self.assertTrue(self.a.exists())
 
     def test_conflicts(self):
-        for name in ["ober_driver.luau","rdyeme_partner.luau","lib/rdyeme_ride.luau",self.tool.NEW,self.tool.NEW_DATA,self.tool.OLD_DATA]:
+        for name in ["ober_driver.luau","rdyeme_partner.luau","lib/rdyeme_ride.luau","lib/rydeme/rides/ride.luau",self.tool.NEW,self.tool.NEW_DATA,self.tool.OLD_DATA]:
             p = self.s/name
-            p.parent.mkdir(exist_ok=True)
+            p.parent.mkdir(parents=True,exist_ok=True)
             p.write_bytes(b"conflict")
             self.blocked("1")
             p.unlink()

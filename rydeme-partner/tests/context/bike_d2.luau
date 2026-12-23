@@ -1,4 +1,4 @@
-local Cabs=require("rdyeme_cabs")
+local Cabs=require("rydeme/vehicles/cabs")
 local old=vise.native.call
 local occupied,fail,quad=false,nil,false
 vise.native.handle_valid=function(h) return h=="other" end

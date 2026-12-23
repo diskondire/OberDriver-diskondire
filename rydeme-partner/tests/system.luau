@@ -1,4 +1,4 @@
-local version="v"..require("rdyeme_config").version
+local version="v"..require("rydeme/core/config").version
 phone=true event(0xE15DE0A1)
 check(lines[version],"version splash")
 table.clear(lines)

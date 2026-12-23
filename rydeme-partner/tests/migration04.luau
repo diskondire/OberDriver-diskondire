@@ -1,5 +1,5 @@
-local Config=require("rdyeme_config")
-local Profiles=require("rdyeme_profiles")
+local Config=require("rydeme/core/config")
+local Profiles=require("rydeme/career/profiles")
 local Pref=require("rydeme/storage/preferences")
 local names={"RydeBike","RydeLite","RydeGo","RydeXL","RydePlus","RydePlus XL","RydeBlack"}
 local function car(t)
@@ -19,18 +19,18 @@ for _,e in {false,true} do
     for _,c in {false,true} do
         local raw={Saver=true,Economy=e,Comfort=c}
         kv.pro_disabled=raw
-        local t=loaders.rdyeme_tiers()
+        local t=loaders["rydeme/dispatch/tiers"]()
         local result=car(t)
         check(result.rows[3].on==not (e and c),"merge either preference")
         check(kv.pro_disabled==raw and raw.Comfort==c and raw.Economy==e,"read only")
         check(t.toggle(result.rows[3]),"save merged toggle")
-        local restored=car(loaders.rdyeme_tiers())
+        local restored=car(loaders["rydeme/dispatch/tiers"]())
         check(restored.rows[3].on~=result.rows[3].on and kv.pro_disabled.Comfort==kv.pro_disabled.Economy,"reload")
     end
 end
 kv.pro_disabled={Saver=true,Economy=true} -- missing Comfort flag means enabled
 kv.rdyeme_second_services={Saver=false,Economy=true,Comfort=true}
-local t=loaders.rdyeme_tiers()
+local t=loaders["rydeme/dispatch/tiers"]()
 local offer=t.choose(car(t))
 check(offer.name=="Economy" and offer.rate==1 and Pay.estimate(3000,offer.rate)==29,"Comfort vehicle, Economy price")
 check(Pref.policy(offer.name).floor==10 and Config.groups.weights[offer.name][3]==25,"Economy rules")

@@ -1,37 +1,37 @@
 --!strict
 -- RydeME Partner: drive fares in any road vehicle; the phone app signs the driver in and out.
 
-local Services = require("rdyeme_services")
-local Demand = require("rdyeme_demand")
+local Services = require("rydeme/economy/services")
+local Demand = require("rydeme/dispatch/demand")
 local H = require("vise_helpers")
 local GameUI = require("game_ui")
-local U = require("rdyeme_util")
-local Text = require("rdyeme_text")
-local Tiers = require("rdyeme_tiers")
-local Pick = require("rdyeme_pick")
-local Ride = require("rdyeme_ride")
-local App = require("rdyeme_app")
-local Offer = require("rdyeme_offer")
+local U = require("rydeme/core/util")
+local Text = require("rydeme/ui/text")
+local Tiers = require("rydeme/dispatch/tiers")
+local Pick = require("rydeme/locations/pick")
+local Ride = require("rydeme/rides/ride")
+local App = require("rydeme/ui/app")
+local Offer = require("rydeme/dispatch/offer")
 local Journal = require("rydeme/notifications/journal")
 local Notice = require("rydeme/notifications/card")
 local Stats = require("rydeme/storage/stats")
-local Marks = require("rdyeme_marks")
-local Fare = require("rdyeme_fare")
-local Voice = require("rdyeme_voice")
-local Donor = require("rdyeme_donor")
-local Doors = require("rdyeme_doors")
-local Prompt = require("rdyeme_prompt")
-local Line = require("rdyeme_line")
-local Seat = require("rdyeme_seat")
+local Marks = require("rydeme/locations/marks")
+local Fare = require("rydeme/passengers/fare")
+local Voice = require("rydeme/passengers/voice")
+local Donor = require("rydeme/passengers/donor")
+local Doors = require("rydeme/locations/doors")
+local Prompt = require("rydeme/ui/prompt")
+local Line = require("rydeme/ui/line")
+local Seat = require("rydeme/vehicles/seat")
 
 local call, log = U.call, U.log
 
 local BACK_SECONDS, BACK_SHARE = 20, 0.7
 
 local noticeFault = false
-local Career=require("rdyeme_career")
-local Profiles=require("rdyeme_profiles")
-local survey = require("rdyeme_survey")
+local Career=require("rydeme/career/career")
+local Profiles=require("rydeme/career/profiles")
+local survey = require("rydeme/locations/survey")
 survey.finished=true -- automatic live profiling was limited to dev.1
 local Pref=require("rydeme/storage/preferences")
 Pref.listen()
@@ -358,4 +358,4 @@ vise.on_unload(function(_reason)
 end)
 
 Pick.load_saved()
-vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rdyeme_config").version, Pick.session))
+vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rydeme/core/config").version, Pick.session))

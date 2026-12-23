@@ -1,8 +1,8 @@
 --!strict
 -- The game's scenarios for a fare on foot: a type loaded ahead of its start, the nearest free point of the map, and
 -- whether one runs.
-local U = require("rdyeme_util")
-local Peds = require("rdyeme_peds")
+local U = require("rydeme/core/util")
+local Peds = require("rydeme/passengers/peds")
 local call, log, exists, position, distance = U.call, U.log, U.exists, U.position, U.distance
 
 local M = {}

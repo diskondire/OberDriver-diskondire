@@ -1,5 +1,5 @@
 local Pref=require("rydeme/storage/preferences")
-local cfg=require("rdyeme_config")
+local cfg=require("rydeme/core/config")
 local names={"Moto","Saver","Economy","Economy XL","Comfort","Premium","Premium XL","Executive"}
 for i,v in {{100,0,0},{25,20,55},{45,30,25},{10,70,20},{65,35,0},{70,30,0},{10,90,0},{85,15,0}} do
     local count={Solo=0,Group=0,Shared=0}
@@ -11,7 +11,7 @@ for i,v in {{100,0,0},{25,20,55},{45,30,25},{10,70,20},{65,35,0},{70,30,0},{10,9
 end
 check(Pay.estimate(0,.6)==8 and Pay.estimate(3000,1)==29,"minimum and normal fare")
 check(Group.draw("Economy XL",{rides=9},.85)=="Shared" and Group.draw("Economy XL",{rides=10},.85)=="Group","Silver halves shared weight")
-local tiers=require("rdyeme_tiers")
+local tiers=require("rydeme/dispatch/tiers")
 local choices={model="test",enabled={{name="Economy",rate=1},{name="Premium",rate=2}}}
 local function premiumCount(trips)
     Stats.now.rides=trips
@@ -45,8 +45,8 @@ back() close()
 cfg.groups.weights.Economy={0,100,0}
 loaded["rydeme/passengers/boarding"].groupRoute=function() return {{x=100,y=0,z=0}} end
 loaded["rydeme/passengers/boarding"].atDoor=yes
-loaded.rdyeme_walk.start=yes
-loaded.rdyeme_walk.tick=function() return "there" end
+loaded["rydeme/passengers/walk"].start=yes
+loaded["rydeme/passengers/walk"].tick=function() return "there" end
 local measured=1
 local original=vise.native.call
 local block=nil
@@ -136,7 +136,7 @@ movingX=102
 runUntil(function() return not Ride.on_ride() end,"neither rider boards",320)
 check(j.record.row.total==0 and j.record.row.stars==0 and releases.A==1 and releases.B==1,"both blocked no penalty")
 local normal=Pick.pavement
-local normalRead=loaded.rdyeme_nav.read
+local normalRead=loaded["rydeme/locations/nav"].read
 for _,fails in {0,1,2} do
     j=startGroup(nil)
     runUntil(function() return #roster==1 end,"first spawned",15)
@@ -146,7 +146,7 @@ for _,fails in {0,1,2} do
         if probes<=fails then return nil end
         return q
     end
-    loaded.rdyeme_nav.read=function()
+    loaded["rydeme/locations/nav"].read=function()
         if probes<=fails then return "nopath" end
         return normalRead()
     end
@@ -161,7 +161,7 @@ for _,fails in {0,1,2} do
         deliver(j)
     end
     Pick.pavement=normal
-    loaded.rdyeme_nav.read=normalRead
+    loaded["rydeme/locations/nav"].read=normalRead
 end
 j=startGroup("both")
 runUntil(function() return #entered==2 end,"waiting to board",40)

@@ -35,9 +35,9 @@ vise.native.call=function(n,sig,...)
     end
     return original(n,sig,...)
 end
-loaded.rdyeme_phone=nil
+loaded["rydeme/ui/phone"]=nil
 loaded["rydeme/notifications/card"]=nil
-local phoneDraw=require("rdyeme_phone")
+local phoneDraw=require("rydeme/ui/phone")
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
@@ -56,7 +56,7 @@ if recordScreens then
     hour=18
     assert(Tiers.toggle(Tiers.check(cab).rows[2]))
 end
-local Screen=require("rdyeme_screen")
+local Screen=require("rydeme/ui/screen")
 Screen.show(true,false)
 
 local capture=recordScreens
@@ -146,7 +146,7 @@ key("RB") snapshot(31)
 down(1) select() snapshot(32) Screen.back()
 journal.count,journal.read=savedCount,savedRead
 key("RB") key(40)
-local C=require("rdyeme_career")
+local C=require("rydeme/career/career")
 local stats=require("rydeme/storage/stats")
 local originalProgress=stats.progress
 local savedStats=stats.now
@@ -180,8 +180,8 @@ helpers.get_wanted_level=oldWanted
 Screen.back() down(1) select()
 snapshot(33)
 key(40) key(40) select() select()
-check(require("rdyeme_profiles").dev(),"developer screen rendered")
-local ride=require("rdyeme_ride")
+check(require("rydeme/career/profiles").dev(),"developer screen rendered")
+local ride=require("rydeme/rides/ride")
 local originalTrip=ride.trip
 local trip={phase="ride",ticket={name="Economy XL"},info={kind="Group",pax=2,rideId="Economy XL",title="RydeXL  Est. $83",
     pickup="Avery Pawn",destination="Ambrosia",near="0.7 km",far="4.3 km"},
@@ -192,7 +192,7 @@ ride.cancelReason=function() return "Stop safely to cancel" end
 snapshot(34)
 ride.trip,ride.cancelReason=originalTrip,originalCancel
 -- The locale atlas loads only on demand.
-local lang=next(require("rdyeme_cjk").languages)
+local lang=next(require("rydeme/ui/cjk").languages)
 phoneDraw.language(lang)
 check(paths.rdyeme_cjk=="rydeme/media/rdyeme_cjk.png","localized atlas loaded")
 phoneDraw.language(nil)
@@ -202,7 +202,7 @@ vise.gameui.picture_load=function(_,name) if name~="rdyeme_mark" then return nam
 vise.native.call=function(_,_,key,_,_,_,_,_,_,_,_,_,_,u,v)
     fallback=key=="rdyeme_ui" and u==704/1024 and v==340/1024
 end
-local oldDraw=loaders.rdyeme_phone()
+local oldDraw=loaders["rydeme/ui/phone"]()
 oldDraw.load()
 oldDraw.drawing("mark",0,0,40,40,{255,255,255})
 check(fallback,"old atlas available if new mark fails")

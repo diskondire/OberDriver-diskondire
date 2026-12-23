@@ -1,9 +1,9 @@
-local cfg=require("rdyeme_config")
+local cfg=require("rydeme/core/config")
 cfg.groups.weights.Economy={0,100,0}
 loaded["rydeme/passengers/boarding"].groupRoute=function() return {{x=100,y=0,z=0}} end
 loaded["rydeme/passengers/boarding"].atDoor=yes
-loaded.rdyeme_walk.start=yes
-loaded.rdyeme_walk.tick=function() return "there" end
+loaded["rydeme/passengers/walk"].start=yes
+loaded["rydeme/passengers/walk"].tick=function() return "there" end
 local original=vise.native.call
 local block=nil
 local movingX,leadX=102,100
@@ -45,7 +45,7 @@ end
 
 -- Test only replaces environmental answers. Group dispatch, placement, pickup,
 -- boarding, notices, the receipt and one payment run through the real mod.
-local nav=loaded.rdyeme_nav
+local nav=loaded["rydeme/locations/nav"]
 local scenario,probes,queries,drops,goal,base,groundCalls,speed,roomCalls
 local call=vise.native.call
 vise.native.call=function(n,s,a,b,c,d,...)
@@ -99,8 +99,8 @@ nav.drop=function(id)
         drops+=1
     end
 end
-loaded.rdyeme_clear.stands_on=function() return if scenario=="prop" then "crate" else nil end
-loaded.rdyeme_peds.scan=function(_,_,_,_,kind)
+loaded["rydeme/passengers/clear"].stands_on=function() return if scenario=="prop" then "crate" else nil end
+loaded["rydeme/passengers/peds"].scan=function(_,_,_,_,kind)
     if scenario=="scan error" then return {size=0,err="unknown"} end
     local taken=(scenario=="traffic" and kind==2) or (scenario=="other side" and queries==1 and kind==1)
     return {size=if taken then 1 else 0}
@@ -119,7 +119,7 @@ end
 -- volume IDs. The nav, ground, occupancy and native responses are simulated.
 for _,mode in {"pawn","gellhorn matching","gellhorn different","gellhorn failed","gellhorn floor","selkie","gellhorn replay","gellhorn blocked","gellhorn unverified"} do
     local before,coords=U.clock,loaded.vise_helpers.entity_coords
-    local party=require("rdyeme_party")
+    local party=require("rydeme/rides/party")
     local j={pickup={x=-4994.4,y=2107.0,z=26.7},spot={x=-4992.1,y=2105.9,z=26.5},
         fare="A",cab=cab,ticket={id=1},info={kind="Group"},spotReached=true,record={arrived=true}}
     if mode=="pawn" then
@@ -222,11 +222,11 @@ do
 end
 do
     -- A confirmed second rider always gets the existing boarding window.
-    local ofModel=loaded.rdyeme_peds.of_model
+    local ofModel=loaded["rydeme/passengers/peds"].of_model
     local j=begin("late lookup")
-    loaded.rdyeme_peds.of_model=function() return {"A"} end
+    loaded["rydeme/passengers/peds"].of_model=function() return {"A"} end
     runUntil(function() return j.party.waited>=4.6 end,"just before deadline",50)
-    loaded.rdyeme_peds.of_model=ofModel
+    loaded["rydeme/passengers/peds"].of_model=ofModel
     block="B"
     runUntil(function() return #entered==2 end,"late lookup found",10)
     for _=1,65 do frame() end
@@ -253,9 +253,9 @@ do
     singleReceipt(j)
 end
 do
-    local ofModel=loaded.rdyeme_peds.of_model
+    local ofModel=loaded["rydeme/passengers/peds"].of_model
     local j=begin("slow create")
-    loaded.rdyeme_peds.of_model=function() return {"A"} end
+    loaded["rydeme/passengers/peds"].of_model=function() return {"A"} end
     runUntil(function() return j.party.phase=="find" end,"queued lookup",40)
     speed=4
     for _=1,10 do frame() end
@@ -266,7 +266,7 @@ do
     runUntil(function() return j.phase=="ride" end,"bounded delayed creation",70)
     check(j.record.row.boardIssue=="Rider 2 spawn timeout" and #requested==2,"no duplicate request on timeout")
     check(lines["Waiting for rider 2, 5s left"] and lines["Waiting for rider 2, 1s left"],"visible countdown")
-    loaded.rdyeme_peds.of_model=ofModel
+    loaded["rydeme/passengers/peds"].of_model=ofModel
     singleReceipt(j)
 end
 -- Run each fallback through the real request, discovery, boarding, trip,
@@ -274,7 +274,7 @@ end
 -- first rider. Only scenario/object replies and the actors are simulated.
 do
     local previous,valid=vise.native.call,vise.native.handle_valid
-    local doors=loaded.rdyeme_doors
+    local doors=loaded["rydeme/locations/doors"]
     local objects,dimensions,offset=doors.objects,doors.dimensions,doors.offset
     vise.native.handle_valid=function(h) return h=="stand" end
     doors.objects=function(_,_,limit)
@@ -326,25 +326,25 @@ end
 -- Hold their exit for 1.2 or 2.5 seconds, then board while rider 2 is
 -- unresolved. Keep the booked ticket and check ownership of both seats.
 do
-    local raw,originalUnwait,scan=vise.native.call,loaded.rdyeme_fare.unwait,loaded.rdyeme_peds.scan
-    local survey=loaded.rdyeme_clear.stands_on
+    local raw,originalUnwait,scan=vise.native.call,loaded["rydeme/passengers/fare"].unwait,loaded["rydeme/passengers/peds"].scan
+    local survey=loaded["rydeme/passengers/clear"].stands_on
     for _,mode in {"slow phone","occupied seat","vehicle in way","brief crowd","lead not moving","cancel waiting","late handle"} do
         local j=begin("late original",22)
         local before=credits
         local visits,surveys=0,0
-        loaded.rdyeme_clear.stands_on=function(q) surveys+=1 return survey(q) end
+        loaded["rydeme/passengers/clear"].stands_on=function(q) surveys+=1 return survey(q) end
         local since=nil
         local function elapsed() return if since then U.clock-since else 0 end
         vise.native.call=function(n,s,a,b,c,d,...)
             if n=="PATH::IS_POINT_ON_ROAD" then return math.abs(a-100)>1 end
             return raw(n,s,a,b,c,d,...)
         end
-        loaded.rdyeme_fare.unwait=function(ped)
+        loaded["rydeme/passengers/fare"].unwait=function(ped)
             if ped~="A" then return true end
             since=since or U.clock
             return elapsed()>=(if mode=="slow phone" then 2.5 else 1.2)
         end
-        loaded.rdyeme_peds.scan=function(_,_,_,_,kind)
+        loaded["rydeme/passengers/peds"].scan=function(_,_,_,_,kind)
             visits+=1
             local blocked=(mode=="vehicle in way" and kind==2) or
                 (mode=="brief crowd" and kind==1 and elapsed()<3)
@@ -370,12 +370,12 @@ do
             runUntil(function() return j.phase=="ride" end,"finish after timeout "..mode,9)
             singleReceipt(j)
         else
-            local ofModel=loaded.rdyeme_peds.of_model
+            local ofModel=loaded["rydeme/passengers/peds"].of_model
             if mode=="late handle" then
-                loaded.rdyeme_peds.of_model=function() return {"A"} end
+                loaded["rydeme/passengers/peds"].of_model=function() return {"A"} end
                 runUntil(function() return j.party.waited>=4.6 end,"entered within lookup window",40)
                 check(j.boarded and not j.reduced and #requested==2 and #entered==1,"lead held during queued request")
-                loaded.rdyeme_peds.of_model=ofModel
+                loaded["rydeme/passengers/peds"].of_model=ofModel
                 block="B"
             end
             runUntil(function() return #entered==2 end,"late rider enters "..mode,38)
@@ -395,9 +395,9 @@ do
             deliver(j)
         end
         if mode=="vehicle in way" then check(surveys==1,"no repeated survey of blocked spot") end
-        loaded.rdyeme_clear.stands_on=survey
+        loaded["rydeme/passengers/clear"].stands_on=survey
         vise.native.call=raw
-        loaded.rdyeme_fare.unwait,loaded.rdyeme_peds.scan=originalUnwait,scan
+        loaded["rydeme/passengers/fare"].unwait,loaded["rydeme/passengers/peds"].scan=originalUnwait,scan
     end
 end
 for _,mode in {"cancel","unload"} do

@@ -1,4 +1,4 @@
-local idx=require("rdyeme_index")
+local idx=require("rydeme/locations/index")
 math.randomseed(6104)
 local arrivals={}
 for i,hour in {8,13,19,23} do
@@ -59,9 +59,9 @@ end
 check(seen.Group and seen.Shared,"multiple")
 -- Synthetic allowlist matches exercise preference and nearest eligible fallback.
 local ids={}
-for hash in require("rdyeme_passers") do table.insert(ids,hash) end
+for hash in require("rydeme/passengers/passers") do table.insert(ids,hash) end
 vise.mm3_64=function(n) return if n=="a_m_m_business_01" then ids[2] else ids[3] end
-local ped=loaders.rdyeme_peds()
+local ped=loaders["rydeme/passengers/peds"]()
 ped.scan=function() return {handles={"1","2","3"}} end
 ped.ordinary=function() return true end
 loaded.vise_helpers.entity_coords=function(id) return true,tonumber(id),0,0 end

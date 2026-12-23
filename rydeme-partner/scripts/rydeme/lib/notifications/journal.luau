@@ -1,11 +1,11 @@
 --!nonstrict
 -- Activity archive. Each row is a separate flat storage value, independent of
 -- the limited story blob. Receipt IDs are never payable trip tickets.
-local U = require("rdyeme_util")
-local C = require("rdyeme_config").pickup
-local rideName = require("rdyeme_config").rideName
+local U = require("rydeme/core/util")
+local C = require("rydeme/core/config").pickup
+local rideName = require("rydeme/core/config").rideName
 local Pref=require("rydeme/storage/preferences")
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local J = { queue = {}, count = 0, messages = {} }
 
 -- VISE 0.9.7 notification bridge. Keep the phone feed independent of native
@@ -260,7 +260,7 @@ function J.begin(ticket, info, meters,stars,reviews)
         car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=info.destination,
         kind=info.kind or (if info.via then "Shared" else "Solo"), riders=if ticket.pair then 2 else 1,
         date=date, status="Interrupted", reason="No final receipt", total=0,
-        gross=ticket.gross or require("rdyeme_pay").estimate(ticket.meters,ticket.rate*(ticket.surge or 1)),
+        gross=ticket.gross or require("rydeme/economy/pay").estimate(ticket.meters,ticket.rate*(ticket.surge or 1)),
         surge=ticket.surge or 1, bonus=info.bonus or 0, demand=info.demand or "", extra=info.extra or 0,
         tip=0, late=0, damage=0, stars=0, duration=0, wait=0, limit=limit}
     local state={policy=Pref.policy(ticket.name),graceTime=J.grace(stars or 0,reviews or 0),cancelTime=C.cancelAfter,row=row, start=U.clock, left=limit, late=0, damage=0}

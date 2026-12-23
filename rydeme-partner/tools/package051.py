@@ -17,8 +17,8 @@ def package():
     files = app["package"]()[1]
     assert len(files) == 79
     assert all(((Path(k).suffix in (".luau", ".png") or k.endswith("-LICENSE.txt"))
-                and Path(k).name.startswith("rdyeme_") and Path(k).parent.as_posix() in (".", "lib", "licenses", "rydeme/media", "rydeme/media/icons", "rydeme/media/branding"))
-               or (Path(k).parent.as_posix() in ("lib/rydeme/passengers","lib/rydeme/storage","lib/rydeme/notifications")
+                and Path(k).name.startswith("rdyeme_") and Path(k).parent.as_posix() in (".", "licenses", "rydeme/media", "rydeme/media/icons", "rydeme/media/branding"))
+               or (Path(k).parent.parent.as_posix()=="lib/rydeme"
                    and Path(k).suffix==".luau") for k in files)
     content = {"scripts/" + k: v for k, v in files.items()}
     # Reuse only the verified shared libraries and licences from the R1 hotfix.

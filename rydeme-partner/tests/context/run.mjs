@@ -34,7 +34,7 @@ local experiment = true
       if(pair || ['passenger_tasks','flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
         if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
-          world=world.replace(/local Pick=stub[\s\S]*?loaded.rdyeme_pick=Pick/,'')
+          world=world.replace(/local Pick=stub[\s\S]*?loaded\["rydeme\/locations\/pick"\]=Pick/,'')
           world=world.replace('local Ride=require',read('tests/context/drive.luau')+'\nlocal Ride=require')
         }
         fixture+=world

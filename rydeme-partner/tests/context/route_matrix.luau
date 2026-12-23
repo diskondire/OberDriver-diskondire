@@ -4,10 +4,10 @@
 -- Slot references into the verified RydeME R1 index only. Ober Driver by armaku
 -- (c) 2026 https://github.com/armaku-mods/OberDriver and positions by gtadb.org
 -- contributors. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-local C=require("rdyeme_context")
-local Pick=require("rdyeme_pick")
-local U=require("rdyeme_util")
-local terminals=require("rdyeme_index").airport_transfer
+local C=require("rydeme/dispatch/context")
+local Pick=require("rydeme/locations/pick")
+local U=require("rydeme/core/util")
+local terminals=require("rydeme/locations/index").airport_transfer
 local queue={}
 local function test(name,a,b)
     table.insert(queue,{name,a,b})

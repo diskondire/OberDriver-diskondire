@@ -1,7 +1,7 @@
 -- Exercise decisions hidden behind the normal world's voice and movement stubs.
 local behaviour=require("rydeme/passengers/behaviour")
 local speech=require("rydeme/passengers/speech")
-local voice=loaded.rdyeme_voice
+local voice=loaded["rydeme/passengers/voice"]
 local talks,said={},{}
 voice.say=function(...) table.insert(said,{...}) end
 voice.talk=function(name,turns) talks[name]=turns end
@@ -41,8 +41,8 @@ check(j.phone_over and not j.phone_out and natives["MOBILE::_DESTROY_MOBILE_PHON
 j.spot=pickup
 j.spawn_at=pickup
 j.variant="door"
-loaded.rdyeme_walk.start=yes
+loaded["rydeme/passengers/walk"].start=yes
 check(behaviour.start(j,"A","spawned")=="comes out of the door" and j.walking,"door approach")
-loaded.rdyeme_walk.start=noop
+loaded["rydeme/passengers/walk"].start=noop
 j.walking=false
 check(behaviour.start(j,"A","spawned")=="waiting" and not j.walking,"walk fallback")

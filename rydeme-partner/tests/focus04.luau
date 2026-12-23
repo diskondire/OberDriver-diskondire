@@ -1,5 +1,5 @@
 -- Drive the real app event reader and check a fresh phone frame after every input.
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local function pagesActive()
     local left,right=0,0
     for handle,id in ids do
@@ -211,7 +211,7 @@ press("select","Driver benefits")
 press("RB","Fuel & repair")
 press("LB","Compare memberships")
 press("RB","Fuel & repair")
-local career=require("rdyeme_career")
+local career=require("rydeme/career/career")
 local wanted=2
 require("vise_helpers").get_wanted_level=function() return true,wanted end
 career.poll(true)

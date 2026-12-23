@@ -1,10 +1,10 @@
 -- Verify first-use selection, pump interaction, real settlement and timeouts.
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local Pref=require("rydeme/storage/preferences")
 local J=require("rydeme/notifications/journal")
-local C=require("rdyeme_condition")
+local C=require("rydeme/driving/condition")
 local pump=false
-loaded.rdyeme_pump.at=function() return pump end
+loaded["rydeme/economy/pump"].at=function() return pump end
 local previous=vise.native.call
 vise.native.call=function(name,...)
     if name=="ENTITY::GET_ENTITY_SPEED" then return 0 end
@@ -23,7 +23,7 @@ check(services.mode==2 and not services.active,"skip hidden repair")
 services.mode=1
 back() move(38)
 pump=false
-require("rdyeme_config").groups.enabled=false
+require("rydeme/core/config").groups.enabled=false
 selectRow() close()
 x=-90
 for i=1,400 do frame() if Offer.peek() and Offer.peek().started then break end end

@@ -1,4 +1,4 @@
-local C=require("rdyeme_career")
+local C=require("rydeme/career/career")
 local H=require("vise_helpers")
 Stats.tick()
 local s=Stats.now

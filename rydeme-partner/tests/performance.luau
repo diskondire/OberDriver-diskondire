@@ -5,8 +5,8 @@ vise.native.call=function(name,sig,...)
     if name=="GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then sprites+=1 return end
     return native(name,sig,...)
 end
-local Draw=loaders.rdyeme_phone()
-loaded.rdyeme_phone=Draw
+local Draw=loaders["rydeme/ui/phone"]()
+loaded["rydeme/ui/phone"]=Draw
 Draw.load()
 local Notice=loaders["rydeme/notifications/card"]()
 local J=require("rydeme/notifications/journal")
@@ -45,7 +45,7 @@ for n=1,300 do Draw.width("Trip "..n,"medium",17) end
 check(Draw.width("Port Gellhorn","medium",17)==width,"cache turnover")
 
 -- Four routes report loaded but supply no points for one second.
-local Pick=loaders.rdyeme_pick()
+local Pick=loaders["rydeme/locations/pick"]()
 local filled=false
 local samples,ids,deleted=0,0,0
 Pick.init(function(name,sig,id,t,at)
@@ -89,7 +89,7 @@ check(deleted==12,"release all pending probes once on cancellation")
 
 -- The target stays still, moves a short distance, then walks out of range.
 loaded.game_ui=stub()
-local Marks=loaders.rdyeme_marks()
+local Marks=loaders["rydeme/locations/marks"]()
 local px=100
 loaded.vise_helpers.entity_coords=function() return true,px,0,0 end
 local mapSet="MAP::SET_BLIP_COORDS"
@@ -127,8 +127,8 @@ check(natives[mapSet]==previousWrites+2,"retry failed writes until confirmed")
 local reads,probes,valid=0,0,true
 loaded.vise_helpers.entity_coords=function() reads+=1 return true,0,0,0 end
 loaded.vise_helpers.entity_exists=function() probes+=1 return valid end
-loaded.rdyeme_peds={passer_by=function() return "donor" end}
-local Donor=loaders.rdyeme_donor()
+loaded["rydeme/passengers/peds"]={passer_by=function() return "donor" end}
+local Donor=loaders["rydeme/passengers/donor"]()
 for i=1,600 do Donor.tick("cab",1/60) end
 check(reads==1 and probes>0 and probes<=20,"defer donor checks and sample cab only when scanning")
 valid=false

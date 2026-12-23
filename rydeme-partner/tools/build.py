@@ -22,6 +22,20 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+MODULES = {
+    "core": "config util",
+    "career": "career profiles rating",
+    "dispatch": "context demand group offer tiers",
+    "driving": "condition journey",
+    "economy": "pay pump services",
+    "locations": "doors drops drops_1 drops_2 drops_3 drops_4 drops_all facilities index marks nav pick spot survey",
+    "passengers": "clear donor exit fare inside mind net passers peds spawn voice walk",
+    "rides": "party ride",
+    "ui": "app cjk glyphs help line phone prompt screen text",
+    "vehicles": "cabs seat vehicle_db",
+}
+
+
 def source_file(name):
     # VISE only resolves shared imports below scripts/lib. Keep one source copy.
     if name.startswith("lib/rydeme/"):
@@ -69,8 +83,12 @@ def build(output):
     manifests[".rdyeme-0.5.2-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.4.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.5.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.6.json").read_bytes())
-    names = set(manifests[".rdyeme-0.5.2-dev.6.json"])
-    names.remove("lib/rdyeme_area_pics.luau")  # Retired area picture index. No importers.
+    manifests[".rdyeme-0.5.2-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.7.json").read_bytes())
+    names = set(manifests[".rdyeme-0.5.2-dev.7.json"])
+    for group, modules in MODULES.items():
+        for module in modules.split():
+            names.remove(f"lib/rdyeme_{module}.luau")
+            names.add(f"lib/rydeme/{group}/{module}.luau")
     if len({k.casefold() for k in names})!=79:
         raise ValueError("Duplicate or incomplete runtime")
     data = {name:source_file(name).read_bytes() for name in sorted(names)}
@@ -83,7 +101,7 @@ def build(output):
             refs.update(re.findall(r'"([^"]*?\.png)"',v.decode()))
     if refs != pictures or len(pictures)!=10:
         raise ValueError(f"Missing or unused picture paths: {refs ^ pictures}")
-    version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
+    version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rydeme/core/config.luau"])
     lock = json.loads((ROOT/"package-lock.json").read_bytes())
     if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:
         raise ValueError("Runtime and package version mismatch")

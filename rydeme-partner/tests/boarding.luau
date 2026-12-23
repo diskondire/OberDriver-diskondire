@@ -1,10 +1,10 @@
 -- Run real group offers through the dispatcher with asynchronous seat changes.
 -- The simulated game does not grant seats automatically when a task is issued.
-local cfg=require("rdyeme_config")
+local cfg=require("rydeme/core/config")
 cfg.groups.weights.Economy={0,100,0}
 Pick.pavement=function(q) return q end
 model,class=xl,2
-local profiles=require("rdyeme_profiles")
+local profiles=require("rydeme/career/profiles")
 local value=profiles.value
 profiles.value=function(k) return if k==4 then "Economy" else value(k) end
 local original=vise.native.call
@@ -17,18 +17,18 @@ local heading=1
 local stuck=nil
 local speed=0
 local hold=false
-loaded.rdyeme_doors.offset=function(_,r,f,z) return {x=x+r*heading,y=f*heading,z=z} end
+loaded["rydeme/locations/doors"].offset=function(_,r,f,z) return {x=x+r*heading,y=f*heading,z=z} end
 loaded.vise_helpers.entity_coords=function(p)
     local q=positions[p]
     if q and not seatOf[p] then return true,q.x,q.y,0 end
     return true,x,0,0
 end
-loaded.rdyeme_walk.start=function(p,q)
+loaded["rydeme/passengers/walk"].start=function(p,q)
     table.insert(paths[p],q)
     goals[p]=q
     return true
 end
-loaded.rdyeme_walk.tick=function(p)
+loaded["rydeme/passengers/walk"].tick=function(p)
     if hold then return "walking" end
     if p==stuck then return "stuck" end
     positions[p]=goals[p]

@@ -1,4 +1,4 @@
-require("rdyeme_config").groups.weights.Economy={0,0,100}
+require("rydeme/core/config").groups.weights.Economy={0,0,100}
 local function first()
     ready()
     local offer=Offer.peek()

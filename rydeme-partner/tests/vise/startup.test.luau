@@ -1,6 +1,6 @@
 local T=require("vise_test")
 T.test("loads the staged driver without payment",function()
     T.wait(500)
-    T.logged("v"..require("rdyeme_config").version.." loaded")
+    T.logged("v"..require("rydeme/core/config").version.." loaded")
     T.equal(#T.calls("VISE::_ADD_CASH","u32,i64"),0)
 end)

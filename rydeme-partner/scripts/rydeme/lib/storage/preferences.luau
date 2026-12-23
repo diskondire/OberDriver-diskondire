@@ -1,8 +1,8 @@
 --!nonstrict
-local Profiles=require("rdyeme_profiles")
+local Profiles=require("rydeme/career/profiles")
 -- Presentation changes immediately. Driving policy is copied into each job.
 local P={}
-local config=require("rdyeme_config")
+local config=require("rydeme/core/config")
 P.items={
     {"hitDetails","Impact details",true,"Show total damage on the comfort meter"},
     {"speed","Speeding",true,"Sustained speed above the limit"},

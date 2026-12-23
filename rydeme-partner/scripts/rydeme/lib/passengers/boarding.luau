@@ -2,12 +2,12 @@
 -- Getting in. Sent to a seat across the cab the game walks through the driver's door and pulls the player out:
 -- the fare walks round first.
 
-local Cabs = require("rdyeme_cabs")
-local U = require("rdyeme_util")
-local Text = require("rdyeme_text")
-local Line = require("rdyeme_line")
-local Walk = require("rdyeme_walk")
-local Doors = require("rdyeme_doors")
+local Cabs = require("rydeme/vehicles/cabs")
+local U = require("rydeme/core/util")
+local Text = require("rydeme/ui/text")
+local Line = require("rydeme/ui/line")
+local Walk = require("rydeme/passengers/walk")
+local Doors = require("rydeme/locations/doors")
 local call, log, distance, position = U.call, U.log, U.distance, U.position
 
 local M = {}

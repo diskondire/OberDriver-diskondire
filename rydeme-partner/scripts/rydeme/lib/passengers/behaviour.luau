@@ -1,16 +1,16 @@
 --!strict
 -- Per-job passenger choices, waiting transitions and seated phone scenario.
 -- Fare and Walk remain the owners of the underlying animation and movement tasks.
-local Pick = require("rdyeme_pick")
-local Cabs = require("rdyeme_cabs")
+local Pick = require("rydeme/locations/pick")
+local Cabs = require("rydeme/vehicles/cabs")
 local Board = require("rydeme/passengers/boarding")
-local Fare = require("rdyeme_fare")
-local Walk = require("rdyeme_walk")
-local Marks = require("rdyeme_marks")
-local Voice = require("rdyeme_voice")
-local Spot = require("rdyeme_spot")
-local Seat = require("rdyeme_seat")
-local U = require("rdyeme_util")
+local Fare = require("rydeme/passengers/fare")
+local Walk = require("rydeme/passengers/walk")
+local Marks = require("rydeme/locations/marks")
+local Voice = require("rydeme/passengers/voice")
+local Spot = require("rydeme/locations/spot")
+local Seat = require("rydeme/vehicles/seat")
+local U = require("rydeme/core/util")
 local call, log, exists = U.call, U.log, U.exists
 local position, distance, speed = U.position, U.distance, U.speed
 local M = {}

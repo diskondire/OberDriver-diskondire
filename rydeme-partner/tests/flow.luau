@@ -1,4 +1,4 @@
-require("rdyeme_config").groups.enabled=false
+require("rydeme/core/config").groups.enabled=false
 open()
 move(40) selectRow()
 check(lines["Fuel & repair"] and lines["Requests   /   Smart"],"service menu")
@@ -90,7 +90,7 @@ accept() board()
 dead=true frame()
 check(not Ride.busy() and credits==1 and Stats.now.reviews==2,"wreck after boarding")
 dead=false x=0 spawned=false
-local career=require("rdyeme_career")
+local career=require("rydeme/career/career")
 check(career.status():find("03:00") and career.reason()=="Vehicle destroyed","wreck hold")
 open() selectRow() frame()
 check(lines["Safety history"] and lines["Vehicle destroyed"] and lines["Suspension active"],"safety status via Home")
@@ -115,8 +115,8 @@ check(not Ride.busy() and credits==1,"restarted offline")
 spawned=false hour=18 rain=0.3 demand.reset()
 local stop={x=-180,y=0,z=0,kind="Fuel",name="Mock fuel"}
 local routed=nil
-loaded.rdyeme_marks.target=function(_,p) routed=p end
-loaded.rdyeme_marks.clear=function() routed=nil end
+loaded["rydeme/locations/marks"].target=function(_,p) routed=p end
+loaded["rydeme/locations/marks"].clear=function() routed=nil end
 services.start(cab,stop)
 services.mode=2
 open() selectRow() close()
@@ -155,7 +155,7 @@ selectRow() selectRow() move(40)
 check(lines["RydePool bookings"] and lines["Gold"] and lines["Basic controls"],"shared control locked")
 selectRow() check(pref.values.shared and lines["Unlocks at Gold"],"cannot skip before Gold")
 -- Close the new dialog between ticks to keep the existing trip replay timing.
-require("rdyeme_screen").back()
+require("rydeme/ui/screen").back()
 back() back() back() move(38) move(38) selectRow() move(40)
 check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
 local pendingBefore=#require("rydeme/notifications/journal").queue
@@ -231,9 +231,9 @@ open() selectRow() close()
 check(not Ride.on_shift(),"no wanted dispatch")
 heat=0 frame(.6)
 paused=true frame(30) paused=false
-check(require("rdyeme_career").status():find("01:00")~=nil,"paused cooldown")
+check(require("rydeme/career/career").status():find("01:00")~=nil,"paused cooldown")
 for i=1,61 do frame(1) end
-check(not Ride.busy() and not require("rdyeme_career").status(),"cooldown does not auto start")
+check(not Ride.busy() and not require("rydeme/career/career").status(),"cooldown does not auto start")
 
 x=0 spawned=false seated=false
 open() selectRow() close() accept() board()
@@ -259,7 +259,7 @@ check(not Ride.busy() and live.record.row.reason=="Rollover" and live.record.row
 check(Stats.now.reviews==reviews+1 and not Pay.finish(live.ticket,cab,0,live.record) and credits==3,"one review, zero payout")
 check(career.status():find("04:00")~=nil,"repeat within thirty minutes")
 career.flush()
-local restored=loaders.rdyeme_career()
+local restored=loaders["rydeme/career/career"]()
 check(restored.status()==career.status() and #restored.history()>=2,"reload safety")
 for i=1,241 do frame(1) end
 roll=0 health=1 x=0 spawned=false seated=false

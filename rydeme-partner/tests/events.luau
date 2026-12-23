@@ -1,7 +1,7 @@
-local C=require("rdyeme_condition")
+local C=require("rydeme/driving/condition")
 local J=require("rydeme/notifications/journal")
 local N=require("rydeme/notifications/card")
-local D=require("rdyeme_phone")
+local D=require("rydeme/ui/phone")
 local P=require("rydeme/storage/preferences")
 local draws=0
 D.on_screen=function() draws+=1 return true end

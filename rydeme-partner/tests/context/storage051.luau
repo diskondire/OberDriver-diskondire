@@ -30,7 +30,7 @@ saved={version=1,Lucia="edited"}
 start()
 -- Older v3 secondary records omit day_seconds. Their bytes must never be rewritten on read.
 local legacy='{"v":3,"stars":4,"reviews":1,"rides":1,"meters":300,"money":23,"best":0,"day":1,"day_rides":1,"day_money":23,"accepted":1,"declined":0,"expired":0,"cancelled":0,"goalDay":1,"daily":1,"week":0,"weekly":0,"areas":""}'
-local profiles=require("rdyeme_profiles")
+local profiles=require("rydeme/career/profiles")
 local secondary,exists=profiles.secondary,profiles.exists
 profiles.secondary=function() return legacy end
 profiles.exists=yes

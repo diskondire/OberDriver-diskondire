@@ -1,4 +1,4 @@
-local profiles=require("rdyeme_profiles")
+local profiles=require("rydeme/career/profiles")
 local function test(direction,donor,kind)
     return run(C.new(dense,10,donor,kind or "Solo",500,3500,2200,direction))
 end

@@ -2,7 +2,7 @@
 local new=C.new
 C.new=function(...)
     local p=new(...)
-    check(not require("rdyeme_profiles").dev() and not p.forced,"normal account")
+    check(not require("rydeme/career/profiles").dev() and not p.forced,"normal account")
     p.forced,p.direction=2,"Outbound"
     return p
 end

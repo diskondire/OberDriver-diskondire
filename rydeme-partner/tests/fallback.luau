@@ -1,10 +1,10 @@
 -- Real path query cooldown, itemset reader and prop geometry. Only the
 -- world/VISE replies and spawn callbacks are simulated in this suite.
-loaded.rdyeme_pick={fare_spot=noop}
-loaded.rdyeme_peds={scan=function() return {size=0} end}
-local Spawn=require("rdyeme_spawn")
-local Doors=require("rdyeme_doors")
-local Nav=require("rdyeme_nav")
+loaded["rydeme/locations/pick"]={fare_spot=noop}
+loaded["rydeme/passengers/peds"]={scan=function() return {size=0} end}
+local Spawn=require("rydeme/passengers/spawn")
+local Doors=require("rydeme/locations/doors")
+local Nav=require("rydeme/locations/nav")
 local functions={
     ["TASK::FIND_SCENARIO_OF_TYPE_HASH"]="v3,u32,f32,b,b->h",
     ["TASK::DOES_SCENARIO_POINT_EXIST"]="h->b",

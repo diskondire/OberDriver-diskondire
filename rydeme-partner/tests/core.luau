@@ -27,7 +27,7 @@ dead=false
 local quote=Tiers.choose(inspect())
 Tiers.toggle(inspect().rows[3])
 check(Tiers.choose(inspect())==nil and not Tiers.valid(cab,quote),"disabled")
-check(loaders.rdyeme_tiers().check(cab).reason=="Check Ride Types","stored filter")
+check(loaders["rydeme/dispatch/tiers"]().check(cab).reason=="Check Ride Types","stored filter")
 Tiers.toggle(inspect().rows[3])
 check(Tiers.valid(cab,quote),"re-enable")
 buttons[1]=true
@@ -42,7 +42,7 @@ buttons[2]=true check(Offer.tick(.1,true,cab)=="decline","HUD decline")
 buttons[2]=false
 draw()
 Offer.tick(5.3,true,cab)
-loaded.rdyeme_pump.at=yes
+loaded["rydeme/economy/pump"].at=yes
 buttons[1]=true
 check(Offer.tick(.1,true,cab)==nil and Offer.peek(),"fuel control does not accept or hide")
 phone=true Offer.tick(4,true,cab)
@@ -54,7 +54,7 @@ phone=false
 draw()
 Offer.respond(same,"accept")
 check(Offer.tick(1,true,cab)==nil,"stale response")
-loaded.rdyeme_pump.at=function() return false end
+loaded["rydeme/economy/pump"].at=function() return false end
 Offer.tick(.1,true,cab)
 check(Offer.tick(.1,true,cab)==nil,"held after leaving pump")
 buttons[1]=false
@@ -67,7 +67,7 @@ Offer.respond(Offer.peek(),"accept")
 phone=false buttons[1]=true check(Offer.tick(1,true,cab)=="expired","deadline before input")
 buttons[1]=false
 local rates={13,16,21,29,34,42,53,63}
-local quotes=table.clone(require("rdyeme_config").services)
+local quotes=table.clone(require("rydeme/core/config").services)
 -- A previously accepted R3 ticket must still settle at its original rate.
 table.insert(quotes,5,{name="Comfort",rate=1.6})
 for i,row in quotes do
@@ -81,7 +81,7 @@ for i,row in quotes do
     reenter=nil
     check(result.fare==rates[i] and result.tip==0 and credits==before+1,"rate "..row.name)
     check(not Pay.finish(ticket,cab,1) and credits==before+1,"duplicate")
-    check(not loaders.rdyeme_pay().finish(ticket,cab,1),"reload")
+    check(not loaders["rydeme/economy/pay"]().finish(ticket,cab,1),"reload")
 end
 check(Stats.now.rides==20 and Stats.now.reviews==8 and blobs["Ober Stats"]==legacy,"migration and review count")
 local restart=loaders["rydeme/storage/stats"]() restart.tick()

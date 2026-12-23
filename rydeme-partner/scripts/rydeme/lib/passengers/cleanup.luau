@@ -1,7 +1,7 @@
 --!nonstrict
 -- Only a successfully paid rider still in our exit queue is eligible for
 -- distance cleanup. A released handle is observation-only forever.
-local U=require("rdyeme_util")
+local U=require("rydeme/core/util")
 local H=require("vise_helpers")
 local C={}
 local entries={}

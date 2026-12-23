@@ -31,10 +31,10 @@ vise.native.call=function(name,sig,...)
     end
     return nativeCall(name,sig,...)
 end
-loaded.rdyeme_phone=loaders.rdyeme_phone()
+loaded["rydeme/ui/phone"]=loaders["rydeme/ui/phone"]()
 loaded["rydeme/notifications/card"]=loaders["rydeme/notifications/card"]()
-Offer=loaders.rdyeme_offer()
-local Draw=loaded.rdyeme_phone
+Offer=loaders["rydeme/dispatch/offer"]()
+local Draw=loaded["rydeme/ui/phone"]
 Draw.load()
 local originalLine=Draw.line
 Draw.line=function(x,y,text,...)
@@ -108,7 +108,7 @@ begin() frame(0) fault=true frame(1) fault=false
 check(string.find(outcome,"29s",1,true),"fallback on draw error")
 frame(1) check(calls==0 and string.find(outcome,"28s",1,true),"fallback has same deadline")
 check(frame(28)=="expired","fallback expiry")
-local cfg=require("rdyeme_config")
+local cfg=require("rydeme/core/config")
 cfg.bookingCard=false
 begin() frame(0) check(calls==0,"configured fallback") Offer.stop()
 cfg.bookingCard=true
@@ -158,7 +158,7 @@ local function stage(tag,title,value)
     if value then expect(value) end
 end
 stage("pickup","Head to pickup","1:42")
-local services=require("rdyeme_services")
+local services=require("rydeme/economy/services")
 services.active={waiting=true}
 stage("repair","Awaiting repair","1:42")
 services.active=nil
@@ -246,7 +246,7 @@ message("skipped","Stop skipped","Drive to pickup")
 message("rider-waiting","Rider waiting","Move within 20 seconds",true)
 message("rollover","Rollover warning","Drive carefully  /  No penalty",true)
 message("offline","Unable to start","Check vehicle eligibility",true)
-local C=require("rdyeme_career")
+local C=require("rydeme/career/career")
 local H=require("vise_helpers")
 H.get_wanted_level=function() return true,2 end
 C.poll(true)

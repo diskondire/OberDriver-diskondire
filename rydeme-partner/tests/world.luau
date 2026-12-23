@@ -1,6 +1,6 @@
 -- Exercise the real entry point, phone event reader, navigation, offer, seat,
 -- ride phases, settlement and save-generation handling with a fake world.
-local phoneDraw=require("rdyeme_phone")
+local phoneDraw=require("rydeme/ui/phone")
 local lines={}
 vise.gameui.picture_load=function(_,name) return name end
 phoneDraw.load()
@@ -19,18 +19,18 @@ local dest=place(2100,"Hotel")
 local Pick=stub({session=1,RIDE_MIN=500,RIDE_MAX=7000,
     pickup_choice=function() return {done=true,result=pickup,length=100} end,
     destination_choice=function() return {done=true,result=dest,length=2000,starts={pickup}} end})
-loaded.rdyeme_pick=Pick
+loaded["rydeme/locations/pick"]=Pick
 loaded.game_ui=stub()
-loaded.rdyeme_fare=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
+loaded["rydeme/passengers/fare"]=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
 loaded["rydeme/passengers/boarding"]=stub({side_of=function() return "right",true end})
-loaded.rdyeme_spot=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
-loaded.rdyeme_peds=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
+loaded["rydeme/locations/spot"]=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
+loaded["rydeme/passengers/peds"]=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
     ours=yes,describe=function() return "rider" end})
-loaded.rdyeme_exit=stub({start=function() seated=false end})
-for _,k in {"doors","voice","mind","donor","nav","walk"} do loaded["rdyeme_"..k]=stub() end
-loaded.rdyeme_voice.DRIVER_GREETS={1,2}
-loaded.rdyeme_mind.who=function() return "mock" end
-local Ride=require("rdyeme_ride")
+loaded["rydeme/passengers/exit"]=stub({start=function() seated=false end})
+for _,k in {"rydeme/locations/doors","rydeme/passengers/voice","rydeme/passengers/mind","rydeme/passengers/donor","rydeme/locations/nav","rydeme/passengers/walk"} do loaded[k]=stub() end
+loaded["rydeme/passengers/voice"].DRIVER_GREETS={1,2}
+loaded["rydeme/passengers/mind"].who=function() return "mock" end
+local Ride=require("rydeme/rides/ride")
 loaders.rdyeme_partner()
 local function frame(dt)
     tick(dt or 0.1)
@@ -61,8 +61,8 @@ local function tabs(delta)
         move(if delta<0 then "LB" else "RB")
     end
 end
-local services=require("rdyeme_services")
-local demand=require("rdyeme_demand")
+local services=require("rydeme/economy/services")
+local demand=require("rydeme/dispatch/demand")
 local function back()
     table.clear(lines)
     event(0x728E4B44)

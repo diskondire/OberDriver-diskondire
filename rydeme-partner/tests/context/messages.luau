@@ -1,5 +1,5 @@
 local J=require("rydeme/notifications/journal")
-local P=require("rdyeme_profiles")
+local P=require("rydeme/career/profiles")
 local calls,lookups={},0
 local old=vise.native.call
 local broken=false
@@ -52,7 +52,7 @@ J.message("Passenger","Waiting",rider)
 J.tickBanner(true,rider)
 rider.phase="board"
 J.tickBanner(false,rider)
-require("rdyeme_util").clock+=1
+require("rydeme/core/util").clock+=1
 J.tickBanner(false,rider)
 check(#calls==3,"stale booking and passenger dropped")
 local sample={info={kind="Solo"},phase="wait",pickup={name="Home"}}

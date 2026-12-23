@@ -1,7 +1,7 @@
 local Pref=require("rydeme/storage/preferences")
-local Config=require("rdyeme_config")
-local P=require("rdyeme_profiles")
-local Pay=require("rdyeme_pay")
+local Config=require("rydeme/core/config")
+local P=require("rydeme/career/profiles")
+local Pay=require("rydeme/economy/pay")
 Config.groups.enabled=false
 local function press(key,text)
     table.clear(lines)
