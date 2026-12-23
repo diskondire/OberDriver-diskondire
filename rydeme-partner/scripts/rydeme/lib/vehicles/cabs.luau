@@ -81,7 +81,7 @@ local function geometry(veh:string,model:string,class:number,seats:number,doors:
     if not ok or type(total)~="number" or total<0 or total>16 then return nil end
     local got,layout=native("VEHICLE::GET_VEHICLE_LAYOUT_HASH","h->u32",veh)
     local ids=if got and type(layout)=="number" and bit32.band(layout,0xFFFFFFFF)==0xA3F915B9 then alternate else normal
-    local result:any={ids=ids,side={},capacity=math.min(seats,math.max(0,total-1))}
+    local result:any={ids=ids,side={},ahead={},capacity=math.min(seats,math.max(0,total-1))}
     cache.result=result
     if total<2 or seats==0 then return result end
     local ped,at=H.player_ped(),U.position(veh)
@@ -102,7 +102,10 @@ local function geometry(veh:string,model:string,class:number,seats:number,doors:
         if math.abs(right)<0.5 or math.abs(right)>4 or math.abs(ahead)>8 then continue end
         if box and box[5]>box[2] and (ahead<box[2]-0.2 or ahead>box[5]+0.2) then continue end
         local door=if index==0 then 0x98303B0F elseif right<0 then 0xE179BCEE else 0x41628D75
-        if bone(veh,door) then result.side[index]=if right<0 then "left" else "right" end
+        if bone(veh,door) and (index~=0 or right>0) then
+            result.side[index]=if right<0 then "left" else "right"
+            result.ahead[index]=ahead
+        end
     end
     return result
 end
@@ -112,6 +115,14 @@ local function seatAccess(veh:string,index:number,class:number?,seats:number?,ge
     if not geo then return valid,pillion,warp end
     -- Never expand warp-only access for cargo vans. Open cars need a verified door and seat.
     return geo.side[index]~=nil and (valid or (warp==true and class~=12)),false,warp
+end
+
+-- Reuse the verified entry position in vehicle space, even if the cab moves.
+function M.doorOffset(veh:string,seat:number):number
+    local c=cache
+    local f=c and c.veh==veh and c.result and c.result.ahead[seat]
+    if f and (if seat==0 then f>0 else f<0) then return f end
+    return if seat==0 then 1.05 else -1.1
 end
 
 function M.indices(veh:string):{number}

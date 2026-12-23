@@ -111,7 +111,7 @@ type Leaving = { ped: string, cab: string?, t: number, out_at: number?, door: Po
     why: string?, base: Point?, nx: number, ny: number, near_end: Point?, goals: { Goal }?, goal: Goal?,
     spot: Drops.Spot?, csides: { number }?, coned: boolean?, pre: boolean?, from: Point?, ahead: boolean?, way: number?,
     clear_rounds: number?, cleared_ci: number?, open_way: Nav.Walk?, home: boolean?, spot_at: number?, path: { Point }?, net: Net.Net?,
-    door_id: string?, hurried: boolean?, calm: number?, since: number?, was_open: boolean?, look_t: number?, other_tried: boolean?, beside: boolean?,
+    door_id: string?, hurried: boolean?, calm: number?, since: number?, other_tried: boolean?, beside: boolean?,
     inside: Inside.Inside?, no_way_in: boolean?, up: number?, wheel_at: number?, told_out: boolean?, idle: number?,
     tries: number?, stranded: boolean?, strand_t: number?, phone_at: number? }
 -- Never a walk to a point off the nav mesh: the map's door point lies in the wall, and the walk never starts.
@@ -148,24 +148,21 @@ local function gone_in(e: Leaving)
     if ok then Cleanup.handoff(e.ped, true) else let_go(e.ped) end
 end
 
--- A locked door stays shut to a walking ped even once unlocked: the game opens it away from the fare.
--- Only at houses, where the fare has the key.
-type Leaf = { id: string, unlocked: boolean }
-type Enter = { leaves: { Leaf }, mid: Point, fx: number, fy: number, t: number, max_ratio: number, unlocked: boolean,
-    indoor: boolean, room: number, target: Point, swings: number, again: boolean? }
+-- Only approach an unlocked entrance. Leave door ownership and motion to the game.
+type Leaf = { id: string }
+type Enter = { leaves: { Leaf }, mid: Point, fx: number, fy: number, t: number, max_ratio: number,
+    room: number, again: boolean? }
 local ENTER_NEAR, PAIR_GAP, PAIR_ANGLE = 3.5, 3.2, math.rad(15)
 local NAV_IN, NAV_SNAP, NAV_LIMIT = { 3, 5 }, 2.0, 15
 -- The walk is "there" 1.3 m short of its point: one behind a door must lie this deep.
 local NAV_DEEP = 2.2
--- Some unlocked doors do not move "away from the fare": swung by ratio, one way, then the other.
-local SWING, SWING_WAIT = { 1.0, -1.0 }, 1.0
 local PASSED_DEPTH, PUSHED = 0.8, 0.2
 
 local function leaf_of(d: Doors.Door): Leaf?
     if d.id == nil then
         return nil
     end
-    return { id = d.id :: string, unlocked = false }
+    return { id = d.id :: string }
 end
 
 local function same_axis(a: number, b: number): boolean
@@ -195,24 +192,6 @@ local function inside_target(b: Point, fx: number, fy: number): Point
     return { x = b.x + fx * NAV_IN[1], y = b.y + fy * NAV_IN[1], z = b.z }
 end
 
--- The game may shut an open shop before the fare is there: it is opened for them all the same.
-local SHOP_LOOK = 1
-local function shop_look(e: Leaving, dt: number)
-    if e.home or e.door == nil or e.was_open then
-        return
-    end
-    e.look_t = (e.look_t or 0) - dt
-    if (e.look_t :: number) > 0 then
-        return
-    end
-    e.look_t = SHOP_LOOK
-    local d = Doors.near(e.door :: Point, ENTER_NEAR)[1]
-    if d ~= nil and d.id ~= nil and d.locked == false then
-        e.was_open = true
-        log(string.format("shop open %.0f s after the halt: door %s, ratio %.2f", e.t, d.id :: string, d.ratio or 0))
-    end
-end
-
 local function begin_enter(e: Leaving, fp: Point): boolean
     local b = e.base
     if b == nil then
@@ -239,23 +218,10 @@ local function begin_enter(e: Leaving, fp: Point): boolean
             break
         end
     end
-    local unlocked = false
     for _, l in leaves do
-        if Doors.locked(l.id) then
-            if not e.home and not e.was_open then
-                e.door_id = l.id
-                e.why = "shop door locked"
-                return false
-            end
-            l.unlocked = Doors.unlock(l.id)
-            if not l.unlocked then
-                e.door_id = l.id
-                e.why = (if e.home then "house" else "shop") .. " door stays locked"
-                return false
-            end
-            unlocked = true
-            call("OBJECT::_SET_DOOR_RATIO_AWAY_FROM_POSITION", "u64,f32,b,v3,i32->", l.id, 1.0, false, fp.x, fp.y, fp.z,
-                2)
+        if Doors.locked(l.id) ~= false then
+            e.why = "door locked or unknown"
+            return false
         end
     end
     local fx, fy = -e.nx, -e.ny
@@ -265,12 +231,9 @@ local function begin_enter(e: Leaving, fp: Point): boolean
         return false
     end
     e.entering = { leaves = leaves, mid = { x = b.x, y = b.y, z = b.z }, fx = fx, fy = fy, t = 0,
-        max_ratio = biggest_ratio(leaves), unlocked = unlocked,
-        indoor = (doors[1].front or 0) ~= 0 or (doors[1].back or 0) ~= 0,
-        room = if (doors[1].front or 0) > 0 then doors[1].front :: number else math.max(doors[1].back or 0, 0), target = target, swings = 0 }
-    log(string.format("fare goes in by the game's own walk (%s; %s, %d of %d objects doors), to %.1f m inside",
-        leaves[1].id, if unlocked then "unlocked by us, opened by the game away from the fare" else "not locked",
-        #doors, objects, (target.x - b.x) * fx + (target.y - b.y) * fy))
+        max_ratio = biggest_ratio(leaves),
+        room = if (doors[1].front or 0) > 0 then doors[1].front else math.max(doors[1].back or 0, 0) }
+    log(string.format("fare approaches unlocked entrance, %d leaves",#leaves))
     return true
 end
 
@@ -290,24 +253,9 @@ local function enter_done(e: Leaving, n: Enter, how: string, through: boolean?)
         e.inside = Inside.begin(n.mid, n.fx, n.fy, n.room, ids)
         e.phase, e.entering = "inside", nil
     else
-        e.why = string.format("not through the door (%s, ratio %.2f)", if n.unlocked then "unlocked by us" else "not locked",
-            n.max_ratio)
+        e.why = "not through the door"
         wait_at(e)
     end
-    if n.unlocked then
-        for _, l in n.leaves do
-            Doors.after(l.id, l.unlocked, n.mid)
-        end
-    end
-end
-
--- Just past a doorway the game may not have them in the interior yet.
-local function inside_now(e: Leaving, n: Enter): boolean
-    if not n.indoor then
-        return true
-    end
-    local ok, id = call("INTERIOR::GET_INTERIOR_FROM_ENTITY", "h->i32", e.ped)
-    return not ok or (type(id) == "number" and id ~= 0)
 end
 
 local function enter_tick(e: Leaving, fp: Point?, dt: number): boolean
@@ -315,31 +263,27 @@ local function enter_tick(e: Leaving, fp: Point?, dt: number): boolean
     n.t += dt
     n.max_ratio = math.max(n.max_ratio, biggest_ratio(n.leaves))
     local state = Walk.tick(e.ped, dt)
-    if n.unlocked and n.max_ratio < 0.05 and n.t < SWING_WAIT * (#SWING + 1) then
-        if n.swings < #SWING and n.t >= SWING_WAIT * (n.swings + 1) then
-            n.swings += 1
-            for _, l in n.leaves do
-                Doors.open(l.id, SWING[n.swings])
-            end
-            log(string.format("door did not move: swung by its ratio (%.0f)", SWING[n.swings]))
-        end
-        return false
-    end
-    if n.swings > 0 and not n.again then
-        -- the game's walk gives up on a shut door: from here again
-        n.again = true
-        state = if Walk.start(e.ped, n.target, 0.5) then "walking" else "stuck"
-    end
     local depth = if fp ~= nil then ((fp :: Point).x - n.mid.x) * n.fx + ((fp :: Point).y - n.mid.y) * n.fy
         else -math.huge
-    -- a walk that went round the building's corner is past the line too
-    if depth > PASSED_DEPTH and (n.max_ratio >= PUSHED or inside_now(e, n)) then
-        enter_done(e, n, "went in by the game's own walk", true)
-        return true
+    -- A detour around a wall can cross the door plane without entering.
+    if fp and depth>PASSED_DEPTH and math.abs((fp.x-n.mid.x)*n.fy-(fp.y-n.mid.y)*n.fx)<PAIR_GAP then
+        local ok,room=call("INTERIOR::GET_INTERIOR_FROM_ENTITY","h->i32",e.ped)
+        if (ok and room==n.room and n.room>0) or (n.room==0 and n.max_ratio>=PUSHED) then
+            enter_done(e,n,"walked through the entrance",true)
+            return true
+        end
     end
-    if state == "there" and depth > PASSED_DEPTH then
-        enter_done(e, n, "went in by the game's own walk (there)", true)
-        return true
+    -- One offset retry through the same entrance, within the original time limit.
+    if state~="walking" and not n.again and n.t<NAV_LIMIT and n.room>0 then
+        n.again=true
+        for _,l in n.leaves do
+            if Doors.locked(l.id)~=false then enter_done(e,n,"door closed") return true end
+        end
+        for _,side in {0.8,-0.8} do
+            local q={x=n.mid.x+3*n.fx-side*n.fy,y=n.mid.y+3*n.fy+side*n.fx,z=n.mid.z}
+            local ok,id=call("INTERIOR::GET_INTERIOR_AT_COORDS","v3->i32",q.x,q.y,q.z+1)
+            if ok and id==n.room and Walk.start(e.ped,q,0.5) then return false end
+        end
     end
     if state == "stuck" or state == "there" or n.t > NAV_LIMIT then
         enter_done(e, n, string.format("not taken in by the game's walk (%s, %.1f m past the line): waits at the door",
@@ -1358,7 +1302,6 @@ function M.tick(dt: number)
             table.remove(leaving, i)
             continue
         end
-        shop_look(e, dt)
         -- a task given during the exit animation would cut it off
         local inside = false
         if e.cab ~= nil and exists(e.cab) then

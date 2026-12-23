@@ -1,6 +1,5 @@
 --!strict
 -- The game's door objects: a survey for the log, and the door a fare goes in by. Headings are in radians.
-local H = require("vise_helpers")
 local U = require("rydeme/core/util")
 
 local call, log, position, distance, exists = U.call, U.log, U.position, U.distance, U.exists
@@ -9,7 +8,6 @@ type Point = { x: number, y: number, z: number }
 export type Door = { id: string?, ent: string, d: number, p: Point, model: string, heading: number, locked: boolean?,
     ratio: number?, front: number, back: number }
 type Scan = { what: string, at: Point, stage: number, n: number, i: number, doors: { Door } }
-type Watch = { id: string, t: number, unlocked: boolean, at: Point, seen: boolean }
 
 local M = {}
 
@@ -20,16 +18,11 @@ local PER_TICK = 20
 local SHOWN = 8
 local OBJECTS = 3
 local SIDE = 1.2
-local WATCH_AFTER = 4
--- A door we unlocked is shut only with the player out of the doorway, and locked again only with them this far off:
--- they may have followed the fare in.
-local DOORWAY, LOCK_AWAY = 4, 40
 local NONE = "0x" .. string.rep("0", 16)
 
 local sets: { [string]: string } = {}
 local scan: Scan? = nil
 local queue: { Scan } = {}
-local watched: { Watch } = {}
 
 local function itemset(key: string): string?
     local set = sets[key]
@@ -71,7 +64,7 @@ end
 
 function M.locked(id: string): boolean?
     local ok, l = call("OBJECT::_IS_LOCKED_DOOR", "u64->b", id)
-    return if ok then l == true else nil
+    return if ok and type(l)=="boolean" then l else nil
 end
 
 function M.ratio(id: string): number?
@@ -236,63 +229,7 @@ function M.middle(d: Door): (Point?, number, number)
     return m, nx / len, ny / len
 end
 
-function M.unlock(id: string): boolean
-    call("OBJECT::_REQUEST_SET_DOOR_FLAGS", "u64,b,i32,i32,i32->", id, true, 1, 0, 0)
-    return M.locked(id) == false
-end
-
--- A door the game does not lock by itself is locked by our request.
-function M.hand_back(id: string)
-    call("OBJECT::_CLEAR_DOOR_FLAGS_REQUEST", "u64,b->", id, true)
-    if M.locked(id) ~= true then
-        call("OBJECT::_REQUEST_SET_DOOR_FLAGS", "u64,b,i32,i32,i32->", id, true, 1, 1, 0)
-    end
-end
-
-function M.open(id: string, ratio: number)
-    call("OBJECT::_SET_DOOR_OPEN_RATIO", "u64,f32,b,i32->", id, ratio, false, 2)
-end
-
-function M.after(id: string, unlocked: boolean, at: Point)
-    table.insert(watched, { id = id, t = 0, unlocked = unlocked, at = at, seen = false })
-end
-
-local function shut(id: string): boolean
-    local r = M.ratio(id)
-    if r == nil or math.abs(r :: number) < 0.05 then
-        return false
-    end
-    M.open(id, 0)
-    return true
-end
-
-local function watch_tick(dt: number)
-    for i = #watched, 1, -1 do
-        local w = watched[i]
-        w.t += dt
-        local ped = H.player_ped()
-        local player = if ped ~= nil then position(ped) else nil
-        local off = if player ~= nil then distance(player :: Point, w.at) else 0
-        if w.t >= WATCH_AFTER and not w.seen and off > DOORWAY then
-            w.seen = true
-            local r = M.ratio(w.id)
-            log(string.format("door %s %.0f s after: ratio %s%s", w.id, w.t,
-                if r ~= nil then string.format("%.2f", r :: number) else "?", if shut(w.id) then ", shut by us" else ""))
-        end
-        if w.seen and (not w.unlocked or off > LOCK_AWAY) then
-            table.remove(watched, i)
-            if w.unlocked then
-                shut(w.id)
-                M.hand_back(w.id)
-                log(string.format("door %s locked again %.0f s after, player %.0f m off: %s", w.id, w.t, off,
-                    tostring(M.locked(w.id))))
-            end
-        end
-    end
-end
-
 function M.tick(dt: number)
-    watch_tick(dt)
     if scan == nil then
         local s = table.remove(queue, 1)
         if s == nil then
@@ -335,11 +272,6 @@ function M.tick(dt: number)
     end
 end
 
--- A door we unlocked is still to be locked again.
-function M.watching(): boolean
-    return #watched > 0
-end
-
 function M.release()
     for _, set in sets do
         call("ITEMSETS::DESTROY_ITEMSET", "u64->", set)
@@ -347,7 +279,6 @@ function M.release()
     sets = {}
     scan = nil
     queue = {}
-    watched = {}
 end
 
 return M

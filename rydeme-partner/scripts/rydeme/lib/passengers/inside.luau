@@ -13,7 +13,7 @@ local M = {}
 
 type Point = { x: number, y: number, z: number }
 export type Inside = { mid: Point, fx: number, fy: number, room: number, leaves: { string }, t: number, st: number, step: string,
-    hidden: number, on: boolean, out: number, cands: { Point }, ask: number?, ask_t: number, why: { string } }
+    hidden: number, on: boolean, out: number, cands: { Point }, ask: number?, ask_t: number, why: { string }, reserved: string?, kinds: {number}? }
 
 local SEATS = {
     0x1D47D2B5, 0x1FE6514D, 0x15EA3162, 0xD86B0139, 0xA8D07DD7, 0x81769ACA, 0x3E5C6B0D, 0xA6268CB2, 0xA9947E59,
@@ -51,21 +51,35 @@ local function shuffled(list: { number }): { number }
     return out
 end
 
+-- The engine reports occupancy only after arrival. Reserve in transit as well.
+local reserved: {[string]:Inside} = {}
+local function unreserve(n: Inside)
+    if n.reserved then reserved[n.reserved]=nil n.reserved=nil end
+end
+
 local function free_point(n: Inside): (string?, number, Point?)
     local c = { x = n.mid.x + n.fx * MIDDLE, y = n.mid.y + n.fy * MIDDLE, z = n.mid.z }
-    for _, list in { SEATS, STANDS } do
-        for _, kind in shuffled(list) do
-            local ok, h = call("TASK::FIND_SCENARIO_OF_TYPE_HASH", "v3,u32,f32,b,b->h", c.x, c.y, c.z, kind, REACH, false, false)
-            if ok and type(h) == "string" and vise.native.handle_valid(h) then
-                local oke, there = call("TASK::DOES_SCENARIO_POINT_EXIST", "h->b", h)
-                local okp, x, y, z = call("TASK::_SCENARIO_POINT_GET_COORDS", "h,b->v3", h, true)
-                if oke and there and okp and type(x) == "number" then
-                    local p = { x = x, y = y :: number, z = z :: number }
-                    local oko, taken = call("TASK::_IS_SCENARIO_OCCUPIED", "h,b->b", h, false)
-                    if depth(n, p) > PAST and math.abs(p.z - n.mid.z) < LEVEL and room_at(p) == n.room and not (oko and taken) then
-                        return h, kind, p
-                    end
-                end
+    if not n.kinds then
+        local kinds=shuffled(STANDS)
+        for _,k in shuffled(SEATS) do table.insert(kinds,k) end
+        n.kinds=kinds
+    end
+    -- Bound synchronous scenario searches, especially with simultaneous exits.
+    for _=1,4 do
+        local kind=table.remove(n.kinds :: {number})
+        if not kind then break end
+        local ok,h=call("TASK::FIND_SCENARIO_OF_TYPE_HASH","v3,u32,f32,b,b->h",c.x,c.y,c.z,kind,REACH,false,false)
+        if not ok or type(h)~="string" or reserved[h] or not vise.native.handle_valid(h) then continue end
+        local oke,there=call("TASK::DOES_SCENARIO_POINT_EXIST","h->b",h)
+        if not oke or there~=true then continue end
+        local oko,taken=call("TASK::_IS_SCENARIO_OCCUPIED","h,b->b",h,false)
+        if not oko or taken~=false then continue end
+        local okp,x,y,z=call("TASK::_SCENARIO_POINT_GET_COORDS","h,b->v3",h,true)
+        if okp and type(x)=="number" and type(y)=="number" and type(z)=="number" then
+            local p={x=x,y=y,z=z}
+            if depth(n,p)>PAST and math.abs(z-n.mid.z)<LEVEL and room_at(p)==n.room then
+                reserved[h],n.reserved=n,h
+                return h,kind,p
             end
         end
     end
@@ -74,9 +88,11 @@ end
 
 -- Farther in by the path search: _FIND_CLOSEST_NAVMESH_POINT hardly ever finds a point.
 local function deeper(n: Inside)
+    unreserve(n)
     n.step, n.st, n.ask, n.ask_t, n.cands, n.why = "asks", 0, nil, 0, {}, {}
-    for _, d in DEEPER do
-        local q = { x = n.mid.x + n.fx * d, y = n.mid.y + n.fy * d, z = n.mid.z }
+    for i, d in DEEPER do
+        local side=if i==2 then 1.5 elseif i==3 then -1.5 else 0
+        local q = { x = n.mid.x + n.fx*d-n.fy*side, y = n.mid.y + n.fy*d+n.fx*side, z = n.mid.z }
         local room = room_at(q)
         if room == n.room then
             table.insert(n.cands, q)
@@ -110,7 +126,7 @@ local function asks_tick(ped: string, n: Inside, fp: Point, dt: number)
     n.ask, n.ask_t = nil, 0
     table.remove(n.cands, 1)
     local why = state
-    if walk ~= nil then
+    if state=="found" and walk and #walk.points>0 then
         local p = walk.points[#walk.points]
         why = if depth(n, p) <= PAST then string.format("its path ends %.1f m in", depth(n, p))
             elseif math.abs(p.z - n.mid.z) >= LEVEL then string.format("its path ends %+.1f m higher", p.z - n.mid.z)
@@ -134,6 +150,7 @@ end
 
 function M.drop(n: Inside?)
     if n ~= nil then
+        unreserve(n)
         Nav.drop(n.ask)
         n.ask = nil
     end
@@ -155,9 +172,6 @@ function M.tick(ped: string, n: Inside, fp: Point, dt: number, hid: boolean, awa
     if n.room == 0 then
         if n.step == "in" and (depth(n, fp) > GO_ON or n.t > 2) then
             n.step = "shuts"
-            for _, id in n.leaves do
-                Doors.open(id, 0)
-            end
         end
         if n.step == "shuts" and all_shut(n) then
             return "the door shut behind them"
@@ -172,13 +186,15 @@ function M.tick(ped: string, n: Inside, fp: Point, dt: number, hid: boolean, awa
         if depth(n, fp) > GO_ON or n.t > 3 then
             local h, kind, p = free_point(n)
             if h == nil then
+                if n.kinds and #n.kinds>0 then return nil end
                 deeper(n)
                 return nil
             end
             Walk.forget(ped)
             n.step, n.st = "to a place", 0
-            call("TASK::TASK_USE_SCENARIO_POINT", "h,h,i32,i32,b,b,u32,b,f32,b,b->", ped, h, 0, -1, true, false, 0, false, -1.0, false,
+            local sent=call("TASK::TASK_USE_SCENARIO_POINT", "h,h,i32,i32,b,b,u32,b,f32,b,b->", ped, h, 0, -1, true, false, 0, false, -1.0, false,
                 false)
+            if not sent then deeper(n) return nil end
             call("PED::SET_PED_KEEP_TASK", "h,b->", ped, true)
             log(string.format("inside: to a free place %08X, %.0f m in, %.0f m away", kind, depth(n, p :: Point), distance(p :: Point, fp)))
         end

@@ -271,7 +271,7 @@ vise.on_tick(function(dt)
     if not survey.finished then survey.tick(dt,held,ready or Ride.busy() or on_mission()) end
     local far = jumped()
     -- signed out, a fare of the last ride may still be on foot and a door of theirs still unlocked
-    local ours = ready or Ride.busy() or Fare.on_foot() > 0 or Doors.watching()
+    local ours = ready or Ride.busy() or Fare.on_foot() > 0
     if far ~= nil and jump_until == nil and ours then
         jump_until = U.clock + JUMP_WAIT
         log(string.format("the player is %.0f m away all at once: waiting up to %d s for a save load", far, JUMP_WAIT))

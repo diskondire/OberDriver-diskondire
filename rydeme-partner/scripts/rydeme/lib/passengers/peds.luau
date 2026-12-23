@@ -129,9 +129,18 @@ if vise.mm3_64 then
         if ok and hash and Passers[hash] then pool[hash]=true end
     end
 end
+-- Recent handles are hints only. No entity is retained by this history.
+local recent: {string} = {}
+local lastModel: string? = nil
+function M.served(ped: string, model: string?)
+    if #recent >= 6 then table.remove(recent,1) end
+    table.insert(recent,ped)
+    lastModel=model
+end
+
 local NEAR = 40
 -- Nobody at work, no police, no gang: a fare gets the passer-by's model and clothes.
-function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, context: any?): string?
+function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, context: any?, other: string?): string?
     local preferred=nil
     if context then
         if context.pickup==4 or context.dropoff==4 or context.via==4 then
@@ -140,18 +149,24 @@ function M.passer_by(x: number, y: number, z: number, radius: number, cars: bool
             preferred=beach
         end
     end
+    local repeatModel: string? = nil
+    local seen: {[string]:boolean} = {}
     local alternative: string? = nil
     local first: string? = nil
     local remaining=4
     -- close by first: in town that is a handful of people, and the first who fits ends the search
     for _, r in { math.min(radius, NEAR), radius } do
         for _, ped in nearest(x, y, z, r) do
+            if seen[ped] or table.find(recent,ped) then continue end
+            seen[ped]=true
             local ok, model = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
             if first then remaining-=1 end
             if ok and Passers[model :: string] and (not first or (preferred and preferred[model :: string]))
                 and M.ordinary(ped, cars) then
-                if model==exclude then
-                    alternative=ped
+                if model==exclude or model==other then
+                    alternative=alternative or ped
+                elseif model==lastModel then
+                    repeatModel=repeatModel or ped
                 elseif not preferred or not next(preferred) or preferred[model :: string] then
                     return ped
                 else
@@ -165,7 +180,7 @@ function M.passer_by(x: number, y: number, z: number, radius: number, cars: bool
             break
         end
     end
-    return alternative
+    return repeatModel or alternative
 end
 
 function M.vehicles(x: number, y: number, z: number, radius: number): { string }

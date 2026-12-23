@@ -96,7 +96,7 @@ function M.groupRoute(cab: string, fare: string, seat: number): {Point}?
         if from.f > rear then table.insert(path,near) end
         table.insert(path,far)
     end
-    local door = Doors.offset(cab,side,if seat == 0 then 1.05 else -1.1,0)
+    local door = Doors.offset(cab,side,Cabs.doorOffset(cab,seat),0)
     if not door then return nil end
     table.insert(path,door)
     return path
@@ -111,7 +111,8 @@ function M.atDoor(cab: string, fare: string, seat: number): boolean
     local _,_,half = size(cab)
     local lateral = if Cabs.side_of_seat(cab,seat)=="left" then -at.r else at.r
     return lateral > half * 0.6 and lateral < half + 2.2
-        and (if seat == 0 then at.f > 0 and at.f < 2.1 else at.f < -0.05 and at.f > -2.2)
+        and (if seat == 0 then at.f > 0 else at.f < -0.05)
+        and math.abs(at.f-Cabs.doorOffset(cab,seat)) < 1.05
 end
 
 function M.beside(cab: string, side: string): Point?

@@ -17,7 +17,7 @@ local M = {}
 type Point = { x: number, y: number, z: number }
 type Place = Pick.Place
 export type Job = {
-    party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?,
+    party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?, otherModel: string?, sibling: string?,
     boardingAt: number?, nextLookup: number?, spawnQueuedAt: number?,
     via: Place?, first: string?, firstSeat: number?, both: boolean?,
     probe: number?, missing: number?, verifyAt: number?,

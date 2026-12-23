@@ -8,51 +8,62 @@ local call, log, exists, model_of, handle_buffer = U.call, U.log, U.exists, U.mo
 
 local M = {}
 
-local held: string? = nil
+-- A second, different model is useful only during an accepted Group pickup.
+type Source = {ped:string, model:string}
+local held: {Source} = {}
 local wait = 0
 local SCAN_EVERY, RANGE = 3, 250
 
-function M.tick(cab: string, dt: number)
-    wait -= dt
-    if wait > 0 then return end
-    -- M.get still validates immediately before use.
-    if held ~= nil then
-        if exists(held) then
-            wait = 0.5
-            return
-        end
-        log("outfit donor gone")
-        held = nil
-    end
-    local here = U.position(cab)
-    if not here then return end
-    wait = SCAN_EVERY
-    local ped = Peds.passer_by(here.x, here.y, here.z, RANGE, true)
-    if ped == nil then
-        return
-    end
-    call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
-    held = ped
-    wait = 0.5
-    log("outfit donor held, model " .. tostring(model_of(ped)))
+local function valid(h: Source): boolean
+    return exists(h.ped) and model_of(h.ped)==h.model
 end
 
-function M.get(): string?
-    if held ~= nil and exists(held) then
-        return held
+local function release(i: number)
+    local h=table.remove(held,i) :: Source
+    if valid(h) then
+        call("ENTITY::SET_PED_AS_NO_LONGER_NEEDED", "buf->", handle_buffer(h.ped))
     end
-    return nil
+end
+
+function M.tick(cab: string, dt: number, group: boolean?)
+    local limit=if group then 2 else 1
+    if #held>limit then release(#held) end
+    wait-=dt
+    if wait>0 then return end
+    for i=#held,1,-1 do
+        if not valid(held[i]) then table.remove(held,i) end
+    end
+    if #held>=limit then wait=0.5 return end
+    wait=SCAN_EVERY
+    local here=U.position(cab)
+    if not here then return end
+    local skip=held[1] and held[1].model
+    local ped=Peds.passer_by(here.x,here.y,here.z,RANGE,true,skip)
+    if not ped then return end
+    local model=model_of(ped)
+    if model and model~=skip and call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY","h,b,b->",ped,true,true) then
+        table.insert(held,{ped=ped,model=model})
+        if #held>=limit then wait=0.5 end
+    end
+end
+
+function M.get(exclude: string?, other: string?): string?
+    local fallback=nil
+    for _,h in held do
+        if valid(h) then
+            if h.model~=exclude and h.model~=other then return h.ped end
+            fallback=h.ped
+        end
+    end
+    return fallback
 end
 
 function M.release(ped: string?)
-    local h = held
-    if h == nil or (ped ~= nil and ped ~= h) then
-        return
-    end
-    held = nil
-    wait = 0
-    if exists(h) then
-        call("ENTITY::SET_PED_AS_NO_LONGER_NEEDED", "buf->", handle_buffer(h))
+    for i=#held,1,-1 do
+        if not ped or held[i].ped==ped then
+            release(i)
+            wait=0
+        end
     end
 end
 

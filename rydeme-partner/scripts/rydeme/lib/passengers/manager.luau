@@ -97,6 +97,7 @@ end
 
 local function take_fare(j: Job, ped: string, how: string)
     Cleanup.forget(ped)
+    Peds.served(ped,j.model)
     j.fare = ped
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
     call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", ped, true)
@@ -113,7 +114,7 @@ local function take_fare(j: Job, ped: string, how: string)
     local how_wait = Behaviour.start(j, ped, how)
     j.phase = "wait"
     j.timer = 0
-    if not j.dest and j.ordinal~=2 then
+    if not j.dest and not j.ordinal then
         Journal.passenger(j)
     end
     local model = model_of(ped)
@@ -139,21 +140,21 @@ end
 function M.make_fare(j: Job): boolean
     local began=vise.time.clock()
     local spot = j.spot :: Point
-    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
+    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
     if source == nil then
         local ped = H.player_ped()
         local here = if ped ~= nil then position(ped) else nil
-        if here ~= nil then
-            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context)
+        if here ~= nil and distance(here,spot)>5 then
+            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
         end
     end
     if source == nil then
-        source = Donor.get()
+        source = Donor.get(j.excludeModel,j.otherModel)
         if source ~= nil then
             log("outfit from the donor held on the way")
         end
     end
-    if not source and j.ordinal==2 and exists(j.first) then source=j.first end
+    if not source and j.ordinal and exists(j.first) then source=j.first end
     local model = if source ~= nil then model_of(source) else nil
     if source ~= nil and model ~= nil and j.tries < SPAWN_TRIES then
         j.source = source
@@ -218,7 +219,7 @@ function M.find_spawn(j: Job)
         local born = j.spawn_at or spot
         local ped_found: string? = nil
         for _, p in Peds.of_model(born.x, born.y, born.z, 8, j.model :: string) do
-            if p~=j.first and not (j.before :: { [string]: boolean })[p] and Peds.ours(p) then
+            if p~=j.first and p~=j.sibling and not (j.before :: { [string]: boolean })[p] and Peds.ours(p) then
                 ped_found = p
                 break
             end

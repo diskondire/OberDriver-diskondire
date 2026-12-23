@@ -1705,7 +1705,9 @@ function M.shift_tick(dt: number)
     shift_tick(dt)
     local sh = shift
     if sh ~= nil then
-        Donor.tick(sh.cab, dt)
+        local j=job
+        local groupPickup=j and j.info.kind=="Group" and not j.dest and j.phase~="board"
+        Donor.tick(sh.cab, dt,groupPickup==true)
     end
 end
 
