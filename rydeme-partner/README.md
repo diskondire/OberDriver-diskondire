@@ -177,6 +177,44 @@ For source checks, run `npm ci --ignore-scripts` and `npm test` from `rydeme-par
 
 See the [changelog](../CHANGELOG.md) for earlier releases and the [master specification](../docs/ai/master-specification.md) for current work.
 
+## Owner testing
+
+**0.5.2-dev.2 · private Windows build** · GTA VI 1.0.2.1 and VISE 0.9.7. The public ZIP above remains 0.5.1-R1. Use the development installer for this test. A manual overlay cannot restore the previous receipt.
+
+### Install and recover
+
+1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
+2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.2.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
+3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.2 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in `rdyeme_config.luau`.
+4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.2 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. From a managed dev.1 installation, use dev.1 option **3** only if a second rollback to R1 is desired. A clean install rolls back to no Partner scripts.
+5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. Set the dev.2 baseline file aside. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
+
+### Driver data
+
+`scripts/.data/rdyeme_drivers.json` is a read-only view for players. The next confirmed snapshot replaces the old string fields under `drivers` with version 2 objects. An unknown version is preserved. Keep the original if the store is unreadable. The snapshot is never imported. Lucia (ID 1) follows the loaded story. Jason (ID 2, optional) uses the Partner store. Developer is excluded.
+
+Each object contains `id`, `name`, `revision`, `source`, ride and offer counts, `bestStreakRides`, `distanceMeters`, `earningsDollars`, `rating` (stars, reviews and display), `career` (membership, next goal and daily/weekly counters), `lastDay` and optional `dropOffsByAreaHash`. Date codes use the game's zero-based month. Missing driving seconds indicate an unknown duration. No independent editable membership or rating is used.
+
+For indented JSON including tips and deductions, run `python tools/driver_report.py "L:\VODKA\scripts\.data"` with the game closed. The report reads both stores without writing them. `storedReceipts` sums completed receipts for the current driver revision only. Receipt history can span story saves. These are partial totals and must never be added to earnings. Keep the output private.
+
+### Settings and passenger messages
+
+The phone saves shared settings. Installer option **4** merges changes per setting against the last sync. One edit wins, equal edits agree and conflicting edits stop. Resolve a conflict by setting the INI to the current phone value, synchronizing, then editing again. Missing keys retain phone values. The first sync reads old `[Settings]` or grouped INIs with `[LastSync]` and moves the baseline to `scripts/.data/rydeme-ini.baseline`. Keep this file with `scripts/RydeME.ini`. If missing, preserve edits and restore the matching pair. To start again from phone values, set the INI aside and run **4**. To restore defaults, use the phone reset and synchronize with an unedited INI. Per-driver booking preferences stay separate.
+
+VISE cannot read external JSON or INI directly. Copy [messages.json](messages.json) into the scripts folder only when no custom file exists. Edit the UTF-8 JSON arrays `waiting`, `door`, `walking` and `group`. Use 1–12 distinct printable ASCII strings per category, up to 96 characters before and after substitution. Only `{driver}` is supported. Reserve 9 characters for it. Omit a category for built-in text or save `{}` to reset all categories. The instruction and example fields are ignored.
+
+Run `python tools/sync.py "L:\VODKA\scripts" --watch` once from this checkout. Omit `--watch` for a single refresh. The tool checks every five seconds, waits half a second for a stable edit, then updates only its own cache and reloadable entry. Invalid or deleted files retain the last valid input for that watcher session. A fresh watcher uses defaults for unavailable inputs. **System Information → Reload configuration** requests the cache. The watcher must read edits first. Overrides apply when idle and affect future events. For permanent settings, stop the watcher and use **4** with the game closed. Keep one watcher running at most.
+
+### Owner checklist
+
+- [ ] Open the app once. Check the version, chooser, totals, safety holds and System Information. Decline an offer, then explicitly accept one. Offers stay off native banners.
+- [ ] In Developer, try Solo, simultaneous Group, both RydePool pickups, a blocked seat, a reduced group and a motorcycle. Check timed pickup guidance, waiting, walking, voice, boarding retries, exits, cancellation and cleanup. Try airport and hotel routes.
+- [ ] At the two Pool stops check for one passenger at a time and no repeated arrival panel. Check delayed boarding and late warnings. Compare custom messages with Driver updates with the phone open and closed.
+- [ ] Confirm zero Developer cash. On a backed-up test story, complete one normal ride. Compare the bank change, receipt and earnings once, then save and reload. Check both profiles and switch story saves. Stop on any ambiguous credit.
+- [ ] Repeat idle reloads only when offline, outside saves, settlement and cleanup. Check one app, no doubled input or timers, no stale passengers or GPS, and unchanged counters. Compare matched first and repeat spawns and frame hitches. Record the build and route with each observation.
+
+See [verification evidence](tests/evidence/dev2.md) for completed tests and limits.
+
 ## Credits
 
 The phone uses the [approved version 5 artwork](../docs/ui-preview/v0.4/), the owner-supplied circular launcher mark and [vehicle artwork credited to Rockstar Games and Take-Two Interactive via Cfx.re](../docs/ui-preview/v0.4/dist/assets/vehicles/SOURCES.md). These category illustrations do not determine vehicle eligibility.

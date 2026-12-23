@@ -1,5 +1,13 @@
 # RydeME Partner
 
+## 0.5.2-dev.2 · Private owner testing
+
+- Separated passenger creation, boarding, waiting, phone use and conversations from ride coordination.
+- RydePool shows one boarding instruction per stop. Group instructions follow the remaining passengers.
+- Added structured driver snapshots and a read-only report of tips and fees from stored receipts. Save authority and pay rules are unchanged.
+- Moved INI sync metadata out of the editable settings. Added optional `{driver}` in passenger messages.
+- Updated the phone and installer version together. The [owner guide](rydeme-partner/README.md#owner-testing) covers installation and rollback.
+
 ## [0.5.1](rydeme-partner/releases/v0.5.1/)
 
 - New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.

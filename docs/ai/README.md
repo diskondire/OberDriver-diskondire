@@ -1,6 +1,6 @@
 # AI handoffs and project context
 
-See the [local Codex handoff](local-codex-handoff.md) for the pending Windows test of 0.5.2-dev.1.
+See the [current testing evidence](../../rydeme-partner/tests/evidence/dev2.md) and [owner guide](../../rydeme-partner/README.md#owner-testing). The [dev.1 handoff](local-codex-handoff.md) documents the previous baseline.
 
 Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
 
