@@ -9,7 +9,7 @@ local Doors = require("rdyeme_doors")
 local Drops = require("rdyeme_drops")
 local Clear = require("rdyeme_clear")
 local Peds = require("rdyeme_peds")
-local Scen = require("rdyeme_scen")
+local Scen = require("rydeme/passengers/scenarios")
 local Mind = require("rdyeme_mind")
 local Net = require("rdyeme_net")
 local Inside = require("rdyeme_inside")
@@ -17,7 +17,7 @@ local call, log, distance, position, exists, handle_buffer = U.call, U.log, U.di
     U.handle_buffer
 
 local M = {}
-local Cleanup = require("rdyeme_cleanup")
+local Cleanup = require("rydeme/passengers/cleanup")
 
 type Point = { x: number, y: number, z: number }
 

@@ -155,8 +155,17 @@ if __name__ == "__main__":
     args = parser.parse_args()
     app = runpy.run_path(str(build.ROOT/"dist"/f"RydeME-Partner-{build.VERSION}.py"))
     sync = Sync(args.scripts,app)
+    last_error = None
     while True:
-        sync.poll()
+        try:
+            sync.poll()
+            last_error = None
+        except (ValueError, OSError) as error:
+            if not args.watch:
+                raise
+            if last_error != str(error):
+                last_error = str(error)
+                print("Sync paused until the conflict clears:", last_error)
         if not args.watch:
             break
         time.sleep(5)

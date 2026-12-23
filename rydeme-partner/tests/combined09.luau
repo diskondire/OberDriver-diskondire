@@ -1,4 +1,4 @@
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local Config=require("rdyeme_config")
 local P=require("rdyeme_profiles")
 local Pay=require("rdyeme_pay")
@@ -75,6 +75,6 @@ check(Ride.on_ride(),"accept in driver seat")
 cab=nil frame()
 check(Ride.on_ride(),"existing trip not withdrawn")
 kv.pro_settings_v1={baseFare=-1,window=999,perKm="invalid",farePercent=150}
-local stored=loaders.rdyeme_preferences().values
+local stored=loaders["rydeme/storage/preferences"]().values
 check(stored.baseFare==24 and stored.window==30 and stored.perKm==14 and stored.farePercent==150,"validate persisted values")
 print("Combined dev.9 checks",checks)

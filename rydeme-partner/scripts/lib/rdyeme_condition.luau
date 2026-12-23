@@ -2,7 +2,7 @@
 -- Unsupported readings cannot create penalties. Never infer
 -- cosmetic damage. Compare the same sensor at boarding and during travel.
 local U=require("rdyeme_util")
-local J=require("rdyeme_journal")
+local J=require("rydeme/notifications/journal")
 local C=require("rdyeme_config").condition
 local M={}
 local Pump=require("rdyeme_pump")
@@ -23,7 +23,7 @@ end
 -- stop does not establish a pattern. Impacts already scored by condition
 -- do not generate a second deceleration penalty.
 local Config=require("rdyeme_config")
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local S=Config.safety
 local function policy(s)
     if not s.policy then s.policy=Pref.policy(s.row and s.row.service) end

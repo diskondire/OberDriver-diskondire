@@ -3,7 +3,7 @@
 
 local U = require("rdyeme_util")
 local Text = require("rdyeme_text")
-local Stats = require("rdyeme_stats")
+local Stats = require("rydeme/storage/stats")
 local Screen = require("rdyeme_screen")
 local Prompt = require("rdyeme_prompt")
 

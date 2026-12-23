@@ -6,7 +6,7 @@ local C=Config.stops
 local Marks=require("rdyeme_marks")
 local places=require("rdyeme_facilities")
 local Condition=require("rdyeme_condition")
-local J=require("rdyeme_journal")
+local J=require("rydeme/notifications/journal")
 local M={mode=1,modes={"Smart","Pause bookings","Allow all"}}
 local checkAt=0
 

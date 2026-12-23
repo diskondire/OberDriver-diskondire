@@ -26,7 +26,7 @@ tabs(1) check(lines["RydeGo"] and lines["RydeLite"],"services")
 move(40) move(40) selectRow()
 check(#Tiers.check(cab).enabled==0,"disable")
 selectRow() check(#Tiers.check(cab).enabled==1,"enable")
-check(#require("rdyeme_journal").queue==0,"quiet service changes")
+check(#require("rydeme/notifications/journal").queue==0,"quiet service changes")
 tabs(1) check(lines["Rides"] and lines["Earnings"] and lines["Insights"],"activity")
 move(39) selectRow() check(lines["No trips yet"],"empty")
 selectRow() tabs(-2)
@@ -70,7 +70,7 @@ end
 accept() board()
 check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
-check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rdyeme_journal").read(1).tip and not seated,"paid and exit")
+check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rydeme/notifications/journal").read(1).tip and not seated,"paid and exit")
 frame()
 check(not Ride.on_ride() and Stats.now.best==1 and Stats.now.rides==1,"complete")
 open() tabs(2) move(39) selectRow()
@@ -148,7 +148,7 @@ health=1
 open() selectRow() close()
 check(not Ride.busy(),"offline after surge")
 -- Exercise the full opt-in path. Repair must hold the route until health improves.
-local pref=require("rdyeme_preferences")
+local pref=require("rydeme/storage/preferences")
 open() tabs(-1)
 check(not lines["RydePool bookings"],"outside settings")
 selectRow() selectRow() move(40)
@@ -156,9 +156,9 @@ check(lines["RydePool bookings"] and lines["Gold required"],"shared control lock
 selectRow() check(pref.values.shared,"cannot skip before Gold")
 back() back() back() move(38) move(38) selectRow() move(40)
 check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
-local pendingBefore=#require("rdyeme_journal").queue
+local pendingBefore=#require("rydeme/notifications/journal").queue
 selectRow()
-check(not pref.values.humour and #require("rdyeme_journal").queue<=pendingBefore,"quiet tone preference")
+check(not pref.values.humour and #require("rydeme/notifications/journal").queue<=pendingBefore,"quiet tone preference")
 move(38) move(38) move(38) selectRow()
 check(lines["Journey performance"] and pref.values.journey,"enable challenge")
 back() close()

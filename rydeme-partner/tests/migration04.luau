@@ -1,6 +1,6 @@
 local Config=require("rdyeme_config")
 local Profiles=require("rdyeme_profiles")
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local names={"RydeBike","RydeLite","RydeGo","RydeXL","RydePlus","RydePlus XL","RydeBlack"}
 local function car(t)
     return t.classify({model="0xBF0A70C52349C98F",class=1,bike=false,doors=6,usable=3,free=2,condition=100})
@@ -55,7 +55,7 @@ kv.pro_history_count={n=3}
 kv.pro_trip_1={id=1,status="Completed",service="Comfort",total=34,rate=1.6,stars=5}
 kv.pro_trip_2={id=2,status="Completed",service="Premium",total=42,rate=2,stars=4}
 kv.pro_trip_3={id=3,status="Completed",service="Economy",kind="Shared",total=21,rate=1,stars=4}
-local J=loaders.rdyeme_journal()
+local J=loaders["rydeme/notifications/journal"]()
 local summary=J.insights()
 check(summary.paid==97 and summary.top=="RydeGo" and summary.stars==13,"Insights groups both old IDs by recorded earnings")
 local receipt=J.read(1)

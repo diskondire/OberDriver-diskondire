@@ -1,7 +1,7 @@
 local P=require("rdyeme_profiles")
-local J=require("rdyeme_journal")
+local J=require("rydeme/notifications/journal")
 local C=require("rdyeme_career")
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local function profiles()
     open() tabs(-1)
     for i=1,7 do move(40) end

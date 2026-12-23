@@ -1,4 +1,4 @@
-local C=require("rdyeme_cleanup")
+local C=require("rydeme/passengers/cleanup")
 local far={x=310,y=0,z=0}
 local guard=nil
 local exists=true

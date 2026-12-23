@@ -139,8 +139,8 @@ class Foundation(unittest.TestCase):
         watch=Sync(scripts,self.api)
         watch.poll(lambda _:None)
         self.assertEqual(watch.cache["RydeME.ini"]["baseFare"],dict(old=44,value=44))
-        (scripts/"RydeME").mkdir()
-        ini=ini.rename(scripts/"RydeME/RydeME.ini")
+        (scripts/"config").mkdir()
+        ini=ini.rename(scripts/"config/RydeME.ini")
         self.assertEqual(self.api["config_path"](scripts,"RydeME.ini"),ini)
         ini.write_bytes(ini.read_bytes().replace(b"baseFare = 44",b"baseFare = 45"))
         prev=(ini.read_bytes(),baseline.read_bytes(),path.read_bytes())
@@ -167,6 +167,30 @@ class Foundation(unittest.TestCase):
             sync(self.src)
         self.assertEqual(ini.read_bytes(),original)
         self.assertEqual(path.read_bytes(),b'{"money":2,"money":1}')
+
+    def test_config_upgrade(self):
+        scripts=self.src/"scripts"
+        for name in ("lib","media",".data","RydeME","config"):
+            (scripts/name).mkdir(parents=True)
+        for module in ("vise_helpers","game_ui"):
+            (scripts/f"lib/{module}.luau").write_text("-- fixture")
+        old=scripts/"RydeME/messages.json"
+        new=scripts/"config/messages.json"
+        old.write_bytes(b'{"door":["Hello"]}')
+        new.write_bytes(b'{"door":["Different"]}')
+        apply=self.api["apply"]
+        with self.assertRaises(ValueError):
+            apply(self.src,"1")
+        self.assertEqual(old.read_bytes(),b'{"door":["Hello"]}')
+        self.assertEqual(new.read_bytes(),b'{"door":["Different"]}')
+        new.unlink()
+        apply(self.src,"1")
+        self.assertFalse(old.exists())
+        self.assertEqual(new.read_bytes(),b'{"door":["Hello"]}')
+        new.write_bytes(b'{"door":["New edit"]}')
+        apply(self.src,"3")
+        self.assertEqual(old.read_bytes(),b'{"door":["New edit"]}')
+        self.assertFalse(new.exists())
 
     def test_messages(self):
         self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),set(MESSAGE_FIELDS))

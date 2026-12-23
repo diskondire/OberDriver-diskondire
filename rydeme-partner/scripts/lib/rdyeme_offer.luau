@@ -5,8 +5,8 @@ local U = require("rdyeme_util")
 local Line = require("rdyeme_line")
 local Marks = require("rdyeme_marks")
 
-local Journal = require("rdyeme_journal")
-local Notice = require("rdyeme_notification")
+local Journal = require("rydeme/notifications/journal")
+local Notice = require("rydeme/notifications/card")
 local Prompt = require("rdyeme_prompt")
 local Pump = require("rdyeme_pump")
 local log = U.log

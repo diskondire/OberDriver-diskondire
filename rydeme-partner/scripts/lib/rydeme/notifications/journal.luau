@@ -4,7 +4,7 @@
 local U = require("rdyeme_util")
 local C = require("rdyeme_config").pickup
 local rideName = require("rdyeme_config").rideName
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local P=require("rdyeme_profiles")
 local J = { queue = {}, count = 0, messages = {} }
 

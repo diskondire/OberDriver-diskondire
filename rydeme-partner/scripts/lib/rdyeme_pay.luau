@@ -4,8 +4,8 @@ local U = require("rdyeme_util")
 local call, log = U.call, U.log
 
 local Journey = require("rdyeme_journey")
-local Journal = require("rdyeme_journal")
-local Stats = require("rdyeme_stats")
+local Journal = require("rydeme/notifications/journal")
+local Stats = require("rydeme/storage/stats")
 local Rating = require("rdyeme_rating")
 local P=require("rdyeme_profiles")
 local M = {}

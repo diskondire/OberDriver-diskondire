@@ -228,7 +228,7 @@ for i=1,61 do frame(1) end
 press(38,"Dispatch available")
 press("back","Fuel & repair")
 -- The main Activity preview fits. Overflow starts inside the receipt browser.
-local journal=require("rdyeme_journal")
+local journal=require("rydeme/notifications/journal")
 local read,count=journal.read,journal.count
 journal.count=17
 journal.read=function(n)

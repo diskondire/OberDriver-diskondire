@@ -1,4 +1,4 @@
-local J=require("rdyeme_journal")
+local J=require("rydeme/notifications/journal")
 local P=require("rdyeme_profiles")
 local calls,lookups={},0
 local old=vise.native.call
@@ -69,7 +69,7 @@ for _,mode in {"waiting","door","walking","group"} do
         seen[body]=true
     end
 end
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 Pref.messages.waiting={"Hello {driver}!"}
 sample.info.kind="Solo"
 J.passenger(sample)

@@ -1,4 +1,4 @@
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local cfg=require("rdyeme_config")
 local names={"Moto","Saver","Economy","Economy XL","Comfort","Premium","Premium XL","Executive"}
 for i,v in {{100,0,0},{25,20,55},{45,30,25},{10,70,20},{65,35,0},{70,30,0},{10,90,0},{85,15,0}} do
@@ -31,20 +31,20 @@ check(lines["BOOKING PREFERENCES"],"partner preferences")
 selectRow()
 check(Group.draw("Premium XL",Stats.now,.99)=="Solo","group disabled")
 selectRow() move(40) selectRow()
-check(not Pref.values.shared and not loaders.rdyeme_preferences().values.shared,"Gold toggle persists at low rating")
+check(not Pref.values.shared and not loaders["rydeme/storage/preferences"]().values.shared,"Gold toggle persists at low rating")
 check(Group.draw("Saver",Stats.now,.99)=="Group","Gold with one star skips shared")
 check(Group.draw("Saver",{rides=29},.99)=="Shared","other saves remain locked")
 check(Group.draw("Economy XL",Stats.now,.11)=="Group" and Group.draw("Economy XL",Stats.now,.99)=="Group","XL opt out keeps groups")
 selectRow() move(40) selectRow()
 check(Group.length(Stats.now)=="Short" and Group.length({rides=29})=="Any","distance gate")
 selectRow()
-check(loaders.rdyeme_preferences().values.length=="Long","distance persisted")
+check(loaders["rydeme/storage/preferences"]().values.length=="Long","distance persisted")
 selectRow() back() back()
 Stats.now.rides=0 Stats.now.stars=0 Stats.now.reviews=0
 back() close()
 cfg.groups.weights.Economy={0,100,0}
-loaded.rdyeme_board.groupRoute=function() return {{x=100,y=0,z=0}} end
-loaded.rdyeme_board.atDoor=yes
+loaded["rydeme/passengers/boarding"].groupRoute=function() return {{x=100,y=0,z=0}} end
+loaded["rydeme/passengers/boarding"].atDoor=yes
 loaded.rdyeme_walk.start=yes
 loaded.rdyeme_walk.tick=function() return "there" end
 local measured=1

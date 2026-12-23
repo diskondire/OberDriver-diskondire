@@ -1,6 +1,6 @@
 local D=require("rdyeme_demand")
 local S=require("rdyeme_services")
-local J=require("rdyeme_journal")
+local J=require("rydeme/notifications/journal")
 local C=require("rdyeme_condition")
 Stats.tick()
 check(D.quote(nil,nil,nil).rate==1,"no data")

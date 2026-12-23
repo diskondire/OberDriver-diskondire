@@ -8,10 +8,10 @@ local profiles=require("rdyeme_profiles")
 local value=profiles.value
 profiles.value=function(k) return if k==4 then "Economy" else value(k) end
 local original=vise.native.call
-local board=loaders.rdyeme_board()
-loaded.rdyeme_board.groupRoute=board.groupRoute
-loaded.rdyeme_board.atDoor=board.atDoor
-loaded.rdyeme_board.seen_from=board.seen_from
+local board=loaders["rydeme/passengers/boarding"]()
+loaded["rydeme/passengers/boarding"].groupRoute=board.groupRoute
+loaded["rydeme/passengers/boarding"].atDoor=board.atDoor
+loaded["rydeme/passengers/boarding"].seen_from=board.seen_from
 local positions,paths,goals,orders={},{},{},{}
 local heading=1
 local stuck=nil

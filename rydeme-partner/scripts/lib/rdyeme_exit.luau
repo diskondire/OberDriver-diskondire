@@ -3,7 +3,7 @@
 -- where the seats have no link they get out on their own side.
 
 local U = require("rdyeme_util")
-local Board = require("rdyeme_board")
+local Board = require("rydeme/passengers/boarding")
 local Cabs = require("rdyeme_cabs")
 local call, log = U.call, U.log
 

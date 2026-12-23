@@ -1,7 +1,7 @@
 -- Development-only dispatch, progression and settlement probes.
 Stats.tick()
 local Group=require("rdyeme_group")
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local cfg=require("rdyeme_config")
 math.randomseed(605)
 for _,row in {{9,10,7000},{10,41,3000},{10,42,7000},{10,45,8000},{10,48,10000}} do
@@ -53,9 +53,9 @@ for _,runCount in {5,6,10,11} do
     check(not Pay.finish(ticket,cab,1,nil,true,runCount) and credits==before+1,"once")
 end
 kv.pro_settings_v1={baseFare=5,perKm=8,minimum=8,farePercent=100,tipMax=50}
-check(loaders.rdyeme_preferences().values.baseFare==24,"migrate defaults")
+check(loaders["rydeme/storage/preferences"]().values.baseFare==24,"migrate defaults")
 kv.pro_settings_v1.perKm=9
-local custom=loaders.rdyeme_preferences().values
+local custom=loaders["rydeme/storage/preferences"]().values
 check(custom.baseFare==5 and custom.perKm==9,"preserve custom rates")
 for _,limit in {3000,7000,8000,10000} do
     local paired,long,peak=0,0,0

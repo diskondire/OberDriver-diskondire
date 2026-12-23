@@ -42,7 +42,7 @@ local r=Pay.finish(t,cab,0)
 check(r.incentive==125 and money==157 and credits==1,"stacked goals in one payment")
 check(s.daily==5 and s.weekly==20 and Stats.incentive()==0,"one crossing")
 check(not Pay.finish(t,cab,0) and credits==1,"duplicate refused")
-local restart=loaders.rdyeme_stats()
+local restart=loaders["rydeme/storage/stats"]()
 restart.tick()
 check(restart.now.accepted==3 and restart.now.daily==5 and restart.incentive()==0,"save and reload")
 local wanted=2

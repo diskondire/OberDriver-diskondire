@@ -22,7 +22,7 @@ local Pick=stub({session=1,RIDE_MIN=500,RIDE_MAX=7000,
 loaded.rdyeme_pick=Pick
 loaded.game_ui=stub()
 loaded.rdyeme_fare=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
-loaded.rdyeme_board=stub({side_of=function() return "right",true end})
+loaded["rydeme/passengers/boarding"]=stub({side_of=function() return "right",true end})
 loaded.rdyeme_spot=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
 loaded.rdyeme_peds=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,
     ours=yes,describe=function() return "rider" end})

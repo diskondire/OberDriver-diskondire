@@ -100,7 +100,7 @@ loaded.vise_helpers={player_ped=function() return "player" end,current_vehicle=f
     entity_exists=yes,entity_coords=function(p) return true,if p=="cab" or p=="player" then x else 100,0,0 end}
 loaded.rdyeme_pump={at=function() return false end}
 loaded.rdyeme_marks=stub()
-local U, Stats, Tiers, Pay, Offer, Line = require("rdyeme_util"), require("rdyeme_stats"),require("rdyeme_tiers"),
+local U, Stats, Tiers, Pay, Offer, Line = require("rdyeme_util"), require("rydeme/storage/stats"),require("rdyeme_tiers"),
     require("rdyeme_pay"),require("rdyeme_offer"),require("rdyeme_line")
 local function draw()
     Offer.start("test",{}, {},{title="Offer",pickup="P",destination="D",near="1",far="2"})

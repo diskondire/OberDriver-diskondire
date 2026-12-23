@@ -1,7 +1,7 @@
 local cfg=require("rdyeme_config")
 cfg.groups.weights.Economy={0,100,0}
-loaded.rdyeme_board.groupRoute=function() return {{x=100,y=0,z=0}} end
-loaded.rdyeme_board.atDoor=yes
+loaded["rydeme/passengers/boarding"].groupRoute=function() return {{x=100,y=0,z=0}} end
+loaded["rydeme/passengers/boarding"].atDoor=yes
 loaded.rdyeme_walk.start=yes
 loaded.rdyeme_walk.tick=function() return "there" end
 local original=vise.native.call
@@ -39,7 +39,7 @@ local function deliver(j)
     frame()
     check(not Ride.on_ride() and not Pay.finish(j.ticket,cab,0,j.record,true),"payment consumed")
     check(releases.A==1 and releases.B==1,"release both handles once")
-    local cleanup=require("rdyeme_cleanup")
+    local cleanup=require("rydeme/passengers/cleanup")
     check(cleanup.tracked("A") and cleanup.tracked("B"),"paid pair tracked")
 end
 

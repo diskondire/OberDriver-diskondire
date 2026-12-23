@@ -55,20 +55,32 @@ def build(output):
     manifests[".rdyeme-0.5.1.json"] = json.loads((ROOT/"tools/baselines/0.5.1.json").read_bytes())
     manifests[".rdyeme-0.5.0.json"] = json.loads((ROOT/"tools/baselines/0.5.0.json").read_bytes())
     folder = ROOT/"scripts"
-    names = set(manifests[".rdyeme-0.2.1.json"]) | {"lib/rdyeme_career.luau","lib/rdyeme_group.luau","lib/rdyeme_party.luau","lib/rdyeme_spawn.luau","lib/rdyeme_cleanup.luau","lib/rdyeme_profiles.luau"}
-    names.remove("lib/rdyeme_diagnostics.luau")
-    names.update({"lib/rdyeme_help.luau", "media/rdyeme_mark.png", "media/rdyeme_menu.png"})
     manifests[".rdyeme-0.4.0.json"] = json.loads((ROOT/"tools/baselines/0.4.0.json").read_bytes())
-    names.update({"lib/rdyeme_context.luau","lib/rdyeme_index.luau","lib/rdyeme_survey.luau"})
-    names.add("rdyeme_drivers.luau")
     manifests[".rdyeme-0.5.2-dev.1.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.1.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.2.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.2.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.3.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.3.json").read_bytes())
-    names.update("lib/rdyeme_"+module+".luau" for module in ("passenger","behaviour","conversation"))
-    if len(names)!=80 or not set(manifests[".rdyeme-0.4.0.json"]) <= names:
-        raise ValueError("Incomplete 0.5 runtime")
+    manifests[".rdyeme-0.5.2-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.4.json").read_bytes())
+    # Keep a closed allowlist. Only the Phase 1 modules change location.
+    moves = {
+        "passenger": "passengers/manager",
+        "behaviour": "passengers/behaviour",
+        "conversation": "passengers/speech",
+        "board": "passengers/boarding",
+        "cleanup": "passengers/cleanup",
+        "scen": "passengers/scenarios",
+        "stats": "storage/stats",
+        "preferences": "storage/preferences",
+        "journal": "notifications/journal",
+        "notification": "notifications/card"
+    }
+    names = set(manifests[".rdyeme-0.5.2-dev.4.json"])
+    for old,new in moves.items():
+        names.remove("lib/rdyeme_"+old+".luau")
+        names.add("lib/rydeme/"+new+".luau")
+    if len({k.casefold() for k in names})!=80:
+        raise ValueError("Duplicate or incomplete runtime")
     data = {name:(folder/name).read_bytes() for name in sorted(names)}
-    if set(data) != {p.relative_to(folder).as_posix() for p in folder.rglob("rdyeme_*.luau")} | {k for k in names if not k.endswith(".luau")}:
+    if {k for k in data if k.endswith(".luau")} != {p.relative_to(folder).as_posix() for p in folder.rglob("*.luau")}:
         raise ValueError("Unpackaged or unexpected runtime module")
     version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
     lock = json.loads((ROOT/"package-lock.json").read_bytes())
@@ -84,7 +96,7 @@ def build(output):
     template = (ROOT/"tools/update.py.in").read_text(encoding="utf8")
     result = template.replace("@VERSION@",VERSION).replace("@CREDITS@",repr(credits)).replace("@SHA@",digest(packed))
     # Preferences use JSON-compatible rows so the installer shares the phone defaults and bounds.
-    rows = data["lib/rdyeme_preferences.luau"].decode().split("P.items={",1)[1].split("\n}",1)[0]
+    rows = data["lib/rydeme/storage/preferences.luau"].decode().split("P.items={",1)[1].split("\n}",1)[0]
     schema, hints = {}, {}
     for line in rows.splitlines():
         if line.strip().startswith("{"):
@@ -94,6 +106,7 @@ def build(output):
     if len(schema) != 27:
         raise ValueError("Incomplete INI settings")
     result = result.replace("@SCHEMA@",repr(schema)).replace("@HINTS@",repr(hints))
+    result = result.replace("@MESSAGES@",repr((ROOT/"messages.json").read_bytes()))
     payload = base64.b64encode(packed).decode()
     result = result.replace("@PACKAGE@", "\n".join(repr(payload[i:i+100]) for i in range(0,len(payload),100)))
     output.parent.mkdir(parents=True,exist_ok=True)

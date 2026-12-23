@@ -1,6 +1,6 @@
 -- Exercise decisions hidden behind the normal world's voice and movement stubs.
-local behaviour=require("rdyeme_behaviour")
-local speech=require("rdyeme_conversation")
+local behaviour=require("rydeme/passengers/behaviour")
+local speech=require("rydeme/passengers/speech")
 local voice=loaded.rdyeme_voice
 local talks,said={},{}
 voice.say=function(...) table.insert(said,{...}) end

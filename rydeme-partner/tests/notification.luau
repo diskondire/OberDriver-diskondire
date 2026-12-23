@@ -32,7 +32,7 @@ vise.native.call=function(name,sig,...)
     return nativeCall(name,sig,...)
 end
 loaded.rdyeme_phone=loaders.rdyeme_phone()
-loaded.rdyeme_notification=loaders.rdyeme_notification()
+loaded["rydeme/notifications/card"]=loaders["rydeme/notifications/card"]()
 Offer=loaders.rdyeme_offer()
 local Draw=loaded.rdyeme_phone
 Draw.load()
@@ -126,8 +126,8 @@ full=true check(Tiers.check(cab).reason~=nil,"pickup full")
 full=false blocked=true check(Tiers.check(cab).reason~=nil,"police pickup")
 blocked=false model="unknown" check(Tiers.check(cab).rank=="Economy","unlisted pickup")
 -- Render the same runtime cards with the example routes from the HTML.
-local N=loaded.rdyeme_notification
-local J=require("rdyeme_journal")
+local N=loaded["rydeme/notifications/card"]
+local J=require("rydeme/notifications/journal")
 view=sizes[1]
 local function snapshot(tag,fn)
     calls,record,phase=0,recordScreens,tag

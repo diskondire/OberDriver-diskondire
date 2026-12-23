@@ -3,7 +3,7 @@
 -- Fare and Walk remain the owners of the underlying animation and movement tasks.
 local Pick = require("rdyeme_pick")
 local Cabs = require("rdyeme_cabs")
-local Board = require("rdyeme_board")
+local Board = require("rydeme/passengers/boarding")
 local Fare = require("rdyeme_fare")
 local Walk = require("rdyeme_walk")
 local Marks = require("rdyeme_marks")

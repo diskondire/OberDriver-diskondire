@@ -1,7 +1,7 @@
 -- Verify first-use selection, pump interaction, real settlement and timeouts.
 local P=require("rdyeme_profiles")
-local Pref=require("rdyeme_preferences")
-local J=require("rdyeme_journal")
+local Pref=require("rydeme/storage/preferences")
+local J=require("rydeme/notifications/journal")
 local C=require("rdyeme_condition")
 local pump=false
 loaded.rdyeme_pump.at=function() return pump end

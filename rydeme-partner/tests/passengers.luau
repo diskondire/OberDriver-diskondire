@@ -3,7 +3,7 @@
 
 local second=place(600,"Library")
 local Group=require("rdyeme_group")
-local Journal=require("rdyeme_journal")
+local Journal=require("rydeme/notifications/journal")
 local roster,seatOf,occupants,releases,exits={},{},{},{},{}
 local target,denySpawn,waitAtExit=nil,false,false
 local function vacate(p)
@@ -37,7 +37,7 @@ end
 loaded.rdyeme_peds.of_model=function() return roster end
 loaded.rdyeme_peds.scan=function() return {size=0} end
 loaded.rdyeme_clear.stands_on=function() return nil end
-loaded.rdyeme_board.side_of=function(_,p) return if p=="A" then "right" else "left",true end
+loaded["rydeme/passengers/boarding"].side_of=function(_,p) return if p=="A" then "right" else "left",true end
 loaded.vise_helpers.entity_coords=function(p)
     return true,if seatOf[p] then x elseif p=="A" then 100 elseif p=="B" then 600 else x,0,0
 end

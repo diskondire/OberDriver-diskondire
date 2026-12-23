@@ -8,8 +8,8 @@ end
 local Draw=loaders.rdyeme_phone()
 loaded.rdyeme_phone=Draw
 Draw.load()
-local Notice=loaders.rdyeme_notification()
-local J=require("rdyeme_journal")
+local Notice=loaders["rydeme/notifications/card"]()
+local J=require("rydeme/notifications/journal")
 local s={row={pickup="Port Gellhorn",limit=107},left=96,graceTime=30,cancelTime=30,late=0}
 local trip={record=s,phase="pickup"}
 local formatCount=0

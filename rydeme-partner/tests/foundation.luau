@@ -1,15 +1,15 @@
-for k in loaded do if k:find("^rdyeme_") and k~="rdyeme_marks" and k~="rdyeme_pump" then loaded[k]=nil end end
+for k in loaded do if (k:find("^rdyeme_") or k:find("^rydeme/")) and k~="rdyeme_marks" and k~="rdyeme_pump" then loaded[k]=nil end end
 local config=require("rdyeme_config")
 config.unifiedFixture=true
 local empty='{"v":3,"stars":0,"reviews":0,"rides":0,"meters":0,"money":0,"best":0,"day":0,"day_rides":0,"day_money":0,"day_seconds":0,"accepted":0,"declined":0,"expired":0,"cancelled":0,"goalDay":0,"daily":0,"week":0,"weekly":0,"areas":""}'
 kv.rdyeme_profiles_v1={schema=1,migration="complete",lucia=empty,stats=empty,created=true}
 kv.rdyeme_second_preferences={group=false,length="Long"}
 kv.rdyeme_safety_v1={left=55,reason="Safety"}
-local S=require("rdyeme_stats")
+local S=require("rydeme/storage/stats")
 local P=require("rdyeme_profiles")
 local C=require("rdyeme_career")
-local Pref=require("rdyeme_preferences")
-local J=require("rdyeme_journal")
+local Pref=require("rydeme/storage/preferences")
+local J=require("rydeme/notifications/journal")
 local function switch(id,action)
     local old=P.id
     check(S.activate(id,action),"activate")

@@ -84,7 +84,7 @@ for i,row in quotes do
     check(not loaders.rdyeme_pay().finish(ticket,cab,1),"reload")
 end
 check(Stats.now.rides==20 and Stats.now.reviews==8 and blobs["Ober Stats"]==legacy,"migration and review count")
-local restart=loaders.rdyeme_stats() restart.tick()
+local restart=loaders["rydeme/storage/stats"]() restart.tick()
 check(restart.now.rides==20 and restart.rating()=="5.00 / 5" and restart.top_area()==0xABC,"roundtrip")
 local function trip()
     health=1

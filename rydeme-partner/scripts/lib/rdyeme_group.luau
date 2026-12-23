@@ -6,7 +6,7 @@ local U=require("rdyeme_util")
 local config=require("rdyeme_config").groups
 local M={}
 
-local Pref=require("rdyeme_preferences")
+local Pref=require("rydeme/storage/preferences")
 local Career=require("rdyeme_career")
 function M.sharedAllowed(s)
     return (not Profiles.dev() and not Career.gold(s)) or Pref.values.shared

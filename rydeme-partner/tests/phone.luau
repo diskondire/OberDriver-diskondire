@@ -28,7 +28,7 @@ vise.native.call=function(n,sig,...)
     return original(n,sig,...)
 end
 loaded.rdyeme_phone=nil
-loaded.rdyeme_notification=nil
+loaded["rydeme/notifications/card"]=nil
 local phoneDraw=require("rdyeme_phone")
 phoneDraw.frame=function(_,paint) paint() return true end
 phoneDraw.game_image=noop
@@ -114,7 +114,7 @@ for i=1,3 do key(40) end
 snapshot(12)
 for i=1,3 do key(40) end
 snapshot(13)
-local journal=require("rdyeme_journal")
+local journal=require("rydeme/notifications/journal")
 local savedCount,savedRead=journal.count,journal.read
 journal.count=3
 journal.read=function(n)
@@ -126,7 +126,7 @@ down(1) select() snapshot(32) Screen.back()
 journal.count,journal.read=savedCount,savedRead
 key("RB") key(40)
 local C=require("rdyeme_career")
-local stats=require("rdyeme_stats")
+local stats=require("rydeme/storage/stats")
 local originalProgress=stats.progress
 local savedStats=stats.now
 stats.now=table.clone(savedStats)

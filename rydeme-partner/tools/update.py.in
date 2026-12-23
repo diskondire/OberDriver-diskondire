@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1, 0.9.5 or 0.9.7
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.3 testing baselines.
+Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.4 testing baselines.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -155,6 +155,11 @@ def plan(root):
     if inspect(scripts/"ober_driver.luau") is not None:
         raise ValueError("Disable the original driver script before installing RydeME Partner.")
     manifests, current = package()
+    # Reject redirected parents even during read-only verification.
+    for folder in ("lib/rydeme","lib/rydeme/passengers","lib/rydeme/storage","lib/rydeme/notifications"):
+        info = inspect(scripts/folder)
+        if info and not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"Expected a module directory: {folder}")
     receipts = [p.name for p in scripts.iterdir() if p.name.lower().startswith((".ober-pro-", ".rdyeme-")) and p.name.lower().endswith(".json")]
     if len(receipts)>1 or (receipts and receipts[0] not in manifests):
         raise ValueError("Unexpected version receipt. Preserve your files and check the installed version.")
@@ -177,6 +182,7 @@ def plan(root):
     for entry in ("ober_driver_pro.luau","rdyeme_partner.luau"):
         if entry not in installed and inspect(scripts/entry) is not None:
             raise ValueError("Conflicting driver script. Disable the other driver before installing.")
+    config_steps, origins = config_transition(scripts,reverse,record or {})
     if reverse:
         if record is None:  # exact manual installation, no rollback chain
             record = {"from": ""}
@@ -204,7 +210,7 @@ def plan(root):
     else:
         last,desired = NEW,current
         backup = {k:base64.b64encode(v).decode() for k,v in installed.items() if current.get(k)!=v}
-        target = json.dumps({"files":manifests[NEW],"from":first,"d2":overlay,"manual":bool(first and not receipts),
+        target = json.dumps({"files":manifests[NEW],"config_origins":origins,"from":first,"d2":overlay,"manual":bool(first and not receipts),
                             "receipt":base64.b64encode(original or b"").decode(),
                             "receipt_hash":digest(original or b""),"backup":backup},sort_keys=True).encode()
     changes = []
@@ -232,6 +238,7 @@ def plan(root):
             changes += [(scripts/b,None,data),(scripts/a,data,None)]
     elif inspect(scripts/OLD_DATA) is not None:
         raise ValueError("Found an older Pro profile. Check migration before continuing.")
+    changes.extend(config_steps)
     if last and target is not None:
         if inspect(scripts/last) is not None:
             raise ValueError("Conflicting receipt")
@@ -261,8 +268,13 @@ def apply(root, action):
     if action != ("3" if reverse else "1"):
         raise ValueError(f"Already on {version}. Nothing changed.")
     completed = []
+    created = []
     try:
         for path, before, after in changes:
+            for parent in reversed(path.parents):
+                if inspect(parent) is None:
+                    parent.mkdir()
+                    created.append(parent)
             replace(path, before, after)
             completed.append((path, before, after))
         if plan(root)[2] != last:
@@ -274,6 +286,11 @@ def apply(root, action):
                 replace(path, after, before)
             except BaseException:
                 failed.append(str(path))
+        for folder in reversed(created):
+            try:
+                folder.rmdir()
+            except OSError:
+                pass  # Never remove unexpected contents.
         if failed:
             raise RuntimeError("Incomplete recovery. Keep game closed and check: " + ", ".join(failed)) from error
         raise
@@ -329,15 +346,61 @@ def parse_ini(original, complete=False, baseline=None):
     return result
 
 
+CONFIG_NAMES = ("RydeME.ini", "messages.json")
+LEGACY_FOLDERS = ("RydeME", "")
+DEFAULT_MESSAGES = @MESSAGES@
+OLD_EXAMPLE = "1866f859073510c5bc1d685399a98d8c4e038920980540a8718c842cc5c10842"
+
+
 def config_path(scripts, name):
-    folder = scripts / "RydeME"
-    inspect(folder)
-    current, legacy = folder / name, scripts / name
-    if inspect(legacy):
-        if inspect(current):
-            raise ValueError(f"Duplicate {name}. Keep only one editable copy.")
-        return legacy
-    return current
+    # A second editable copy is ambiguous even if the two agree today.
+    found = []
+    for folder in ("config", *LEGACY_FOLDERS):
+        base = scripts / folder
+        info = inspect(base)
+        if info and not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"Expected configuration directory: {base}")
+        if inspect(base/name):
+            found.append(base/name)
+    if len(found)>1:
+        raise ValueError(f"Duplicate {name}. Preserve both and resolve before syncing.")
+    return found[0] if found else scripts/"config"/name
+
+
+def config_transition(scripts, reverse, record):
+    steps, origins = [], {}
+    saved = record.get("config_origins",{}) if reverse else {}
+    for name in CONFIG_NAMES:
+        source = config_path(scripts,name)
+        current = scripts/"config"/name
+        if reverse:
+            if name not in saved:
+                continue
+            folder = saved[name]
+            if folder not in LEGACY_FOLDERS:
+                raise ValueError("Invalid configuration rollback path")
+            target = scripts/folder/name
+            if source != current:
+                raise ValueError(f"Moved configuration: {source}")
+        else:
+            if source == current:
+                continue
+            target = current
+            origins[name] = source.parent.relative_to(scripts).as_posix() if source.parent!=scripts else ""
+        raw = read(source)
+        if raw is None:
+            continue  # Respect a later user deletion.
+        output = raw
+        if name=="messages.json":
+            if not reverse and digest(raw)==OLD_EXAMPLE:
+                origins["original_example"] = base64.b64encode(raw).decode()
+                output = DEFAULT_MESSAGES
+            elif reverse and raw==DEFAULT_MESSAGES and "original_example" in saved:
+                output = base64.b64decode(saved["original_example"],validate=True)
+                if digest(output)!=OLD_EXAMPLE:
+                    raise ValueError("Damaged message example backup")
+        steps.extend([(target,None,output),(source,raw,None)])
+    return steps, origins
 
 
 def sync_settings(root):

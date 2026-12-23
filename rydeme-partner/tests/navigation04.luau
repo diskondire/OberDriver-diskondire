@@ -1,6 +1,6 @@
 local P=require("rdyeme_profiles")
-local Pref=require("rdyeme_preferences")
-local J=require("rdyeme_journal")
+local Pref=require("rydeme/storage/preferences")
+local J=require("rydeme/notifications/journal")
 kv.pro_trip_1={id=1,service="Comfort",rate=1.6,stars=5,status="Completed",total=34}
 J.count=1
 local title
@@ -26,7 +26,7 @@ check(lines["Select Driver"] and lines["Settings"],"driver selection after splas
 move(38) selectRow()
 check(lines["Once per session"] and lines["General"] and lines["Gameplay"],"settings before profile")
 selectRow()
-check(loaders.rdyeme_preferences().values.chooseEveryOpen,"frequency persisted")
+check(loaders["rydeme/storage/preferences"]().values.chooseEveryOpen,"frequency persisted")
 back() move(40) selectRow() selectRow()
 check(lines["Getting started"] and lines["Continue to Home"] and not lines["Go online"],"first-use guide")
 back()

@@ -9,7 +9,7 @@ local H = require("vise_helpers")
 local Text = require("rdyeme_text")
 local Cabs = require("rdyeme_cabs")
 local Tiers = require("rdyeme_tiers")
-local Stats = require("rdyeme_stats")
+local Stats = require("rydeme/storage/stats")
 local Phone = require("rdyeme_phone")
 local U = require("rdyeme_util")
 
@@ -42,8 +42,8 @@ function M.available(): boolean
 end
 
 local cursor = 0
-local Journal = require("rdyeme_journal")
-local Pref = require("rdyeme_preferences")
+local Journal = require("rydeme/notifications/journal")
+local Pref = require("rydeme/storage/preferences")
 local pages={"Home","Ride Types","Activity","Career"}
 local page=1
 local submenu=false

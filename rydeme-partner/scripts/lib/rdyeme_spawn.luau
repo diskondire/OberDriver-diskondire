@@ -13,7 +13,7 @@ local SIDE_GAP, SNAP, CLEARANCE = 1.5, 0.35, 1.25
 local RANGE, MAX_OBJECTS = 7, 12
 local LABEL={"pavement A","pavement B","lead path","activity point","environmental object","original waiting point"}
 local ORIGINAL=#LABEL
--- Standing actions only, from rdyeme_scen POSTURES[1]. We read the point,
+-- Standing actions only, from rydeme/passengers/scenarios POSTURES[1]. We read the point,
 -- never start the scenario or recruit a pedestrian who might be using it.
 local STAND={0xA98783F1,0xC6315488,0x219B88D6,0x53C5566F,0x68AA60CB,0xF65E45FB,0xA399EA23}
 

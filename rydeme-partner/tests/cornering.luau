@@ -1,6 +1,6 @@
 -- Deterministic speed and heading traces, including the -pi / pi seam.
 local C=require("rdyeme_condition")
-local P=require("rdyeme_preferences")
+local P=require("rydeme/storage/preferences")
 local state,h
 local function reset(service,strict,enabled)
     U.clock=0

@@ -34,7 +34,7 @@ local profiles=require("rdyeme_profiles")
 local secondary,exists=profiles.secondary,profiles.exists
 profiles.secondary=function() return legacy end
 profiles.exists=yes
-local S=require("rdyeme_stats")
+local S=require("rydeme/storage/stats")
 S.tick()
 check(written==1 and saved.Jason and saved.Jason.completedRides==1 and saved.Jason.lastDay.drivingSeconds==nil
     and not kv.drivers and not kv.rdyeme_profiles_v1 and credits==0,"legacy secondary has unknown duration")

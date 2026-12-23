@@ -4,7 +4,7 @@
 local U = require("rdyeme_util")
 local Walk = require("rdyeme_walk")
 local Doors = require("rdyeme_doors")
-local Scen = require("rdyeme_scen")
+local Scen = require("rydeme/passengers/scenarios")
 local call, log, distance = U.call, U.log, U.distance
 
 local M = {}

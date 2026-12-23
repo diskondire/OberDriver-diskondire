@@ -11,7 +11,7 @@ def main():
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
-        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3']:
+        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3','dev4','manual-dev4']:
             game=root/scenario
             scripts=game/'scripts'
             for d in ['lib','media','.data']:
@@ -23,12 +23,13 @@ def main():
             if scenario=='R1':
                 with build.r1_archive() as archive:
                     archive.extractall(game)
-            elif scenario.endswith(('dev1','dev2','dev3')):
+            elif scenario.endswith(('dev1','dev2','dev3','dev4')):
                 import subprocess, io
                 version = scenario[-1]
                 commit = {"1":"5a62b293e68ea3fcc4590d787cfb0531bee8608b",
                           "2":"4291e850b7c6c315d7a1aa9b62fbf65bd969c0d7",
-                          "3":"973286df22e40787bb2878ebfd2be7718fc253a2"}[version]
+                          "3":"973286df22e40787bb2878ebfd2be7718fc253a2",
+                          "4":"bc3ed84bc958fb6f636d0497acbf44c2e71fd232"}[version]
                 archive = subprocess.check_output(["git","-C",str(build.ROOT.parent),"archive",commit,"rydeme-partner/scripts"])
                 import tarfile
                 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
@@ -59,8 +60,10 @@ def main():
                     assert before==snapshot()
             dev['apply'](game,'1')
             assert build.VERSION in dev['apply'](game,'2')
-            for n in ['RydeME.ini','.data/rdyeme_partner.json']:
-                assert before[Path(n)]==(scripts/n).read_bytes()
+            for n in ['RydeME.ini','messages.json']:
+                assert not (scripts/n).exists()
+                assert before[Path(n)]==(scripts/'config'/n).read_bytes()
+            assert before[Path('.data/rdyeme_partner.json')]==(scripts/'.data/rdyeme_partner.json').read_bytes()
             dev['apply'](game,'3')
             assert snapshot()==before
             print(scenario,'install / verify / rollback passed')

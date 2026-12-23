@@ -18,14 +18,14 @@ local function require(k)
 end
 `
 try {
-  const files = ['scripts/rdyeme_partner.luau', ...fs.readdirSync('scripts/lib')
-    .filter(n => /^rdyeme_\w+\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
+  const files = ['scripts/rdyeme_partner.luau', ...fs.readdirSync('scripts/lib',{recursive:true}).map(n=>n.replaceAll('\\','/'))
+    .filter(n => /^(rdyeme_\w+|rydeme\/\w+\/\w+)\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
   if (files.length !== 67) throw Error('Unexpected module count')
   for (const path of files) {
     const src = fs.readFileSync(path,'utf8')
     vm.loadstring(src,path,true)
-    const key = path.split('/').pop().slice(0,-5)
-    bundle += 'loaders.'+key+' = function()\n'+src+'\nend\n'
+    const key = path.replace(/^scripts\/(lib\/)?/,'').slice(0,-5)
+    bundle += 'loaders['+JSON.stringify(key)+'] = function()\n'+src+'\nend\n'
   }
   log('Compiled',files.length,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
