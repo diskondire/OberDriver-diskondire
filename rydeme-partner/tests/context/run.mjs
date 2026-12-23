@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import { modules } from '../modules.mjs'
 import { LuauState } from 'luau-web'
 import { fileURLToPath } from 'node:url'
 
@@ -8,8 +9,9 @@ const vm = await LuauState.createAsync()
 const read = path => fs.readFileSync(path, 'utf8')
 try {
   for (const mode of ['release']) {
-    const root = 'scripts'
-    const files = ['rdyeme_partner.luau','rdyeme_drivers.luau', ...fs.readdirSync(root+'/lib',{recursive:true}).map(n=>n.replaceAll('\\','/')).filter(n=>n.endsWith('.luau')).map(n=>'lib/'+n)]
+    const files = modules()
+    files.set('rdyeme_partner','scripts/rdyeme_partner.luau')
+    files.set('rdyeme_drivers','scripts/rdyeme_drivers.luau')
     let bundle = `local vise,loaders,loaded = {},{},{}
 local function require(k)
     if loaded[k]==nil then loaded[k]=assert(loaders[k],k)() end
@@ -17,12 +19,12 @@ local function require(k)
 end
 local experiment = true
 `
-    for (const file of files) {
-      const s=read(root+'/'+file)
+    for (const [key,file] of files) {
+      const s=read(file)
       vm.loadstring(s,file,true)
-      bundle+='loaders['+JSON.stringify(file.replace(/^lib\//,'').slice(0,-5))+'] = function()\n'+s+'\nend\n'
+      bundle+='loaders['+JSON.stringify(key)+'] = function()\n'+s+'\nend\n'
     }
-    console.log(mode, files.length, 'modules compiled')
+    console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks']
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue

@@ -6,7 +6,7 @@ import build
 def main():
     dev=runpy.run_path(str(build.ROOT/'dist'/f'RydeME-Partner-{build.VERSION}.py'))
     manifests,files=dev['package']()
-    assert len(files)== 80 and all((build.ROOT/'scripts'/k).read_bytes()==v for k,v in files.items())
+    assert len(files)== 80 and all(build.source_file(k).read_bytes()==v for k,v in files.items())
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:

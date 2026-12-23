@@ -22,6 +22,13 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def source_file(name):
+    # VISE only resolves shared imports below scripts/lib. Keep one source copy.
+    if name.startswith("lib/rydeme/"):
+        name = "rydeme/lib/" + name.removeprefix("lib/rydeme/")
+    return ROOT/"scripts"/name
+
+
 def build(output):
     manifests = {}
     for version in ("0.1.5.2","0.2.0","0.2.1","0.2.3","0.2.4","0.3.0","0.3.1","0.3.2","0.3.3","0.3.4","0.3.4.1","0.3.4.2","0.3.4.3","0.3.4.4","0.3.4.5","0.3.4.6","0.3.4.7","0.3.4.8","0.3.4.9","0.3.4.10"):
@@ -79,8 +86,8 @@ def build(output):
         names.add("lib/rydeme/"+new+".luau")
     if len({k.casefold() for k in names})!=80:
         raise ValueError("Duplicate or incomplete runtime")
-    data = {name:(folder/name).read_bytes() for name in sorted(names)}
-    if {k for k in data if k.endswith(".luau")} != {p.relative_to(folder).as_posix() for p in folder.rglob("*.luau")}:
+    data = {name:source_file(name).read_bytes() for name in sorted(names)}
+    if {source_file(k) for k in data if k.endswith(".luau")} != set(folder.rglob("*.luau")):
         raise ValueError("Unpackaged or unexpected runtime module")
     version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
     lock = json.loads((ROOT/"package-lock.json").read_bytes())

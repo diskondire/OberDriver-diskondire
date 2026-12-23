@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { modules } from './modules.mjs'
 import {LuauState} from 'luau-web'
 
 const log = console.log
@@ -18,16 +19,14 @@ local function require(k)
 end
 `
 try {
-  const files = ['scripts/rdyeme_partner.luau', ...fs.readdirSync('scripts/lib',{recursive:true}).map(n=>n.replaceAll('\\','/'))
-    .filter(n => /^(rdyeme_\w+|rydeme\/\w+\/\w+)\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
-  if (files.length !== 67) throw Error('Unexpected module count')
-  for (const path of files) {
+  const files = modules()
+  files.set('rdyeme_partner','scripts/rdyeme_partner.luau')
+  for (const [key,path] of files) {
     const src = fs.readFileSync(path,'utf8')
     vm.loadstring(src,path,true)
-    const key = path.replace(/^scripts\/(lib\/)?/,'').slice(0,-5)
     bundle += 'loaders['+JSON.stringify(key)+'] = function()\n'+src+'\nend\n'
   }
-  log('Compiled',files.length,'Luau scripts')
+  log('Compiled',files.size,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
   const name = hud ? 'notification' : 'phone'
   const test = 'local recordScreens=true\n'+fs.readFileSync('tests/'+name+'.luau','utf8')

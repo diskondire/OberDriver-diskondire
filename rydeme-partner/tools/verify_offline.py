@@ -54,7 +54,7 @@ def verify():
     apply = app["apply"]
     manifests, files = app["package"]()
     assert len(files) == 80
-    assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
+    assert all(BUILD["source_file"](k).read_bytes() == v for k,v in files.items())
     # Verify both pickup log variants without executing historical installers.
     key = "lib/rdyeme_spawn.luau"
     published = "7eb3e79df2f4e0d7760089987e4f8f5d92157373ae25ae0cf1fe9dc3d5a116ee"
