@@ -281,7 +281,8 @@ local function settings(a: number)
         local title=if id==-3 then "System Information" elseif id==-1 then "Help Centre" elseif id==0 then "Configuration" elseif id==-2 then "Restore defaults" else item[2]
         if not advanced and section[i] then
             y+=44
-            label(LEFT,y,section[i],23,610,PINK,a)
+            -- Center the heading between row centers 44 + 66 units apart.
+            label(LEFT,y+11,section[i],23,610,PINK,a)
         end
         y+=if advanced then 77 else 66
         local on=i==selected

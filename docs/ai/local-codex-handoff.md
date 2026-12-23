@@ -1,6 +1,6 @@
 # Local Codex handoff for RydeME Partner 0.5.2-dev.1
 
-**Next action — inspect the Windows installation for the owner-approved live test.** Cloud had no access to the Windows drive. No installation, launch or live test occurred. The game and launcher state, installed version and backups are unconfirmed. No merge, tag or release is authorized.
+**Windows testing is underway.** The Settings spacing build is installed and verified. Review the [recorded results and pending checks](master-specification.md#windows-testing-deployment--2026-12-23) before continuing. Skip the R1 installation steps on an already verified development build. No merge, tag or release is authorized.
 
 Read the full [master specification and offline evidence](master-specification.md) first. Use branch `testing/v0.5.2-dev.1`. Planning commit `58fcb28` was followed by documentation-only changes through `7a29a1a`. Preserve the public v0.5.1 ZIP and its R1 runtime label.
 
@@ -21,7 +21,7 @@ $installer = '.\dist\RydeME-Partner-0.5.2-dev.1.py'
 Get-FileHash $installer -Algorithm SHA256
 ```
 
-Stop on any errors. The offline installer SHA-256 was `11e7f058dfd280cfd655854fae3069a69dd7458f072abd025aadaa526265ebab`. Investigate any difference before deployment. The ignored dist directory is generated locally. Use the installer for reversible testing. The ZIP is a manual overlay and cannot provide the same rollback chain.
+Stop on any errors. The Settings spacing installer SHA-256 is `f80982a2fdc92557eb9d12eefaf4c153c649635f7a872c311dbb84964ff25c6c`. Investigate any difference before deployment. The ignored dist directory is generated locally. Use the installer for reversible testing. The ZIP is a manual overlay and cannot provide the same rollback chain.
 
 ## Preflight and first test
 
@@ -36,4 +36,4 @@ Stop on any errors. The offline installer SHA-256 was `11e7f058dfd280cfd655854fa
 
 Stop testing on lost progress, duplicate or uncertain payment, installation errors or crashes. Never replay a payment. With game and launcher closed, use the same installer option 3 to restore R1, then verify with option 2. The installer retains player data. Account separately for companion files and settings. If data recovery is needed, preserve current evidence first and restore matching backed-up scripts and story saves together after checking for newer progress.
 
-Offline results include 50 Luau suites, 8 foundation tests, 11 updater tests, 9 selected VISE host checks and a Linux plugin startup smoke test. R1 rollback passed again on the handoff base. Windows behavior is unverified. Legacy private installers were incomplete. Record new results and open issues in the master specification, separating live evidence from mocks. Share only redacted findings.
+Offline results include 50 Luau suites, 8 foundation tests, 11 updater tests, 9 selected VISE host checks and a Linux plugin startup smoke test. R1 rollback passed again on the handoff base. See the master specification for Windows results. Legacy private installers were incomplete. Record new results and open issues in the master specification, separating live evidence from mocks. Share only redacted findings.
