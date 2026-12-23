@@ -56,6 +56,11 @@ def main():
                 (scripts/dev['DEV10']).write_text(json.dumps({'files':manifests[dev['DEV10']]}))
             (scripts/".data/rdyeme_drivers.json").write_bytes(b'{"drivers":{"version":1}}')
             (scripts/"messages.json").write_bytes(b'{"door":["Hello"]}')
+            legacy = "config" if scenario.endswith("dev5") else "RydeME" if scenario.endswith("dev4") else ""
+            if legacy:
+                (scripts/legacy).mkdir(exist_ok=True)
+                for n in ["RydeME.ini","messages.json"]:
+                    (scripts/n).rename(scripts/legacy/n)
             def snapshot():
                 return {p.relative_to(scripts):p.read_bytes() for p in scripts.rglob('*') if p.is_file()}
             before=snapshot()
@@ -69,8 +74,9 @@ def main():
             dev['apply'](game,'1')
             assert build.VERSION in dev['apply'](game,'2')
             for n in ['RydeME.ini','messages.json']:
-                assert not (scripts/n).exists()
-                assert before[Path(n)]==(scripts/'config'/n).read_bytes()
+                assert not (scripts/legacy/n).exists()
+                assert before[Path(legacy)/n]==(scripts/'rydeme/config'/n).read_bytes()
+            assert not any((scripts/"media").glob("rdyeme_*"))
             assert before[Path('.data/rdyeme_partner.json')]==(scripts/'.data/rdyeme_partner.json').read_bytes()
             dev['apply'](game,'3')
             assert snapshot()==before

@@ -139,8 +139,8 @@ class Foundation(unittest.TestCase):
         watch=Sync(scripts,self.api)
         watch.poll(lambda _:None)
         self.assertEqual(watch.cache["RydeME.ini"]["baseFare"],dict(old=44,value=44))
-        (scripts/"config").mkdir()
-        ini=ini.rename(scripts/"config/RydeME.ini")
+        (scripts/"rydeme/config").mkdir(parents=True,exist_ok=True)
+        ini=ini.rename(scripts/"rydeme/config/RydeME.ini")
         self.assertEqual(self.api["config_path"](scripts,"RydeME.ini"),ini)
         ini.write_bytes(ini.read_bytes().replace(b"baseFare = 44",b"baseFare = 45"))
         prev=(ini.read_bytes(),baseline.read_bytes(),path.read_bytes())
@@ -175,7 +175,8 @@ class Foundation(unittest.TestCase):
         for module in ("vise_helpers","game_ui"):
             (scripts/f"lib/{module}.luau").write_text("-- fixture")
         old=scripts/"RydeME/messages.json"
-        new=scripts/"config/messages.json"
+        new=scripts/"rydeme/config/messages.json"
+        new.parent.mkdir(parents=True,exist_ok=True)
         old.write_bytes(b'{"door":["Hello"]}')
         new.write_bytes(b'{"door":["Different"]}')
         apply=self.api["apply"]
@@ -187,13 +188,21 @@ class Foundation(unittest.TestCase):
         apply(self.src,"1")
         self.assertFalse(old.exists())
         self.assertEqual(new.read_bytes(),b'{"door":["Hello"]}')
+        other=scripts/"config/messages.json"
+        other.write_bytes(b'{"door":["Conflict"]}')
+        with self.assertRaises(ValueError):
+            Sync(scripts,self.api).poll(lambda _:None)
+        with self.assertRaises(ValueError):
+            apply(self.src,"3")
+        self.assertEqual(new.read_bytes(),b'{"door":["Hello"]}')
+        other.unlink()
         new.write_bytes(b'{"door":["New edit"]}')
         apply(self.src,"3")
         self.assertEqual(old.read_bytes(),b'{"door":["New edit"]}')
         self.assertFalse(new.exists())
 
     def test_messages(self):
-        self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),set(MESSAGE_FIELDS))
+        self.assertEqual(set(messages((build.ROOT/"scripts/rydeme/config/messages.json").read_bytes())),set(MESSAGE_FIELDS))
         for bad in ["No amount","{bonus} {bonus}","{offer}"]:
             with self.assertRaises(ValueError):
                 messages(m.encode({"payment_bonus":[bad]}))

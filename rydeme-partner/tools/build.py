@@ -119,7 +119,7 @@ def build(output):
     if len(schema) != 27:
         raise ValueError("Incomplete INI settings")
     result = result.replace("@SCHEMA@",repr(schema)).replace("@HINTS@",repr(hints))
-    result = result.replace("@MESSAGES@",repr((ROOT/"messages.json").read_bytes()))
+    result = result.replace("@MESSAGES@",repr((ROOT/"scripts/rydeme/config/messages.json").read_bytes()))
     payload = base64.b64encode(packed).decode()
     result = result.replace("@PACKAGE@", "\n".join(repr(payload[i:i+100]) for i in range(0,len(payload),100)))
     output.parent.mkdir(parents=True,exist_ok=True)

@@ -262,7 +262,7 @@ def verify():
                     assert all((scripts / k).read_bytes() == v for k,v in files.items())
                     for k,v in initial.items():
                         if k.as_posix().startswith("scripts/.data/") or k.suffix in (".sav",".ini"):
-                            installed = scripts/"config/RydeME.ini" if k.as_posix()=="scripts/RydeME.ini" else game/k
+                            installed = scripts/"rydeme/config/RydeME.ini" if k.as_posix()=="scripts/RydeME.ini" else game/k
                             assert installed.read_bytes()==v
                     assert VERSION in apply(game, "2")
                     receipt = scripts / app["NEW"]

@@ -348,7 +348,8 @@ def parse_ini(original, complete=False, baseline=None):
 
 
 CONFIG_NAMES = ("RydeME.ini", "messages.json")
-LEGACY_FOLDERS = ("RydeME", "")
+CONFIG_FOLDER = "rydeme/config"
+LEGACY_FOLDERS = ("config", "RydeME", "")
 DEFAULT_MESSAGES = @MESSAGES@
 OLD_EXAMPLE = "1866f859073510c5bc1d685399a98d8c4e038920980540a8718c842cc5c10842"
 
@@ -356,7 +357,8 @@ OLD_EXAMPLE = "1866f859073510c5bc1d685399a98d8c4e038920980540a8718c842cc5c10842"
 def config_path(scripts, name):
     # A second editable copy is ambiguous even if the two agree today.
     found = []
-    for folder in ("config", *LEGACY_FOLDERS):
+    inspect(scripts/"rydeme")
+    for folder in (CONFIG_FOLDER, *LEGACY_FOLDERS):
         base = scripts / folder
         info = inspect(base)
         if info and not stat.S_ISDIR(info.st_mode):
@@ -365,7 +367,7 @@ def config_path(scripts, name):
             found.append(base/name)
     if len(found)>1:
         raise ValueError(f"Duplicate {name}. Preserve both and resolve before syncing.")
-    return found[0] if found else scripts/"config"/name
+    return found[0] if found else scripts/CONFIG_FOLDER/name
 
 
 def config_transition(scripts, reverse, record):
@@ -373,7 +375,7 @@ def config_transition(scripts, reverse, record):
     saved = record.get("config_origins",{}) if reverse else {}
     for name in CONFIG_NAMES:
         source = config_path(scripts,name)
-        current = scripts/"config"/name
+        current = scripts/CONFIG_FOLDER/name
         if reverse:
             if name not in saved:
                 continue
@@ -474,7 +476,7 @@ def sync_settings(root):
     baseline = HEADER + ("\n".join(lines.values())+"\n").encode()
     path.parent.mkdir(exist_ok=True)
     inspect(path.parent)
-    ini.parent.mkdir(exist_ok=True)
+    ini.parent.mkdir(exist_ok=True,parents=True)
     inspect(ini.parent)
     updates = []
     if changed:
