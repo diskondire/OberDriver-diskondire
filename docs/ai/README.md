@@ -1,6 +1,6 @@
 # AI handoffs and project context
 
-Start with [Master Coordination](MASTER-COORDINATION.md). See the [current testing evidence](master-specification.md#dev7-evidence), [local verification commands](local-codex-handoff.md) and [owner guide](../../rydeme-partner/README.md#owner-testing).
+Start with [Master Coordination](MASTER-COORDINATION.md). See the [current testing evidence](master-specification.md#dev8-evidence), [local verification commands](local-codex-handoff.md) and [owner guide](../../rydeme-partner/README.md#owner-testing).
 
 Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
 

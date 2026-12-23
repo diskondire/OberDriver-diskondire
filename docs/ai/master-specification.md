@@ -10,45 +10,36 @@ Use this file for current decisions across development, UI, planning, compatibil
 - [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
 - [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
-## Current testing build - 0.5.2-dev.7
+## Current testing build - 0.5.2-dev.8
 
-The GitHub testing branch is `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/lib/rdyeme_config.luau) to identify the build. Dev.7 follows dev.6 at `4f9d858`. The public release remains 0.5.1-R1.
+The GitHub testing branch is `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. Dev.8 follows dev.7 at `e8fe666`. The public release remains 0.5.1-R1.
 
 [Booking preferences](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
 
-### Approved hierarchy and schedule
+### Installed hierarchy
 
-Keep `rdyeme_partner.luau` and `rdyeme_drivers.luau` at the scripts root. The target groups editable settings, internal code and artwork beneath one `rydeme/` namespace. Reserve `lib/` at the scripts root for VISE libraries where the runtime allows it. Keep third-party licenses in `licenses/` and VISE-managed data in `.data/`. These are the intended paths relative to `scripts/`, including future groups.
+Dev.8 completes the move of the 55 remaining flat modules. The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Deploy a build to obtain the VISE layout. No forwarding files or second library copies are needed.
 
-```text
-rdyeme_partner.luau
-rdyeme_drivers.luau
-rydeme/
-  config/  RydeME.ini, messages.json, rydeme-ini.baseline
-  lib/     core, passengers, storage, notifications, dispatch, rides, locations,
-           vehicles, driving, economy, career, ui, developer
-  media/   icons, vehicles, branding
-lib/
-licenses/
-.data/
-```
+| Source group | Modules |
+| --- | ---: |
+| [career](../../rydeme-partner/scripts/rydeme/lib/career/) | 3 |
+| [core](../../rydeme-partner/scripts/rydeme/lib/core/) | 2 |
+| [dispatch](../../rydeme-partner/scripts/rydeme/lib/dispatch/) | 5 |
+| [driving](../../rydeme-partner/scripts/rydeme/lib/driving/) | 2 |
+| [economy](../../rydeme-partner/scripts/rydeme/lib/economy/) | 3 |
+| [locations](../../rydeme-partner/scripts/rydeme/lib/locations/) | 14 |
+| [notifications](../../rydeme-partner/scripts/rydeme/lib/notifications/) | 2 |
+| [passengers](../../rydeme-partner/scripts/rydeme/lib/passengers/) | 18 |
+| [rides](../../rydeme-partner/scripts/rydeme/lib/rides/) | 2 |
+| [storage](../../rydeme-partner/scripts/rydeme/lib/storage/) | 2 |
+| [ui](../../rydeme-partner/scripts/rydeme/lib/ui/) | 9 |
+| [vehicles](../../rydeme-partner/scripts/rydeme/lib/vehicles/) | 3 |
 
-| Phase | Scope | State |
-| --- | --- | --- |
-| 1 · v0.5.2 | passengers, storage, notifications, config, media | Ten modules, both editable files, ten PNGs and two font licenses migrated. Keep the remaining flat dependencies until their individual moves are justified. |
-| 2 | dispatch, rides, locations including navigation | Future, unversioned |
-| 3 | vehicles, driving including comfort and safety, economy including payments | Future, unversioned |
-| 4 | career, ui, core, developer | Future, unversioned |
-
-Future phases need separate approval. Keep this specification as the architecture record. Phase 1 status was sent to the Trello Agent for coordination.
-
-### Installed Phase 1 structure
-
-- The [build](../../rydeme-partner/tools/build.py) maps the three source groups from `scripts/rydeme/lib/` to `scripts/lib/rydeme/` without renaming runtime keys. Only one copy ships. Existing flat helpers remain under `scripts/lib/`. For development, deploy a build instead of copying the checkout. Keep the existing shared-library root until VISE supports a different import base without changing package or storage identity.
+- The root entries are `rdyeme_partner.luau` and `rdyeme_drivers.luau`. The optional watcher manages `rdyeme_sync.luau`. The installer leaves VISE shared libraries in `scripts/lib/` and notices in `scripts/licenses/`.
 - The entry scripts, generated companion and their `.data/rdyeme_partner.json`, `.data/rdyeme_drivers.json` and `.data/rdyeme_sync.json` identities are unchanged. Lucia follows the story, Jason uses the Partner store and Developer remains session-only.
 - [Artwork](../../rydeme-partner/scripts/rydeme/media/) uses `rydeme/media/icons/` for the icon, menu, timer and UI atlases and `rydeme/media/branding/` for the mark. General glyph, mask, pixel and shape textures use the media root. Vehicle pictures remain in the menu atlas. No separate vehicle directory is needed. Both font notices moved to `scripts/licenses/`.
 
-- [Passenger modules](../../rydeme-partner/scripts/rydeme/lib/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers still use their existing implementations. The ride coordinator retains job state and clocks.
+- [Passenger modules](../../rydeme-partner/scripts/rydeme/lib/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers now share this folder with the other passenger modules. The ride coordinator retains job state and clocks.
 - [Storage modules](../../rydeme-partner/scripts/rydeme/lib/storage/) contain `stats` for story and snapshot totals and `preferences` for settings and companion validation. The driver listener is still a distinct entry. The migration adds no tick handlers, executables, forwarding modules or alternate storage keys.
 - [Notification modules](../../rydeme-partner/scripts/rydeme/lib/notifications/) contain `journal` for activity, receipts, phone updates and the banner queue, and `card` for the in-app offer graphic. The 23 arrays cover phone headings, passenger text and event-specific bodies. Live amounts, timers and routing remain game values. Offers still require input. No change to HUD-only notices or other apps.
 - [Configuration and rollback](../../rydeme-partner/README.md#settings-and-passenger-messages) use `scripts/rydeme/config/RydeME.ini` and `scripts/rydeme/config/messages.json`. For each name check the canonical folder followed by legacy `scripts/config/`, `scripts/RydeME/` and `scripts/`. A single legacy copy is accepted. Ambiguity stops the operation. The managed installer records origins and moves contents with rollback. Only the exact previous example expands to the new template. Retain custom files and later edits. The watcher reads all supported layouts and retains its last valid cache during conflicts. The installer moves `.data/rydeme-ini.baseline` into `rydeme/config/` and tracks its origin for rollback. The generated `rdyeme_sync.luau` and `.data/rdyeme_sync.json` stay in place. [VISE 0.9.7 storage resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/storage.cpp#L849-L904) fixes each entry to `.data/<script stem>.json` and rejects symbolic links. Stop the watcher before installation or rollback, then refresh the matching companion before launch.
@@ -58,6 +49,15 @@ Future phases need separate approval. Keep this specification as the architectur
 The installed Windows core, Luau plugin and validator matched the 0.9.7 runner bundle byte for byte. The installed validator accepted `require("rydeme/passengers/manager")` under `scripts/lib/` and rejected `require("rydeme/lib/passengers/manager")` when the file was directly under `scripts/rydeme/lib/`. [VISE resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/luau_config.cpp) requires forward slashes, no extension, up to four segments and 128 bytes. Short filenames are scoped by their full import path. The build checks case-folded uniqueness and the exact module set. The alternative package-local import syntax depends on a package entry and changes how storage is addressed. The packaging map avoids that change. The source-only refactor reproduced both dev.5 artifacts byte for byte.
 
 [VISE discovery](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/README.md) runs direct regular Luau entries. The VM caches imports by name and file. It tracks only the first 64 distinct requests per VM and requires two matching polls at least 250 ms apart. A change to a later dependency can require an entry refresh. Avoid moving modules during live play. [The image loader](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/core/src/game_ui.cpp#L1157-L1216) accepts regular images contained under the scripts root, up to 8 MiB. Retain explicit picture names and dimensions across path changes. There is no direct JSON or INI read from the VM. The Python companion publishes validated values to the existing event bridge.
+
+### Dev.8 evidence
+
+- Commit `26bfdcf` moves all 55 remaining flat Partner modules. The dev.7 comparison checks every Luau payload after substituting only import paths and the build version. The new installer stops on leftover flat modules from an incomplete install. The managed upgrade records removed files for rollback.
+- Windows passed 51 offline suites, 11 unchanged reference traces, both sprite checks, nine foundation tests and the driver report test. VISE validated all 67 packaged Luau files with zero errors and warnings. All 18 installer scenarios passed, including manual R1 and both manual and managed dev.7. Ten legacy updater tests passed. Windows could not create the optional test symlink. The separate reparse-point check passed.
+- The verified backup contained 371 files. A disposable dev.7 copy returned byte-for-byte to its starting state after upgrade, watcher sync, rollback and resync. Six simulated interruptions in each direction preserved the starting files. Manual 0.3.4.11 and 0.3.4.7 recovered at all 602 injected interruptions. Two optional historical fixtures were unavailable. Rebuilding from a full project archive with its Git attributes reproduced both artifacts byte-for-byte.
+- The closed-game installation changed 123 expected paths. All 126 packaged files matched. The installed entry points reach all 65 Partner modules in 12 groups. The other 45 library files belong to VISE. The three JSON stores, profiles, editable config and baseline matched the backup. The watcher cache retained 27 settings and 23 message arrays.
+- Installer SHA-256 `7a76b9c227fd42d2a366fc11ebde43b157765b70d4de443b2c23d44c4f6dbc35`. Manual ZIP SHA-256 `146cc2f892ec0a3e6e635a0282f03950ac4b852d5cc570fc64f0116032e59d40`.
+- **Pending live testing** — verify startup and registration, the booking page and profile choices, dispatch, navigation, boarding, payment, cleanup and restart using the [owner checklist](../../rydeme-partner/README.md#owner-checklist). No live dev.8 results are claimed.
 
 ### Dev.7 evidence
 
@@ -125,7 +125,7 @@ Verified the [0.9.7 tag](https://github.com/letilav0/VISE/tree/55d46f99bba3b9fd4
 
 ### What changed and where to use it
 
-* **Packaging.** Both READMEs distinguish the public 0.5.1 ZIP from the R1 runtime. The pinned R1 ZIP contains 44 shared Luau modules plus one UI atlas and two licenses alongside 77 mod files. The original 0.5.1 manifest differs in the main entry hash. `tools/build.py` recognizes both and checks package, lock and runtime versions together. `scripts/lib/rdyeme_config.luau` supplies the displayed version to the menu, splash, settings and entry log. `tools/package051.py` writes a manual ZIP under ignored `dist/` with no installer, private data, INI, generated sync VM or user messages. Published archives and historical manifests are unchanged.
+* **Packaging.** Both READMEs distinguish the public 0.5.1 ZIP from the R1 runtime. The pinned R1 ZIP contains 44 shared Luau modules plus one UI atlas and two licenses alongside 77 mod files. The original 0.5.1 manifest differs in the main entry hash. `tools/build.py` recognizes both and checks package, lock and runtime versions together. `scripts/rydeme/lib/core/config.luau` supplies the displayed version to the menu, splash, settings and entry log. `tools/package051.py` writes a manual ZIP under ignored `dist/` with no installer, private data, INI, generated sync VM or user messages. Published archives and historical manifests are unchanged.
 * **Storage.** `tools/migrate_fixture.py` rehearses migration using a flat disposable directory containing a decoded `story.json` and any original store, settings and mock save files. JSON null means a confirmed empty story. Missing or unreadable story evidence is an error. A separate staged output holds byte-checked backups, a schema 1 marker and a candidate named `rdyeme_partner.json` to match the VISE entry stem. Writes are flushed and reread before directory publication. Originals stay untouched. Conflicting snapshot totals, missing receipts, receipts exceeding counters, invalid scores and unsupported formats stop the rehearsal. No sums are added to career totals. A repeated run validates the existing target. Copy only the candidate to a compatible **fixture** for portability tests.
 * **Key audit.** Lucia uses the current `Ober Pro Stats` blob with `Ober Stats` fallback in the legacy path. The fixture puts canonical Lucia counters beside Jason's `stats`, `created` and revisions in `rdyeme_profiles_v1`. The `drivers` snapshot supplies corroboration only. The whole partner store survives, including `pro_settings_v1` with Lucia booking fields, `rdyeme_second_preferences`, `pro_disabled`, `rdyeme_second_services`, `rdyeme_safety_v1`, `rdyeme_guide_v1`, `ober_net`, `ober_session`, original and revision-prefixed `pro_history_count` and `pro_trip_N` rows, and unknown keys. Runtime cleanup still owns obsolete `ober_recent`, `ober_noroute` and `ober_seat_misses`. Membership and rating use counters. Developer and payable tickets remain session-only.
 * **Migration gate.** `rdyeme_profiles` and `rdyeme_stats` use independent careers only when the test harness enables `unifiedFixture`. The normal build rejects a marked fixture and retains legacy authority. The offline importer requires complete v3 counters. It cannot extract real saves, audit unvisited saves, detect every possible missing file or prove the origin of a receipt without an identifier. A live migration needs a verified, read-only capture of current and fallback save evidence before R1 can refresh its snapshot, a complete backup and a recovery procedure tested on Windows. Retain both original stores. No automatic migration, retirement, history pruning or payment replay.

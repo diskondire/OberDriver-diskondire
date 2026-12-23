@@ -1,5 +1,10 @@
 # RydeME Partner
 
+## 0.5.2-dev.8 - Complete the Partner module migration
+
+- Moved the remaining 55 flat libraries into the RydeME namespace. All 65 modules now install under `scripts/lib/rydeme/` in 12 groups. The entry names, settings, artwork and VISE storage paths stay the same.
+- The [managed installer](rydeme-partner/README.md#install-and-recover) supports dev.7 upgrades and restores the previous module paths on rollback. It stops if a partial installation has unrecognized flat Partner modules.
+
 ## 0.5.2-dev.7 - Booking preferences and script cleanup
 
 - Career shows membership access, Group and RydePool switches, a three-way trip length selector, help and membership benefits. Changes apply to future offers. Existing membership rules and stored choices carry over.

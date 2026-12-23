@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**Testing build · 0.5.2-dev.7** · [Install and recover](rydeme-partner/README.md#owner-testing) · [Booking preferences](rydeme-partner/README.md#booking-preferences) · [Verification and pending gameplay checks](docs/ai/master-specification.md#dev7-evidence)
+**Testing build · 0.5.2-dev.8** · [Install and recover](rydeme-partner/README.md#owner-testing) · [Booking preferences](rydeme-partner/README.md#booking-preferences) · [Verification and pending gameplay checks](docs/ai/master-specification.md#dev8-evidence)
 
 **Public download · v0.5.1 · Windows**
 
