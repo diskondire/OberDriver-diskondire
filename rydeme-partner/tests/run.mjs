@@ -20,7 +20,7 @@ end
 try {
   const files = ['scripts/rdyeme_partner.luau', ...fs.readdirSync('scripts/lib')
     .filter(n => /^rdyeme_\w+\.luau$/.test(n)).map(n => 'scripts/lib/'+n)]
-  if (files.length !== 64) throw Error('Unexpected module count')
+  if (files.length !== 67) throw Error('Unexpected module count')
   for (const path of files) {
     const src = fs.readFileSync(path,'utf8')
     vm.loadstring(src,path,true)
