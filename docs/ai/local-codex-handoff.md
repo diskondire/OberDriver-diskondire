@@ -1,10 +1,10 @@
 # Local testing
 
-Use the [master specification](master-specification.md) for current scope and evidence. See [owner testing](../../rydeme-partner/README.md#owner-testing) for the version, installation, rollback and in-game checklist. Keep generated packages, logs, stores and story data out of Git.
+Start with [Master Coordination](MASTER-COORDINATION.md). Use the [master specification](master-specification.md) for current scope and evidence. See [owner testing](../../rydeme-partner/README.md#owner-testing) for the version, installation, rollback and in-game checklist. Keep generated packages, logs, stores and story data out of Git.
 
 ## Offline verification
 
-Use a full checkout with Node 22 or later and Python 3.12. The installer tests read earlier commits. Run from the repository root in PowerShell.
+Check the actual branch, commit and working tree before editing. Isolate work without resetting other agents' changes. Use a full checkout with Node 22 or later and Python 3.12; verify the current build tool and package commands before running them. The installer tests read earlier commits. Run from the repository root in PowerShell.
 
 ```powershell
 git status -sb
@@ -22,7 +22,7 @@ python tools/test_dev051.py
 python -I -S tools/verify_offline.py
 ```
 
-On Windows, render the booking screens with `./tools/preview_phone.ps1 -Only 'booking-*'`. Check `dist/phone/`. Compare the generated installer and ZIP hashes with the master specification before deployment.
+On Windows, render the booking screens with `./tools/preview_phone.ps1 -Only 'booking-*'`. Check `dist/phone/`. Compare the generated installer and ZIP hashes with the exact-build verification record linked from the Master Specification before deployment.
 
 ## Runtime checks
 

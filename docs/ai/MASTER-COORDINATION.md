@@ -7,7 +7,7 @@ This is the shared entry point for all agents. It defines working responsibiliti
 1. Read the [master specification](master-specification.md) for current owner-approved scope, the testing baseline, evidence and open checks.
 2. Read the [local testing handoff](local-codex-handoff.md), [driver guide](../../rydeme-partner/README.md) and [changelog](../../CHANGELOG.md) as applicable.
 3. Check the actual repository branch, commit, runtime version, [published releases](https://github.com/diskondire/RydeME-Partner/releases) and relevant [Trello cards](https://trello.com/b/7eM3HZRl/gta6-rydeme-partner).
-4. Use the [documentation index](README.md) for historical handoffs and the approved [UI reference](../ui-preview/v0.4/README.md). Historical plans, screenshots and checklists are evidence, not current assignments.
+4. Use the [documentation index](../README.md) for historical handoffs and the approved [UI reference](../ui-preview/v0.4/README.md). Historical plans, screenshots and checklists are evidence, not current assignments.
 
 ## Authority and ownership
 
@@ -39,6 +39,15 @@ For each substantive handoff, record:
 For release work, also record the version, tag, ZIP filename, checksum and outstanding live checks. Preserve licences, acknowledgements, player saves and private settings; exclude private logs and credentials from Git.
 
 Read live Trello cards before edits; update the relevant individual feature cards and retain history. Do not rewrite overview/master/roadmap cards unless explicitly requested by the owner. Separate ChatGPT and Codex threads do not automatically share local files or messages. Claim notification only after delivery or acknowledgement.
+
+## Documentation maintenance
+
+- Maintain one active Master Specification at its stable filename; update it alongside approved implementation changes. Preserve owner-approved requirements unless explicitly superseded.
+- Archive superseded instructions with their original build and provenance. Record completed work concisely and link supporting evidence rather than duplicating requirements.
+- Keep unresolved verification checks visible. Distinguish offline simulations, native gameplay verification and publication; historical results do not certify newer builds.
+- Validate internal links and references in scripts, tests, workflows, manifests and build tools before moving or deleting documents. Use the [documentation checker](../README.md#documentation-validation).
+- Use the [documentation index](../README.md#document-responsibilities) to identify the authoritative source; resolve genuine conflicts with the owner, not by silently rewriting product scope.
+- Isolate documentation changes from runtime work. Do not merge, rename or delete development branches without explicit authorization.
 
 ## Historical coordination
 

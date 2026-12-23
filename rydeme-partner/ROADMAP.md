@@ -23,7 +23,7 @@ Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the 
 
 ## Historical planning notes
 
-See the [Trello handoff](../docs/ai/trello-agent-handoff.md) for context on earlier builds. The dated testing notes below are historical, not new assignments; confirm open checks in the current master specification. The UI overhaul shipped in v0.4 and is recorded in the changelog.
+See the [historical Trello handoff](../docs/history/v0.4-trello-handoff.md) for context on earlier builds. The dated testing notes below are historical, not new assignments; confirm open checks in the current master specification. The UI overhaul shipped in v0.4 and is recorded in the changelog.
 
 ### 0.3.4 field testing
 

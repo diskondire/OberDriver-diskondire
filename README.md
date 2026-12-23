@@ -127,7 +127,7 @@ When reporting a bug, include your game and mod versions, what you were doing, w
 
 ## Project files
 
-[Game scripts](rydeme-partner/scripts/) | [Tests](rydeme-partner/tests/) | [Build tools](rydeme-partner/tools/) | [Release archive](rydeme-partner/releases/) | [AI handoffs and context](docs/ai/)
+[Game scripts](rydeme-partner/scripts/) | [Tests](rydeme-partner/tests/) | [Build tools](rydeme-partner/tools/) | [Release archive](rydeme-partner/releases/) | [Documentation and agent handoffs](docs/README.md)
 
 ## AI usage disclosure
 

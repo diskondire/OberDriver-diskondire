@@ -4,7 +4,7 @@ This folder contains the complete, portable browser prototype for development re
 
 **Visual baseline:** approved design version 5, source revision `f80186d0ec478e0688159d8d7fa81635e4655305`. This identifier is the originating frontend revision; it is not a native-mod commit. The files in `dist/` and `tests/` are copied unchanged from that revision.
 
-This is the approved historical visual baseline. Use the [current master specification](../../ai/master-specification.md) and [Master Coordination](../../ai/MASTER-COORDINATION.md) for new functional implementation. The [UI handoff](../../ai/ui-ux-agent-handoff.md) and [VISE handoff](../../ai/vise-compatibility-handoff.md) preserve original approval and compatibility evidence. The browser snapshot is not a current native-runtime specification.
+This is the approved historical visual baseline. Use the [current master specification](../../ai/master-specification.md) and [Master Coordination](../../ai/MASTER-COORDINATION.md) for new functional implementation. The [Original UI approval](../../history/v0.4-ui-approval.md) and [historical VISE review](../../history/v0.4-vise-compatibility.md) preserve the original evidence. The browser snapshot is not a current native-runtime specification.
 
 ## Open it locally
 
