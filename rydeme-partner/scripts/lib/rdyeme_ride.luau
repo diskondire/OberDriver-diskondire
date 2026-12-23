@@ -27,6 +27,7 @@ local Pay = require("rdyeme_pay")
 local Text = require("rdyeme_text")
 local Marks = require("rdyeme_marks")
 local Voice = require("rdyeme_voice")
+local Conversation = require("rdyeme_conversation")
 local Mind = require("rdyeme_mind")
 local Stats = require("rdyeme_stats")
 local Doors = require("rdyeme_doors")
@@ -62,12 +63,6 @@ local MEET_RANGE, MEET_SPEED, MEET_GIVE_UP = 25, 10.0, 14.0
 -- A fare on the phone needs some seconds to put it away.
 local PHONE_AWAY = 45
 local HAIL_SHARE, HAIL_FAR = 0.5, 40
--- A tip of this share of the fare or more is thanked warmly.
-local BIG_TIP = 0.3
--- Without a tip the driver says the grudging thanks this often, else a goodbye where they have one for this fare.
-local MEH_SHARE = 0.5
-local BYE_GAP = 0.3
-local BACK_SHARE = 0.5
 -- Phone states that play well on a seated fare; cars only (on a motorbike the game takes none). A fare with
 -- a phone in hand does not move to the radio, so the phone gets its part of the ride and no more.
 local PHONE_SHARE, PHONE_LOOKS, PHONE_STOP = 0.5, { 0, 15, 6, 1, 17 }, 80
@@ -86,13 +81,6 @@ local STAND_LIMIT, STAND_WARN = 60, 40
 -- With the driver out the fare's events are free. A fare who leaves the cab then, this soon after, or fleeing
 -- or fighting, is the game's: the ride is over.
 local LOOSE_MEMORY = 5
-local BYE_SHARE = 0.3
-local last_answer: number? = nil
--- Two lines that answer each other start this far apart: close together, never a pause between them.
-local TALK_GAP_MIN, TALK_GAP_MAX = 0.4, 1.0
-local HELLO_TALK = 0.5
--- Within 10 s of the fare's greeting the game's rules give the driver a remark on them instead of the answer.
-local HAIL_MEMORY = 10.5
 local WAITS_SECONDS, WAITS_METRES = 120, 50
 local FIRST_FARE_DELAY = 3
 local FIND_LIMIT = 5
@@ -120,7 +108,6 @@ local PASSENGER_DOORS = Fare.PASSENGER_DOORS
 
 type Point = { x: number, y: number, z: number }
 type Place = Pick.Place
-type Turn = Voice.Turn
 
 type Job = {
     party: any?, reduced: boolean?, tracker: string?, ordinal: number?, excludeModel: string?,
@@ -446,12 +433,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
         j.first=nil
     end
     if failed and not fled and j.fare ~= nil then
-        if angry then
-            Voice.say(j.fare, if math.random() < 0.5 then Voice.FARE_FURIOUS else Voice.FARE_FURIOUS_TOO, 0, H.player_ped())
-        else
-            Voice.say(j.fare, Voice.FARE_CANCELLED)
-        end
-        Voice.say(H.player_ped(), Voice.DRIVER_CANCELLED, 1.5)
+        Conversation.cancel(j.fare, angry)
     end
     if j.fare ~= nil then
         Board.forget(j.fare :: string)
@@ -604,87 +586,6 @@ local function unwait(j: Job, fare: string): boolean
     j.unwait_at = U.clock
     j.unwaiting = not Fare.unwait(fare)
     return not j.unwaiting
-end
-
-local function in_sight(of: string, what: string): boolean
-    local ok, clear = call("ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY", "h,h,b,b->b", of, what, true, true)
-    return ok and clear == true
-end
-
-local function is_man(ped: string): boolean
-    local ok, male = call("PED::IS_PED_MALE", "h->b", ped)
-    return ok and male == true
-end
-
-local function byes_for(driver: string, fare: string): { number }
-    local byes: { number } = {}
-    local to_man = is_man(fare)
-    if to_man then
-        table.insert(byes, Voice.DRIVER_BYE_MAN)
-    end
-    if not is_man(driver) then
-        table.insert(byes, Voice.DRIVER_BYE_ANY)
-        if not to_man then
-            table.insert(byes, Voice.DRIVER_BYE_WOMAN)
-        end
-    end
-    return byes
-end
-
-local function no_tip_answer(driver: string, fare: string): number
-    local byes = byes_for(driver, fare)
-    if #byes == 0 or math.random() < MEH_SHARE then
-        return Voice.DRIVER_THANKS_MEH
-    end
-    local fresh: { number } = {}
-    for _, c in byes do
-        if c ~= last_answer then
-            table.insert(fresh, c)
-        end
-    end
-    local from = if #fresh > 0 then fresh else byes
-    last_answer = from[math.random(1, #from)]
-    return last_answer :: number
-end
-
-local function tip_answer(driver: string, fare: string, big: boolean): number
-    local plain = { Voice.DRIVER_THANKS, Voice.DRIVER_THANKS_TOO }
-    local thanks = if big then { Voice.DRIVER_THANKS_BIG } else plain
-    local byes = byes_for(driver, fare)
-    local bye_first = #byes > 0 and math.random() < BYE_SHARE
-    for _, lines in (if bye_first then { byes, thanks, plain } else { thanks, plain, byes }) do
-        local fresh: { number } = {}
-        for _, c in lines do
-            if c ~= last_answer then
-                table.insert(fresh, c)
-            end
-        end
-        if #fresh > 0 then
-            last_answer = fresh[math.random(1, #fresh)]
-            return last_answer :: number
-        end
-    end
-    return thanks[1]
-end
-
-local function back_line(fare: string?)
-    local driver = H.player_ped()
-    if driver ~= nil and fare ~= nil and is_man(driver) and math.random() < BACK_SHARE then
-        Voice.say(driver, Voice.DRIVER_BACK, 0.5, fare)
-    end
-end
-
-local function talk_gap(): number
-    return TALK_GAP_MIN + math.random() * (TALK_GAP_MAX - TALK_GAP_MIN)
-end
-
-local function hail(j: Job, fare: string, cab: string, d: number)
-    if not j.hails or j.hailed or not in_sight(fare, cab) then
-        return
-    end
-    j.hailed, j.hailed_at = true, U.clock
-    log(string.format("the fare greets the cab from %.0f m", d))
-    Voice.say(fare, Voice.FARE_HAILS, 0, H.player_ped())
 end
 
 local function wait_on(j: Job, fare: string): string
@@ -1821,7 +1722,7 @@ local function step(j: Job, dt: number)
                 j.meeting = at
                 j.meet_aim = 0
                 log(string.format("fare walks toward the rolling cab (%.1f m/s, %.0f m)", v, d))
-                hail(j, fare, cab, d)
+                Conversation.hail(j, fare, cab, d)
             end
         end
         Board.stop_line(in_cab and (j.meeting ~= nil or j.walking) and d < MEET_RANGE, v)
@@ -1865,7 +1766,7 @@ local function step(j: Job, dt: number)
             j.boardingAt=j.boardingAt or U.clock
             j.stood_at = at
             enter(j, fare, cab)
-            hail(j, fare, cab, d)
+            Conversation.hail(j, fare, cab, d)
             Marks.end_route()
             j.phase = "board"
         elseif j.unwaiting and j.unwait_at ~= U.clock and Fare.unwait(fare) then
@@ -1919,31 +1820,10 @@ local function step(j: Job, dt: number)
                 j.held_at or j.timer))
             Spot.release()
             if j.dest == nil then
-                local driver = H.player_ped()
-                local greeting = Voice.DRIVER_GREETS[math.random(1, #Voice.DRIVER_GREETS)]
-                local driver_first = math.random() < 0.5
-                if driver == nil or math.random() >= HELLO_TALK then
-                    local gap = talk_gap()
-                    Voice.say(driver, greeting, if driver_first then 0 else gap, fare)
-                    Voice.say(fare, Voice.FARE_GREET, if driver_first then gap else 0, driver)
-                else
-                    local hello: Turn = { who = "driver", ped = driver, context = greeting, to = fare, gap = talk_gap() }
-                    local old: Turn = { who = "fare", ped = fare, context = Voice.FARE_GREET, to = driver }
-                    local turns: { Turn } = {
-                        { who = "fare", ped = fare, context = Voice.FARE_ASKS, to = driver, gap = talk_gap(),
-                            or_else = if driver_first then { old } else { old, hello } },
-                        { who = "driver", ped = driver, context = Voice.DRIVER_ANSWERS, to = fare,
-                            after = if j.hailed_at ~= nil then j.hailed_at + HAIL_MEMORY else nil },
-                        { who = "fare", ped = fare, context = Voice.FARE_AGREES, to = driver },
-                    }
-                    if driver_first then
-                        table.insert(turns, 1, hello)
-                    end
-                    Voice.talk("hello", turns)
-                end
+                Conversation.greet(j, fare)
                 log(string.format("the fare is %s, model %s", Mind.who(fare), tostring(j.model)))
             else
-                back_line(fare)
+                Conversation.back_line(fare)
             end
             Cabs.seated(cab)
             -- No ragdoll while riding: a crash would throw the fare out. On a bike a fall belongs to it.
@@ -2273,7 +2153,6 @@ local function step(j: Job, dt: number)
             local group = j.info and j.info.kind == "Group"
             Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
             if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
-            local fare_price, tip = result.fare, result.tip
             local route_m = j.route_m or j.ticket.meters
             local rolled = j.rolled or 0
             if rolled >= 10 then
@@ -2282,14 +2161,7 @@ local function step(j: Job, dt: number)
                 log(string.format("pace: %.1f km in %.0f s of driving, %.1f m/s; the session's %.1f m/s", route_m / 1000, rolled,
                     route_m / rolled, pace()))
             end
-            local driver = H.player_ped()
-            local turns: { Turn } = { { who = "fare", ped = fare, context = Voice.FARE_BYE, to = driver, hand = true, out = fare } }
-            local thanks = if driver == nil then nil elseif tip <= 0 then no_tip_answer(driver, fare)
-                else tip_answer(driver, fare, tip >= fare_price * BIG_TIP)
-            if driver ~= nil and thanks ~= nil then
-                table.insert(turns, { who = "driver", ped = driver, context = thanks, to = fare, gap = BYE_GAP })
-            end
-            Voice.talk("goodbye", turns)
+            Conversation.goodbye(fare, result.fare, result.tip)
             local yard = dest.yard
             if j.first then
                 -- Do not shuffle across another rider's seat.
@@ -2428,7 +2300,7 @@ function M.back()
     end
     leg_line(j)
     if M.fare_aboard() then
-        back_line(j.first or j.fare)
+        Conversation.back_line(j.first or j.fare)
     end
 end
 
