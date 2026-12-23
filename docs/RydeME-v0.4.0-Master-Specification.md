@@ -8,7 +8,7 @@
 | Product owner | User |
 | Requirements owner | Planning / coordination agent |
 | Canonical copy | This file on the repository's main branch |
-| Agent entry point | [MASTER-COORDINATION.md](MASTER-COORDINATION.md) |
+| Agent entry point | [MASTER-COORDINATION.md](ai/MASTER-COORDINATION.md) |
 | Repository reviewed | main at [ab4fcc8](https://github.com/diskondire/RydeME-Partner/commit/ab4fcc8e17220e41432d56bddced87d00183e557), including the newly published UI and VISE handoffs |
 
 ## 1. Purpose and authority
@@ -26,11 +26,11 @@ Approval establishes the intended behaviour. A conditional requirement still nee
 | Source | What it establishes | Limit |
 |---|---|---|
 | Planning approvals Q1–Q32 and earlier configuration choices, 21 December 2026 | Functional scope and explicit exceptions captured in this document | Several implementation choices remain open |
-| [Final UI approval record](ui-ux-agent-handoff.md), 21 December 2026 | Ride Types naming, fuel/repair access on Home and removal from Ride Types, Driver guide, Career comparison and visual direction | Browser approval does not validate native rendering; shared-booking naming is reconciled in section 5 |
+| [Final UI approval record](ai/ui-ux-agent-handoff.md), 21 December 2026 | Ride Types naming, fuel/repair access on Home and removal from Ride Types, Driver guide, Career comparison and visual direction | Browser approval does not validate native rendering; shared-booking naming is reconciled in section 5 |
 | [Published UI prototype](https://rydeme-partner-v04-menu-d211.twinklingrosemary64.chatgpt.site/) | Visual and interaction reference | Sample data and browser persistence; not the GTA runtime |
 | RydeME-v0.4-UX-Iteration-01.md | Earlier prototype, lifecycle reference and recorded browser/model checks | Its Services label and stricter online gate are superseded below |
-| [Trello/release handoff](trello-agent-handoff.md) | R3 release baseline, historical tests, card links and synchronization workflow | Its v0.4 list predates this complete consolidation |
-| [VISE compatibility handoff](vise-compatibility-handoff.md), 21 December 2026 | Preliminary feature matrix and six open validation gates; provisionally approved for development | No game execution or new API probes were performed by that review |
+| [Trello/release handoff](ai/trello-agent-handoff.md) | R3 release baseline, historical tests, card links and synchronization workflow | Its v0.4 list predates this complete consolidation |
+| [VISE compatibility handoff](ai/vise-compatibility-handoff.md), 21 December 2026 | Preliminary feature matrix and six open validation gates; provisionally approved for development | No game execution or new API probes were performed by that review |
 
 No v0.4 implementation, native test pass or release is certified by publishing this specification. The current compatibility handoff records **18 compatible and 8 conditional features out of 26 assessed, with no unsupported approach identified**. These are feasibility judgments, not API certifications or native passes; the earlier 17/9 summary was corrected by that handoff.
 
@@ -209,7 +209,7 @@ HUD-02 supersedes earlier configuration examples promising adjustable HUD coordi
 
 ## 12. Compatibility and open decisions
 
-The VISE compatibility agent owns evidence collection in the separate technical workstream. The [published handoff](vise-compatibility-handoff.md) provides the preliminary matrix and **VISE-001–VISE-006**, all open at this consolidation. Advance that existing record rather than creating a competing matrix. Record exact versions, source/API references, test steps, observed results and limitations; documentation review does not replace testing the installed SDK/runtime.
+The VISE compatibility agent owns evidence collection in the separate technical workstream. The [published handoff](ai/vise-compatibility-handoff.md) provides the preliminary matrix and **VISE-001–VISE-006**, all open at this consolidation. Advance that existing record rather than creating a competing matrix. Record exact versions, source/API references, test steps, observed results and limitations; documentation review does not replace testing the installed SDK/runtime.
 
 | ID | Item to resolve | Owner / required output |
 |---|---|---|
@@ -276,7 +276,7 @@ Native UI validation is still needed even if browser and offline model tests pas
 
 ## 15. Coordination, tracking and revision history
 
-[MASTER-COORDINATION.md](MASTER-COORDINATION.md) defines responsibilities, handoff fields and the agent adoption prompt. Trello tracks execution against these requirement IDs; it does not independently redefine the release.
+[MASTER-COORDINATION.md](ai/MASTER-COORDINATION.md) defines responsibilities, handoff fields and the agent adoption prompt. Trello tracks execution against these requirement IDs; it does not independently redefine the release.
 
 The existing [configuration card](https://trello.com/c/fZA6SHkC) records an earlier approved scope. Other known v0.4 cards are [receipt typography](https://trello.com/c/CmyEuHBr), [dedicated service page](https://trello.com/c/bC7rvR8S) and [Help/tutorial](https://trello.com/c/gul6WF4d). Reconcile their current contents with this specification before updating them; avoid duplicates and keep unresolved work open.
 

@@ -1,10 +1,10 @@
 # Roadmap
 
-[Public release v0.5.1](../releases/v0.5.1/) · [Previous release v0.5.0](../releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
+[Public release v0.5.1](releases/v0.5.1/) · [Previous release v0.5.0](releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
 
 ## v0.5.1 · Compatibility and driving
 
-[v0.5.1](../releases/v0.5.1/) adds VISE 0.9.7 compatibility, simultaneous routes, seat checks, rolling pickups and passenger updates. Follow up on native banner visibility and verify driver snapshots across live story loads. Keep new offers in the UI only.
+[v0.5.1](releases/v0.5.1/) adds VISE 0.9.7 compatibility, simultaneous routes, seat checks, rolling pickups and passenger updates. Follow up on native banner visibility and verify driver snapshots across live story loads. Keep new offers in the UI only.
 
 Further phone ideas include passenger replies, optional calls, milestone notices and a [support contact](https://trello.com/c/J7r1z2mI). Preserve the existing booking deadline and require an explicit driver response.
 
@@ -23,7 +23,7 @@ Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the 
 
 ## Historical planning notes
 
-See the [Trello handoff](../docs/trello-agent-handoff.md) for context on earlier builds.
+See the [Trello handoff](../docs/ai/trello-agent-handoff.md) for context on earlier builds.
 
 ### 0.3.4 field testing
 

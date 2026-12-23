@@ -9,7 +9,7 @@ def main():
     assert len(files)==77 and all((build.ROOT/'scripts'/k).read_bytes()==v for k,v in files.items())
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
-        with zipfile.ZipFile(build.ROOT.parent/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
+        with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
         for scenario in ['new','public','D2']:
             game=root/scenario

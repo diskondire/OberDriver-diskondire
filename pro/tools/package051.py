@@ -7,7 +7,7 @@ import build
 
 root = build.ROOT
 name = "RydeME-Partner-0.5.1"
-release = root.parent / "releases/v0.5.1"
+release = root / "releases/v0.5.1"
 
 
 def package():

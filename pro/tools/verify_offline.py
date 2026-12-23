@@ -195,7 +195,7 @@ def verify():
             game = fixture(Path(tmp))
             scripts = game / "scripts"
             if version=="0.3.4.11":
-                archive=ROOT.parent/"releases/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip"
+                archive=ROOT/"releases/v0.3.4.11-r3/RydeME-Partner-0.3.4.11-R3.zip"
                 assert hashlib.sha256(archive.read_bytes()).hexdigest()=="4b6d5b8fb27691cd8e6882a4e443eb45197e7c21fc0015c43ffbd12368a4952d"
                 with ZipFile(archive) as z:
                     previous={k[8:]:z.read(k) for k in z.namelist() if k.startswith("scripts/") and not k.endswith("/")}
@@ -208,7 +208,7 @@ def verify():
                 }))
                 (scripts/"RydeME.ini").write_bytes(b"[General]\nHumour=false\n")
             elif version=="0.3.4.7":
-                archive=ROOT.parent/"releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip"
+                archive=ROOT/"releases/v0.3.4.7/RdyeMePartner-0.3.4.7.zip"
                 with ZipFile(archive) as z:
                     previous={k[8:]:z.read(k) for k in z.namelist() if k.startswith("scripts/") and not k.endswith("/")}
             else:

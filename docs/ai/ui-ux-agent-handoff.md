@@ -1,6 +1,6 @@
 # RydeME Partner v0.4 — approved UI/UX status
 
-> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](../RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
 
 **Design status: approved on 21 December 2026.**
 
@@ -9,9 +9,9 @@ This document records the approved UI decisions and the remaining implementation
 
 ## Inspectable UI source and artwork
 
-The complete [portable UI preview](ui-preview/v0.4/README.md) is now available in this repository for Development and VISE Compatibility review. It contains the [application source and artwork](ui-preview/v0.4/dist/), the existing model tests, and an [asset manifest](ui-preview/v0.4/ASSET-MANIFEST.json).
+The complete [portable UI preview](../ui-preview/v0.4/README.md) is now available in this repository for Development and VISE Compatibility review. It contains the [application source and artwork](../ui-preview/v0.4/dist/), the existing model tests, and an [asset manifest](../ui-preview/v0.4/ASSET-MANIFEST.json).
 
-The exported `dist/` and `tests/` preserve approved design version 5 (`f80186d0ec478e0688159d8d7fa81635e4655305`) unchanged. Use the README's local HTTP-server instructions; no access to the hosted Site is required. The [circular launcher master](ui-preview/v0.4/extras/rydeme-launcher-circular-master.png) is included separately as later design material and is not wired into that snapshot.
+The exported `dist/` and `tests/` preserve approved design version 5 (`f80186d0ec478e0688159d8d7fa81635e4655305`) unchanged. Use the README's local HTTP-server instructions; no access to the hosted Site is required. The [circular launcher master](../ui-preview/v0.4/extras/rydeme-launcher-circular-master.png) is included separately as later design material and is not wired into that snapshot.
 
 All 21 original snapshot files were verified equal to the approved source. JavaScript syntax checks and the 16 existing state-model tests pass. These are browser/source checks, not native VISE passes.
 
@@ -75,7 +75,7 @@ Shared bookings use **RydePool**, confirmed by planning decision Q27=B and conso
 - [ ] Preserve the approved layout, branding and navigation while adapting it to the supported native renderer.
 - [ ] Connect the menus to actual driver, vehicle, booking and career data.
 - [ ] Preserve existing saves and stable internal identifiers when changing visible names.
-- [x] Publish the approved browser source, artwork, tests and manifest for development review; see [portable preview](ui-preview/v0.4/README.md).
+- [x] Publish the approved browser source, artwork, tests and manifest for development review; see [portable preview](../ui-preview/v0.4/README.md).
 - [ ] Prepare native-ready asset variants and validate dimensions, formats, cropping and rendering in VISE.
 - [ ] Validate text and image scaling, input focus, keyboard/controller navigation and back behavior in the game.
 - [ ] Check new-driver, unavailable-ride-type, locked-membership and missing-image states.

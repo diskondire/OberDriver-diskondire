@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parents[1]
 
 
 def apply_for(version):
-    base = HERE.parent / "releases" / "v0.2.3" if version == "0.2.3" else HERE / "dist"
+    base = HERE / "releases" / "v0.2.3" if version == "0.2.3" else HERE / "dist"
     return runpy.run_path(str(base / f"RdyeMePartner-{version}.py"))["apply"]
 
 

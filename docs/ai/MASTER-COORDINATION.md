@@ -7,15 +7,15 @@
 
 ## 1. Start here
 
-This is the shared entry point for agents working on RydeME Partner. It coordinates ownership, evidence and handoffs. The [v0.4.0 Master Specification](RydeME-v0.4.0-Master-Specification.md) is the authoritative product requirements document; this guide does not maintain a second copy of those requirements.
+This is the shared entry point for agents working on RydeME Partner. It coordinates ownership, evidence and handoffs. The [v0.4.0 Master Specification](../RydeME-v0.4.0-Master-Specification.md) is the authoritative product requirements document; this guide does not maintain a second copy of those requirements.
 
 Read these documents in order:
 
 1. This coordination guide.
-2. The complete [v0.4.0 Master Specification](RydeME-v0.4.0-Master-Specification.md), including its unresolved decisions and deferred scope.
+2. The complete [v0.4.0 Master Specification](../RydeME-v0.4.0-Master-Specification.md), including its unresolved decisions and deferred scope.
 3. The [Trello and release handoff](trello-agent-handoff.md) for published build history, existing cards and outstanding release checks.
 4. The [UI/UX agent handoff](ui-ux-agent-handoff.md) and [VISE compatibility handoff](vise-compatibility-handoff.md) for approved visual details and the documented technical assessment.
-5. The [portable approved UI preview](ui-preview/v0.4/README.md), including its local viewing instructions, source, artwork, asset manifest and documented differences from the current specification.
+5. The [portable approved UI preview](../ui-preview/v0.4/README.md), including its local viewing instructions, source, artwork, asset manifest and documented differences from the current specification.
 6. Task-specific source files, design assets and compatibility evidence at the commits relevant to the assigned work.
 
 Read the current repository copies when beginning or resuming work. Record the exact specification commit and runtime baseline in each handoff. A chat attachment or remembered summary can become stale.
@@ -129,12 +129,12 @@ You are the [Planning / UI Design / VISE Compatibility / Development /
 GitHub Release / Trello] agent for RydeME Partner.
 
 Read the current complete documents:
-https://github.com/diskondire/RydeME-Partner/blob/main/docs/MASTER-COORDINATION.md
+https://github.com/diskondire/RydeME-Partner/blob/main/docs/ai/MASTER-COORDINATION.md
 https://github.com/diskondire/RydeME-Partner/blob/main/docs/RydeME-v0.4.0-Master-Specification.md
 
 Use the master specification as the source of truth for v0.4.0 requirements.
-Read docs/trello-agent-handoff.md for existing release and board history.
-Read docs/ui-ux-agent-handoff.md and docs/vise-compatibility-handoff.md
+Read docs/ai/trello-agent-handoff.md for existing release and board history.
+Read docs/ai/ui-ux-agent-handoff.md and docs/ai/vise-compatibility-handoff.md
 for the design and technical evidence relevant to your role.
 Report the exact specification commit you read and any conflict with your
 current work. Do not rely on older chat summaries or mockup sample values.

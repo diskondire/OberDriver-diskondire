@@ -179,7 +179,7 @@ See the [v0.4 verification record](../docs/v0.4-development.md) and [live test e
 - 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
-- See the [0.4 specification](../docs/RydeME-v0.5.0-Master-Specification.md) for approved changes and deferred features.
+- See the [0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) for approved changes and deferred features.
 
 ## Credits
 

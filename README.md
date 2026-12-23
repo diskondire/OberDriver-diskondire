@@ -8,7 +8,7 @@
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-[Installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [Specification](docs/RydeME-v0.5.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
+[Installation and rollback](pro/README.md#installation) · [Driver guide](pro/README.md#driver-guide) · [0.4 development notes](docs/v0.4-development.md) · [0.4 specification](docs/RydeME-v0.4.0-Master-Specification.md) · [Changelog](CHANGELOG.md)
 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](pro/ROADMAP.md) · [VISE 0.9.5 performance report](docs/performance-vise-0.9.5.md) · [Notification previews](docs/screenshots/0.4/hud/) · [Group ride](docs/screenshots/0.4/group-ride.png) · [Career driver chooser](docs/screenshots/0.4/career-drivers.png)
 
@@ -114,6 +114,10 @@ RydeME Partner remains under active development. Feedback and bug reports are al
 ## Community feedback
 
 When reporting a bug, include your game and mod versions, what you were doing, what you expected and what happened instead.
+
+## Project files
+
+[Game scripts](pro/scripts/) | [Tests](pro/tests/) | [Build tools](pro/tools/) | [Release archive](pro/releases/) | [AI handoffs and context](docs/ai/)
 
 ## AI usage disclosure
 

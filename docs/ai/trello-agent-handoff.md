@@ -1,6 +1,6 @@
 # RydeME Partner agent handoff
 
-> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](../RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
 
 Start with the [live board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner), [master index](https://trello.com/c/pXyUwCe0) and [published releases](https://github.com/diskondire/RydeME-Partner/releases). This snapshot covers v0.3.4.11 R3 and planning for v0.4. Check for newer releases and card activity before making changes. Trello links require board access.
 
@@ -12,7 +12,7 @@ The UI design is approved. Read the [approved UI/UX status and handoff](ui-ux-ag
 
 Use [v0.3.4.11 R3](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.3.4.11-r3) for player testing. The release tag and main matched [43cd40e](https://github.com/diskondire/RydeME-Partner/commit/43cd40e1727a906b3758acde07433045b758df54) at publication. Documentation commits can advance main independently. Use `develop` for v0.4 work. Older v0.3.4.7 handoffs describe an earlier build.
 
-- [R3 installation and rollback](../releases/v0.3.4.11-r3/). The production ZIP retains the pickup optimizations and omits profiling code and tools. All 70 runtime files matched and 22 offline suites passed. Live installation remains unverified.
+- [R3 installation and rollback](../../pro/releases/v0.3.4.11-r3/). The production ZIP retains the pickup optimizations and omits profiling code and tools. All 70 runtime files matched and 22 offline suites passed. Live installation remains unverified.
 - File `RydeME-Partner-0.3.4.11-R3.zip` has SHA-256 `4b6d5b8fb27691cd8e6882a4e443eb45197e7c21fc0015c43ffbd12368a4952d`.
 - Keep player instructions specific to R3. Look for the version string `v0.3.4.11 R3 loaded` in the log.
 

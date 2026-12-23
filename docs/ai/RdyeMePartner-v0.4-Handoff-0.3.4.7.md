@@ -1,12 +1,12 @@
 # RydeME Partner | v0.4 development handoff
 
-Start from v0.3.4.7 on [develop](https://github.com/diskondire/RydeME-Partner/tree/develop). Keep main unchanged during development. The verified runtime lives in pro/scripts. Before editing, compare the 69 files with pro/tools/baselines/0.3.4.7.json and preserve that manifest. The ZIP in releases/v0.3.4.7 has SHA-256 `8d70b4deebb78e026baf1fb3badbd879b9be837c808dd80b7d1f420089ead8ac`.
+Start from v0.3.4.7 on [develop](https://github.com/diskondire/RydeME-Partner/tree/develop). Keep main unchanged during development. The verified runtime lives in pro/scripts. Before editing, compare the 69 files with pro/tools/baselines/0.3.4.7.json and preserve that manifest. The ZIP in pro/releases/v0.3.4.7 has SHA-256 `8d70b4deebb78e026baf1fb3badbd879b9be837c808dd80b7d1f420089ead8ac`.
 
 ## Environment and boundaries
 
 Windows, GTA VI 1.0.2.1, VISE 0.9.1, VODKA 0.7.7 target. Inspect the installed version in vise.log. Read logs only with permission. Work in a separate checkout. Never modify game saves or overwrite the original mod. Keep profiles, logs, bridge credentials and personal paths out of Git. Preserve armaku's MIT notice, destination and facility CC BY attribution, and both font licences.
 
-Compare relevant [upstream](../upstream/) code first. The fork uses 0.5.0 as a reference. Record intentional differences in [the upstream comparison](../pro/UPSTREAM_REFERENCE.md). Verify Luau bindings against [VISE 0.9.1](https://github.com/letilav0/VISE/tree/v0.9.1) before adding natives. DevBridge is optional. Check readiness before relying on live diagnostics.
+Compare relevant [upstream](../../upstream/) code first. The fork uses 0.5.0 as a reference. Record intentional differences in [the upstream comparison](../../pro/UPSTREAM_REFERENCE.md). Verify Luau bindings against [VISE 0.9.1](https://github.com/letilav0/VISE/tree/v0.9.1) before adding natives. DevBridge is optional. Check readiness before relying on live diagnostics.
 
 ## What to preserve
 

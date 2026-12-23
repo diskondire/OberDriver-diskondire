@@ -2,7 +2,7 @@
 
 **Release candidate for Windows.** The existing Vice Neon layout and service names remain in place. This bundles the v0.2.1 fixes and career changes in a single installer. No intermediate 0.2.2 install is needed.
 
-[Download the RydeME Partner 0.2.3 installer](https://github.com/diskondire/RydeME-Partner/raw/refs/heads/main/releases/v0.2.3/RdyeMePartner-0.2.3.py) · [Setup and rollback](../../pro/README.md) · [Credits](../../pro/README.md#credits)
+[Download the RydeME Partner 0.2.3 installer](RdyeMePartner-0.2.3.py) · [Setup and rollback](../../README.md) · [Credits](../../README.md#credits)
 
 ## Highlights
 

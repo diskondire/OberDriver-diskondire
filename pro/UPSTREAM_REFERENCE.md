@@ -8,7 +8,7 @@ Compared the local upstream 0.5.0 snapshot in [screen](../upstream/scripts/lib/o
 
 ## Current development baseline
 
-Use [v0.3.4.11 R3](../releases/v0.3.4.11-r3/) for regression comparisons.
+Use [v0.3.4.11 R3](releases/v0.3.4.11-r3/) for regression comparisons.
 
 ## Historical v0.3.4.7 baseline
  Preserve the 69-file manifest in `tools/baselines/0.3.4.7.json`. The workspace, installer and installed runtime matched byte for byte on 21 December 2026. Installer SHA-256 is `c807f33083593332bc496e3692cfe6f77a87306e9248aaa140c0fc1a7a2c536e`.

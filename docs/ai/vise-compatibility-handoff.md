@@ -1,6 +1,6 @@
 # RydeME Partner — VISE compatibility handoff (v0.4)
 
-> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
+> **Master coordination:** Read [MASTER-COORDINATION.md](MASTER-COORDINATION.md) and the [v0.4.0 master specification](../RydeME-v0.4.0-Master-Specification.md) for consolidated scope, agent responsibilities and resolved cross-workstream decisions. This role handoff retains its evidence and history.
 
 **Updated:** 2026-12-21  
 **Owner:** VISE Compatibility Agent  
@@ -8,7 +8,7 @@
 
 ## Scope and baseline
 
-- Player baseline: [v0.3.4.11 R3](../releases/v0.3.4.11-r3/). Check the latest main branch and release before starting work.
+- Player baseline: [v0.3.4.11 R3](../../pro/releases/v0.3.4.11-r3/). Check the latest main branch and release before starting work.
 - Implementation branch: `develop`, subject to the project's current branching instructions.
 - Target: GTA VI 1.0.2.1, Windows. Main README recommends VISE 0.9.5; older develop documentation references 0.9.1. Historical testing on 0.9.5 is recorded in the [Trello handoff](trello-agent-handoff.md). Verify the actual installed framework, helpers and native bindings before using new APIs.
 - This is a technical feasibility handoff, not the master specification or a release authorization. The Planning Agent's approved specification governs scope; the UI Agent's approved design governs presentation. Reconcile conflicts before implementing. The original planning chat was not independently revalidated for this handoff; the feature list reflects the preceding compatibility assessment and may require reconciliation.

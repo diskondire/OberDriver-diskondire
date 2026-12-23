@@ -4,7 +4,7 @@ This folder contains the complete, portable browser prototype for development re
 
 **Visual baseline:** approved design version 5, source revision `f80186d0ec478e0688159d8d7fa81635e4655305`. This identifier is the originating frontend revision; it is not a native-mod commit. The files in `dist/` and `tests/` are copied unchanged from that revision.
 
-Use the current [master specification](../../RydeME-v0.4.0-Master-Specification.md) for functional implementation, the [UI handoff](../../ui-ux-agent-handoff.md) for approval status, and the [VISE handoff](../../vise-compatibility-handoff.md) for native validation work. The browser snapshot is a visual and interaction reference, not a complete native-runtime specification.
+Use the current [master specification](../../RydeME-v0.4.0-Master-Specification.md) for functional implementation, the [UI handoff](../../ai/ui-ux-agent-handoff.md) for approval status, and the [VISE handoff](../../ai/vise-compatibility-handoff.md) for native validation work. The browser snapshot is a visual and interaction reference, not a complete native-runtime specification.
 
 ## Open it locally
 
