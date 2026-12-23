@@ -1,6 +1,6 @@
 # Roadmap
 
-[Public release v0.5.1](../releases/v0.5.1/) · [Previous release v0.5.0](../releases/v0.5.0/) · [Changelog](../CHANGELOG.md)
+[Public release v0.5.1-R1](../releases/v0.5.1-R1/) · [Previous release v0.5.1](../releases/v0.5.1/) · [Changelog](../CHANGELOG.md)
 
 ## v0.5.1 · Compatibility and driving
 

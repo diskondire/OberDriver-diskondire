@@ -28,6 +28,7 @@ def fixture(folder):
         (scripts / d).mkdir(parents=True)
     (game / "vise-bundle.json").write_text('{"version":"0.9.1","target_build":"1.0.2.1"}')
     (scripts / "lib/vise_helpers.luau").write_bytes(b"fixture helpers")
+    (scripts / "lib/game_ui.luau").write_bytes(b"fixture helpers")
     (scripts / ".data/rdyeme_partner.json").write_bytes(b'{"pro_history_count":{"n":7}}')
     (scripts / "another_mod.luau").write_bytes(b"-- do not change")
     (game / "story.sav").write_bytes(b"dummy")

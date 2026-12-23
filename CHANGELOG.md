@@ -1,5 +1,9 @@
 # RydeME Partner
 
+## [0.5.1-R1 Hotfix](releases/v0.5.1-R1/)
+
+This v0.5.1 hotfix restores the shared libraries needed to open the RydeME phone app. The manual ZIP contains one `scripts` folder with RydeME Partner, all 45 VISE 0.9.7 Luau libraries and license files. It contains no installer, profiles or settings.
+
 ## [0.5.1](releases/v0.5.1/)
 
 - New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.

@@ -17,6 +17,7 @@ def main():
             for d in ['lib','media','.data']:
                 (scripts/d).mkdir(parents=True)
             (scripts/'lib/vise_helpers.luau').write_bytes(b'fixture')
+            (scripts/'lib/game_ui.luau').write_bytes(b'fixture')
             (scripts/'.data/rdyeme_partner.json').write_bytes(b'{"history":37}')
             (scripts/'RydeME.ini').write_bytes(b'; preserve')
             if scenario=='public':

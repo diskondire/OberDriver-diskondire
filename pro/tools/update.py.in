@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -141,8 +141,12 @@ def plan(root):
             continue
         if info is None or not stat.S_ISDIR(info.st_mode):
             raise ValueError(f"Missing VISE folder: {folder}")
-    if not (scripts/"lib/vise_helpers.luau").is_file():
-        raise ValueError("VISE helpers missing. Choose the game folder with VISE 0.9.1, 0.9.5 or 0.9.7 installed.")
+    for module in ("vise_helpers.luau", "game_ui.luau"):
+        if not (scripts/"lib"/module).is_file():
+            raise ValueError(f"Missing scripts/lib/{module}. Repair the full VISE bundle before installing. No files changed.")
+    for name in ("rdyeme_partner", "rdyeme_drivers"):
+        if (scripts.parent/"packages"/name/"vise.mod.json").exists():
+            raise ValueError(f"Move packages/{name} outside the game folder first. It takes precedence over scripts.")
     if inspect(scripts/"ober_driver.luau") is not None:
         raise ValueError("Disable the original driver script before installing RydeME Partner.")
     manifests, current = package()
