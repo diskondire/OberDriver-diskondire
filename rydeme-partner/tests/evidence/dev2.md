@@ -27,7 +27,7 @@ The [trace harness](../context/trace.luau) records ordered passenger-related nat
 
 ## Comparable offline performance
 
-Three alternating `node tests/context/run.mjs trials performance` runs per build. Each run covered 10,000 searches, 181,071 simulated ticks and 3,600 HUD frames. Values below are milliseconds. The final columns are medians.
+Three alternating `node tests/context/run.mjs trials performance` runs per build. Each run covered 10,000 searches, 181,071 simulated ticks and 3,600 HUD frames. Values below are milliseconds. The final columns are medians. These comparisons and the interruption campaign preceded the legacy duration correction, which changed only snapshot construction.
 
 | Measure | dev.1 runs | dev.2 runs | dev.1 | dev.2 |
 | --- | --- | --- | ---: | ---: |
@@ -44,7 +44,19 @@ The executable hash matched the 1.0.2.1 profile, the bundle and startup log iden
 
 | Local artifact | SHA-256 |
 | --- | --- |
-| Development installer | `a616ded064fdf3b807ada2b4498cb1a4d64ef1292ed5cb935ee0296338641832` |
-| Manual verification ZIP | `ce748e6a3b2dba9de69a062abb97275f593b8e9ec104d20716578d0d64f9c0f9` |
+| Development installer | `631d1d0b0e37f493d90cdd09865fa5d20b2d1bd96a5bdb318ac4a3405f8f9ac9` |
+| Manual verification ZIP | `fd49a9dd5920c92316b081709172b9ce1ec3dc05a8f33350f8ff6469b710947d` |
 
 Use the [owner guide](../../README.md#owner-testing) for rollback and live checks.
+
+## Live startup and idle reload
+
+VISE 0.9.7 matched GTA VI 1.0.2.1 and reported active Luau directory watching. Session 90 logged dev.2, registered the phone app on attempt one and logged one app launch, input and exit. The first export safely skipped both snapshots. The secondary v3 record predated the optional daily duration. A new test reproduced that failure. Commit `7e2915e` fills only the absent duration in memory before validating the canonical secondary payload. The primary save path and the stored secondary record are unchanged.
+
+With the app closed, no ready or offer event, no passenger, no pending settlement and no recent save activity, the watched stats module was atomically replaced alongside the installer-generated receipt. A disposable copy had already verified rollback to the original dev.1 receipt. This was a correction within the private dev.2 build. The table above identifies the corrected installer and ZIP. Use those hashes for verification.
+
+The log recorded one unload and one new dev.2 session (91), one registration attempt, the same story generation and a successful schema 2 snapshot. Both drivers' counters and drop-off totals matched the pre-install snapshot. The read-only receipt report parsed successfully. The only change in the Partner store was the session counter. No payment was requested. The corrected installed files and transition receipt passed verification.
+
+**Open stability findings.** The unload logged suspension storage unavailable from the existing Career flush. Safety data matched the backup. The cause of the rejected unload write remains unconfirmed. VISE reported a 178.648 ms hitch during the reload, led by Luau at 178.155 ms. Other hitches at startup and later were led by VISE Menu (171.543 and 19.002 ms total). These are host samples without per-module attribution. Avoid reloading during play. Do not infer normal driving overhead from these events.
+
+Live testing stopped after startup and the single idle reload at the owner's request. No live Developer or normal trip, visible balance change, story switch, repeated reload, passenger cleanup, settings edit or visual Pool confirmation was attempted in dev.2. One registration per load does not prove absence of duplicate tasks, handlers or stale icons. Idle, dispatch and active-trip CPU and matched real spawn costs remain unmeasured.
