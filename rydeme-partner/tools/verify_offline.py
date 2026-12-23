@@ -53,7 +53,7 @@ def verify():
     app = runpy.run_path(str(NEW))
     apply = app["apply"]
     manifests, files = app["package"]()
-    assert len(files) == 77
+    assert len(files) == 80
     assert all((ROOT / "scripts" / k).read_bytes() == v for k,v in files.items())
     # Verify both pickup log variants without executing historical installers.
     key = "lib/rdyeme_spawn.luau"

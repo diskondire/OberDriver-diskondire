@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -92,6 +92,11 @@ def manual_version(scripts, manifests):
     if raw is None:
         return ""
     matches = [v for v in (*MANUAL,NEW) if manifests[v][entry] == digest(raw)]
+    # Development builds share the entry script. Resolve using the versioned config too.
+    if len(matches) > 1:
+        config = "lib/rdyeme_config.luau"
+        actual = digest(read(scripts / config) or b"")
+        matches = [v for v in matches if manifests[v][config] == actual]
     if len(matches) != 1:
         raise ValueError("Unrecognised RydeME Partner files. Back up your scripts before checking the installed version.")
     return matches[0]

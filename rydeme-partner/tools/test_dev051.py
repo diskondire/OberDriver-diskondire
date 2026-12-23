@@ -6,12 +6,12 @@ import build
 def main():
     dev=runpy.run_path(str(build.ROOT/'dist'/f'RydeME-Partner-{build.VERSION}.py'))
     manifests,files=dev['package']()
-    assert len(files)==77 and all((build.ROOT/'scripts'/k).read_bytes()==v for k,v in files.items())
+    assert len(files)== 80 and all((build.ROOT/'scripts'/k).read_bytes()==v for k,v in files.items())
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
-        for scenario in ['new','public','D2','R1']:
+        for scenario in ['new','public','D2','R1','dev1','manual-dev1']:
             game=root/scenario
             scripts=game/'scripts'
             for d in ['lib','media','.data']:
@@ -23,6 +23,16 @@ def main():
             if scenario=='R1':
                 with build.r1_archive() as archive:
                     archive.extractall(game)
+            elif scenario in ('dev1','manual-dev1'):
+                import subprocess, io
+                archive = subprocess.check_output(["git","-C",str(build.ROOT.parent),"archive","5a62b293e68ea3fcc4590d787cfb0531bee8608b","rydeme-partner/scripts"])
+                import tarfile
+                with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                    key = ".rdyeme-0.5.2-dev.1.json"
+                    for filename in manifests[key]:
+                        (scripts/filename).write_bytes(tar.extractfile("rydeme-partner/scripts/"+filename).read())
+                if scenario=='dev1':
+                    (scripts/key).write_text(json.dumps({"files":manifests[key],"from":""}))
             elif scenario=='public':
                 public['apply'](game,'1')
             elif scenario=='D2':
@@ -31,6 +41,8 @@ def main():
                         data=data.replace(b'v0.5.0 loaded',b'v0.5.0-dev.6d-hotel.1 Contextual Booking loaded').replace(b'\n',b'\r\n')
                     (scripts/name).write_bytes(data)
                 (scripts/dev['DEV10']).write_text(json.dumps({'files':manifests[dev['DEV10']]}))
+            (scripts/".data/rdyeme_drivers.json").write_bytes(b'{"drivers":{"version":1}}')
+            (scripts/"messages.json").write_bytes(b'{"door":["Hello"]}')
             def snapshot():
                 return {p.relative_to(scripts):p.read_bytes() for p in scripts.rglob('*') if p.is_file()}
             before=snapshot()

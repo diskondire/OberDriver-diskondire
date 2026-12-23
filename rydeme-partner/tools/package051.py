@@ -15,7 +15,7 @@ def package():
     build.build(installer)
     app = runpy.run_path(str(installer))
     files = app["package"]()[1]
-    assert len(files) == 77
+    assert len(files) == 80
     assert all((Path(k).suffix in (".luau", ".png") or k.endswith("-LICENSE.txt")) and Path(k).name.startswith("rdyeme_")
                and Path(k).parent.as_posix() in (".", "lib", "media") for k in files)
     content = {"scripts/" + k: v for k, v in files.items()}
@@ -29,7 +29,9 @@ def package():
     path = release / (name + ".zip")
     with zipfile.ZipFile(path, "w") as archive:
         for key, data in sorted(content.items()):
-            archive.writestr(zipfile.ZipInfo(key), data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            info = zipfile.ZipInfo(key)
+            info.create_system = 3
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(path) as archive:
         assert archive.testzip() is None and sorted(archive.namelist()) == sorted(content)
         assert all(archive.read(k) == v for k, v in content.items())

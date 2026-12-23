@@ -59,7 +59,7 @@ Pref.refresh(10,true)
 check(quote==pay.estimate(1000,1) and config.window==30 and S.cancelStars(false)==2,"active quote frozen")
 Pref.refresh(11,false)
 check(pay.estimate(1000,1)==84 and config.window==60 and S.cancelStars(false)==4,"future quotes")
-check(Pref.lastReload=="11s into session" and config.version=="0.5.2-dev.1","diagnostics")
+check(Pref.lastReload=="11s into session" and config.version:match("^%d+%.%d+%.%d+%-dev%.%d+$"),"diagnostics")
 local sample={info={kind="Solo"},phase="wait"}
 math.randomseed(77)
 local expected=math.random()

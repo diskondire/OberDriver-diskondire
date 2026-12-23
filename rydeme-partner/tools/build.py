@@ -61,9 +61,13 @@ def build(output):
     manifests[".rdyeme-0.4.0.json"] = json.loads((ROOT/"tools/baselines/0.4.0.json").read_bytes())
     names.update({"lib/rdyeme_context.luau","lib/rdyeme_index.luau","lib/rdyeme_survey.luau"})
     names.add("rdyeme_drivers.luau")
-    if len(names)!=77 or not set(manifests[".rdyeme-0.4.0.json"]) <= names:
+    manifests[".rdyeme-0.5.2-dev.1.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.1.json").read_bytes())
+    names.update("lib/rdyeme_"+module+".luau" for module in ("passenger","behaviour","conversation"))
+    if len(names)!=80 or not set(manifests[".rdyeme-0.4.0.json"]) <= names:
         raise ValueError("Incomplete 0.5 runtime")
     data = {name:(folder/name).read_bytes() for name in sorted(names)}
+    if set(data) != {p.relative_to(folder).as_posix() for p in folder.rglob("rdyeme_*.luau")} | {k for k in names if not k.endswith(".luau")}:
+        raise ValueError("Unpackaged or unexpected runtime module")
     version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
     lock = json.loads((ROOT/"package-lock.json").read_bytes())
     if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:
