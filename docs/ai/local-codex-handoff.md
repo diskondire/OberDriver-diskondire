@@ -2,7 +2,7 @@
 
 **Next action — inspect the Windows installation for the owner-approved live test.** Cloud had no access to the Windows drive. No installation, launch or live test occurred. The game and launcher state, installed version and backups are unconfirmed. No merge, tag or release is authorized.
 
-Read the full [master specification and offline evidence](master-specification.md) first. Use branch `testing/v0.5.2-dev.1`. Planning commit `58fcb28` was followed by documentation-only changes through `7a29a1a`. Preserve the public v0.5.1 ZIP and its R1 runtime label. The [diagnostics toolkit](developer-diagnostics.md) is a separate project and has no deployment approval here.
+Read the full [master specification and offline evidence](master-specification.md) first. Use branch `testing/v0.5.2-dev.1`. Planning commit `58fcb28` was followed by documentation-only changes through `7a29a1a`. Preserve the public v0.5.1 ZIP and its R1 runtime label.
 
 ## Build outside the game folder
 
