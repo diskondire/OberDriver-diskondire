@@ -139,10 +139,10 @@ function P.configure(i,direction)
     applyRules()
     return save(true)
 end
-function P.toggle(i,booking)
+function P.toggle(i,booking,direction)
     if not booking then return P.configure(i,1) end
     if booking and i==3 then
-        local nextLength={Any="Short",Short="Long",Long="Any"}
+        local nextLength=if direction==-1 then {Any="Long",Long="Short",Short="Any"} else {Any="Short",Short="Long",Long="Any"}
         P.values.length=nextLength[P.values.length]
     else
         local list=if booking then P.booking else P.items

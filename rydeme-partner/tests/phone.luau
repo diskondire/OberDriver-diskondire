@@ -107,6 +107,19 @@ key(39) snapshot(19)
 key(39) snapshot(20)
 down(2) key("RB") snapshot(5)
 select() snapshot(6)
+do
+    local driver=require("rydeme/storage/stats").now
+    local prefs=require("rydeme/storage/preferences").values
+    local rides,length=driver.rides,prefs.length
+    driver.rides=0
+    select() snapshot(38)
+    driver.rides,prefs.length=30,"Short"
+    down(2) snapshot(39)
+    down(1) select() snapshot(40)
+    Screen.back() down(2) select() snapshot(41)
+    Screen.back() Screen.back()
+    driver.rides,prefs.length=rides,length
+end
 Screen.back() key(40) snapshot(7)
 select() snapshot(8)
 Screen.back() key(40) select() snapshot(9)

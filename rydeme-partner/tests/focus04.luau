@@ -197,7 +197,7 @@ press(40,"3 / 3 earned")
 driver.accepted,driver.declined,driver.expired,driver.cancelled=0,0,0,0
 press(40,"--")
 press(40,"Achievements")
-press("select","BOOKING PREFERENCES")
+press("select","Booking preferences")
 press("back","Booking performance")
 press(38,"Ride goals")
 press("back","Driver benefits")

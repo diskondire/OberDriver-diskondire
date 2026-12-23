@@ -3,7 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
-param([switch]$Hud)
+param([switch]$Hud, [string]$Only)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -11,7 +11,7 @@ $out = Join-Path $root 'dist/phone'
 $null = New-Item -ItemType Directory -Force -Path $out
 $pages = @('splash','drivers','home','ride-types','activity','career','memberships','benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
   'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
-  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride','help-centre','help-answer','configuration')
+  'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride','help-centre','help-answer','configuration','booking-basic','booking-gold','booking-benefits','booking-info')
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'
     $null = New-Item -ItemType Directory -Force -Path $out
@@ -26,6 +26,7 @@ try {
     $stream = node tests/run.mjs $flag
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
     for ($i=0; $i -lt $pages.Length; $i++) {
+        if ($Only -and $pages[$i] -notlike $Only) { continue }
         $width,$height,$ox,$oy,$gamma,$tag = 690,1206,0,0,(1/2.2),$i
         if ($Hud) {
             $tag = $pages[$i]
