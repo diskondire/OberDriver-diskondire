@@ -1,5 +1,7 @@
 # Legacy driver 0.1.5.1
 
+> Archived release instructions for this build only. See the [driver guide](../../rydeme-partner/README.md) for current installation and recovery.
+
 The combined Career and Journey Performance update for Windows, VISE 0.9.0 and game build 1.0.2.1. Upgrade directly from managed 0.1.5.
 
 ## Install and rollback

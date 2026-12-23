@@ -4,7 +4,7 @@ This folder contains the complete, portable browser prototype for development re
 
 **Visual baseline:** approved design version 5, source revision `f80186d0ec478e0688159d8d7fa81635e4655305`. This identifier is the originating frontend revision; it is not a native-mod commit. The files in `dist/` and `tests/` are copied unchanged from that revision.
 
-This is the approved historical visual baseline. Start with [Master Coordination](../../MASTER-COORDINATION.md) for the current functional specification. The [UI handoff](../../ui-ux-agent-handoff.md) and [VISE handoff](../../vise-compatibility-handoff.md) preserve original approval and compatibility evidence. The browser snapshot is not a current native-runtime specification.
+This is the approved historical visual baseline. Use the [current master specification](../../ai/master-specification.md) and [Master Coordination](../../ai/MASTER-COORDINATION.md) for new functional implementation. The [Original UI approval](../../history/v0.4-ui-approval.md) and [historical VISE review](../../history/v0.4-vise-compatibility.md) preserve the original evidence. The browser snapshot is not a current native-runtime specification.
 
 ## Open it locally
 
@@ -66,11 +66,11 @@ The wordmark is cropped from the supplied logo artwork in the markup/CSS. Do not
 
 The portrait and benefit illustrations are two-panel sprite images. Preserve their crop and panel mapping when adapting them; see the manifest and the relevant CSS.
 
-## Known differences from the current product specification
+## Historical implementation notes
 
-Keep this snapshot reproducible. Apply the current specification when implementing the native app rather than treating the following prototype behavior as new product approval.
+The table records the original comparison at design approval. The [Master Specification](../../ai/master-specification.md) and [driver guide](../../../rydeme-partner/README.md#driver-profiles) supersede these proposals, including name and avatar editing. Lucia and Jason have fixed names and portraits.
 
-| Snapshot behavior | Native implementation requirement |
+| Snapshot behavior | Original v0.4 plan |
 | --- | --- |
 | Uses Shared-booking wording; no RydePool display label | Use the confirmed **RydePool** booking-type name; it is not an eighth vehicle tier (TYPE-07) |
 | Requires an enabled, eligible ride type before going online | Allow online state without an eligible vehicle, with dispatch waiting for eligibility (HOME-03) |
@@ -106,4 +106,4 @@ The export was checked for complete local asset references and equality with the
 - Vehicle renders and their original public source URLs are documented in [SOURCES.md](dist/assets/vehicles/SOURCES.md). Retain those credits. Reference vehicles do not establish GTA VI availability or ride eligibility.
 - Source/artwork publication here does not change the live Site, the native mod, Trello cards, or release packages.
 
-This export supplies the inspectable UI source and visual assets for the Development and VISE Compatibility agents. Native-ready conversions, integration and in-game checks remain their next steps.
+Use this export for visual comparisons. Consult the [open checks](../../ai/master-specification.md#open-checks) for pending native verification.

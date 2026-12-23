@@ -1,0 +1,361 @@
+--!strict
+-- RydeME Partner: drive fares in any road vehicle; the phone app signs the driver in and out.
+
+local Services = require("rydeme/economy/services")
+local Demand = require("rydeme/dispatch/demand")
+local H = require("vise_helpers")
+local GameUI = require("game_ui")
+local U = require("rydeme/core/util")
+local Text = require("rydeme/ui/text")
+local Tiers = require("rydeme/dispatch/tiers")
+local Pick = require("rydeme/locations/pick")
+local Ride = require("rydeme/rides/ride")
+local App = require("rydeme/ui/app")
+local Offer = require("rydeme/dispatch/offer")
+local Journal = require("rydeme/notifications/journal")
+local Notice = require("rydeme/notifications/card")
+local Stats = require("rydeme/storage/stats")
+local Marks = require("rydeme/locations/marks")
+local Fare = require("rydeme/passengers/fare")
+local Voice = require("rydeme/passengers/voice")
+local Donor = require("rydeme/passengers/donor")
+local Doors = require("rydeme/locations/doors")
+local Prompt = require("rydeme/ui/prompt")
+local Line = require("rydeme/ui/line")
+local Seat = require("rydeme/vehicles/seat")
+
+local call, log = U.call, U.log
+
+local BACK_SECONDS, BACK_SHARE = 20, 0.7
+
+local noticeFault = false
+local Career=require("rydeme/career/career")
+local Profiles=require("rydeme/career/profiles")
+local survey = require("rydeme/locations/survey")
+survey.finished=true -- automatic live profiling was limited to dev.1
+local Pref=require("rydeme/storage/preferences")
+Pref.listen()
+local ready = false
+local start_at: number? = nil
+local had_shift = false
+local was_out = false
+local marks_ready = false
+
+local function on_mission(): boolean
+    local gameui = (vise :: any).gameui
+    if gameui == nil or gameui.mission_flag == nil then
+        return false
+    end
+    local ok, on = pcall(gameui.mission_flag)
+    return ok and on == true
+end
+
+local function refusal(): string?
+    Career.poll(true)
+    local hold=Career.status()
+    if hold then return hold end
+    if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
+    -- Developer presets need an eligible cab at sign-in.
+    if not Profiles.dev() then return nil end
+    local ped = H.player_ped()
+    local veh = if ped ~= nil then H.current_vehicle(ped) else nil
+    if veh == nil or not Ride.at_wheel() then
+        return Text.get(Text.DRIVER_SEAT)
+    end
+    return Tiers.check(veh).reason
+end
+
+-- Always allow inspection. Only the shift button starts work.
+local function app_locked(): boolean
+    return false
+end
+
+-- The app's screen shows the new status; only a start that cannot be gets its reason.
+local function toggle_ready()
+    if ready and Ride.on_ride() then return end
+    if not ready then
+        local why = refusal()
+        if why ~= nil then
+            Journal.notify("Unable to start",why,true)
+            Line.note(why)
+            return
+        end
+    end
+    ready = not ready
+    start_at = nil
+    log(if ready then "ready" else "signed out")
+    if not ready and Ride.busy() then
+        Ride.stop_shift(nil, true)
+    end
+end
+
+local function phone_closed()
+    if ready and not Ride.on_shift() and start_at == nil then
+        start_at = U.clock
+        log("phone closed, shift starts")
+    end
+end
+
+local function go_offline(why: string, text: string?, failed: boolean?)
+    if not (ready or Ride.busy()) then
+        return
+    end
+    ready = false
+    start_at = nil
+    Journal.notify("Offline",why,true)
+    log("signed out: " .. why)
+    if Ride.busy() then
+        Ride.stop_shift(text, failed)
+    elseif text ~= nil then
+        Line.note(text)
+    end
+end
+
+local function seat_tick(dt: number)
+    local cab = Ride.cab()
+    local before = Seat.out
+    Seat.tick(cab, dt)
+    if not ready or not cab or (not Ride.on_ride() and not Offer.pending() and not Profiles.dev()) then
+        was_out = false
+        Line.off("seat")
+        return
+    end
+    if Seat.inside then
+        if was_out then
+            was_out = false
+            log(string.format("back in the car after %.1f s", before))
+            Line.off("seat")
+            Ride.back()
+        end
+        return
+    end
+    if not was_out then
+        was_out = true
+        Line.off("leg")
+        log("out of the car")
+    end
+    local seconds, metres = Ride.patience()
+    local ped = H.player_ped()
+    local at, car = if ped ~= nil then U.position(ped) else nil, if cab ~= nil then U.position(cab) else nil
+    local far = if at ~= nil and car ~= nil then U.distance(at, car) else 0
+    if Seat.out > seconds or far > metres then
+        local why = string.format("%.0f s out of the car, %.0f m from it", Seat.out, far)
+        if Ride.on_ride() and far <= Ride.WAITS_METRES then
+            log("ride lost: " .. why)
+            Seat.out = 0
+            Ride.lose_ride()
+        else
+            go_offline(why, Text.get(Text.SIGNED_OUT), true)
+        end
+        return
+    end
+    if Seat.out < BACK_SECONDS or Seat.out > seconds - BACK_SECONDS or far > metres * BACK_SHARE then
+        Line.set("seat", Text.get(if cab ~= nil then Text.GET_BACK_IN else Text.DRIVER_SEAT))
+    else
+        Line.off("seat")
+    end
+end
+
+-- A save load moves the player a tick before the game ends its scripts and is reported only after:
+-- a player suddenly elsewhere is waited on.
+local JUMP_ANY, JUMP_CAB, JUMP_WAIT = 200, 20, 5
+local last_at: { x: number, y: number, z: number }? = nil
+local sat = false
+local jump_until: number? = nil
+
+local function jumped(): number?
+    local ped = H.player_ped()
+    local at = if ped ~= nil then U.position(ped) else nil
+    local before = last_at
+    last_at = at
+    if at == nil or before == nil then
+        return nil
+    end
+    local moved = U.distance(at, before)
+    if moved > JUMP_ANY then
+        return moved
+    end
+    local cab = if sat then Ride.cab() else nil
+    local car = if cab ~= nil then U.position(cab) else nil
+    local far = if car ~= nil then U.distance(at, car) else 0
+    return if far > JUMP_CAB then far else nil
+end
+
+local function ready_tick()
+    local on_shift = Ride.on_shift()
+    if had_shift and not on_shift and ready then
+        start_at = U.clock
+    end
+    had_shift = on_shift
+    if not ready or on_shift or start_at == nil or U.clock < (start_at :: number) then
+        return
+    end
+    -- Retry at most once per second while waiting for eligibility.
+    start_at = U.clock + 1
+    if not Seat.inside or not Ride.can_start() or Career.status() then return end
+    Ride.start_shift()
+    if Ride.on_shift() then start_at=nil end
+end
+
+local player_model: string? = nil
+local mission_was = false
+local function guard_tick()
+    local mission = on_mission()
+    Services.mission=mission
+    if mission ~= mission_was then
+        mission_was = mission
+        log("mission flag " .. (if mission then "on" else "off"))
+        if mission then
+            Marks.mission_started()
+            Services.stop()
+        else
+            Marks.mission_over()
+        end
+    end
+    if mission then
+        go_offline("a mission started", Ride.offline_text())
+    end
+    local ped = H.player_ped()
+    local model = if ped ~= nil then U.model_of(ped) else nil
+    if model ~= nil then
+        if player_model ~= nil and model ~= player_model then
+            log(string.format("player model %s -> %s", tostring(player_model), tostring(model)))
+            go_offline("the protagonist changed", Ride.offline_text())
+        end
+        player_model = model
+    end
+end
+
+App.init({
+    ready = function(): boolean
+        return ready
+    end,
+    refusal = refusal,
+    toggle = toggle_ready,
+    closed = phone_closed,
+})
+
+vise.on_tick(function(dt)
+    if not vise.native.available() then
+        return
+    end
+    -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
+    local held = U.paused()
+    if not held then
+        U.clock += dt
+    end
+    if not marks_ready then
+        marks_ready = true
+        Marks.reset(on_mission())
+    end
+    GameUI.update()
+    U.game_clock_tick()
+    if Pref.status=="Pending safe reload" then Pref.refresh(U.clock,Ride.trip()~=nil or Offer.pending()) end
+    if Stats.tick() then
+        -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
+        -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
+        if survey.started then survey.stop() end
+        jump_until = nil
+        last_at = nil
+        Services.stop(true)
+        Demand.reset()
+        Career.reset()
+        Marks.forget()
+        Journal.clearMessages()
+        Prompt.forget()
+        Voice.clear()
+        go_offline("a save was loaded", nil)
+        require("rydeme/passengers/cleanup").reset()
+        Pick.forget_marks()
+    end
+    if not survey.finished then survey.tick(dt,held,ready or Ride.busy() or on_mission()) end
+    local far = jumped()
+    -- signed out, a fare of the last ride may still be on foot and a door of theirs still unlocked
+    local ours = ready or Ride.busy() or Fare.on_foot() > 0 or Doors.watching()
+    if far ~= nil and jump_until == nil and ours then
+        jump_until = U.clock + JUMP_WAIT
+        log(string.format("the player is %.0f m away all at once: waiting up to %d s for a save load", far, JUMP_WAIT))
+    end
+    if jump_until ~= nil then
+        if U.clock < jump_until and ours then
+            App.tick()
+            return
+        end
+        jump_until = nil
+        log("no save was loaded: on as usual")
+    end
+    if not held then
+        local cab=Ride.cab()
+        local trip=Ride.trip()
+        local incident=Career.inspect(cab)
+        if cab and trip and trip.boarded and trip.phase~="leave" and not trip.record.closed and U.exists(cab) then
+            local ok,dead=call("ENTITY::IS_ENTITY_DEAD","h->b",cab)
+            if ok and dead==true then incident="Vehicle destroyed" end
+        end
+        if incident then
+            if Ride.safety(incident) then
+                Career.suspend(incident)
+                go_offline(incident,Ride.offline_text(),true)
+                Journal.notify(incident,Career.status() or "Dispatch suspended",true)
+            elseif not trip or not trip.boarded then
+                Journal.notify("Rollover warning","Drive carefully  /  No penalty",true)
+            end
+        end
+        local change=Career.poll(false)
+        if change=="wanted" and (ready or Ride.busy()) then
+            local trip=Ride.trip()
+            if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
+            go_offline("Wanted level",Ride.offline_text())
+            Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
+        elseif change=="cooldown" then
+            local status=Career.status() or "Dispatch suspended"
+            Journal.notify("Dispatch suspended",status,true,nil,"cooldown",status:match("(%d+:%d+)$"))
+        elseif change=="clear" then
+            Journal.notify("Suspension ended","Go online when ready",false,nil,"suspension_ended")
+        end
+    end
+    guard_tick()
+    App.tick()
+    seat_tick(if held then 0 else dt)
+    sat = Seat.inside and Ride.cab() ~= nil
+    ready_tick()
+    Ride.shift_tick(if held then 0 else dt)
+    if held then
+        return
+    end
+    Fare.tick(dt)
+    Voice.tick()
+    Ride.ride_tick(dt)
+    local dismissed = Ride.dismissal()
+    if dismissed ~= nil then
+        go_offline(dismissed, Text.get(Text.SIGNED_OUT), true)
+    end
+    Doors.tick(dt)
+    Line.tick(dt)
+    Journal.tickBanner(App.isOpen(),Ride.trip())
+    local displayed, err = pcall(Notice.events,Ride.trip(),Offer.peek())
+    if not displayed and not noticeFault then
+        noticeFault = true
+        log("Notification error: " .. tostring(err))
+    end
+end)
+
+vise.on_unload(function(_reason)
+    log("unload: discard any unsettled booking")
+    pcall(Career.flush)
+    pcall(Ride.stop_shift, nil)
+    pcall(survey.stop)
+    pcall(Pick.release_routes)
+    Services.stop(true)
+    pcall(Marks.clear_all)
+    pcall(Voice.clear)
+    pcall(Fare.let_all_go)
+    pcall(Doors.release)
+    pcall(Prompt.clear)
+    pcall(Donor.release)
+    pcall(Line.unload)
+    App.unload()
+end)
+
+Pick.load_saved()
+vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rydeme/core/config").version, Pick.session))

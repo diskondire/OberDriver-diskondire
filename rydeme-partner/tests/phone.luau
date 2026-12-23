@@ -1,0 +1,209 @@
+-- Use the real layout and glyph renderer on all tabs, with a simulated screen.
+local original=vise.native.call
+local sprites, count, page={},0,0
+local paths={}
+vise.gameui.picture_load=function(path,name)
+    local icons={rdyeme_icon=true,rdyeme_menu=true,rdyeme_ui=true,rdyeme_timer=true}
+    local sub=if icons[name] then "icons/" elseif name=="rdyeme_mark" then "branding/" else ""
+    check(path=="rydeme/media/"..sub..name..".png","unexpected picture path for "..name)
+    paths[name]=path
+    sprites[name]=true
+    return name
+end
+vise.native.call=function(n,sig,...)
+    if n=="GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then
+        local key,hash,x,y,w,h,rot,r,g,b,a,u,v,uu,vv=...
+        assert(sprites[key] and w>0 and h>0 and u>=0 and v>=0 and uu<=1 and vv<=1,table.concat({key,w,h,u,v,uu,vv}," "))
+        if key~="rdyeme_ui" then
+            assert(x-w/2>=-0.001 and x+w/2<=1.001 and y-h/2>=-0.001 and y+h/2<=1.001,"content exceeds screen")
+        end
+        count+=1
+        if key=="rdyeme_menu" then
+            if v==1220/1632 or v==1480/1632 then sprites.brand=true end
+            if v==196/1632 then sprites.portrait=true end
+            if u==1328/1536 then sprites.vehicles=(sprites.vehicles or 0)+1 end
+            if v==1257/1632 then sprites.lettering=true end
+        end
+        if key=="rdyeme_mark" then
+            assert(u==0 and v==0 and uu==1 and vv==1 and r==255 and g==255 and b==255)
+            sprites.brand=true
+        end
+        if recordScreens then
+            print("SPRITE "..page.." "..table.concat({key,x,y,w,h,r,g,b,a,u,v,uu,vv}," "))
+        end
+        return
+    end
+    return original(n,sig,...)
+end
+loaded["rydeme/ui/phone"]=nil
+loaded["rydeme/notifications/card"]=nil
+local phoneDraw=require("rydeme/ui/phone")
+phoneDraw.frame=function(_,paint) paint() return true end
+phoneDraw.game_image=noop
+phoneDraw.game_ready=noop
+-- Use the reference vehicle and a saved opt-out only in the visual fixture.
+if recordScreens then
+    model="0x334A71C4C0F2E29E"
+    -- Keep text runs for SVG export. PNG replay still uses every glyph sprite.
+    local draw=phoneDraw.line
+    phoneDraw.line=function(x,y,words,face,size,c,a,align)
+        local width=draw(x,y,words,face,size,c,a,align)
+        if recordScreens and width>0 then
+            print("TEXT "..page.." "..table.concat({x,y,width,size,c[1],c[2],c[3],a or 1,face,align or "left",words}," "))
+        end
+        return width
+    end
+    hour=18
+    assert(Tiers.toggle(Tiers.check(cab).rows[2]))
+end
+local Screen=require("rydeme/ui/screen")
+Screen.show(true,false)
+
+local capture=recordScreens
+recordScreens=false
+local function key(k)
+    U.clock+=.5
+    keys[k]=true Screen.tick() table.clear(keys)
+end
+local function select()
+    U.clock+=.5
+    Screen.select(noop)
+    Screen.tick()
+end
+local peak=0
+local function snapshot(n)
+    page=n
+    count=0
+    sprites.brand,sprites.vehicles,sprites.lettering=false,0,false
+    recordScreens=capture
+    Screen.tick()
+    recordScreens=false
+    check(count>10 and (if n==1 or n==14 or n==15 or n==33 then sprites.portrait else sprites.brand),"approved art on page "..n)
+    if n==3 or n==12 or n==13 then
+        check(sprites.vehicles==(if n==13 then 1 else 3) and sprites.lettering,"paged vehicle cards and wordmark")
+    end
+    check(count<480,"sprite budget exceeded for page "..n..": "..count)
+    peak=math.max(count,peak)
+end
+local function down(n)
+    for i=1,n do key(40) end
+end
+snapshot(0)
+U.clock+=2.7
+snapshot(1)
+down(2) snapshot(14)
+select() snapshot(15)
+Screen.back() key(38) key(38)
+select() select() snapshot(2)
+key(38) snapshot(16)
+select() snapshot(17)
+Screen.back()
+down(1) snapshot(21)
+key(39) snapshot(22)
+down(1) snapshot(18)
+key("RB") snapshot(3)
+down(7) key("RB") snapshot(4)
+key(39) snapshot(19)
+key(39) snapshot(20)
+down(2) key("RB") snapshot(5)
+select() snapshot(6)
+do
+    local driver=require("rydeme/storage/stats").now
+    local prefs=require("rydeme/storage/preferences").values
+    local rides,length=driver.rides,prefs.length
+    driver.rides=0
+    select() snapshot(38)
+    driver.rides,prefs.length=30,"Short"
+    down(2) snapshot(39)
+    down(1) select() snapshot(40)
+    Screen.back() down(2) select() snapshot(41)
+    Screen.back() Screen.back()
+    driver.rides,prefs.length=rides,length
+end
+Screen.back() key(40) snapshot(7)
+select() snapshot(8)
+Screen.back() key(40) select() snapshot(9)
+Screen.back() key(40) key(40) key(40) select() snapshot(10)
+Screen.back() Screen.back()
+key(38) key(38) select() snapshot(11)
+key(40) key(40) select() snapshot(35)
+select() select() snapshot(36)
+Screen.back() Screen.back() key(40) select() snapshot(37)
+Screen.back()
+Screen.back() key("RB")
+for i=1,3 do key(40) end
+snapshot(12)
+for i=1,3 do key(40) end
+snapshot(13)
+local journal=require("rydeme/notifications/journal")
+local savedCount,savedRead=journal.count,journal.read
+journal.count=3
+journal.read=function(n)
+    return {id=n,drop=({"Leonida Fruit Market","Capri","Gellhorn"})[n],service="Economy XL",
+        date="2019-07-31  20:04",km=2.5,stars=5,status="Completed",total=32}
+end
+key("RB") snapshot(31)
+down(1) select() snapshot(32) Screen.back()
+journal.count,journal.read=savedCount,savedRead
+key("RB") key(40)
+local C=require("rydeme/career/career")
+local stats=require("rydeme/storage/stats")
+local originalProgress=stats.progress
+local savedStats=stats.now
+stats.now=table.clone(savedStats)
+local driver=stats.now
+driver.rides,driver.accepted,driver.declined,driver.expired,driver.cancelled=29,40,17,0,9
+driver.best,driver.meters=3,63000
+stats.progress=function() return 0,25 end
+down(3) select() snapshot(23)
+down(1) snapshot(24)
+driver.rides,driver.best,driver.meters=150,12,340000
+key(38) snapshot(25)
+stats.now,stats.progress=savedStats,originalProgress
+Screen.back() down(2) select()
+local previousHistory=C.history
+C.history=function() return {"Wanted level / 60s","Wanted level / 60s"} end
+snapshot(26)
+C.history=previousHistory
+local helpers=require("vise_helpers")
+local oldWanted=helpers.get_wanted_level
+helpers.get_wanted_level=function() return true,2 end
+assert(C.poll(true)=="wanted")
+snapshot(27)
+helpers.get_wanted_level=function() return true,0 end
+assert(C.poll(true)=="cooldown")
+snapshot(28)
+C.suspend("Vehicle destroyed")
+snapshot(29)
+down(1) snapshot(30)
+helpers.get_wanted_level=oldWanted
+Screen.back() down(1) select()
+snapshot(33)
+key(40) key(40) select() select()
+check(require("rydeme/career/profiles").dev(),"developer screen rendered")
+local ride=require("rydeme/rides/ride")
+local originalTrip=ride.trip
+local trip={phase="ride",ticket={name="Economy XL"},info={kind="Group",pax=2,rideId="Economy XL",title="RydeXL  Est. $83",
+    pickup="Avery Pawn",destination="Ambrosia",near="0.7 km",far="4.3 km"},
+    record={row={riders=2},arrived=true,late=0,damage=0,comfort=100,journey={status="On time",traffic=0}}}
+local originalCancel=ride.cancelReason
+ride.trip=function() return trip end
+ride.cancelReason=function() return "Stop safely to cancel" end
+snapshot(34)
+ride.trip,ride.cancelReason=originalTrip,originalCancel
+-- The locale atlas loads only on demand.
+local lang=next(require("rydeme/ui/cjk").languages)
+phoneDraw.language(lang)
+check(paths.rdyeme_cjk=="rydeme/media/rdyeme_cjk.png","localized atlas loaded")
+phoneDraw.language(nil)
+-- If the host rejects the full-resolution mark, retain the atlas fallback.
+local fallback=false
+vise.gameui.picture_load=function(_,name) if name~="rdyeme_mark" then return name end end
+vise.native.call=function(_,_,key,_,_,_,_,_,_,_,_,_,_,u,v)
+    fallback=key=="rdyeme_ui" and u==704/1024 and v==340/1024
+end
+local oldDraw=loaders["rydeme/ui/phone"]()
+oldDraw.load()
+oldDraw.drawing("mark",0,0,40,40,{255,255,255})
+check(fallback,"old atlas available if new mark fails")
+print("Phone sprite checks",checks,"peak",peak)

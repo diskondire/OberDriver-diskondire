@@ -1,26 +1,78 @@
 # RydeME Partner
 
-## [0.5.1](releases/v0.5.1/)
+## [0.5.2](rydeme-partner/releases/v0.5.2/) · Windows · VISE 0.9.7
+
+- Set Group, RydePool and trip length preferences under Career. Existing membership requirements still apply.
+- Developer shifts continue after a ride, decline, cancellation or missed offer. Each booking requires acceptance. Developer fares show **No payout**.
+- Phone notifications reuse the Partner logo. Routine titles are shorter and declined bookings show just the title.
+- Going online can recover from a missed phone-close event. Failed or invalid HUD prompts retry without resetting the booking timer.
+- One download includes the Python installer and manual files. Partner modules are grouped under `scripts/lib/rydeme/`. Existing installs should use the installer to migrate and preserve rollback.
+
+## 0.5.2-dev.9 - Notification and HUD hotfix (testing)
+
+- Removed the routine Developer title prefix and the extra line beneath Booking declined. Simulated payments keep No payout. Normal payments retain the credited amount.
+- Reused the existing Partner launcher icon for native phone banners on VISE 0.9.7.
+- Recovered missed phone-close events during sign-in and retried failed or invalid booking prompts without restarting the offer timer. Native appearance and focus checks remain open in the [testing record](docs/testing/0.5.2-dev9-evidence.md).
+- Added managed and manual dev.8 upgrade recognition and rollback support.
+
+## 0.5.2-dev.8 - Complete the Partner module migration
+
+- Moved the remaining 55 flat libraries into the RydeME namespace. All 65 modules now install under `scripts/lib/rydeme/` in 12 groups. The entry names, settings, artwork and VISE storage paths stay the same.
+- The [managed installer](rydeme-partner/README.md#install-and-recover) supports dev.7 upgrades and restores the previous module paths on rollback. It stops if a partial installation has unrecognized flat Partner modules.
+
+## 0.5.2-dev.7 - Booking preferences and script cleanup
+
+- Career shows membership access, Group and RydePool switches, a three-way trip length selector, help and membership benefits. Changes apply to future offers. Existing membership rules and stored choices carry over.
+- The managed upgrade moves `rydeme-ini.baseline` beside the INI in `scripts/rydeme/config/`. It checks for duplicate files and restores the original location on rollback. VISE keeps the three active JSON stores in `scripts/.data/`.
+- Retired the unused area picture index. The installer preserves the old module for rollback. [Testing notes](docs/testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) distinguish offline checks from pending gameplay tests.
+
+## 0.5.2-dev.6 - Private runtime layout
+
+- Find settings and notification templates in `scripts/rydeme/config/` and artwork in `scripts/rydeme/media/`. The managed upgrade preserves editable files and records their original paths for rollback.
+- The build maps Phase 1 source modules from `scripts/rydeme/lib/` to the VISE import root under `scripts/lib/rydeme/`. Driver storage and the entry filenames remain unchanged.
+
+## 0.5.2-dev.5 - Private hierarchy migration
+
+- Grouped ten modules under `scripts/lib/rydeme/` for VISE 0.9.7. Existing entry names and driver storage stay in place.
+- Moved editable settings and phone text to `scripts/config/` with conflict detection and reversible migration.
+
+## 0.5.2-dev.4 - Private phone customization
+
+- Configure all Partner phone notification titles and bodies in `scripts/RydeME/messages.json`. The watcher and installer support `RydeME.ini` alongside it.
+
+## 0.5.2-dev.3 - Private Developer hotfix
+
+- Developer stays online after completion, decline, expiry or cancellation. Use Home to go offline between requests. No real payout.
+
+## 0.5.2-dev.2 · Private owner testing
+
+- Separated passenger creation, boarding, waiting, phone use and conversations from ride coordination.
+- RydePool shows one boarding instruction per stop. Group instructions follow the remaining passengers.
+- Added structured driver snapshots and a read-only report of tips and fees from stored receipts. Save authority and pay rules are unchanged.
+- Moved INI sync metadata out of the editable settings. Added optional `{driver}` in passenger messages.
+- Updated the phone and installer version together. The [owner guide](rydeme-partner/README.md#owner-testing) covers installation and rollback.
+
+## [0.5.1](rydeme-partner/releases/v0.5.1/)
 
 - New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
 - Passengers send short messages when they appear near pickup. Passenger and payment alerts can appear as native banners after the phone closes. Open **Home → Up → Driver updates** for the last three messages.
 - Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
 - The manual ZIP includes all 45 VISE 0.9.7 Luau libraries so missing helpers no longer prevent the app from opening. A separate local driver snapshot preserves compatibility with existing story saves and RydeME storage.
 
-## [0.5.1-dev.2](docs/dev051.md) · Private owner testing
+## [0.5.1-dev.2](docs/testing/dev051.md) · Private owner testing
 
 - Passengers now use conversational messages without a location prefix. Driver updates and the native banner request share the same text.
 - Hold the latest banner while the phone is open. Drop stale booking and pickup alerts. Log the text and native queue result separately.
 
-## [0.5.1-dev.1](docs/dev051.md) · Private owner testing
+## [0.5.1-dev.1](docs/testing/dev051.md) · Private owner testing
 
-- The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
+- The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](rydeme-partner/releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
 - Keep a personal waypoint while navigating to a pickup or destination. If both job route slots are busy, the marker stays visible while RydeME retries.
 - Check vehicle seats, doors and entry points before assigning riders. RydeME reuses vehicle geometry for up to one second and checks occupancy at assignment.
 - Riders stay near the vehicle during a short, slow roll. Group riders can adjust their approach while keeping their reserved seats.
 - Test booking and passenger messages in the RydeME phone UI and through native notifications on VISE 0.9.7. Normal and Developer profiles retain explicit booking controls.
 
-## [0.5.0](releases/v0.5.0/)
+## [0.5.0](rydeme-partner/releases/v0.5.0/)
 
 - Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
 - Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
@@ -28,7 +80,7 @@
 - Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
 
 
-## [0.4.0](releases/v0.4.0/)
+## [0.4.0](rydeme-partner/releases/v0.4.0/)
 
 - Navigate Home, Ride Types, Activity and Career from the four-tab footer.
 - Browse seven ride types across three pages. Open the Help Centre from Career or Settings.
@@ -51,7 +103,7 @@
 - Reuse Select Driver in Career. Confirm a driver with Continue and keep profile management available.
 - Apply the supplied HUD notification design to ride offers, timers, boarding, service, comfort, earnings, rating and safety events. Remove the repeated response instructions while preserving native and phone controls.
 - Show the destination in the driving instruction. Separate rider counts, stop distances and journey status.
-- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/performance-vise-0.9.5.md).
+- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/testing/performance-vise-0.9.5.md).
 - Support upgrades and rollback from dev.7.
 
 ## 0.4.0-dev.7
@@ -104,21 +156,21 @@
 - Sign in before entering a vehicle. Eligible vehicles, safety restrictions and explicit acceptance still govern dispatch. Return to a live booking from Home.
 - Verify the Python installer against the R3 ZIP in temporary fixtures. Native validation and public release remain pending.
 
-## [0.3.4.11 R3](releases/v0.3.4.11-r3/)
+## [0.3.4.11 R3](rydeme-partner/releases/v0.3.4.11-r3/)
 
 R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
 
-## [0.3.4.11 R2 — Pickup Performance](releases/v0.3.4.11-r2/)
+## [0.3.4.11 R2 — Pickup Performance](rydeme-partner/releases/v0.3.4.11-r2/)
 
 This experimental build reduces repeated HUD, route and donor lookups during pickups. It records pickup phase timings in `vise.log` and includes an optional Windows CPU collector. The ZIP is the unchanged [5685151 build](https://github.com/diskondire/RydeME-Partner/commit/5685151f143d5c9259a340a8f460ee4c2d9ca3df) under a release filename.
 
-## 0.3.4.11 · [Baseline and known issues](releases/v0.3.4.11/)
+## 0.3.4.11 · [Baseline and known issues](rydeme-partner/releases/v0.3.4.11/)
 
 - Group pickups now have updated spawning and recovery logic, including a single-rider fallback.
 - The mod tracks paid riders after they exit and checks distance before cleanup.
 - New collision timing diagnostics help investigate impact handling.
 
-## 0.3.4.7 · [Windows release](releases/v0.3.4.7/)
+## 0.3.4.7 · [Windows release](rydeme-partner/releases/v0.3.4.7/)
 
 - Improve group boarding and place the second rider beside the first when pavement searches fail.
 - Include driver profiles, shared rides, simulated fares and passenger safety checks from the 0.3 builds.

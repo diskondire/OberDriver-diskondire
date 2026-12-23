@@ -1,0 +1,90 @@
+# RydeME Partner master specification
+
+Use this file for current decisions across development, UI, planning, compatibility and release work. Update it in the same change as any agreed behaviour change. Keep the filename stable. When work ships, replace the task with one line of context and a link to evidence. Keep any unverified behaviour under open checks.
+
+## What already works
+
+- [Driver app](../../rydeme-partner/README.md) — Home, Ride Types, Activity and Career include settings, help, receipts and separate Lucia and Jason profiles.
+- [Bookings and pay](../../CHANGELOG.md) — Trip purpose, accommodation transfers, RydeBike, Group and RydePool bookings, rating limits and rewards shipped in v0.5.
+- [Airport transfers](../../rydeme-partner/tests/context/airport.luau) — Airport bookings take priority on accommodation–airport trips. Airport bonuses are deferred and physical luggage work was cancelled.
+- [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
+- [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
+
+## Current testing build
+
+**0.5.2** is the [stable rollback baseline](../../rydeme-partner/releases/v0.5.2/), promoted from owner-approved dev.9 at 209ed8f. Keep VISE 0.9.7 and GTA VI 1.0.2.1. The stable ZIP includes the Python installer and manual files.
+
+Routine Developer notifications use the normal event title. Keep the test marker in logs and show **No payout** on simulated receipts. Normal payments retain the actual amount. Declines show **Booking declined** alone. Native banners reuse the registered launcher picture. Keep booking offers on the HUD and in the app.
+
+A pending sign-in can recover after VISE reports the phone closed for half a second. A failed or invalid prompt pair can be registered again once per second during the same eligible offer. Preserve its deadline, fresh press requirement, safety gates, eligibility, dispatch weights and waits. Do not override a valid competing prompt or open the phone automatically.
+
+The [Booking preferences page](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
+
+### Installed hierarchy
+
+Dev.8 completes the move of the 55 remaining flat modules. The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Deploy a build to obtain the VISE layout. No forwarding files or second library copies are needed.
+
+| Source group | Modules |
+| --- | ---: |
+| [career](../../rydeme-partner/scripts/rydeme/lib/career/) | 3 |
+| [core](../../rydeme-partner/scripts/rydeme/lib/core/) | 2 |
+| [dispatch](../../rydeme-partner/scripts/rydeme/lib/dispatch/) | 5 |
+| [driving](../../rydeme-partner/scripts/rydeme/lib/driving/) | 2 |
+| [economy](../../rydeme-partner/scripts/rydeme/lib/economy/) | 3 |
+| [locations](../../rydeme-partner/scripts/rydeme/lib/locations/) | 14 |
+| [notifications](../../rydeme-partner/scripts/rydeme/lib/notifications/) | 2 |
+| [passengers](../../rydeme-partner/scripts/rydeme/lib/passengers/) | 18 |
+| [rides](../../rydeme-partner/scripts/rydeme/lib/rides/) | 2 |
+| [storage](../../rydeme-partner/scripts/rydeme/lib/storage/) | 2 |
+| [ui](../../rydeme-partner/scripts/rydeme/lib/ui/) | 9 |
+| [vehicles](../../rydeme-partner/scripts/rydeme/lib/vehicles/) | 3 |
+
+- The root entries are `rdyeme_partner.luau` and `rdyeme_drivers.luau`. The optional watcher manages `rdyeme_sync.luau`. The installer leaves VISE shared libraries in `scripts/lib/` and notices in `scripts/licenses/`.
+- The entry scripts, generated companion and their `.data/rdyeme_partner.json`, `.data/rdyeme_drivers.json` and `.data/rdyeme_sync.json` identities are unchanged. Lucia follows the story, Jason uses the Partner store and Developer remains session-only.
+- [Artwork](../../rydeme-partner/scripts/rydeme/media/) uses `rydeme/media/icons/` for the icon, menu, timer and UI atlases and `rydeme/media/branding/` for the mark. General glyph, mask, pixel and shape textures use the media root. Vehicle pictures remain in the menu atlas. No separate vehicle directory is needed. Both font notices moved to `scripts/licenses/`.
+
+- [Passenger modules](../../rydeme-partner/scripts/rydeme/lib/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers now share this folder with the other passenger modules. The ride coordinator retains job state and clocks.
+- [Storage modules](../../rydeme-partner/scripts/rydeme/lib/storage/) contain `stats` for story and snapshot totals and `preferences` for settings and companion validation. The driver listener is still a distinct entry. The migration adds no tick handlers, executables, forwarding modules or alternate storage keys.
+- [Notification modules](../../rydeme-partner/scripts/rydeme/lib/notifications/) contain `journal` for activity, receipts, phone updates and the banner queue, and `card` for the in-app offer graphic. The 23 message arrays (excluding `_instructions` and `_example`) cover phone headings, passenger text and event-specific bodies. Live amounts, timers and routing remain game values. Offers still require input. No change to HUD-only notices or other apps.
+- [Configuration and rollback](../../rydeme-partner/README.md#settings-and-passenger-messages) use `scripts/rydeme/config/RydeME.ini` and `scripts/rydeme/config/messages.json`. For each name check the canonical folder followed by legacy `scripts/config/`, `scripts/RydeME/` and `scripts/`. A single legacy copy is accepted. Ambiguity stops the operation. The managed installer records origins and moves contents with rollback. Only the exact previous example expands to the new template. Retain custom files and later edits. The watcher reads all supported layouts and retains its last valid cache during conflicts. The installer moves `.data/rydeme-ini.baseline` into `rydeme/config/` and tracks its origin for rollback. The generated `rdyeme_sync.luau` and `.data/rdyeme_sync.json` stay in place. [VISE 0.9.7 storage resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/storage.cpp#L849-L904) fixes each entry to `.data/<script stem>.json` and rejects symbolic links. Stop the watcher before installation or rollback, then refresh the matching companion before launch.
+
+### Compatibility evidence and limitations
+
+The installed Windows core, Luau plugin and validator matched the 0.9.7 runner bundle byte for byte. The installed validator accepted `require("rydeme/passengers/manager")` under `scripts/lib/` and rejected `require("rydeme/lib/passengers/manager")` when the file was directly under `scripts/rydeme/lib/`. [VISE resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/luau_config.cpp) requires forward slashes, no extension, up to four segments and 128 bytes. Short filenames are scoped by their full import path. The build checks case-folded uniqueness and the exact module set. The alternative package-local import syntax depends on a package entry and changes how storage is addressed. The packaging map avoids that change. The source-only refactor reproduced both dev.5 artifacts byte for byte.
+
+[VISE discovery](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/README.md) runs direct regular Luau entries. The VM caches imports by name and file. It tracks only the first 64 distinct requests per VM and requires two matching polls at least 250 ms apart. A change to a later dependency can require an entry refresh. Avoid moving modules during live play. [The image loader](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/core/src/game_ui.cpp#L1157-L1216) accepts regular images contained under the scripts root, up to 8 MiB. Retain explicit picture names and dimensions across path changes. There is no direct JSON or INI read from the VM. The Python companion publishes validated values to the existing event bridge.
+
+### Current verification
+
+See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offline reproductions, package hashes, rollback and owner UAT sign-off. Retain the [dev.8 baseline](../testing/0.5.2-dev8-evidence.md) for comparison. Use the [owner checklist](../../rydeme-partner/README.md#owner-checklist) for live acceptance.
+
+[Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Those results apply only to the recorded builds.
+
+## Continuing requirements and unresolved findings
+
+- Keep the [four main tabs and Help Centre](../../rydeme-partner/README.md#driver-guide), fixed Ride Types pages and the [fixed names and portraits](../history/v0.4-development.md#combined-scope-delivered-in-dev9) for Lucia and Jason. Keep booking preferences outside the shared INI.
+- Preserve native banner filtering, in-app offers, explicit acceptance, monetary values, Developer payment disclosures and future-event-only updates. Live customized banner delivery remains unverified.
+- Developer uses continuous dispatch: completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures; retain explicit acceptance, simulation-only earnings and at least three seconds after decline to choose Go offline. Existing mission, safety and vehicle checks apply. Session 92 recorded a misleading Trip canceled notice after a wanted level ended a shift with no accepted ride; recheck rather than assuming a fix.
+- Keep passenger acquisition, waiting behaviour, conversation, boarding and cleanup separated from ride state and clocks; no additional tick handlers or reverse dependencies on the ride coordinator. Preserve Pool suppression of routine arrival notices and duplicate route panels, current-leg HUD and existing Group seat confirmations; retain messages, warnings, GPS and settlement.
+- Driver snapshot schema 2 is observational. Independent careers remain deferred; no automatic migration, credit on load, retirement, history pruning or payment replay. Preserve original stores, receipts and unknown keys. Synthetic migration is fixture-only; a live migration would require explicit approval, read-only evidence and a tested Windows recovery procedure.
+- Keep the 27 grouped settings, 23 validated message arrays, `{driver}` substitution, separate sync metadata and per-driver preferences. Divergent configuration edits stop for review; invalid edits retain the last valid cache. No automatic updates, new services, fare changes or native diagnostic helper are authorized by this record.
+- VISE freezes disk-backed storage on watched reload; avoid relying on unload writes. Check checkpoint timing under active holds, the storage warning, reload hitch, Settings heading spacing, live INI edits, matched live frame timing, visible custom text, pickup and settlement, and absence of duplicate input or timers under sustained gameplay. Keep storage capacity, multi-key receipt consistency and ambiguous-credit recovery visible as blockers for unrestricted career growth. Never retry an ambiguous credit.
+- Manual update checking is bounded and separate from gameplay; verify release compatibility explicitly, review notes and download manually. No automatic install, player data upload, background request or in-phone network check.
+- Keep the pending live bank-delta/reload, splash, chooser, totals/holds, System Information, decline, phone-open deferral, passenger text and Developer cash checks from [session 85](../testing/0.5.2-dev1-dev7-evidence.md#windows-testing-deployment--2026-12-23) visible alongside the current owner checklist. Do not treat earlier results as current.
+
+## Open checks
+
+| Area | What remains |
+| --- | --- |
+| Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
+| Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
+| Compatibility | Verify a clean manual install with VISE 0.9.7 and check that version labels match the published build. |
+| Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#open-performance-and-seat-investigations). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
+| Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
+| Packaging | R1 and dev.1 rollback passed in Windows fixtures. Retain the actual receipt, INI pair and matching saves. |
+
+## Scope and evidence
+
+Use the [live Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) for proposals, task progress and acceptance criteria, and the [documentation index](../README.md) for supporting evidence. The [roadmap](../../rydeme-partner/ROADMAP.md) is supporting context, not an independent specification. Record the build, test conditions and observed results. Distinguish simulated checks from in-game results. Keep private profiles, logs and media projects outside the repository.
+
+The [original approved scope and acceptance checklist](https://github.com/diskondire/RydeME-Partner/blob/1a09bf54fafb4a25c1100c8658d7aff411713c77/docs/RydeME-v0.4.0-Master-Specification.md) preserves earlier requirements, exclusions and design decisions. A historical checklist item alone does not establish current status.
