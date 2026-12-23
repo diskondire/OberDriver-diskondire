@@ -1,7 +1,15 @@
 -- Use the real layout and glyph renderer on all tabs, with a simulated screen.
 local original=vise.native.call
 local sprites, count, page={},0,0
-vise.gameui.picture_load=function(_,name) sprites[name]=true return name end
+local paths={}
+vise.gameui.picture_load=function(path,name)
+    local icons={rdyeme_icon=true,rdyeme_menu=true,rdyeme_ui=true,rdyeme_timer=true}
+    local sub=if icons[name] then "icons/" elseif name=="rdyeme_mark" then "branding/" else ""
+    check(path=="rydeme/media/"..sub..name..".png","unexpected picture path for "..name)
+    paths[name]=path
+    sprites[name]=true
+    return name
+end
 vise.native.call=function(n,sig,...)
     if n=="GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then
         local key,hash,x,y,w,h,rot,r,g,b,a,u,v,uu,vv=...
@@ -170,6 +178,11 @@ ride.trip=function() return trip end
 ride.cancelReason=function() return "Stop safely to cancel" end
 snapshot(34)
 ride.trip,ride.cancelReason=originalTrip,originalCancel
+-- The locale atlas loads only on demand.
+local lang=next(require("rdyeme_cjk").languages)
+phoneDraw.language(lang)
+check(paths.rdyeme_cjk=="rydeme/media/rdyeme_cjk.png","localized atlas loaded")
+phoneDraw.language(nil)
 -- If the host rejects the full-resolution mark, retain the atlas fallback.
 local fallback=false
 vise.gameui.picture_load=function(_,name) if name~="rdyeme_mark" then return name end end

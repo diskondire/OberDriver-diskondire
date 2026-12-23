@@ -1,5 +1,10 @@
 # RydeME Partner
 
+## 0.5.2-dev.6 - Private runtime layout
+
+- Find settings and notification templates in `scripts/rydeme/config/` and artwork in `scripts/rydeme/media/`. The managed upgrade preserves editable files and records their original paths for rollback.
+- The build maps Phase 1 source modules from `scripts/rydeme/lib/` to the VISE import root under `scripts/lib/rydeme/`. Driver storage and the entry filenames remain unchanged.
+
 ## 0.5.2-dev.5 - Private hierarchy migration
 
 - Grouped ten modules under `scripts/lib/rydeme/` for VISE 0.9.7. Existing entry names and driver storage stay in place.
