@@ -68,22 +68,10 @@ def build(output):
     manifests[".rdyeme-0.5.2-dev.3.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.3.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.4.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.5.json").read_bytes())
-    # Only the location changes. Preserve every filename and the explicit VISE picture keys.
-    names = set(manifests[".rdyeme-0.5.2-dev.5.json"])
-    for old in sorted(names):
-        if not old.startswith("media/"):
-            continue
-        filename = Path(old).name
-        dest = "rydeme/media"
-        if filename.endswith("-LICENSE.txt"):
-            dest = "licenses"
-        elif filename=="rdyeme_mark.png":
-            dest += "/branding"
-        elif filename in ("rdyeme_icon.png","rdyeme_menu.png","rdyeme_timer.png","rdyeme_ui.png"):
-            dest += "/icons"
-        names.remove(old)
-        names.add(dest+"/"+filename)
-    if len({k.casefold() for k in names})!=80:
+    manifests[".rdyeme-0.5.2-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.6.json").read_bytes())
+    names = set(manifests[".rdyeme-0.5.2-dev.6.json"])
+    names.remove("lib/rdyeme_area_pics.luau")  # Retired area picture index. No importers.
+    if len({k.casefold() for k in names})!=79:
         raise ValueError("Duplicate or incomplete runtime")
     data = {name:source_file(name).read_bytes() for name in sorted(names)}
     if {source_file(k) for k in data if k.endswith(".luau")} != set(folder.rglob("*.luau")):

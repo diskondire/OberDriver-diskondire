@@ -185,7 +185,19 @@ class Foundation(unittest.TestCase):
         self.assertEqual(old.read_bytes(),b'{"door":["Hello"]}')
         self.assertEqual(new.read_bytes(),b'{"door":["Different"]}')
         new.unlink()
+        prior=scripts/".data/rydeme-ini.baseline"
+        dest=scripts/self.api["BASELINE"]
+        prior.write_bytes(self.api["HEADER"]+b"baseFare = 22\n")
+        dest.write_bytes(prior.read_bytes())
+        with self.assertRaises(ValueError):
+            apply(self.src,"1")
+        with self.assertRaises(ValueError):
+            Sync(scripts,self.api).poll(lambda _:None)
+        dest.unlink()
         apply(self.src,"1")
+        self.assertFalse(prior.exists())
+        self.assertEqual(dest.read_bytes(),self.api["HEADER"]+b"baseFare = 22\n")
+        dest.write_bytes(self.api["HEADER"]+b"baseFare = 24\n")
         self.assertFalse(old.exists())
         self.assertEqual(new.read_bytes(),b'{"door":["Hello"]}')
         other=scripts/"config/messages.json"
@@ -199,6 +211,8 @@ class Foundation(unittest.TestCase):
         new.write_bytes(b'{"door":["New edit"]}')
         apply(self.src,"3")
         self.assertEqual(old.read_bytes(),b'{"door":["New edit"]}')
+        self.assertFalse(dest.exists())
+        self.assertEqual(prior.read_bytes(),self.api["HEADER"]+b"baseFare = 24\n")
         self.assertFalse(new.exists())
 
     def test_messages(self):

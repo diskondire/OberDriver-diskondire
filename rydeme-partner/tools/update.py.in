@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1, 0.9.5 or 0.9.7
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.5 testing baselines.
+Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.6 testing baselines.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.2-dev.6.json", ".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -312,7 +312,9 @@ GROUPS = {
 }
 
 
-BASELINE = ".data/rydeme-ini.baseline"
+BASELINE_NAME = "rydeme-ini.baseline"
+CONFIG_FOLDER = "rydeme/config"
+BASELINE = CONFIG_FOLDER + "/" + BASELINE_NAME
 HEADER = b"; RydeME settings baseline v1\n[LastSync]\n"
 
 
@@ -323,7 +325,7 @@ def parse_ini(original, complete=False, baseline=None):
     legacy = "LastSync" in cfg
     if not legacy:
         if not baseline or not baseline.startswith(HEADER):
-            raise ValueError("Missing sync baseline. Restore the matching INI and .data/rydeme-ini.baseline.")
+            raise ValueError("Missing sync baseline. Restore the matching INI and rydeme/config/rydeme-ini.baseline.")
         cfg.read_string(baseline.decode("utf-8"))
         if set(cfg["LastSync"]) != set(SCHEMA):
             raise ValueError("Incomplete sync baseline")
@@ -347,18 +349,21 @@ def parse_ini(original, complete=False, baseline=None):
     return result
 
 
-CONFIG_NAMES = ("RydeME.ini", "messages.json")
-CONFIG_FOLDER = "rydeme/config"
+CONFIG_NAMES = ("RydeME.ini", "messages.json", BASELINE_NAME)
 LEGACY_FOLDERS = ("config", "RydeME", "")
 DEFAULT_MESSAGES = @MESSAGES@
 OLD_EXAMPLE = "1866f859073510c5bc1d685399a98d8c4e038920980540a8718c842cc5c10842"
+
+
+def legacy_folders(name):
+    return (".data",) if name == BASELINE_NAME else LEGACY_FOLDERS
 
 
 def config_path(scripts, name):
     # A second editable copy is ambiguous even if the two agree today.
     found = []
     inspect(scripts/"rydeme")
-    for folder in (CONFIG_FOLDER, *LEGACY_FOLDERS):
+    for folder in (CONFIG_FOLDER, *legacy_folders(name)):
         base = scripts / folder
         info = inspect(base)
         if info and not stat.S_ISDIR(info.st_mode):
@@ -380,7 +385,7 @@ def config_transition(scripts, reverse, record):
             if name not in saved:
                 continue
             folder = saved[name]
-            if folder not in LEGACY_FOLDERS:
+            if folder not in legacy_folders(name):
                 raise ValueError("Invalid configuration rollback path")
             target = scripts/folder/name
             if source != current:
@@ -394,6 +399,8 @@ def config_transition(scripts, reverse, record):
         if raw is None:
             continue  # Respect a later user deletion.
         output = raw
+        if name==BASELINE_NAME and not raw.startswith(HEADER):
+            raise ValueError("Unrecognized INI metadata. Preserve the original.")
         if name=="messages.json":
             if not reverse and digest(raw)==OLD_EXAMPLE:
                 origins["original_example"] = base64.b64encode(raw).decode()
@@ -412,7 +419,7 @@ def sync_settings(root):
         raise ValueError("Install @VERSION@ first.")
     scripts = Path(root) / "scripts"
     path, ini = scripts / NEW_DATA, config_path(scripts,"RydeME.ini")
-    metadata = scripts / BASELINE
+    metadata = config_path(scripts,BASELINE_NAME)
     raw, original, previous = read(path), read(ini), read(metadata)
     if previous is not None and not previous.startswith(HEADER):
         raise ValueError("Unrecognized INI metadata. Preserve the original.")
@@ -460,7 +467,7 @@ def sync_settings(root):
     text = ("; All settings: close GTA VI and use installer option 4 after editing.\n"
             "; Optional companion: session overrides apply when idle. Sync after closing to persist.\n"
             "; Phone changes merge per key. Conflicts stop synchronization.\n"
-            "; Keep .data/rydeme-ini.baseline with this file. Career and booking choices are separate.\n")
+            "; Keep rydeme/config/rydeme-ini.baseline with this file. Career and booking choices are separate.\n")
     notes = {"hitDetails": "Requires the comfort meter.", "perKm": "Dollars per kilometre.",
              "strict": "Applies to enabled driving penalties.", "developer": "Reopen the driver chooser to see it.",
              "boardLimit": "Applies at each group pickup."}
@@ -478,6 +485,8 @@ def sync_settings(root):
     inspect(path.parent)
     ini.parent.mkdir(exist_ok=True,parents=True)
     inspect(ini.parent)
+    metadata.parent.mkdir(exist_ok=True,parents=True)
+    inspect(metadata.parent)
     updates = []
     if changed:
         profile["pro_settings_v1"] = values

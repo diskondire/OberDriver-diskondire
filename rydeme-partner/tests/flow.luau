@@ -154,8 +154,8 @@ check(not lines["RydePool bookings"],"outside settings")
 selectRow() selectRow() move(40)
 check(lines["RydePool bookings"] and lines["Gold"] and lines["Basic controls"],"shared control locked")
 selectRow() check(pref.values.shared and lines["Unlocks at Gold"],"cannot skip before Gold")
-back() move(40) move(39)
-check(pref.values.length=="Any","locked length ignores horizontal input")
+-- Close the new dialog between ticks to keep the existing trip replay timing.
+require("rdyeme_screen").back()
 back() back() back() move(38) move(38) selectRow() move(40)
 check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
 local pendingBefore=#require("rydeme/notifications/journal").queue

@@ -53,7 +53,21 @@ move(40) selectRow()
 check(lines["TRIP PREFERENCE"],"Done returns to controls")
 move(37) selectRow()
 check(lines["Driver benefits"],"header back returns to Career")
-selectRow() move(40) move(40) move(40) selectRow()
+selectRow() move(40) move(40)
+local previousRides=Stats.now.rides
+Stats.now.rides=10
+move(39)
+check(lines["Silver Partner"] and Pref.values.length=="Any","locked length ignores horizontal input")
+selectRow()
+check(lines["Unlocks at Gold"],"locked trip opens membership help")
+back()
+Stats.now.rides=30
+move(37)
+check(loaders["rydeme/storage/preferences"]().values.length=="Long","left wraps and persists")
+move(39)
+check(loaders["rydeme/storage/preferences"]().values.length=="Any","right wraps and persists")
+Stats.now.rides=previousRides
+move(40) selectRow()
 check(lines["Platinum & Diamond"],"benefits dialog")
 back() back() move(40) move(40) selectRow()
 check(lines["Help Centre"] and lines["Browse by topic"] and not lines["Back to Career"],"Career opens Help Centre")

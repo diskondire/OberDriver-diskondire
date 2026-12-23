@@ -87,7 +87,8 @@ class Sync:
     def poll(self, pause=time.sleep):
         metadata = self.api["BASELINE"]
         paths = {key:self.api["config_path"](self.folder,key) for key in ("RydeME.ini","messages.json")}
-        paths[metadata] = self.folder/metadata
+        paths[metadata] = (self.api["config_path"](self.folder,self.api["BASELINE_NAME"])
+                           if "BASELINE_NAME" in self.api else self.folder/metadata)
         self.api["inspect"](self.folder/".data")
         def sample():
             result = {}

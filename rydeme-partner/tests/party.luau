@@ -36,11 +36,8 @@ check(Group.draw("Saver",Stats.now,.99)=="Group","Gold with one star skips share
 check(Group.draw("Saver",{rides=29},.99)=="Shared","other saves remain locked")
 check(Group.draw("Economy XL",Stats.now,.11)=="Group" and Group.draw("Economy XL",Stats.now,.99)=="Group","XL opt out keeps groups")
 selectRow() move(40) selectRow()
-move(37)
-check(loaders["rydeme/storage/preferences"]().values.length=="Any","left selects previous distance")
-move(39)
 check(Group.length(Stats.now)=="Short" and Group.length({rides=29})=="Any","distance gate")
-selectRow()
+move(39)
 check(loaders["rydeme/storage/preferences"]().values.length=="Long","distance persisted")
 selectRow() back() back()
 Stats.now.rides=0 Stats.now.stars=0 Stats.now.reviews=0

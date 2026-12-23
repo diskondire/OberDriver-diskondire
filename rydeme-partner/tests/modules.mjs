@@ -11,6 +11,6 @@ export function modules() {
       files.set(key,base+'/'+path)
     }
   }
-  if (files.size!==66) throw Error('Unexpected module count')
+  if (files.size!==65 || files.has("rdyeme_area_pics")) throw Error('Unexpected module count')
   return files
 }
