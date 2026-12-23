@@ -28,9 +28,22 @@ start()
 check(receive==nil,"malformed mirror preserved")
 saved={version=1,Lucia="edited"}
 start()
+-- Older v3 secondary records omit day_seconds. Their bytes must never be rewritten on read.
+local legacy='{"v":3,"stars":4,"reviews":1,"rides":1,"meters":300,"money":23,"best":0,"day":1,"day_rides":1,"day_money":23,"accepted":1,"declined":0,"expired":0,"cancelled":0,"goalDay":1,"daily":1,"week":0,"weekly":0,"areas":""}'
+local profiles=require("rdyeme_profiles")
+local secondary,exists=profiles.secondary,profiles.exists
+profiles.secondary=function() return legacy end
+profiles.exists=yes
 local S=require("rdyeme_stats")
 S.tick()
-check(written==1 and saved.Jason==nil and not kv.drivers,"separate clean store")
+check(written==1 and saved.Jason and saved.Jason.completedRides==1 and saved.Jason.lastDay.drivingSeconds==nil
+    and not kv.drivers and not kv.rdyeme_profiles_v1 and credits==0,"legacy secondary has unknown duration")
+legacy=legacy:gsub('"money":23','"money":-5')
+gen+=1 S.tick()
+check(written==1,"malformed legacy counter never replaces mirror")
+profiles.secondary,profiles.exists=secondary,exists
+gen+=1 S.tick()
+check(written==2 and saved.Jason==nil,"clean story only")
 S.add(1200,50,123,5,1,90)
 local original=saved.Lucia
 check(saved.version==2 and original.id==1 and original.name=="Lucia" and original.completedRides==1

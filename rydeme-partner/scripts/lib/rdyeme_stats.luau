@@ -153,6 +153,12 @@ end
 local lucia: string? = nil
 -- Build only from the last confirmed payload, never from a mutable session or the mirror.
 local function summary(payload: string, id: number)
+    -- Earlier v3 Jason records predate daily duration. Normalize just that missing
+    -- field in memory and still require an exact canonical match for every counter.
+    if id==2 and not payload:find('"day_seconds":',1,true) then
+        local duration=from_text(payload).day_seconds
+        payload=payload:gsub(',"accepted":',',"day_seconds":'..duration..',"accepted":',1)
+    end
     local s=checked(payload)
     local membership,nextGoal=Career.membership(s)
     return {
