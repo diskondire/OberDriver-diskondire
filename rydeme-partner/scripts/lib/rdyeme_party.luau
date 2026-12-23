@@ -255,7 +255,7 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
                 Spawn.noSeat(j,p)
             end
         end
-        j.tracker=if j.path or p.path then "Riders approaching" elseif p.seat then "Wait for both riders" else "Second rider delayed"
+        j.tracker=if j.path or p.path then "Riders approaching" elseif p.seat then nil else "Second rider delayed"
         if p.failed then j.tracker="One rider boarding"
         elseif not p.fare then j.tracker=waiting(p) end
         return "start"
@@ -309,7 +309,7 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         return if seated then "Seated" elseif r.delayed or not r.seat then "Delayed" elseif r.path then "Approaching" else "Boarding"
     end
     local first,second=label(j,a),label(p,b)
-    j.tracker=if first==second then "Both riders "..string.lower(first)
+    j.tracker=if first=="Boarding" and second=="Boarding" then nil elseif first==second then "Both riders "..string.lower(first)
         elseif a or b then "One seated, one "..string.lower(if a then second else first)
         else "One "..string.lower(first)..", one "..string.lower(second)
     if p.failed then j.tracker="One rider "..string.lower(first)

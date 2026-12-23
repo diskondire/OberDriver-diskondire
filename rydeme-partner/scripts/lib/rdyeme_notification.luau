@@ -163,6 +163,22 @@ local function notice(x:number,y:number,event:any)
     panel(x,y,title,detail,icon,tone,event.value)
 end
 
+-- A Pool ticket covers two riders to the same destination but only one active boarding.
+-- Party polls seats already. Use those confirmations without any more native queries.
+local function boarding(j:any): (boolean,string)
+    local p=j.party
+    if not j.dest and not j.reduced then
+        if j.info.kind=="Shared" then
+            if j.first then return false,"Wait for the second passenger to enter." end
+            return false,"Wait for the first passenger to enter."
+        elseif j.info.kind=="Group" and p and p.fare and j.fare and not p.failed
+            and p.started and p.seat and not p.a and not p.b then
+            return true,"Wait for both passengers to enter."
+        end
+    end
+    return false,"Wait for the passenger to enter."
+end
+
 local ratio,refreshAt,fallbackTick=16/9,-1,-1
 function M.events(j:any,offer:any?)
     local event=Journal.current()
@@ -174,6 +190,11 @@ function M.events(j:any,offer:any?)
     local journey=s and s.journey and not s.closed and U.clock<s.journey.showUntil
     local tracker=s and j.info and j.info.kind and (j.phase=="leave" or (not s.closed and
         (j.phase=="find" or j.phase=="pickup" or j.phase=="wait" or j.phase=="board")))
+    local pool=tracker and j.info.kind=="Shared"
+    if pool and s.arrived and j.phase~="leave" and j.phase~="board" and not j.tracker then
+        tracker=false
+    end
+    if pool and event and event.title=="Second pickup" then event=nil end
     -- A persistent clock supersedes the matching transient message. Never
     -- stack the same warning twice or show a stale countdown.
     if event and ((timing and (event.title=="Pickup due soon" or event.title=="Grace period" or event.title=="Late pickup"))
@@ -215,11 +236,12 @@ function M.events(j:any,offer:any?)
             local pair=(s.row.riders or 1)>1
             if j.phase=="leave" then
                 panel(x,y,"Drop-off",if pair then "Passengers exiting" else "Passenger exiting",icons.users,PURPLE)
-            elseif j.phase=="board" then
-                panel(x,y,if pair then "Passengers boarding" else "Passenger boarding",
-                    j.tracker or (if pair then "Wait for both riders to sit down" else "Wait for your rider to sit down"),icons.users,PURPLE)
+            elseif j.phase=="board" or (j.party and j.party.started) then
+                local both,instruction=boarding(j)
+                panel(x,y,if both then "Passengers boarding" else "Passenger boarding",
+                    j.tracker or instruction,icons.users,PURPLE)
             else
-                panel(x,y,"At pickup",j.tracker or (if pair then "Wait for both riders" else "Wait for your rider"),icons.pin,GREEN)
+                panel(x,y,"At pickup",j.tracker or "Wait for boarding",icons.pin,GREEN)
             end
         elseif comfort then
             local n=math.clamp(s.comfort,0,100)

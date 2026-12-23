@@ -302,7 +302,13 @@ function J.approach(s, arrived)
         s.arrived=true
         s.arrivedAt=U.clock
         s.row.wait=math.floor(elapsed)
-        J.notify("At pickup",if fee>0 then "Late pickup, -"..fee.."% fare" elseif s.row.kind=="Group" then "Wait for both riders" else "Wait for the passenger",fee>0)
+        -- Shared has a separate clock and one boarding tracker per stop.
+        -- A late charge is a financial warning, not a routine arrival.
+        if fee>0 then
+            J.notify("At pickup","Late pickup, -"..fee.."% fare",true)
+        elseif s.row.kind~="Shared" then
+            J.notify("At pickup",if s.row.kind=="Group" then "Wait for boarding" else "Wait for the passenger")
+        end
     end
     return false
 end

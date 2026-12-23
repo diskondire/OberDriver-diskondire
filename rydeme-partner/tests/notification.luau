@@ -171,7 +171,43 @@ stage("late","Late pickup","0:12")
 s.arrived,trip.phase=true,"wait"
 stage("waiting","At pickup")
 trip.phase="board"
-stage("boarding","Passengers boarding")
+trip.party={started=1,fare="B",seat=2}
+trip.fare="A"
+stage("boarding","Passengers boarding","Wait for both passengers to enter.")
+trip.phase="wait"
+stage("party-start","Passengers boarding","Wait for both passengers to enter.")
+trip.party.a=1
+stage("one-seated","Passenger boarding","Wait for the passenger to enter.")
+trip.party.a,trip.party.failed=nil,"unavailable"
+stage("failed","Passenger boarding","Wait for the passenger to enter.")
+trip.reduced=true
+trip.party=nil
+trip.phase="board"
+stage("reduced","Passenger boarding","Wait for the passenger to enter.")
+trip.reduced=nil
+trip.info.kind="Solo"
+stage("single","Passenger boarding","Wait for the passenger to enter.")
+trip.info.kind="Shared"
+stage("pool-first","Passenger boarding","Wait for the first passenger to enter.")
+trip.first="A"
+stage("pool-second","Passenger boarding","Wait for the second passenger to enter.")
+trip.phase="wait"
+trip.tracker="One seated, one delayed"
+stage("delay-prep","At pickup","One seated, one delayed")
+trip.tracker=nil
+table.clear(seen)
+N.events(trip)
+check(not seen["At pickup"],"no replacement arrival popup")
+local pool={row={kind="Shared",via="Second",limit=100},start=U.clock,graceTime=0,cancelTime=30}
+for stop=1,2 do
+    table.clear(J.queue)
+    check(not J.approach(pool,true) and pool.arrived and #J.queue==0,"no routine pool arrival")
+    if stop==1 then J.second(pool,500) end
+end
+pool.arrived=false pool.pickupStart=U.clock-pool.row.limit-1
+J.approach(pool,true)
+check(pool.late>0 and J.current().warning,"late charge preserved")
+trip.first=nil
 trip.phase="ride"
 s.comfort,s.meterUntil=96,U.clock+5
 stage("comfort","Passenger comfort","96%")
