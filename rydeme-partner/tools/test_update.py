@@ -67,7 +67,7 @@ class Update(unittest.TestCase):
         self.assertFalse((self.s/"ober_driver_pro.luau").exists())
         manifest = json.loads((self.s/self.tool.NEW).read_bytes())
         for path in manifest["files"]:
-            self.assertEqual((self.s/path).read_bytes(),(build.ROOT/"scripts"/path).read_bytes())
+            self.assertEqual((self.s/path).read_bytes(),build.source_file(path).read_bytes())
         self.blocked("1")
         self.act("2")
         self.act("3")

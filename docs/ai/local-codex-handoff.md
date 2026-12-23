@@ -16,6 +16,8 @@ node tests/run.mjs --phone-sprites
 node tests/run.mjs --hud-sprites
 python tools/package051.py
 python tools/test_foundation.py
+python tools/test_driver_report.py
+python tools/test_update.py
 python tools/test_dev051.py
 python -I -S tools/verify_offline.py
 ```
