@@ -164,7 +164,7 @@ def verify():
         profile["pro_settings_v1"].update(baseFare=12,group=False)
         data.write_text(json.dumps(profile))
         sync(game)
-        assert ini.read_bytes().count(b"baseFare = 12")==2
+        assert ini.read_bytes().count(b"baseFare = 12")==1
         profile["pro_settings_v1"]["baseFare"]=15
         data.write_text(json.dumps(profile))
         base = ini.read_bytes()

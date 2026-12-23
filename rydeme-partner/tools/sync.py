@@ -1,4 +1,4 @@
-"""Offline companion. Run from source after build.py, pointing at a disposable scripts folder."""
+"""Offline companion. Run from source after build.py, pointing at the selected scripts folder."""
 import argparse
 import configparser
 import re
@@ -51,13 +51,15 @@ class Sync:
         self.revision = None
 
     def poll(self, pause=time.sleep):
-        paths = [self.folder/name for name in ("RydeME.ini","messages.json")]
+        metadata = self.api["BASELINE"]
+        paths = [self.folder/name for name in ("RydeME.ini","messages.json",metadata)]
+        self.api["inspect"](self.folder/".data")
         def sample():
             result = {}
             for path in paths:
                 if self.api["inspect"](path):
                     with path.open("rb") as f:
-                        result[path.name] = f.read(65537)
+                        result[path.relative_to(self.folder).as_posix()] = f.read(65537)
             return result
         files = sample()
         # A fresh watcher must not replay a stale cache after both sources disappeared.
@@ -70,12 +72,14 @@ class Sync:
         for key in self.seen.keys() - files.keys():
             print(key, "missing, retaining cache")
         for key, raw in files.items():
-            if raw == self.seen.get(key):
+            if key == metadata:
+                continue
+            if raw == self.seen.get(key) and (key != "RydeME.ini" or files.get(metadata)==self.seen.get(metadata)):
                 continue
             try:
                 if len(raw)>65536:
                     raise ValueError("Too large")
-                self.cache[key] = messages(raw) if key=="messages.json" else self.api["parse_ini"](raw, True)
+                self.cache[key] = messages(raw) if key=="messages.json" else self.api["parse_ini"](raw, True, files.get(metadata))
             except (ValueError, RecursionError, SyntaxError, configparser.Error):
                 print(key, "invalid, retaining cache")
         config = dict(settings=self.cache.get("RydeME.ini",{}), messages=self.cache.get("messages.json",{}))

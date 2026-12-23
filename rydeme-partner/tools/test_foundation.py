@@ -131,7 +131,33 @@ class Foundation(unittest.TestCase):
         sync(self.src)
         self.assertEqual(m.decode(path.read_bytes())["pro_settings_v1"]["baseFare"],44)
         self.assertIn("[Pricing]",ini.read_text())
-        self.assertEqual(len(self.api["parse_ini"](ini.read_bytes(),True)),27)
+        baseline = scripts/self.api["BASELINE"]
+        self.assertNotIn("[LastSync]", ini.read_text())
+        self.assertEqual(len(self.api["parse_ini"](ini.read_bytes(),True,baseline.read_bytes())),27)
+        with self.assertRaises(ValueError):
+            self.api["parse_ini"](ini.read_bytes(),True)
+        watch=Sync(scripts,self.api)
+        watch.poll(lambda _:None)
+        self.assertEqual(watch.cache["RydeME.ini"]["baseFare"],dict(old=44,value=44))
+        ini.write_bytes(ini.read_bytes().replace(b"baseFare = 44",b"baseFare = 45"))
+        prev=(ini.read_bytes(),baseline.read_bytes(),path.read_bytes())
+        scope=sync.__globals__
+        replace=scope["replace"]
+        def interrupted(target,before,after):
+            if target==ini:
+                raise OSError("forced failure")
+            replace(target,before,after)
+        # Force normalization so the INI itself also needs a write.
+        ini.write_bytes(prev[0]+b"\n")
+        scope["replace"]=interrupted
+        try:
+            with self.assertRaises(OSError):
+                sync(self.src)
+        finally:
+            scope["replace"]=replace
+        self.assertEqual((ini.read_bytes(),baseline.read_bytes(),path.read_bytes()),(prev[0]+b"\n",*prev[1:]))
+        sync(self.src)
+        self.assertEqual(m.decode(path.read_bytes())["pro_settings_v1"]["baseFare"],45)
         original=ini.read_bytes()
         path.write_bytes(b'{"money":2,"money":1}')
         with self.assertRaises(ValueError):
@@ -141,7 +167,7 @@ class Foundation(unittest.TestCase):
 
     def test_messages(self):
         self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),{"door","group","walking","waiting"})
-        for invalid in ([],[""],["  "],["a","a"],["x"*97],list(range(13)),["é"],["x\n"],[1]):
+        for invalid in ([],[""],["  "],["a","a"],["x"*97],list(range(13)),["Ã©"],["x\n"],[1]):
             with self.assertRaises(ValueError):
                 messages(m.encode({"waiting":invalid}))
         with self.assertRaises(ValueError):
