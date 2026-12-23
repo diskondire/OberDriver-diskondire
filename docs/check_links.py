@@ -1,6 +1,7 @@
 """Check common local Markdown links without network requests or dependencies."""
 import argparse
 import html
+import posixpath
 import re
 import subprocess
 import unicodedata
@@ -10,22 +11,33 @@ from urllib.parse import unquote, urlsplit
 INLINE = re.compile(r'!?\[[^\]\n]*\]\(\s*(<[^>\n]+>|(?:[^()\s]|\([^()\n]*\))+)(?:\s+["\x27][^\n]*?["\x27])?\s*\)')
 REFERENCE = re.compile(r'^\s{0,3}\[[^\]\n]+\]:\s*(<[^>\n]+>|\S+)', re.M)
 HTML_LINK = re.compile(r'\b(?:href|src)\s*=\s*["\x27]([^"\x27]+)["\x27]', re.I)
-EXPLICIT_ID = re.compile(r'\b(?:id|name)\s*=\s*["\x27]([^"\x27]+)["\x27]', re.I)
+EXPLICIT_ID = re.compile(r'<[a-z][^>]*?\s(?:id|name)\s*=\s*["\x27]([^"\x27]+)["\x27]', re.I)
 FENCE = re.compile(r'^\s{0,3}(\x60{3,}|~{3,})')
 CODE = re.compile(r'(\x60+).*?\1')
 HEADING = re.compile(r'^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$')
+ACTIVE = {'README.md', 'docs/README.md', 'rydeme-partner/README.md', 'rydeme-partner/ROADMAP.md'}
 
 
 def visible(text):
-    """Yield (line number, text) outside fenced code."""
+    """Yield visible lines, preserving line numbers for diagnostics."""
     fence = None
+    comment = False
     for number, line in enumerate(text.splitlines(), 1):
+        if fence is None:
+            if comment:
+                _, end, line = line.partition('-->')
+                if not end:
+                    continue
+                comment = False
+            line = re.sub(r'<!--.*?-->', '', line)
+            line, start, _ = line.partition('<!--')
+            comment = bool(start)
         m = FENCE.match(line)
         if m:
             mark = m.group(1)
             if fence is None:
                 fence = mark
-            elif mark[0] == fence[0] and len(mark) >= len(fence):
+            elif mark.startswith(fence) and not line[m.end():].strip():
                 fence = None
             continue
         if fence is None:
@@ -46,7 +58,7 @@ def headings(text):
     counts = {}
     previous = ''
     for _, line in visible(text):
-        result.update(EXPLICIT_ID.findall(line))
+        result.update(EXPLICIT_ID.findall(CODE.sub('', line)))
         m = HEADING.match(line)
         title = m.group(1) if m else None
         if title is None and previous.strip() and re.fullmatch(r'\s{0,3}(=+|-+)\s*', line):
@@ -64,23 +76,29 @@ def headings(text):
     return result
 
 
-def markdown_files(root):
+def inventory(root):
+    """Keep Git's exact path spelling even on case-insensitive filesystems."""
     try:
         listing = subprocess.check_output(
             ['git', '-C', str(root), 'ls-files', '-z'], stderr=subprocess.DEVNULL
         ).decode('utf-8').split('\0')
-        return sorted(root / p for p in listing if p.lower().endswith('.md'))
+        return {p for p in listing if p}
     except (OSError, subprocess.CalledProcessError):
-        return sorted(p for p in root.rglob('*.md')
-                      if not {'.git', 'node_modules'}.intersection(p.relative_to(root).parts))
+        return {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()
+                and not {'.git', 'node_modules'}.intersection(p.relative_to(root).parts)}
 
 
 def check(root):
-    files = markdown_files(root)
+    paths = inventory(root)
+    files = sorted(root / p for p in paths if p.lower().endswith('.md'))
+    directories = {parent.as_posix() for p in paths for parent in Path(p).parents}
     errors, external, branch_review = [], set(), set()
     cache = {}
     checked = 0
+    if not files:
+        errors.append(f'No Markdown files found in {root}')
     for source in files:
+        rel = source.relative_to(root).as_posix()
         try:
             content = source.read_text(encoding='utf-8-sig')
         except (OSError, UnicodeError) as exc:
@@ -100,20 +118,28 @@ def check(root):
                     external.add(target)
                     # Active instructions should use stable local links, release links or
                     # immutable commit URLs. Branch URLs need human review after ref changes.
-                    rel = source.relative_to(root).as_posix()
-                    if (rel.startswith('docs/ai/') or rel == 'docs/README.md') and uri.netloc.lower() == 'github.com':
-                        match = re.match(r'/diskondire/RydeME-Partner/(?:tree|blob)/([^/]+)', uri.path, re.I)
+                    if rel.startswith('docs/ai/') or rel in ACTIVE:
+                        match = re.match(
+                            r'(?:github\.com/diskondire/RydeME-Partner/(?:tree|blob|raw)|'
+                            r'raw\.githubusercontent\.com/diskondire/RydeME-Partner)/([^/]+)',
+                            uri.netloc + uri.path, re.I)
                         if match and not re.fullmatch(r'[0-9a-f]{7,40}|v[0-9][^/]*', match.group(1), re.I):
                             branch_review.add(f'{rel}:{number}: {target}')
                     continue
                 checked += 1
-                destination = (source.parent / unquote(uri.path)).resolve() if uri.path else source
                 location = f'{source.relative_to(root)}:{number}: {target}'
-                if not destination.is_relative_to(root) or not destination.exists():
-                    errors.append(location + ' — missing or outside repository')
+                path = rel
+                if uri.path:
+                    path = posixpath.normpath(posixpath.join(posixpath.dirname(rel), unquote(uri.path)))
+                if path in directories and uri.fragment:
+                    path = posixpath.normpath(posixpath.join(path, 'README.md'))
+                if path not in paths and path not in directories:
+                    errors.append(location + ' — missing, untracked, wrong case or outside repository')
                     continue
-                if destination.is_dir() and uri.fragment:
-                    destination = destination / 'README.md'
+                destination = (root / path).resolve()
+                if not destination.is_relative_to(root) or not destination.exists():
+                    errors.append(location + ' — missing or outside checkout')
+                    continue
                 if uri.fragment and destination.suffix.lower() == '.md':
                     if destination not in cache:
                         try:
@@ -134,7 +160,8 @@ def main():
         print(error)
     for warning in branch_review:
         print('REVIEW branch URL (not verified): ' + warning)
-    print(f'{files} Markdown files; {links} local targets; {external} external URLs unchecked; {len(errors)} errors.')
+    print(f'{files} Markdown files; {links} local targets; {external} external URLs unchecked; '
+          f'branch URLs for review: {len(branch_review)}; errors: {len(errors)}.')
     return bool(errors)
 
 

@@ -9,7 +9,7 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | [Master Coordination](ai/MASTER-COORDINATION.md) | Agent ownership, workflows and evidence standards |
 | [Master Specification](ai/master-specification.md) | Current approved product requirements and unresolved decisions/checks |
 | Agent handoffs | Role-specific operating instructions |
-| [Trello](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) | Feature planning, task progress and acceptance criteria |
+| [Trello](https://trello.com/b/7eM3HZRl/gta6-rydeme-partner) | Feature planning, task progress and acceptance criteria |
 | [Changelog](../CHANGELOG.md) | Completed changes and version history |
 | [GitHub Releases](https://github.com/diskondire/RydeME-Partner/releases) | Published builds and distribution |
 | Testing records | Build-specific verification, performance and runtime evidence |
@@ -30,24 +30,26 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 - [Dev.8 verification evidence](testing/0.5.2-dev8-evidence.md)
 - [Earlier private testing evidence](testing/0.5.2-dev1-dev7-evidence.md)
 - [Windows dev.2 evidence](../rydeme-partner/tests/evidence/dev2.md)
-- [VISE 0.9.5 performance investigation](performance-vise-0.9.5.md)
-- [Historical private v0.5.1 evidence](dev051.md)
-- [Original v0.4 handoffs and approvals](history/)
-- [Historical v0.4 development record](v0.4-development.md)
-- [Historical VISE 0.9.1 Full ZIP note](Full-ZIP.md)
+- [VISE 0.9.5 performance investigation](testing/performance-vise-0.9.5.md)
+- [Private and stable v0.5.1 evidence](testing/dev051.md)
+- [Original v0.4 development handoff](history/v0.4-development-handoff.md) and [other historical records](history/)
+- [Historical v0.4 development record](history/v0.4-development.md)
+- [Historical VISE 0.9.1 Full ZIP note](history/Full-ZIP.md)
 - [Approved visual preview and assets](ui-preview/v0.4/README.md)
 - [Screenshots](screenshots/)
 - [Release archive](../rydeme-partner/releases/)
 
-Historical files and versioned asset paths are retained for provenance and compatibility, not as active assignments. Older paths may remain until their inbound references are verified.
+Use historical records for provenance only. Testing results apply to the named build and environment. Keep versioned artwork, fixtures and release archives at their existing paths.
 
 ## Documentation validation
 
-Run from the repository root with Python 3:
+Run this command from the repository root with Python 3.9 or later.
 
     python docs/check_links.py
 
-The checker covers common inline Markdown links/images, reference definitions, HTML href/src attributes and local Markdown heading fragments. It skips fenced examples and reports external URLs as unchecked, not broken. Branch-style URLs in active agent documents are flagged for manual review. It does not certify external resources, semantic requirement consistency or every Markdown extension; review those manually. Check non-Markdown consumers before any deletion or path change.
+The checker reads tracked Markdown in a Git checkout. Stage new files first so it can check exact path spelling, including case on Windows. Without Git it scans the files on disk. It checks common inline links and images, reference definitions, HTML `href` and `src` attributes and Markdown heading fragments. It skips fenced examples.
+
+External URLs are unchecked. Review branch links flagged in active handoffs, guides and the roadmap. Check requirements, uncommon Markdown syntax and non-Markdown dependencies separately before moving or deleting files.
 
 ## Future branch naming (proposal only)
 

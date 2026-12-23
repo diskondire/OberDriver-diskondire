@@ -1,5 +1,7 @@
 # RydeME Partner performance report
 
+> Historical measurements for **0.4.0** dev.7–dev.10 on VISE 0.9.5. The capture plan and draft reply below belong to that investigation. See [open checks](../ai/master-specification.md#open-checks) for current work.
+
 ## Session 45
 
 **22 December 2026 · VISE 0.9.5 · [dev.10](https://github.com/diskondire/RydeME-Partner/commit/1244e54)**
@@ -52,7 +54,7 @@ The old measurements timed a single native call. Session 42 reports the whole Lu
 
 ## Next capture with dev.8
 
-The [ride script](../rydeme-partner/scripts/rydeme/lib/rides/ride.luau) now records one line for each submission and another when the rider is found. It samples the existing VISE clock around the calls without adding a per-frame polling loop.
+The [0.4.0-dev.8 ride script](https://github.com/diskondire/RydeME-Partner/blob/279b27e37b8243f340e8caa5cfa6bbe11c495d57/pro/scripts/lib/rdyeme_ride.luau) records one line for each submission and another when the rider is found. It samples the existing VISE clock around the calls without adding a per-frame polling loop.
 
 | Field | Interpretation |
 | --- | --- |

@@ -42,7 +42,7 @@ Use the phone configuration menu for this release. INI synchronization is availa
 
 ## Driver profiles
 
-After the first splash, choose a driver or open Settings. Select a driver card to focus **Continue**, then press Select again to start. Back from Continue returns to the chosen card. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Choose Main Driver, Jason or Developer on the [driver cards](../docs/screenshots/0.4/career-drivers.png), then select **Continue** to switch. Back from Continue returns to your selection. Select Manage active profile for preset names, reset or secondary deletion. Confirmations start on Keep profile. Back cancels.
+After the first splash, choose a driver or open Settings. Select a driver card to focus **Continue**, then press Select again to start. Back from Continue returns to the chosen card. **Choose driver** defaults to once per session. **Every open** repeats the chooser when offline and idle. To switch, finish any offer or trip, go offline and end navigation. Open **Career → Driver profiles**. Choose Lucia, Jason or Developer on the [driver cards](../docs/screenshots/0.4/career-drivers.png), then select **Continue** to switch. Back from Continue returns to your selection. For Lucia or Jason, **Manage active profile** opens Help Centre, career reset and, for Jason, profile deletion. Names and portraits are fixed. Confirmations start on Keep profile. Back cancels.
 
 - Lucia retains existing per-save totals and its cross-save receipt history. No import is required. Jason stores its own totals in VISE storage across story saves. Both credit the active game account. Holds are shared between them.
 - Booking preferences and enabled ride types are separate. General driving settings are shared across profiles. A script restart highlights Lucia and waits for your selection.
@@ -73,7 +73,7 @@ The strike fee is a minimum when damage penalties are enabled. The higher of thi
 Only a stationary stop near a detected pump with a rider on the way to the next stop counts. After five seconds the timer includes those first five seconds. This is a proxy for refuelling and can count waiting at a pump. Confirmed stops share one allowance per ride. Comfort drops once. Exceeding the allowance deducts 10% of the quoted fare once. Another 30 stopped seconds cancels the ride. Ordinary pickup deadlines still apply. Keep close to the vehicle. The mod hides its repair navigation at fuel stations. Base-game station actions are unchanged.
 
 - [ ] Try a long destination label and check the card, prompt and full phone text.
-- [ ] Decline, expire, cancel and finish separate Developer requests. On 0.5.1-R1 only, check there is no next offer until another tap. See [owner testing](#owner-testing) for dev.6.
+- [ ] Decline, expire, cancel and finish separate Developer requests. On 0.5.1-R1 only, check there is no next offer until another tap. See [owner testing](#owner-testing) for the current testing build.
 - [ ] Disable RydePool at a simulated Bronze level. Check a forced RydePool request gives a reason.
 - [ ] Compare a scratch, one split impact, two separate hits and a severe first hit. Confirm no extra payment.
 - [ ] Stop at a pump briefly, then repeat past the allowance. Check comfort, receipt, timer and cancellation in separate jobs.
@@ -205,7 +205,7 @@ Use the managed upgrade for dev.7 or earlier. It checks the previous installatio
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
 2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.8.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
-3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.8 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in `rdyeme_config.luau`.
+3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.8 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
 4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.8 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
 5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. If rolling back to a build that expects sync metadata in `scripts/.data/`, check that `rydeme-ini.baseline` is there. Option **3** returns a migrated baseline automatically. For a baseline first created on dev.7, move it there with the game and watcher closed after checking for duplicates. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
 
@@ -244,7 +244,7 @@ Run `python tools/sync.py "L:\VODKA\scripts" --watch` once from this checkout. O
 - [ ] Confirm zero Developer cash. On a backed-up test story, complete one normal ride. Compare the bank change, receipt and earnings once, then save and reload. Check both profiles and switch story saves. Stop on any ambiguous credit.
 - [ ] Repeat idle reloads only when offline, outside saves, settlement and cleanup. Check one app, no doubled input or timers, no stale passengers or GPS, and unchanged counters. Compare matched first and repeat spawns and frame hitches. Record the build and route with each observation.
 
-See [current verification evidence](../docs/ai/master-specification.md#dev8-evidence) for completed tests and limits.
+See [current verification evidence](../docs/ai/master-specification.md#current-verification) for completed tests and limits.
 
 ## Credits
 

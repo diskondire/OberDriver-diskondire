@@ -1,5 +1,7 @@
 # Legacy driver 0.1.5
 
+> Archived release instructions for this build only. See the [driver guide](../../rydeme-partner/README.md) for current installation and recovery.
+
 This test build combines the 0.1.4.4 changes and demand pricing in one update from managed 0.1.4.3. No intermediate install is required. Targets Windows, VISE 0.9.0, game 1.0.2.1 and VODKA 0.7.7.
 
 ## Install and roll back

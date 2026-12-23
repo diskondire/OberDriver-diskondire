@@ -10,7 +10,7 @@ Further phone ideas include passenger replies, optional calls, milestone notices
 
 ## v0.5.2 · Performance and seat investigation
 
-- Repeat matched CPU and passenger spawn tests with VISE 0.9.5 and 0.9.7. Compare idle, dispatch, menu, first spawn and subsequent Solo, Group and RydePool spawns. Separate [ped creation](https://trello.com/c/kPuvsezm) from [VISE Menu hitches](https://trello.com/c/vDhqWEM0) using the [previous measurements](../docs/performance-vise-0.9.5.md#session-45).
+- Repeat matched CPU and passenger spawn tests with VISE 0.9.5 and 0.9.7. Compare idle, dispatch, menu, first spawn and subsequent Solo, Group and RydePool spawns. Separate [ped creation](https://trello.com/c/kPuvsezm) from [VISE Menu hitches](https://trello.com/c/vDhqWEM0) using the [previous measurements](../docs/testing/performance-vise-0.9.5.md#session-45).
 - Compare [upstream seat geometry](https://github.com/armaku-mods/OberDriver/blob/v0.6.0/scripts/lib/ober_cabs.luau) with live entry and exit results. Exercise motorcycles, convertibles, two-door cars, vans, XL vehicles and unusual rear layouts before expanding eligibility.
 
 ## v0.8.0 · Earnings and payments
@@ -80,4 +80,4 @@ Give drivers a business balance with a transaction history. Show fares, tips, bo
 
 ## Release packaging principles
 
-Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves. 
+Publish a ready-to-extract ZIP on GitHub with only managed runtime files, credits, licenses and install, upgrade and rollback instructions. Keep Python installers for private testing. Test clean extraction, migration from managed installs and rollback while preserving profiles and game saves.

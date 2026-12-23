@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**Testing build · 0.5.2-dev.8** · [Install and recover](rydeme-partner/README.md#owner-testing) · [Booking preferences](rydeme-partner/README.md#booking-preferences) · [Verification and pending gameplay checks](docs/ai/master-specification.md#dev8-evidence)
+**Testing build · 0.5.2-dev.8** · [Install and recover](rydeme-partner/README.md#owner-testing) · [Booking preferences](rydeme-partner/README.md#booking-preferences) · [Verification and pending gameplay checks](docs/ai/master-specification.md#current-verification)
 
 **Public download · v0.5.1 · Windows**
 
@@ -12,7 +12,7 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 [Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.1 release guide](rydeme-partner/releases/v0.5.1/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
 
-[Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
+[Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/testing/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
 
 ## Installation
 

@@ -9,7 +9,7 @@
 
 - Career shows membership access, Group and RydePool switches, a three-way trip length selector, help and membership benefits. Changes apply to future offers. Existing membership rules and stored choices carry over.
 - The managed upgrade moves `rydeme-ini.baseline` beside the INI in `scripts/rydeme/config/`. It checks for duplicate files and restores the original location on rollback. VISE keeps the three active JSON stores in `scripts/.data/`.
-- Retired the unused area picture index. The installer preserves the old module for rollback. [Testing notes](docs/ai/master-specification.md#dev7-evidence) distinguish offline checks from pending gameplay tests.
+- Retired the unused area picture index. The installer preserves the old module for rollback. [Testing notes](docs/testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) distinguish offline checks from pending gameplay tests.
 
 ## 0.5.2-dev.6 - Private runtime layout
 
@@ -44,12 +44,12 @@
 - Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
 - The manual ZIP includes all 45 VISE 0.9.7 Luau libraries so missing helpers no longer prevent the app from opening. A separate local driver snapshot preserves compatibility with existing story saves and RydeME storage.
 
-## [0.5.1-dev.2](docs/dev051.md) · Private owner testing
+## [0.5.1-dev.2](docs/testing/dev051.md) · Private owner testing
 
 - Passengers now use conversational messages without a location prefix. Driver updates and the native banner request share the same text.
 - Hold the latest banner while the phone is open. Drop stale booking and pickup alerts. Log the text and native queue result separately.
 
-## [0.5.1-dev.1](docs/dev051.md) · Private owner testing
+## [0.5.1-dev.1](docs/testing/dev051.md) · Private owner testing
 
 - The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](rydeme-partner/releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
 - Keep a personal waypoint while navigating to a pickup or destination. If both job route slots are busy, the marker stays visible while RydeME retries.
@@ -88,7 +88,7 @@
 - Reuse Select Driver in Career. Confirm a driver with Continue and keep profile management available.
 - Apply the supplied HUD notification design to ride offers, timers, boarding, service, comfort, earnings, rating and safety events. Remove the repeated response instructions while preserving native and phone controls.
 - Show the destination in the driving instruction. Separate rider counts, stop distances and journey status.
-- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/performance-vise-0.9.5.md).
+- Log rider preparation, creation, lookup and outfit times for the [VISE 0.9.5 follow-up](docs/testing/performance-vise-0.9.5.md).
 - Support upgrades and rollback from dev.7.
 
 ## 0.4.0-dev.7

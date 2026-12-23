@@ -10,11 +10,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 - [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
 - [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
-## Current testing build - 0.5.2-dev.8
+## Current testing build
 
-The GitHub testing branch is `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. Dev.8 follows dev.7 at `e8fe666`. The public release remains 0.5.1-R1.
+**0.5.2-dev.8** was built from `26bfdcf` on `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. Dev.8 follows dev.7 at `e8fe666`. The public v0.5.1 ZIP contains runtime 0.5.1-R1.
 
-[Booking preferences](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
+The [Booking preferences page](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
 
 ### Installed hierarchy
 
@@ -41,7 +41,7 @@ Dev.8 completes the move of the 55 remaining flat modules. The [build](../../ryd
 
 - [Passenger modules](../../rydeme-partner/scripts/rydeme/lib/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers now share this folder with the other passenger modules. The ride coordinator retains job state and clocks.
 - [Storage modules](../../rydeme-partner/scripts/rydeme/lib/storage/) contain `stats` for story and snapshot totals and `preferences` for settings and companion validation. The driver listener is still a distinct entry. The migration adds no tick handlers, executables, forwarding modules or alternate storage keys.
-- [Notification modules](../../rydeme-partner/scripts/rydeme/lib/notifications/) contain `journal` for activity, receipts, phone updates and the banner queue, and `card` for the in-app offer graphic. The 23 arrays cover phone headings, passenger text and event-specific bodies. Live amounts, timers and routing remain game values. Offers still require input. No change to HUD-only notices or other apps.
+- [Notification modules](../../rydeme-partner/scripts/rydeme/lib/notifications/) contain `journal` for activity, receipts, phone updates and the banner queue, and `card` for the in-app offer graphic. The 23 message arrays (excluding `_instructions` and `_example`) cover phone headings, passenger text and event-specific bodies. Live amounts, timers and routing remain game values. Offers still require input. No change to HUD-only notices or other apps.
 - [Configuration and rollback](../../rydeme-partner/README.md#settings-and-passenger-messages) use `scripts/rydeme/config/RydeME.ini` and `scripts/rydeme/config/messages.json`. For each name check the canonical folder followed by legacy `scripts/config/`, `scripts/RydeME/` and `scripts/`. A single legacy copy is accepted. Ambiguity stops the operation. The managed installer records origins and moves contents with rollback. Only the exact previous example expands to the new template. Retain custom files and later edits. The watcher reads all supported layouts and retains its last valid cache during conflicts. The installer moves `.data/rydeme-ini.baseline` into `rydeme/config/` and tracks its origin for rollback. The generated `rdyeme_sync.luau` and `.data/rdyeme_sync.json` stay in place. [VISE 0.9.7 storage resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/storage.cpp#L849-L904) fixes each entry to `.data/<script stem>.json` and rejects symbolic links. Stop the watcher before installation or rollback, then refresh the matching companion before launch.
 
 ### Compatibility evidence and limitations
@@ -50,22 +50,21 @@ The installed Windows core, Luau plugin and validator matched the 0.9.7 runner b
 
 [VISE discovery](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/README.md) runs direct regular Luau entries. The VM caches imports by name and file. It tracks only the first 64 distinct requests per VM and requires two matching polls at least 250 ms apart. A change to a later dependency can require an entry refresh. Avoid moving modules during live play. [The image loader](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/core/src/game_ui.cpp#L1157-L1216) accepts regular images contained under the scripts root, up to 8 MiB. Retain explicit picture names and dimensions across path changes. There is no direct JSON or INI read from the VM. The Python companion publishes validated values to the existing event bridge.
 
-### Dev.8 evidence
+### Current verification
 
 See the [exact-build verification record](../testing/0.5.2-dev8-evidence.md) for installer and ZIP checksums, automated results, rollback coverage and closed-game verification. The reported Windows checks passed; optional legacy fixtures and the optional symlink case were unavailable. **Native dev.8 testing remains pending.** Verify startup, registration, booking preferences, profiles, dispatch, navigation, boarding, payment, cleanup and restart using the [owner checklist](../../rydeme-partner/README.md#owner-checklist).
 
-### Dev.7 evidence
+[Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Dev.6 is the last reported native startup check. Those results apply only to the recorded builds.
 
-[Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Dev.6 is the last reported native startup check; dev.8 native checks remain pending. Earlier evidence is not certification of dev.8.
+## Continuing requirements and unresolved findings
 
-### Continuing requirements and unresolved findings
-
+- Keep the [four main tabs and Help Centre](../../rydeme-partner/README.md#driver-guide), fixed Ride Types pages and the [fixed names and portraits](../history/v0.4-development.md#combined-scope-delivered-in-dev9) for Lucia and Jason. Keep booking preferences outside the shared INI.
 - Preserve native banner filtering, in-app offers, explicit acceptance, monetary values, Developer labels and future-event-only updates. Live customized banner delivery remains unverified.
 - Developer uses continuous dispatch: completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures; retain explicit acceptance, simulation-only earnings and at least three seconds after decline to choose Go offline. Existing mission, safety and vehicle checks apply. Session 92 recorded a misleading Trip canceled notice after a wanted level ended a shift with no accepted ride; recheck rather than assuming a fix.
 - Keep passenger acquisition, waiting behaviour, conversation, boarding and cleanup separated from ride state and clocks; no additional tick handlers or reverse dependencies on the ride coordinator. Preserve Pool suppression of routine arrival notices and duplicate route panels, current-leg HUD and existing Group seat confirmations; retain messages, warnings, GPS and settlement.
 - Driver snapshot schema 2 is observational. Independent careers remain deferred; no automatic migration, credit on load, retirement, history pruning or payment replay. Preserve original stores, receipts and unknown keys. Synthetic migration is fixture-only; a live migration would require explicit approval, read-only evidence and a tested Windows recovery procedure.
-- Keep the 27 grouped settings, 23 validated message arrays, separate sync metadata and per-driver preferences. Divergent configuration edits stop for review; invalid edits retain the last valid cache. No automatic updates, new services, fare changes or native diagnostic helper are authorized by this record.
-- VISE freezes disk-backed storage on watched reload; avoid relying on unload writes. Check checkpoint timing under active holds, the storage warning, reload hitch, matched live frame timing, visible custom text, pickup and settlement, and absence of duplicate input or timers under sustained gameplay. Keep storage capacity, multi-key receipt consistency and ambiguous-credit recovery visible as blockers for unrestricted career growth. Never retry an ambiguous credit.
+- Keep the 27 grouped settings, 23 validated message arrays, `{driver}` substitution, separate sync metadata and per-driver preferences. Divergent configuration edits stop for review; invalid edits retain the last valid cache. No automatic updates, new services, fare changes or native diagnostic helper are authorized by this record.
+- VISE freezes disk-backed storage on watched reload; avoid relying on unload writes. Check checkpoint timing under active holds, the storage warning, reload hitch, Settings heading spacing, live INI edits, matched live frame timing, visible custom text, pickup and settlement, and absence of duplicate input or timers under sustained gameplay. Keep storage capacity, multi-key receipt consistency and ambiguous-credit recovery visible as blockers for unrestricted career growth. Never retry an ambiguous credit.
 - Manual update checking is bounded and separate from gameplay; verify release compatibility explicitly, review notes and download manually. No automatic install, player data upload, background request or in-phone network check.
 - Keep the pending live bank-delta/reload, splash, chooser, totals/holds, System Information, decline, phone-open deferral, passenger text and Developer cash checks from [session 85](../testing/0.5.2-dev1-dev7-evidence.md#windows-testing-deployment--2026-12-23) visible alongside the current owner checklist. Do not treat earlier results as current.
 
@@ -76,7 +75,7 @@ See the [exact-build verification record](../testing/0.5.2-dev8-evidence.md) for
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
 | Compatibility | Verify a clean manual install with VISE 0.9.7 and check that version labels match the published build. |
-| Performance | Compare first and later passenger spawns on matched routes. Track [VISE Menu warnings](../performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
+| Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#v052--performance-and-seat-investigation). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
 | Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
 | Packaging | R1 and dev.1 rollback passed in Windows fixtures. Retain the actual receipt, INI pair and matching saves. |
 

@@ -36,7 +36,7 @@ For each substantive handoff, record:
 - Automated checks, native verification and limitations.
 - Publication status, open blockers and next owner/action.
 
-For release work, also record the version, tag, ZIP filename, checksum and outstanding live checks. Preserve licences, acknowledgements, player saves and private settings; exclude private logs and credentials from Git.
+For release work, also record the version, tag, ZIP filename, checksum and outstanding live checks. Preserve licences, acknowledgements, player saves and private settings. Keep private chat transcripts, local user paths, logs and credentials out of Git.
 
 Read live Trello cards before edits; update the relevant individual feature cards and retain history. Do not rewrite overview/master/roadmap cards unless explicitly requested by the owner. Separate ChatGPT and Codex threads do not automatically share local files or messages. Claim notification only after delivery or acknowledgement.
 

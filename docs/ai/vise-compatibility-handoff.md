@@ -10,4 +10,4 @@ Use isolated disposable fixtures for probes; do not change the installed game, r
 
 ## Evidence and open investigations
 
-Record exact versions, API/source references, automated results, native observations, limitations and rollback evidence. Keep the intermittent first-spawn hitch, VISE Menu warnings, cinematic-jump pickup crash and storage/reload findings visible via the Master Specification and [performance record](../performance-vise-0.9.5.md). A clean session or browser mockup cannot certify runtime compatibility.
+Record exact versions, API/source references, automated results, native observations, limitations and rollback evidence. Keep the intermittent first-spawn hitch, VISE Menu warnings, cinematic-jump pickup crash and storage/reload findings visible via the Master Specification and [performance record](../testing/performance-vise-0.9.5.md). A clean session or browser mockup cannot certify runtime compatibility.
