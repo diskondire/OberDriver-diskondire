@@ -12,7 +12,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current testing build - 0.5.2-dev.7
 
-The existing GitHub testing branch retains the name `testing/v0.5.2-dev.1`. Use the version in [runtime config](../../rydeme-partner/scripts/lib/rdyeme_config.luau) to identify the build. Dev.7 follows dev.6 at `4f9d858`. The public release remains 0.5.1-R1.
+The GitHub testing branch is `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/lib/rdyeme_config.luau) to identify the build. Dev.7 follows dev.6 at `4f9d858`. The public release remains 0.5.1-R1.
 
 [Booking preferences](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
 
