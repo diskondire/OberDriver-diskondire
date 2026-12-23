@@ -1,5 +1,5 @@
 --!strict
--- Inter glyphs in media/rdyeme_glyphs.png. Per face: px (size drawn), ascent, descent, per character code {x, y, w, h,
+-- Inter glyphs in rydeme/media/rdyeme_glyphs.png. Per face: px (size drawn), ascent, descent, per character code {x, y, w, h,
 -- xoff, yoff, advance} (atlas pixels; offsets from the pen at the top of the line; a code without a box is a space),
 -- and kern: pixels between two codes (first * 65536 + second).
 return {

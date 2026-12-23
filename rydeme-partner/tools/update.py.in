@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1, 0.9.5 or 0.9.7
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.4 testing baselines.
+Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.5 testing baselines.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@
@@ -142,7 +142,7 @@ def plan(root):
     scripts = Path(os.path.abspath(root)) / "scripts"
     for folder in [*reversed(scripts.parents), scripts, scripts/"lib", scripts/"media", scripts/".data"]:
         info = inspect(folder)
-        if info is None and folder == scripts/".data":
+        if info is None and folder in (scripts/".data",scripts/"media"):
             continue
         if info is None or not stat.S_ISDIR(info.st_mode):
             raise ValueError(f"Missing VISE folder: {folder}")
@@ -156,7 +156,8 @@ def plan(root):
         raise ValueError("Disable the original driver script before installing RydeME Partner.")
     manifests, current = package()
     # Reject redirected parents even during read-only verification.
-    for folder in ("lib/rydeme","lib/rydeme/passengers","lib/rydeme/storage","lib/rydeme/notifications"):
+    for folder in ("lib/rydeme","lib/rydeme/passengers","lib/rydeme/storage","lib/rydeme/notifications",
+                   "licenses","rydeme","rydeme/media","rydeme/media/icons","rydeme/media/branding"):
         info = inspect(scripts/folder)
         if info and not stat.S_ISDIR(info.st_mode):
             raise ValueError(f"Expected a module directory: {folder}")
@@ -501,7 +502,7 @@ def default_folder():
     if os.name == "nt":
         candidates.append(Path(r"L:\VODKA"))
     for root in candidates:
-        if (root/"scripts/lib/vise_helpers.luau").is_file() and (root/"scripts/media").is_dir():
+        if (root/"scripts/lib/vise_helpers.luau").is_file() and (root/"scripts/lib/game_ui.luau").is_file():
             return root
     return Path.cwd()
 

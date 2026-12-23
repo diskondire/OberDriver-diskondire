@@ -42,7 +42,7 @@ end
 local APP_KEY = "RdyeMe"
 -- Observed in 1.0.2.1 Settings clone row 0 (UIEVENTS action parameter).
 local ACTION_SELECT = 0xE4985CC2
-local APP_ICON = "media/rdyeme_icon.png"
+local APP_ICON = "rydeme/media/icons/rdyeme_icon.png"
 local PHONE_CHANNEL = 0xC44A10D7
 local MSG_FOCUS, MSG_ACTION, ACTION_OPEN, ACTION_CLOSE = 0x984750E7, 0xB841988C, 0xE15DE0A1, 0xDE4D21CB
 local ACTION_BACK = 0x728E4B44

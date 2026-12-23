@@ -67,28 +67,34 @@ def build(output):
     manifests[".rdyeme-0.5.2-dev.2.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.2.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.3.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.3.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.4.json").read_bytes())
-    # Keep a closed allowlist. Only the Phase 1 modules change location.
-    moves = {
-        "passenger": "passengers/manager",
-        "behaviour": "passengers/behaviour",
-        "conversation": "passengers/speech",
-        "board": "passengers/boarding",
-        "cleanup": "passengers/cleanup",
-        "scen": "passengers/scenarios",
-        "stats": "storage/stats",
-        "preferences": "storage/preferences",
-        "journal": "notifications/journal",
-        "notification": "notifications/card"
-    }
-    names = set(manifests[".rdyeme-0.5.2-dev.4.json"])
-    for old,new in moves.items():
-        names.remove("lib/rdyeme_"+old+".luau")
-        names.add("lib/rydeme/"+new+".luau")
+    manifests[".rdyeme-0.5.2-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.5.json").read_bytes())
+    # Only the location changes. Preserve every filename and the explicit VISE picture keys.
+    names = set(manifests[".rdyeme-0.5.2-dev.5.json"])
+    for old in sorted(names):
+        if not old.startswith("media/"):
+            continue
+        filename = Path(old).name
+        dest = "rydeme/media"
+        if filename.endswith("-LICENSE.txt"):
+            dest = "licenses"
+        elif filename=="rdyeme_mark.png":
+            dest += "/branding"
+        elif filename in ("rdyeme_icon.png","rdyeme_menu.png","rdyeme_timer.png","rdyeme_ui.png"):
+            dest += "/icons"
+        names.remove(old)
+        names.add(dest+"/"+filename)
     if len({k.casefold() for k in names})!=80:
         raise ValueError("Duplicate or incomplete runtime")
     data = {name:source_file(name).read_bytes() for name in sorted(names)}
     if {source_file(k) for k in data if k.endswith(".luau")} != set(folder.rglob("*.luau")):
         raise ValueError("Unpackaged or unexpected runtime module")
+    pictures = {k for k in data if k.endswith(".png")}
+    refs = set()
+    for k,v in data.items():
+        if k.endswith(".luau"):
+            refs.update(re.findall(r'"([^"]*?\.png)"',v.decode()))
+    if refs != pictures or len(pictures)!=10:
+        raise ValueError(f"Missing or unused picture paths: {refs ^ pictures}")
     version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rdyeme_config.luau"])
     lock = json.loads((ROOT/"package-lock.json").read_bytes())
     if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:

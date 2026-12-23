@@ -1,5 +1,5 @@
 --!strict
--- Noto Sans characters in media/rdyeme_cjk.png, the ones the app screen's words hold. Per language and weight, per
+-- Noto Sans characters in rydeme/media/rdyeme_cjk.png, the ones the app screen's words hold. Per language and weight, per
 -- character code {x, y, w, h, xoff, yoff, advance} (atlas pixels at `px`; yoff from the base line).
 return {
     width = 2048,

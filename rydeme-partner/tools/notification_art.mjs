@@ -29,4 +29,4 @@ Object.values(paths).forEach((path,i)=>{
 sheet.push('<rect x="320" y="140" width="112" height="24" rx="5" fill="#3b2b1d"/>',
   '<circle cx="326" cy="178" r="4" stroke="#ff5ba8" stroke-width="2" fill="#171423"/>',
   '<rect x="338" y="174" width="8" height="8" rx="1" stroke="#b997ff" stroke-width="2" fill="#171423"/>','</svg>')
-writeFileSync('scripts/media/rdyeme_timer.png',new Resvg(sheet.join('')).render().asPng())
+writeFileSync('scripts/rydeme/media/icons/rdyeme_timer.png',new Resvg(sheet.join('')).render().asPng())

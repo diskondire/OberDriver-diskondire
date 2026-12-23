@@ -47,14 +47,14 @@ function M.load()
         return
     end
     loaded = true
-    load("media/rdyeme_px.png", "rdyeme_px", 8, 8)
-    load("media/rdyeme_round.png", "rdyeme_round", 256, 256)
-    load("media/rdyeme_glyphs.png", "rdyeme_glyphs", Glyphs.width, Glyphs.height)
-    load("media/rdyeme_masks.png", "rdyeme_masks", 512, 256)
-    load("media/rdyeme_timer.png", "rdyeme_timer", 1024, 1024)
-    load("media/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
-    load("media/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
-    load("media/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
+    load("rydeme/media/rdyeme_px.png", "rdyeme_px", 8, 8)
+    load("rydeme/media/rdyeme_round.png", "rdyeme_round", 256, 256)
+    load("rydeme/media/rdyeme_glyphs.png", "rdyeme_glyphs", Glyphs.width, Glyphs.height)
+    load("rydeme/media/rdyeme_masks.png", "rdyeme_masks", 512, 256)
+    load("rydeme/media/icons/rdyeme_timer.png", "rdyeme_timer", 1024, 1024)
+    load("rydeme/media/icons/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
+    load("rydeme/media/branding/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
+    load("rydeme/media/icons/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
 end
 
 function M.ready(): boolean
@@ -361,7 +361,7 @@ function M.language(lang: string?)
     local before = cjk
     cjk = if lang ~= nil then (Cjk.languages :: any)[lang] else nil
     if cjk ~= nil and pics.rdyeme_cjk == nil then
-        load("media/rdyeme_cjk.png", "rdyeme_cjk", Cjk.width, Cjk.height)
+        load("rydeme/media/rdyeme_cjk.png", "rdyeme_cjk", Cjk.width, Cjk.height)
         if pics.rdyeme_cjk == nil then
             cjk = nil
         end

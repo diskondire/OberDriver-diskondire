@@ -233,7 +233,8 @@ def verify():
                     expect_block(game, lambda: apply(game, "1"))
                     path.write_bytes(previous[name])
             for art in ("rdyeme_mark.png","rdyeme_menu.png"):
-                conflict = scripts / "media" / art
+                conflict = scripts / next(k for k in files if Path(k).name==art)
+                conflict.parent.mkdir(parents=True,exist_ok=True)
                 conflict.write_bytes(b"-- keep my file")
                 expect_block(game, lambda: apply(game, "1"))
                 conflict.unlink()

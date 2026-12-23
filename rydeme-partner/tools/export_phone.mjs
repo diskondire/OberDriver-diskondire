@@ -14,7 +14,7 @@ const names = ['home','car','activity','career','settings','bell','star','clock'
   'pin','money','flag','wrench','help','info','back','close','play','pause','comfort','bike',...Object.keys(details)]
 const frames = pages.map(()=>[])
 const filters = pages.map(()=>new Map())
-const sheet = readFileSync('scripts/media/rdyeme_menu.png')
+const sheet = readFileSync('scripts/rydeme/media/icons/rdyeme_menu.png')
 const sw = sheet.readUInt32BE(16), sh = sheet.readUInt32BE(20)
 const base = sheet.toString('base64')
 const color = rgb => '#'+rgb.map(v=>Math.round(255*(v/255)**(1/2.2)).toString(16).padStart(2,'0')).join('')

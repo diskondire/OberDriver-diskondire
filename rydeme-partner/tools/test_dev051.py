@@ -7,11 +7,17 @@ def main():
     dev=runpy.run_path(str(build.ROOT/'dist'/f'RydeME-Partner-{build.VERSION}.py'))
     manifests,files=dev['package']()
     assert len(files)== 80 and all(build.source_file(k).read_bytes()==v for k,v in files.items())
+    previous=manifests[".rdyeme-0.5.2-dev.5.json"]
+    for name,data in files.items():
+        if name.startswith(("rydeme/media/","licenses/")):
+            assert build.digest(data)==previous["media/"+Path(name).name]
+        elif name.startswith("lib/rydeme/"):
+            assert build.digest(data)==previous[name]
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:
             public=runpy.run_path(z.extract('RydeME-Partner-0.5.0.py',root))
-        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3','dev4','manual-dev4']:
+        for scenario in ['new','public','D2','R1','dev1','manual-dev1','dev2','manual-dev2','dev3','manual-dev3','dev4','manual-dev4','dev5','manual-dev5']:
             game=root/scenario
             scripts=game/'scripts'
             for d in ['lib','media','.data']:
@@ -23,18 +29,20 @@ def main():
             if scenario=='R1':
                 with build.r1_archive() as archive:
                     archive.extractall(game)
-            elif scenario.endswith(('dev1','dev2','dev3','dev4')):
+            elif scenario.endswith(('dev1','dev2','dev3','dev4','dev5')):
                 import subprocess, io
                 version = scenario[-1]
                 commit = {"1":"5a62b293e68ea3fcc4590d787cfb0531bee8608b",
                           "2":"4291e850b7c6c315d7a1aa9b62fbf65bd969c0d7",
                           "3":"973286df22e40787bb2878ebfd2be7718fc253a2",
-                          "4":"bc3ed84bc958fb6f636d0497acbf44c2e71fd232"}[version]
+                          "4":"bc3ed84bc958fb6f636d0497acbf44c2e71fd232",
+                          "5":"eaf2e2094cebdfd35f6ace87dbf525440c936ec0"}[version]
                 archive = subprocess.check_output(["git","-C",str(build.ROOT.parent),"archive",commit,"rydeme-partner/scripts"])
                 import tarfile
                 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
                     key = f".rdyeme-0.5.2-dev.{version}.json"
                     for filename in manifests[key]:
+                        (scripts/filename).parent.mkdir(parents=True,exist_ok=True)
                         (scripts/filename).write_bytes(tar.extractfile("rydeme-partner/scripts/"+filename).read())
                 if not scenario.startswith('manual-'):
                     (scripts/key).write_text(json.dumps({"files":manifests[key],"from":""}))

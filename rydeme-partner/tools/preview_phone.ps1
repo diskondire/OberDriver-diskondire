@@ -43,7 +43,10 @@ try {
                 $fields = $line.Split(' ')
                 $name = $fields[2]
                 if (!$textures.ContainsKey($name)) {
-                    $textures[$name] = [Bitmap]::FromFile((Join-Path $root "scripts/media/$name.png"))
+                    $folder = if ($name -eq 'rdyeme_mark') { 'branding' }
+                              elseif ($name -in 'rdyeme_icon','rdyeme_menu','rdyeme_ui','rdyeme_timer') { 'icons' }
+                              else { '.' }
+                    $textures[$name] = [Bitmap]::FromFile((Join-Path $root "scripts/rydeme/media/$folder/$name.png"))
                 }
                 $texture = $textures[$name]
                 $x,$y,$w,$h,$r,$g,$b,$a,$u,$v,$u2,$v2 = [double[]]$fields[3..14]

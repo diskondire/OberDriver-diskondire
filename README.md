@@ -1,4 +1,4 @@
-<img src="rydeme-partner/scripts/media/rdyeme_mark.png" width="112" alt="RydeME Partner">
+<img src="rydeme-partner/scripts/rydeme/media/branding/rdyeme_mark.png" width="112" alt="RydeME Partner">
 
 # RydeME Partner
 
