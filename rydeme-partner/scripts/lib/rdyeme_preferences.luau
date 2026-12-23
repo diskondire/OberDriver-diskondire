@@ -212,6 +212,8 @@ local function validate(data)
         for i,line in lines do
             if type(i)~="number" or i%1~=0 or i<1 or i>#lines or type(line)~="string" or #line>96
                 or not line:find("%S") or line:find("[^ -~]") or seen[line] then return false end
+            local expanded=line:gsub("{driver}","Developer")
+            if #expanded>96 or expanded:find("[{}]") then return false end
             seen[line]=true
         end
         for i=1,#lines do if not lines[i] then return false end end

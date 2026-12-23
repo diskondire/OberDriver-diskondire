@@ -72,6 +72,9 @@ for i=1,100 do
     last=body
 end
 check(math.random()==expected,"dispatch random sequence")
+packet.messages={waiting={"{unknown}"}}
+Pref.reload() Pref.refresh(12,false)
+check(Pref.status=="Invalid configuration" and Pref.messages.waiting[1]=="Hi","placeholder validation")
 packet.messages={waiting={""}}
 Pref.reload() Pref.refresh(20,false)
 check(Pref.lastReload=="11s into session" and Pref.messages.waiting[1]=="Hi","bad edit")

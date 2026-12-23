@@ -113,7 +113,8 @@ end
 function J.passenger(j)
     local key=if j.info.kind=="Group" and not j.reduced then "group" elseif j.porch then "door"
         elseif j.walking then "walking" else "waiting"
-    J.message(if j.first then "Second passenger" else "Passenger",choose(key),j)
+    local body=choose(key):gsub("{driver}",P.name())
+    J.message(if j.first then "Second passenger" else "Passenger",body,j)
 end
 local memory = {}
 local head = "pro_history_count"

@@ -167,7 +167,8 @@ class Foundation(unittest.TestCase):
 
     def test_messages(self):
         self.assertEqual(set(messages((build.ROOT/"messages.json").read_bytes())),{"door","group","walking","waiting"})
-        for invalid in ([],[""],["  "],["a","a"],["x"*97],list(range(13)),["Ã©"],["x\n"],[1]):
+        self.assertEqual(messages(b'{"waiting":["Hi {driver}"]}')["waiting"],["Hi {driver}"])
+        for invalid in (["{passenger}"],["{driver"],["{driver}"*11],[],[""],["  "],["a","a"],["x"*97],list(range(13)),["ÃƒÂ©"],["x\n"],[1]):
             with self.assertRaises(ValueError):
                 messages(m.encode({"waiting":invalid}))
         with self.assertRaises(ValueError):

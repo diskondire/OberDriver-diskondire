@@ -37,7 +37,10 @@ def messages(raw):
         if key not in ("waiting", "door", "walking", "group") or type(lines) is not list or not 1 <= len(lines) <= 12:
             raise ValueError("Invalid category or count")
         for line in lines:
-            if type(line) is not str or not line.strip() or len(line)>96 or not line.isascii() or not line.isprintable():
+            if type(line) is not str or not line.strip() or not line.isascii() or not line.isprintable():
+                raise ValueError("Invalid passenger text")
+            expanded = line.replace("{driver}", "Developer")
+            if len(line)>96 or len(expanded)>96 or "{" in expanded or "}" in expanded:
                 raise ValueError("Invalid passenger text")
         if len(set(lines)) != len(lines):
             raise ValueError("Duplicate variant")

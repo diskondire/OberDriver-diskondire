@@ -69,6 +69,12 @@ for _,mode in {"waiting","door","walking","group"} do
         seen[body]=true
     end
 end
+local Pref=require("rdyeme_preferences")
+Pref.messages.waiting={"Hello {driver}!"}
+sample.info.kind="Solo"
+J.passenger(sample)
+J.tickBanner(false,sample)
+check(calls[#calls].body=="Hello Developer!" and J.messages[1].body==calls[#calls].body,"same expanded text")
 broken=true
 for i=1,4 do J.message("Passenger","Message "..i) J.tickBanner(false,nil) end
 check(#J.messages==3 and J.messages[1].body=="Message 4" and J.messages[3].body=="Message 2","fallback and cap")
