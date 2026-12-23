@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[2]
 
 def load(version, folder):
     name='RydeME-Partner-'+version
-    with zipfile.ZipFile(root/'pro/releases'/('v'+version)/(name+'.zip')) as z:
+    with zipfile.ZipFile(root/'rydeme-partner/releases'/('v'+version)/(name+'.zip')) as z:
         assert z.testzip() is None
         assert set(z.namelist())=={name+'.py','README.md','LICENSE'}
         return runpy.run_path(z.extract(name+'.py',folder))
@@ -17,7 +17,7 @@ def test():
         files=new['package']()[1]
         assert len(files)==76
         for n,data in files.items():
-            assert data==(root/'pro/scripts'/n).read_bytes()
+            assert data==(root/'rydeme-partner/scripts'/n).read_bytes()
         for scenario in ('clean','upgrade','custom'):
             game=t/scenario
             s=game/'scripts'

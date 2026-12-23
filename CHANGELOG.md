@@ -1,6 +1,6 @@
 # RydeME Partner
 
-## [0.5.1](pro/releases/v0.5.1/)
+## [0.5.1](rydeme-partner/releases/v0.5.1/)
 
 - New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
 - Passengers send short messages when they appear near pickup. Passenger and payment alerts can appear as native banners after the phone closes. Open **Home → Up → Driver updates** for the last three messages.
@@ -14,13 +14,13 @@
 
 ## [0.5.1-dev.1](docs/dev051.md) · Private owner testing
 
-- The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](pro/releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
+- The development installer accepts VISE 0.9.7 for GTA VI 1.0.2.1. The [public v0.5.0 installer](rydeme-partner/releases/v0.5.0/) still checks for VISE 0.9.1 or 0.9.5.
 - Keep a personal waypoint while navigating to a pickup or destination. If both job route slots are busy, the marker stays visible while RydeME retries.
 - Check vehicle seats, doors and entry points before assigning riders. RydeME reuses vehicle geometry for up to one second and checks occupancy at assignment.
 - Riders stay near the vehicle during a short, slow roll. Group riders can adjust their approach while keeping their reserved seats.
 - Test booking and passenger messages in the RydeME phone UI and through native notifications on VISE 0.9.7. Normal and Developer profiles retain explicit booking controls.
 
-## [0.5.0](pro/releases/v0.5.0/)
+## [0.5.0](rydeme-partner/releases/v0.5.0/)
 
 - Booking cards show why the rider is travelling. Time of day, nearby destinations and checked routes shape requests.
 - Hotel, Motel, Inn and Resort Transfers work both ways. Airport transfers take priority on trips between accommodation and the airport.
@@ -28,7 +28,7 @@
 - Revised fares include longer pickup allowances, Group and RydePool supplements and new daily, weekly and shift rewards. Rating affects the maximum trip distance.
 
 
-## [0.4.0](pro/releases/v0.4.0/)
+## [0.4.0](rydeme-partner/releases/v0.4.0/)
 
 - Navigate Home, Ride Types, Activity and Career from the four-tab footer.
 - Browse seven ride types across three pages. Open the Help Centre from Career or Settings.
@@ -104,21 +104,21 @@
 - Sign in before entering a vehicle. Eligible vehicles, safety restrictions and explicit acceptance still govern dispatch. Return to a live booking from Home.
 - Verify the Python installer against the R3 ZIP in temporary fixtures. Native validation and public release remain pending.
 
-## [0.3.4.11 R3](pro/releases/v0.3.4.11-r3/)
+## [0.3.4.11 R3](rydeme-partner/releases/v0.3.4.11-r3/)
 
 R3 keeps the pickup improvements from R2 and packages the files needed to play. The HUD reuses text layouts, the map skips redundant marker updates, and the route planner does less work while waiting for a route.
 
-## [0.3.4.11 R2 — Pickup Performance](pro/releases/v0.3.4.11-r2/)
+## [0.3.4.11 R2 — Pickup Performance](rydeme-partner/releases/v0.3.4.11-r2/)
 
 This experimental build reduces repeated HUD, route and donor lookups during pickups. It records pickup phase timings in `vise.log` and includes an optional Windows CPU collector. The ZIP is the unchanged [5685151 build](https://github.com/diskondire/RydeME-Partner/commit/5685151f143d5c9259a340a8f460ee4c2d9ca3df) under a release filename.
 
-## 0.3.4.11 · [Baseline and known issues](pro/releases/v0.3.4.11/)
+## 0.3.4.11 · [Baseline and known issues](rydeme-partner/releases/v0.3.4.11/)
 
 - Group pickups now have updated spawning and recovery logic, including a single-rider fallback.
 - The mod tracks paid riders after they exit and checks distance before cleanup.
 - New collision timing diagnostics help investigate impact handling.
 
-## 0.3.4.7 · [Windows release](pro/releases/v0.3.4.7/)
+## 0.3.4.7 · [Windows release](rydeme-partner/releases/v0.3.4.7/)
 
 - Improve group boarding and place the second rider beside the first when pavement searches fail.
 - Include driver profiles, shared rides, simulated fares and passenger safety checks from the 0.3 builds.

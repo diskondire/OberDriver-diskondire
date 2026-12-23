@@ -25,7 +25,7 @@ The last v0.3.4.6 pickup at Pawn & Gun had no second creation request. Both swee
 
 The two-side search, 1.25 m separation, 2.8 m vehicle clearance, 0.8 m ground tolerance and reuse rule are fork decisions. The limits remain 32 pavement probes and two creation requests for rider 2. The 25-second boarding fallback, original fare and reserved seats remain unchanged.
 
-Run `node tests/run.mjs` from pro. The recorded coordinates inform one synthetic test. Terrain, collision, animation and frame times require an in-game check. At a Group pickup look for `rider 2 safe spot`, `beside rider 1`, or `vacated rider 1 spot`, followed by `rider=2`, two seated confirmations and one receipt. If no spot is found, compare rejection counts and the signed height range for each sweep.
+Run `node tests/run.mjs` from rydeme-partner. The recorded coordinates inform one synthetic test. Terrain, collision, animation and frame times require an in-game check. At a Group pickup look for `rider 2 safe spot`, `beside rider 1`, or `vacated rider 1 spot`, followed by `rider=2`, two seated confirmations and one receipt. If no spot is found, compare rejection counts and the signed height range for each sweep.
 
 ## v0.3.4.5 group boarding
 

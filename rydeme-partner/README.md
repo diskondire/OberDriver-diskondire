@@ -167,7 +167,7 @@ Developers can tune [career, pickup, safety, surge and HUD settings](scripts/lib
 
 ## Verification
 
-From pro, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the 35 self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
+From rydeme-partner, use Node.js 22+ with **npm ci --ignore-scripts** and **npm test**. Run **python -I -S tools/verify_offline.py** to build and exercise a disposable fixture. The R3 and 0.3.4.7 fixtures use the repository ZIPs. For optional extra tests, place the private 0.3.4.8 and 0.3.4.10 Python installers in dist. Run `npm run preview:svg` for the 35 self-contained screens in `dist/svg`. From PowerShell on Windows, run `./tools/preview_phone.ps1` to render the actual glyph sprites in `dist/phone`. See the [asset build and test notes](../docs/v0.4-development.md#approved-menu) for the original artwork and controller checks.
 
 See the [v0.4 verification record](../docs/v0.4-development.md) and [live test evidence](../docs/performance-vise-0.9.5.md#session-45).
 
@@ -179,7 +179,7 @@ See the [v0.4 verification record](../docs/v0.4-development.md) and [live test e
 - 0.3.1 adds one-stop Group rides, tier weights, an optional Gold exemption from Shared bookings, dynamic boarding and exit tracking and the reduced fare schedule. The regular fare applies when one confirmed rider continues after recovery. Economy presets remain on the backlog.
 - 0.2.4 adds the active-time safety holds, rollover warning and incident history.
 - 0.3.0 adds two pickups, a shared destination, a combined estimate and one receipt. The group module validates seats and monitors the first rider. The existing ride code still handles finding, clothing, walking, boarding and releasing each NPC.
-- See the [0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) for approved changes and deferred features.
+- See the [Master specification](../docs/ai/master-specification.md) for approved changes and deferred features.
 
 ## Credits
 

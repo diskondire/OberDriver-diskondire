@@ -1,5 +1,7 @@
 # AI handoffs and project context
 
+Update the [master specification](master-specification.md) when decisions change. Keep completed work to one short line with evidence and leave unresolved tests open. Use the same filename for every release.
+
 Start with the [current README](../../README.md), [changelog](../../CHANGELOG.md) and [published downloads](https://github.com/diskondire/RydeME-Partner/releases). Check the branch and commit before relying on an older note.
 
 ## Previous handoffs
@@ -16,4 +18,4 @@ These documents record earlier decisions and test results. Their version numbers
 
 Create a Markdown file here and link it from this page. Include the version, branch, commit, changes, tests run, remaining questions and next step. Separate offline checks from results seen in game. Keep private chat transcripts, credentials and local user paths out of this public folder.
 
-Keep player instructions in the [driver guide](../../pro/README.md) and shipped packages in the [release archive](../../pro/releases/).
+Keep player instructions in the [driver guide](../../rydeme-partner/README.md) and shipped packages in the [release archive](../../rydeme-partner/releases/).

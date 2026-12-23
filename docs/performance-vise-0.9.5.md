@@ -52,7 +52,7 @@ The old measurements timed a single native call. Session 42 reports the whole Lu
 
 ## Next capture with dev.8
 
-The [ride script](../pro/scripts/lib/rdyeme_ride.luau) now records one line for each submission and another when the rider is found. It samples the existing VISE clock around the calls without adding a per-frame polling loop.
+The [ride script](../rydeme-partner/scripts/lib/rdyeme_ride.luau) now records one line for each submission and another when the rider is found. It samples the existing VISE clock around the calls without adding a per-frame polling loop.
 
 | Field | Interpretation |
 | --- | --- |

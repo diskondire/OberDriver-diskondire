@@ -19,7 +19,7 @@ Place BuckMe debit and purchasable upgrades with the [payments roadmap](https://
 
 ## Other planning references
 
-Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion. The [v0.4 specification](../docs/RydeME-v0.4.0-Master-Specification.md) records the earlier scope.
+Keep the [INI rework](https://trello.com/c/YgaBWxCt) at medium priority and the [payout proposal](https://trello.com/c/loQDYIYE) open for discussion. The [Master specification](../docs/ai/master-specification.md) records the earlier scope.
 
 ## Historical planning notes
 
