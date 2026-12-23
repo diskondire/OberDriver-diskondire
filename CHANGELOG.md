@@ -1,15 +1,11 @@
 # RydeME Partner
 
-## [0.5.1-R1 Hotfix](releases/v0.5.1-R1/)
-
-This v0.5.1 hotfix restores the shared libraries needed to open the RydeME phone app. The manual ZIP contains one `scripts` folder with RydeME Partner, all 45 VISE 0.9.7 Luau libraries and license files. It contains no installer, profiles or settings.
-
 ## [0.5.1](releases/v0.5.1/)
 
 - New rides still appear on the booking card and in **Driver updates**. Only the driver can accept or decline. New offers no longer trigger a native phone banner.
 - Passengers send short messages when they appear near pickup. Passenger and payment alerts can appear as native banners after the phone closes. Open **Home → Up → Driver updates** for the last three messages.
 - Keep your personal waypoint while following the job route. RydeME checks door and seat availability and gives boarding passengers a chance to keep up during a slow roll. Stop for reliable boarding.
-- Manual ZIP installation and managed upgrades support VISE 0.9.7. A separate local driver snapshot preserves compatibility with existing story saves and RydeME storage.
+- The manual ZIP includes all 45 VISE 0.9.7 Luau libraries so missing helpers no longer prevent the app from opening. A separate local driver snapshot preserves compatibility with existing story saves and RydeME storage.
 
 ## [0.5.1-dev.2](docs/dev051.md) · Private owner testing
 

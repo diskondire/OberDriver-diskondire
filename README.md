@@ -2,9 +2,9 @@
 
 # RydeME Partner
 
-**v0.5.1-R1 · Windows**
+**v0.5.1 · Windows**
 
-[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.1-R1/RydeME-Partner-0.5.1-R1-Scripts.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.1-R1)
+[Download the Windows ZIP](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.1/RydeME-Partner-0.5.1.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.1)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
@@ -14,17 +14,17 @@ RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the 
 
 ## Installation
 
-This v0.5.1 hotfix restores the shared libraries needed to open the RydeME phone app. The manual ZIP contains one `scripts` folder with RydeME Partner, all 45 VISE 0.9.7 Luau libraries and license files. It contains no installer, profiles or settings.
+RydeME Partner v0.5.1 includes the shared libraries needed to open the RydeME phone app. The manual ZIP contains one `scripts` folder with RydeME Partner, all 45 VISE 0.9.7 Luau libraries and license files. It contains no installer, profiles or settings.
 
 Use GTA VI 1.0.2.1 with **VISE 0.9.7** installed. This ZIP includes version-specific libraries. Do not copy them over a different VISE version.
 
 1. Close the game and launcher. Back up the entire `scripts` folder, including hidden receipts and `.data`, and your story saves.
-2. Extract `RydeME-Partner-0.5.1-R1-Scripts.zip`. Merge its `scripts` folder into the game folder beside `vise-bundle.json`. Allow matching files to be overwritten. Keep unrelated files and folders in place.
-3. Check that `scripts/rdyeme_partner.luau` and `scripts/lib/vise_helpers.luau` exist. Launch the game and look for `v0.5.1-R1 loaded` in `vise.log`, then open RydeME on the phone.
+2. Extract `RydeME-Partner-0.5.1.zip`. Merge its `scripts` folder into the game folder beside `vise-bundle.json`. Allow matching files to be overwritten. Keep unrelated files and folders in place.
+3. Check that `scripts/rdyeme_partner.luau` and `scripts/lib/vise_helpers.luau` exist. Launch the game and look for `phone app RydeME Partner` in `vise.log`, then open RydeME on the phone.
 
 **Existing installer users** — A manual copy changes files tracked by your previous installer. Keep your backup and restore the matching scripts and receipt before using that installer again.
 
-**Rollback** — Close the game and launcher. Restore replaced files from your backup and remove only files added by the hotfix. Keep your current `.data`, settings and story saves.
+**Rollback** — Close the game and launcher. Restore replaced files from your backup and remove only files added by this release. Keep your current `.data`, settings and story saves.
 
 ## What's new in v0.5.1
 
@@ -123,7 +123,7 @@ People set the creative direction, choose features and decide development priori
 
 ## Credits
 
-RydeME Partner began as a fork of [OberDriver by armaku-mods](https://github.com/armaku-mods/OberDriver). The original developer's work provided the foundation for this independent project, which focuses on expanding ride-hailing into a driver career. 
+RydeME Partner began as a fork of [OberDriver by armaku-mods](https://github.com/armaku-mods/OberDriver). The original developer's work provided the foundation for this independent project, which focuses on expanding ride-hailing into a driver career.
 
 Credit remains with the original creators, including armaku-mods, the VISE developers and contributors from the wider modding community.
 
