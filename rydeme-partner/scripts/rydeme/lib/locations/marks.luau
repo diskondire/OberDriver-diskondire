@@ -38,6 +38,7 @@ local blip: number? = nil
 local blipAt: Point? = nil
 local blip_style = 0
 local blip_label: number? = nil
+local follows = false
 local routed: Point? = nil
 local since_route = 0
 local since_check = 0
@@ -109,17 +110,31 @@ local function stop_route()
     if slot and not missionActive then
         call("PATH::_STOP_ROUTE_IN_GPS_SLOT", "i32->", slot)
     end
+    follows = false
     slot,routed = nil,nil
 end
 
 local function route(p: Point)
     if missionActive then return end
-    if slot and routed and distance(routed :: Point,p)<=1 then return end
+    if slot and follows and blipAt then
+        routed = p
+        return
+    end
+    if slot and not follows and routed and distance(routed :: Point,p)<=1 then return end
     stop_route()
     routed,since_route,since_check = p,0,0
     for _,candidate in JOB_SLOTS do
         local ok,busy=call("PATH::_HAS_ROUTE_IN_GPS_SLOT","i32->b",candidate)
         if ok and busy==false then
+            -- Distance is drawn only for slot 1. Never replace the player's slot 0.
+            if candidate==1 and blip and blipAt and vise.native.resolve and vise.native.resolve("VISE::_START_GPS_ROUTE_TO_BLIP") then
+                local sent,started=call("VISE::_START_GPS_ROUTE_TO_BLIP","i32,u32,u32,i32->i32",
+                    candidate,COLOR_OBJECTIVE,ROUTE_FLAGS,blip)
+                if sent and started==1 then
+                    slot,follows=candidate,true
+                    return
+                end
+            end
             local sent,started=call("VISE::_START_GPS_ROUTE","i32,u32,u32,v3,h->i32",
                 candidate,COLOR_OBJECTIVE,ROUTE_FLAGS,p.x,p.y,p.z,NO_ENTITY)
             if sent and started==1 then
@@ -160,9 +175,10 @@ local function show(t: Target)
     if blip ~= nil and blip_style == t.style then
         moveBlip(p)
     else
+        if follows then stop_route() end
         remove_blip()
         local ok, id = call("MAP::BLIP_ADD_FOR_COORDS", "u32,v3->i32", t.style, p.x, p.y, p.z)
-        if ok then
+        if ok and type(id)=="number" and id~=0 then
             blip = id
             blipAt = p
             blip_style = t.style
@@ -212,8 +228,8 @@ function M.away(the_cab: string?)
     if t ~= nil then
         show(t)
     else
-        remove_blip()
         stop_route()
+        remove_blip()
     end
 end
 
@@ -229,8 +245,8 @@ end
 function M.clear()
     ride = nil
     if cab == nil then
-        remove_blip()
         stop_route()
+        remove_blip()
     end
 end
 
@@ -238,12 +254,13 @@ function M.clear_all()
     remove_second()
     ride = nil
     cab = nil
-    remove_blip()
     stop_route()
+    remove_blip()
 end
 
 -- A save was loaded: the old world's blips and route went with it, and their numbers may be the new world's.
 function M.forget()
+    follows=false
     second, blip, blip_label, routed, blipAt, slot = nil, nil, nil, nil, nil, nil
     ride, cab = nil, nil
 end
@@ -260,6 +277,10 @@ function M.tick(dt: number)
         return
     end
     moveBlip(p)
+    if follows then
+        if blipAt then routed=p else route(p) end
+        return
+    end
     since_route += dt
     if not t.no_route and since_route > REROUTE_EVERY and (routed == nil or distance(routed :: Point, p) > REROUTE_M) then
         route(p)
@@ -268,6 +289,7 @@ end
 
 -- Never clear an unowned route at startup, world changes or mission handoff.
 function M.reset(mission: boolean)
+    follows=false
     missionActive=mission
     slot,routed=nil,nil
 end

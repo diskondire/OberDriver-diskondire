@@ -1,3 +1,4 @@
 * text=auto eol=lf
 scripts/** -text
 *.png binary
+tools/vise-0.9.8/** -text

@@ -28,6 +28,11 @@ def package():
                   or k in ("scripts/lib/ui_kit_atlas.png", "scripts/licenses/VISE.txt", "scripts/licenses/RydeME-Partner.txt")}
         assert len(shared) == 47
         content.update(shared)
+    # The other 44 library files and VISE notice match the Windows 0.9.8 runner.
+    comms = (root / "tools/vise-0.9.8/phone_comms.luau").read_bytes()
+    if build.digest(comms) != "e7725e50f019aeddd12a7e5b820fd47c9dedd5f8b1b07669f1a6d265be8f0b19":
+        raise ValueError("VISE library mismatch")
+    content["scripts/lib/phone_comms.luau"] = comms
     path = release / (name + ".zip")
     with zipfile.ZipFile(path, "w") as archive:
         for key, data in sorted(content.items()):

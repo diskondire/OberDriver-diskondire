@@ -7,11 +7,20 @@ local starts,stops,probes=0,0,0
 local old=vise.native.call
 local layout,total,missing,side,visitor=0,4,nil,1,nil
 local unsafe=false
+vise.native.resolve=yes
+local follow,attempts=false,0
 vise.native.call=function(n,s,a,b,c,...)
     if n=="PATH::_HAS_ROUTE_IN_GPS_SLOT" then return slots[a]==true end
     if n=="PATH::_STOP_ROUTE_IN_GPS_SLOT" then
         if a==0 then unsafe=true end
         slots[a]=false stops+=1 return
+    end
+    if n=="MAP::SET_BLIP_COORDS" then return true end
+    if n=="VISE::_START_GPS_ROUTE_TO_BLIP" then
+        attempts+=1
+        check(a==1 and not slots[a] and select(1,...)==11,"free slot, valid blip")
+        if not follow then return 0 end
+        slots[a]=true return 1
     end
     if n=="VISE::_START_GPS_ROUTE" then
         if a==0 or slots[a] then unsafe=true end
@@ -49,6 +58,12 @@ check(starts==4 and not unsafe,"neither slot free")
 slots[2]=false Marks.tick(1) check(slots[2] and starts==5,"deferred route")
 Marks.forget() Marks.clear_all()
 check(slots[0] and slots[1] and slots[2] and not unsafe,"no cleanup in loaded world")
+check(attempts==3,"fallback for rejected blip requests")
+slots[1]=false follow=true
+target(100) target(200)
+check(attempts==4 and slots[1] and starts==5,"reuse moving blip route")
+Marks.clear_all()
+check(not slots[1] and slots[0] and slots[2],"clear only owned blip route")
 warp=true
 local function inspect()
     U.clock+=2

@@ -41,7 +41,7 @@ def check(fetch=urlopen, installed=VERSION):
                 # Only explicit target statements, never guess from a higher tag.
                 notes=item.get("body")
                 if isinstance(notes,str) and re.search(
-                    r"(?im)^(?:target|requires|compatible with)[: ]+GTA VI 1\.0\.2\.1 / VISE 0\.9\.7[ .]*$",notes):
+                    r"(?im)^(?:target|requires|compatible with)[: ]+GTA VI 1\.0\.2\.1 / VISE 0\.9\.8[ .]*$",notes):
                     matches.append(candidate)
             except ValueError:
                 continue

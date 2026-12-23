@@ -87,9 +87,9 @@ def main():
                 return {p.relative_to(scripts):p.read_bytes() for p in scripts.rglob('*') if p.is_file()}
             before=snapshot()
             if scenario=="dev7": check_relocation(before,manifests[".rdyeme-0.5.2-dev.8.json"])
-            for version,target in [('0.9.8','1.0.2.1'),('0.9.7','other'),('0.9.7','1.0.2.1')]:
+            for version,target in [('0.9.9','1.0.2.1'),('0.9.8','other'),('0.9.8','1.0.2.1')]:
                 (game/'vise-bundle.json').write_text(json.dumps(dict(version=version,target_build=target)))
-                if version!='0.9.7' or target=='other':
+                if version!='0.9.8' or target=='other':
                     try: dev['apply'](game,'1')
                     except ValueError as e: assert 'targets VISE' in str(e)
                     else: raise AssertionError('unsupported bundle allowed')
