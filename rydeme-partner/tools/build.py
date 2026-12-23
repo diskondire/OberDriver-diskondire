@@ -84,12 +84,13 @@ def build(output):
     manifests[".rdyeme-0.5.2-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.5.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.6.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.7.json").read_bytes())
+    manifests[".rdyeme-0.5.2-dev.8.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.8.json").read_bytes())
     names = set(manifests[".rdyeme-0.5.2-dev.7.json"])
     for group, modules in MODULES.items():
         for module in modules.split():
             names.remove(f"lib/rdyeme_{module}.luau")
             names.add(f"lib/rydeme/{group}/{module}.luau")
-    if len({k.casefold() for k in names})!=79:
+    if len({k.casefold() for k in names})!=79 or names != set(manifests[".rdyeme-0.5.2-dev.8.json"]):
         raise ValueError("Duplicate or incomplete runtime")
     data = {name:source_file(name).read_bytes() for name in sorted(names)}
     if {source_file(k) for k in data if k.endswith(".luau")} != set(folder.rglob("*.luau")):

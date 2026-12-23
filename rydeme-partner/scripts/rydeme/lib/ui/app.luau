@@ -66,6 +66,8 @@ local retryAt, attempts = 0, 0
 local app_id: number? = nil
 local app_icon: any = 0
 local in_ours = false
+local waitingClose = false
+local closedSince: number? = nil
 function M.isOpen(): boolean return in_ours end
 local our_row = 0
 local screen_ours = false
@@ -103,6 +105,7 @@ local function setup_app()
         local ok, key, err = pcall(gameui.picture_load, APP_ICON, "rdyeme_icon")
         if ok and key then
             app_icon = key
+            require("rydeme/notifications/journal").setIcon(key)
         end
         log(string.format("phone app icon: %s %s", tostring(if ok then key else "error"),
             tostring(if ok then err else key)))
@@ -316,6 +319,7 @@ local function reset_focus()
 end
 
 local function phone_closed()
+    waitingClose, closedSince = false, nil
     if close_wanted_at ~= nil then
         log(string.format("phone closed %.2f s after our back presses", U.clock - (close_wanted_at :: number)))
         close_wanted_at = nil
@@ -436,6 +440,7 @@ local function phone_tick()
             else
                 hooks.toggle()
             end
+            waitingClose, closedSince = hooks.ready(), nil
             -- The open screen keeps the words it was built with; the live fields get the new ones. If that fails
             -- the phone goes away instead, so the next open shows the new state.
             Screen.show(true, hooks.ready())
@@ -459,6 +464,25 @@ function M.tick()
     end
     focus_tick()
     phone_tick()
+    -- ACTION_CLOSE may be missed. Recover only a pending sign-in
+    -- after VISE reports a sustained close, including after Back to the grid.
+    if waitingClose then
+        local phone = gameui_phone()
+        if not hooks.ready() then
+            waitingClose, closedSince = false, nil
+        elseif phone and phone.is_open then
+            local ok, open = pcall(phone.is_open)
+            if ok and open == false then
+                closedSince = closedSince or U.clock
+                if U.clock - (closedSince :: number) >= 0.5 then
+                    log("online: recovered missing phone close")
+                    phone_closed()
+                end
+            else
+                closedSince = nil
+            end
+        end
+    end
     close_tick()
     if in_ours then Screen.show(true, hooks.ready()) end
     Screen.tick()

@@ -3,12 +3,23 @@ local P=require("rydeme/career/profiles")
 local calls,lookups={},0
 local old=vise.native.call
 local broken=false
+local loads=0
+vise.gameui.picture_load=function(path,name)
+    if name=="rdyeme_icon" then
+        loads+=1
+        check(path=="rydeme/media/icons/rdyeme_icon.png","launcher art")
+        return "0xD1F11D7D08443327"
+    end
+    return name
+end
 vise.native.resolve=function(name)
     lookups+=1
     return if name=="VISE::_PHONE_NOTIFY" then "hash" else nil
 end
 vise.native.call=function(name,sig,id,sender,title,body,...)
     if name=="VISE::_PHONE_NOTIFY" then
+        local cue,icon,ms=...
+        check(sig=="u32,buf,buf,buf,u32,u64,u32->u32" and cue==0 and icon=="0xD1F11D7D08443327" and ms==4000,"cached banner picture")
         if broken then error("missing phone hook") end
         table.insert(calls,{title=buffer.readstring(title,0,buffer.len(title)-1),body=buffer.readstring(body,0,buffer.len(body)-1)})
         return 1
@@ -43,10 +54,10 @@ P.select(3) J.switch(1,false)
 check(#J.messages==0,"switch clears feed")
 J.message("Passenger","At the door")
 J.tickBanner(false,nil)
-check(calls[3].title=="Test / Passenger","Developer label")
+check(calls[3].title=="Passenger","Developer label")
 J.booking("Another offer")
 J.tickBanner(false,nil)
-check(#calls==3 and J.messages[1].title=="Test / New booking","no Developer offer banner")
+check(#calls==3 and J.messages[1].title=="New booking","no Developer offer banner")
 local rider={phase="wait"}
 J.message("Passenger","Waiting",rider)
 J.tickBanner(true,rider)
@@ -80,12 +91,12 @@ Pref.messages.booking={"New: {offer}"}
 local n=#calls
 J.booking("RydeGo $22")
 J.tickBanner(false,nil)
-check(#calls==n and J.messages[1].title=="Test / Offer for Developer" and J.messages[1].body=="New: RydeGo $22","custom offer stays in app")
+check(#calls==n and J.messages[1].title=="Offer for Developer" and J.messages[1].body=="New: RydeGo $22","custom offer stays in app")
 Pref.messages.second_passenger_title={"Next rider"}
 sample.first=true
 J.passenger(sample)
 J.tickBanner(false,sample)
-check(calls[#calls].title=="Test / Next rider","second sender")
+check(calls[#calls].title=="Next rider","second sender")
 for _,case in {
     {"Dispatch suspended","dispatch_suspended_title","wanted","Lose stars"},
     {"Dispatch suspended","dispatch_suspended_title","cooldown","Wait {time}","01:02"},
@@ -100,8 +111,13 @@ for _,case in {
     J.tickBanner(false,nil)
     local expected=case[4]:gsub("{%w+}",function() return case[5] end)
     if case[6] then expected=case[6].." / "..expected end
-    check(calls[#calls].title=="Test / Update" and calls[#calls].body==expected and J.messages[1].body==expected,case[3])
+    check(calls[#calls].title=="Update" and calls[#calls].body==expected and J.messages[1].body==expected,case[3])
 end
+check(loads==1,"one launcher registration")
+Pref.messages.test_fare={"Paid {fare}"}
+J.notify("Ride complete","Test fare $42 / No payout",false,nil,"test_fare","$42")
+J.tickBanner(false,nil)
+check(calls[#calls].body=="Test fare $42 / No payout","simulation disclosure survives custom text")
 broken=true
 for i=1,4 do J.message("Passenger","Message "..i) J.tickBanner(false,nil) end
 check(#J.messages==3 and J.messages[1].body=="Message 4" and J.messages[3].body=="Message 2","fallback and cap")

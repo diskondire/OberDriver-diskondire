@@ -17,7 +17,7 @@ local Config = require("rydeme/core/config")
 local SECONDS = Config.window
 
 type Point = { x: number, y: number, z: number }
-type Choice = { shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
+type Choice = { promptCheck: number?, shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
 local now: Choice? = nil
 
 function M.start(words: string, pickup: Point, dest: Point, details: any?)
@@ -116,6 +116,14 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
         Prompt.clear()
         c.shortcuts = nil
     end
+    -- A native prompt conflict can reject registration or invalidate a pair.
+    -- Retry only our handles, never the offer or its timer.
+    if canPrompt and c.shortcuts ~= nil and U.clock >= (c.promptCheck or 0) then
+        c.promptCheck = U.clock + 1
+        if not c.shortcuts or not Prompt.valid() then
+            c.shortcuts = nil
+        end
+    end
     if not reply and canPrompt and c.shortcuts and c.up then
         reply = Prompt.answer()
     end
@@ -133,6 +141,7 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
     end
     if canPrompt and c.shortcuts == nil then
         c.shortcuts = Prompt.offer()
+        c.promptCheck = U.clock + 1
         log("booking shortcuts=" .. tostring(c.shortcuts))
     end
     local left = SECONDS - c.t

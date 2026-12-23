@@ -114,7 +114,7 @@ local function panel(x:number,y:number,title:string,detail:string,icon:number,to
         room-=math.min(92,Draw.width(value,"bold",size))+9
         line(x+292,y+34,value,"bold",size,92,accent,true)
     end
-    line(x+57,y+(if progress then 18 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE)
+    line(x+57,y+(if progress then 18 elseif detail=="" then 34 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE)
     line(x+57,y+(if progress then 38 else 45),detail,"medium",13,room,LIGHT)
     if progress then
         Draw.rect(x+57,y+54,room,3,TRACK)

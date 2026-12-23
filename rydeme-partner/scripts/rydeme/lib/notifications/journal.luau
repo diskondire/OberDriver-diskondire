@@ -12,6 +12,14 @@ local J = { queue = {}, count = 0, messages = {} }
 -- availability and the transient HUD queue. No address-book or save writes.
 local nativeName="VISE::_PHONE_NOTIFY"
 local supported=nil
+-- Reuse the launcher's picture registration. Keep 64-bit keys as hex strings.
+local icon=0
+function J.setIcon(key)
+    if (type(key)=="string" and key:match("^0[xX]%x+$"))
+        or (type(key)=="number" and key>0 and key==math.floor(key)) then
+        icon=key
+    end
+end
 local function cstr(text)
     local b=buffer.create(#text+1)
     buffer.writestring(b,0,text)
@@ -25,7 +33,7 @@ local function banner(title,body)
     end
     if not supported then return false end
     local result=vise.native.call(nativeName,"u32,buf,buf,buf,u32,u64,u32->u32",
-        vise.joaat("rydeme_partner"),cstr("RydeME Partner"),cstr(title),cstr(body),0,0,4000)
+        vise.joaat("rydeme_partner"),cstr("RydeME Partner"),cstr(title),cstr(body),0,icon,4000)
     return if type(result)=="number" and result>0 then result else nil
 end
 
@@ -39,12 +47,11 @@ end
 local render
 local function record(title,body,uiOnly,rider)
     if type(body)~="string" or body=="" then return end
-    if P.dev() then title="Test / "..title end
     local q=J.messages
     if #q==3 then table.remove(q) end
     table.insert(q,1,{title=title,body=body})
     if not uiOnly then pending={title=title,body=body,rider=rider,at=U.clock} end
-    U.log("Driver updates / "..title.." / "..body)
+    U.log("Driver updates / "..(if P.dev() then "Test / " else "")..title.." / "..body)
 end
 function J.booking(body)
     record(render("booking_title","New booking"),render("booking",body,body),true,nil)
@@ -173,8 +180,6 @@ function J.notify(title, detail, warning, value, template, field)
     if Pref.values.humour and not warning then
         if title=="Booking missed" and detail=="No rating penalty" then
             detail="They walked. No rating penalty"
-        elseif title=="Booking declined" and detail=="No rating penalty" then
-            detail="Freedom. No rating penalty"
         elseif title=="At pickup" and detail=="Wait for the passenger" then
             detail="Give your rider a moment"
         end
@@ -207,6 +212,7 @@ function J.notify(title, detail, warning, value, template, field)
     local phoneTitle=phoneTitles[title]
     if phoneTitle then
         local body=if template then render(template,detail,field) else detail
+        if template=="test_fare" and not string.find(body,"No payout",1,true) then body=detail end
         J.message(render(phoneTitle,title),(if value then value.." / " else "")..(body or ""))
     end
     if #q >= 4 then table.remove(q,1) end

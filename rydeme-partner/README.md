@@ -179,7 +179,7 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.2-dev.8 · Windows testing build** · GTA VI 1.0.2.1 and VISE 0.9.7. The public ZIP above remains 0.5.1-R1. Use the development installer for this test. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. Build the installer or manual ZIP before deploying. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
+**0.5.2-dev.9 · Windows testing build** · GTA VI 1.0.2.1 and VISE 0.9.7. The public ZIP above remains 0.5.1-R1. Use the development installer for this test. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. Build the installer or manual ZIP before deploying. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
 
 **Developer shifts** replace the single-request flow in the public guide. Select Developer, set your test options and choose **Home > Go online** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Go offline** on Home. Test earnings remain simulated.
 
@@ -199,14 +199,14 @@ Offline previews use the phone sprite stream. In-game appearance still needs a c
 
 The installer maps [source modules](scripts/rydeme/lib/) to `scripts/lib/rydeme/`. VISE loads imports such as `require("rydeme/core/config")` from there. Only VISE shared files belong directly in `scripts/lib/` in a Partner-only installation. Keep the Partner and driver entry scripts at the scripts root. The optional sync companion also runs there.
 
-Use the managed upgrade for dev.7 or earlier. It checks the previous installation, retires 55 flat modules and records their original paths for rollback. A ZIP overlay leaves old files behind. If the installer reports unmanaged modules, keep a backup and repair the previous installation before retrying.
+Use the managed installer to upgrade or roll back dev.8. For dev.7 or earlier, use the same installer. It checks the previous installation, retires 55 flat modules and records their original paths for rollback. A ZIP overlay leaves old files behind. If the installer reports unmanaged modules, keep a backup and repair the previous installation before retrying.
 
 ### Install and recover
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
-2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.8.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
-3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.8 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
-4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.8 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
+2. From this directory run `python tools/package051.py` if building locally. Open `dist/RydeME-Partner-0.5.2-dev.9.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.
+3. Use **4** to create or synchronize settings. Start the matching companion below if needed. Start the game normally and check for `v0.5.2-dev.9 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
+4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the dev.9 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
 5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. If rolling back to a build that expects sync metadata in `scripts/.data/`, check that `rydeme-ini.baseline` is there. Option **3** returns a migrated baseline automatically. For a baseline first created on dev.7, move it there with the game and watcher closed after checking for duplicates. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
 
 ### Driver data
@@ -235,7 +235,10 @@ Run `python tools/sync.py "L:\VODKA\scripts" --watch` once from this checkout. O
 
 ### Owner checklist
 
-- [ ] On dev.8, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
+- [ ] On both profiles, go online, back out to the grid and close the phone. Wait for consecutive HUD offers without reopening. Check decline, expiry, cancellation, completion, eligible re-entry and manual sign-in after safety clearance. During a competing native prompt, release held buttons and check that the next fresh press acts once.
+- [ ] Check the Partner logo in passenger and payment banners for clipping and transparency. Check plain titles, a title-only decline, Developer **No payout** and actual normal-profile payment amounts.
+
+- [ ] On dev.9, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
 - [ ] In Career, check the membership shown, both switches, Gold locks, the three trip length choices and both dialogs. Reopen the page to verify saved preferences. Check that an existing offer keeps its original terms.
 - [ ] Open the app once. Check the version, chooser, totals, safety holds and System Information. Decline an offer, then explicitly accept one. Offers stay off native banners.
 - [ ] Complete and decline successive Developer rides without signing in again. Check that Go offline stops new offers and the game balance stays unchanged.

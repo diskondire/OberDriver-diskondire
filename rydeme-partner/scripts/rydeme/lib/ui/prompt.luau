@@ -104,6 +104,14 @@ local function pressed(id: number?, key: string): boolean
     return new
 end
 
+function M.valid(): boolean
+    for _, id in { accept_id, decline_id } do
+        local ok, valid = call("HUD::_UI_PROMPT_IS_VALID", "i32->b", id)
+        if ok and valid == false then return false end
+    end
+    return true
+end
+
 function M.answer(): string?
     local yes = pressed(accept_id, "accept")
     if pressed(decline_id, "decline") then return "decline" end

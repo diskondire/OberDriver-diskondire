@@ -12,7 +12,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current testing build
 
-**0.5.2-dev.8** was built from `26bfdcf` on `testing/v0.5.2-dev.7`. Use the version in [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. Dev.8 follows dev.7 at `e8fe666`. The public v0.5.1 ZIP contains runtime 0.5.1-R1.
+**0.5.2-dev.9** is the local hotfix on the dev.8 baseline at `f579199` on `testing/v0.5.2-dev.7`. Keep VISE 0.9.7 and GTA VI 1.0.2.1. Use the [runtime config](../../rydeme-partner/scripts/rydeme/lib/core/config.luau) to identify the build. The public v0.5.1 ZIP contains runtime 0.5.1-R1.
+
+Routine Developer notifications use the normal event title. Keep the test marker in logs and show **No payout** on simulated receipts. Normal payments retain the actual amount. Declines show **Booking declined** alone. Native banners reuse the registered launcher picture. Keep booking offers on the HUD and in the app.
+
+A pending sign-in can recover after VISE reports the phone closed for half a second. A failed or invalid prompt pair can be registered again once per second during the same eligible offer. Preserve its deadline, fresh press requirement, safety gates, eligibility, dispatch weights and waits. Do not override a valid competing prompt or open the phone automatically.
 
 The [Booking preferences page](../../rydeme-partner/README.md#booking-preferences) shows the active tier, booking switches, distance selector, Gold locks and help dialogs. Existing membership thresholds, Developer access and per-driver storage still apply. Changes affect new requests.
 
@@ -52,14 +56,14 @@ The installed Windows core, Luau plugin and validator matched the 0.9.7 runner b
 
 ### Current verification
 
-See the [exact-build verification record](../testing/0.5.2-dev8-evidence.md) for installer and ZIP checksums, automated results, rollback coverage and closed-game verification. The reported Windows checks passed; optional legacy fixtures and the optional symlink case were unavailable. **Native dev.8 testing remains pending.** Verify startup, registration, booking preferences, profiles, dispatch, navigation, boarding, payment, cleanup and restart using the [owner checklist](../../rydeme-partner/README.md#owner-checklist).
+See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offline reproductions, package hashes, rollback and owner UAT sign-off. Retain the [dev.8 baseline](../testing/0.5.2-dev8-evidence.md) for comparison. Use the [owner checklist](../../rydeme-partner/README.md#owner-checklist) for live acceptance.
 
-[Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Dev.6 is the last reported native startup check. Those results apply only to the recorded builds.
+[Build-specific dev.7 evidence](../testing/0.5.2-dev1-dev7-evidence.md#dev7-evidence) and [earlier private testing records](../testing/0.5.2-dev1-dev7-evidence.md) preserve checksums, verification, measured costs, migration safeguards and live observations. Those results apply only to the recorded builds.
 
 ## Continuing requirements and unresolved findings
 
 - Keep the [four main tabs and Help Centre](../../rydeme-partner/README.md#driver-guide), fixed Ride Types pages and the [fixed names and portraits](../history/v0.4-development.md#combined-scope-delivered-in-dev9) for Lucia and Jason. Keep booking preferences outside the shared INI.
-- Preserve native banner filtering, in-app offers, explicit acceptance, monetary values, Developer labels and future-event-only updates. Live customized banner delivery remains unverified.
+- Preserve native banner filtering, in-app offers, explicit acceptance, monetary values, Developer payment disclosures and future-event-only updates. Live customized banner delivery remains unverified.
 - Developer uses continuous dispatch: completion, decline, expiry and cancellation leave the driver online. Retry temporary route failures; retain explicit acceptance, simulation-only earnings and at least three seconds after decline to choose Go offline. Existing mission, safety and vehicle checks apply. Session 92 recorded a misleading Trip canceled notice after a wanted level ended a shift with no accepted ride; recheck rather than assuming a fix.
 - Keep passenger acquisition, waiting behaviour, conversation, boarding and cleanup separated from ride state and clocks; no additional tick handlers or reverse dependencies on the ride coordinator. Preserve Pool suppression of routine arrival notices and duplicate route panels, current-leg HUD and existing Group seat confirmations; retain messages, warnings, GPS and settlement.
 - Driver snapshot schema 2 is observational. Independent careers remain deferred; no automatic migration, credit on load, retirement, history pruning or payment replay. Preserve original stores, receipts and unknown keys. Synthetic migration is fixture-only; a live migration would require explicit approval, read-only evidence and a tested Windows recovery procedure.

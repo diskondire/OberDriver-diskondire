@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.5.2-dev.9 - Notification and HUD hotfix (testing)
+
+- Removed the routine Developer title prefix and the extra line beneath Booking declined. Simulated payments keep No payout. Normal payments retain the credited amount.
+- Reused the existing Partner launcher icon for native phone banners on VISE 0.9.7.
+- Recovered missed phone-close events during sign-in and retried failed or invalid booking prompts without restarting the offer timer. Native appearance and focus checks remain open in the [testing record](docs/testing/0.5.2-dev9-evidence.md).
+- Added managed and manual dev.8 upgrade recognition and rollback support.
+
 ## 0.5.2-dev.8 - Complete the Partner module migration
 
 - Moved the remaining 55 flat libraries into the RydeME namespace. All 65 modules now install under `scripts/lib/rydeme/` in 12 groups. The entry names, settings, artwork and VISE storage paths stay the same.

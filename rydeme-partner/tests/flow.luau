@@ -70,6 +70,8 @@ end
 accept() board()
 check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
+local paid=require("rydeme/notifications/journal").messages[1]
+check(paid.title=="Ride complete" and paid.body=="+$"..money.." / Payment confirmed","actual payment wording")
 check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rydeme/notifications/journal").read(1).tip and not seated,"paid and exit")
 frame()
 check(not Ride.on_ride() and Stats.now.best==1 and Stats.now.rides==1,"complete")

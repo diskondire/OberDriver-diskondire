@@ -52,6 +52,7 @@ for i=200,2100,100 do x=i frame() end
 frame()
 check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==count,"no native payment or story writes")
 check(Stats.now.money>0 and J.count==1 and J.read(1).total==Stats.now.money,"simulated receipt")
+check(J.messages[1].title=="Ride complete" and J.messages[1].body=="Test fare $"..Stats.now.money.." / No payout","simulated payment wording")
 check(not kv.pro_trip_1 and not kv.pro_history_count,"no receipt leak")
 local function replacement(previous,reason)
     for i=1,650 do

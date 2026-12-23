@@ -546,7 +546,8 @@ local function offer_tick(sh: Shift, dt: number)
         log("stale offer skipped: vehicle, seat or service changed")
     end
     if answer=="expired" or answer=="decline" then Stats.offer(answer) end
-    Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="decline" then "Booking declined" else "Booking unavailable","No rating penalty")
+    Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="decline" then "Booking declined" else "Booking unavailable",
+        if answer=="decline" then "" else "No rating penalty")
     plan_cancel(p)
     -- a run of rides in a row takes every offer (user 12-15)
     if sh.streak > 0 then
