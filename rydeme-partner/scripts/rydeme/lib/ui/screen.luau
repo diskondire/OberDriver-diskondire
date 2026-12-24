@@ -22,7 +22,7 @@ local SPLASH, FADE = 2.35, 0.15
 local firstLaunch=true
 
 -- The phone's display takes these as linear light and shows them far brighter: 1 as about 13, 3 as 28, 100 as 168.
-local TYPE_ART={116,116,116}
+local TYPE_ART={158,158,158}
 local TYPE_TEXT,TYPE_MUTED={163,155,177},{82,76,106}
 local TYPE_GREEN,TYPE_FOCUS,TYPE_PURPLE={43,135,90},{162,30,93},{86,20,160}
 local BG = { 1, 1, 2 }

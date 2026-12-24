@@ -93,4 +93,18 @@ mkdirSync(out,{recursive:true})
 await sharp('scripts/rydeme/media/branding/rdyeme_mark.png').resize(128,128).png().toFile(join(out,'rdyeme_icon.png'))
 const data=svg.join('\n')
 writeFileSync(join(out,'rdyeme_menu.svg'),data)
-writeFileSync(join(out,'rdyeme_menu.png'),new Resvg(data).render().asPng())
+// The phone target reads these samples as linear light. Convert only the
+// seven composited vehicle cells. Keep straight alpha and all other UI bytes.
+const {data: rgba, info} = await sharp(new Resvg(data).render().asPng()).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+const linear = Uint8Array.from({length:256}, (_,i) => {
+  const s=i/255
+  return Math.round(255*(s<=0.04045 ? s/12.92 : ((s+0.055)/1.055)**2.4))
+})
+for (let i=0;i<vehicles.length;i++) {
+  const top=420+i*120
+  for (let y=top;y<top+112;y++) for (let x=1328;x<1482;x++) {
+    const offset=(y*info.width+x)*4
+    for(let c=offset;c<offset+3;c++) rgba[c]=linear[rgba[c]]
+  }
+}
+await sharp(rgba,{raw:info}).png().toFile(join(out,'rdyeme_menu.png'))

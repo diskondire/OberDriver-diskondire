@@ -25,7 +25,7 @@ vise.native.call=function(n,sig,...)
             if u==1328/1536 then
                 sprites.vehicles=(sprites.vehicles or 0)+1
                 if w>0.25 then
-                    assert(r==116 and g==r and b==r and a==255,"opaque neutral Ride Types tint")
+                    assert(r==158 and g==r and b==r and a==255,"opaque neutral Ride Types tint")
                     tinted[v]=true
                 end
             end
