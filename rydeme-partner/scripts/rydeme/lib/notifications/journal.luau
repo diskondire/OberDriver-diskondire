@@ -136,7 +136,7 @@ function J.passenger(j)
         if body=="Hey, we're both here!" then body="Hey, we're all here!" end
         if body=="Hi! There are two of us. See you soon!" then body="Hi! There are three of us. See you soon!" end
     end
-    J.message(if j.first then render("second_passenger_title","Second passenger") else render("passenger_title","Passenger"),body,j)
+    J.message(if j.third and j.info.kind=="Shared" then "Third passenger" elseif j.first then render("second_passenger_title","Second passenger") else render("passenger_title","Passenger"),body,j)
 end
 local memory = {}
 local head = "pro_history_count"

@@ -421,7 +421,7 @@ local function start_ride(cab: string, p: Plan)
     log(string.format("ride at %.1f %.1f, pickup %s at %.1f %.1f %.1f", here.x, here.y, pickup.name, pickup.x,
         pickup.y, pickup.z))
     if not Services.active then Marks.target(Marks.STYLE_PLACE, pickup, nil, Marks.NAME_PICKUP) end
-    Line.leg(if Services.active then "Service stop / "..Services.active.point.name else Text.go_to(pickup, here))
+    Line.leg(if Services.active then "Service stop / "..Services.active.point.name elseif p.info.via then Text.pickupLine(pickup,p.info.pickup,"first") else Text.go_to(pickup, here))
 end
 
 local function begin_pickup(sh: Shift, from: Point)
@@ -804,9 +804,19 @@ local function leg_line(j: Job)
     local here = position(j.cab)
     if Services.active then Line.leg("Service stop / "..Services.active.point.name)
     elseif j.phase == "ride" then
-        Line.leg((if j.stopIndex then "Drop "..j.stopIndex.."/"..#j.chain.."  /  " else "")..Text.ride_to(j.dest :: Place, here))
+        if j.stopIndex or j.info.via then
+            local i=j.stopIndex or 1
+            local last=not j.chain or i==#j.chain
+            local count=j.record.row.riders or 1
+            local who=if not last or i==count then "passenger "..i
+                elseif i==1 then "all "..count.." passengers" else "passengers "..i.." and "..count
+            Line.leg("Drop off ~o~"..who.."~s~ at ~o~"..j.info.destination.."~s~.")
+        else Line.leg(Text.ride_to(j.dest :: Place,here)) end
     elseif j.phase == "pickup" or j.phase == "find" or j.phase == "wait" then
-        Line.leg((if j.info.via3 then "Pickup "..(if j.third then 3 elseif j.first then 2 else 1).."/3  /  " elseif j.first then "Pickup 2/2  /  " else "")..Text.go_to(j.pickup, here))
+        if j.info.via then
+            local name=if j.third then j.info.via3 elseif j.first then j.info.via else j.info.pickup
+            Line.leg(Text.pickupLine(j.pickup,name,if j.third then "third" elseif j.first then "second" else "first"))
+        else Line.leg(Text.go_to(j.pickup,here)) end
     end
 end
 

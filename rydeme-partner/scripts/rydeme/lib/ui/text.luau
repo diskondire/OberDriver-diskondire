@@ -209,6 +209,11 @@ local function name_of(p: Where): string?
     return if area ~= 0 then M.words_of(Drops.area_label(area)) else nil
 end
 
+-- Reuse the offer label even when the driver is already in the area.
+function M.pickupLine(p: Where, name: string, ordinal: string): string
+    return "Pick up the ~o~"..ordinal.." passenger~s~ "..(if place_name(p) then "at" else "in").." ~o~"..name.."~s~."
+end
+
 -- "3.4 km" in the game's unit, one decimal.
 local function length(meters: number): string
     local ok, metric = call("MISC::SHOULD_USE_METRIC_MEASUREMENTS", "->b")

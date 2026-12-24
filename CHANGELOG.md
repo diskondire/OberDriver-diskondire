@@ -1,5 +1,10 @@
 # RydeME Partner
 
+## 0.5.4-dev.6 · Local development
+
+- Open Ride performance from a receipt to review the route, comfort, driving and earnings.
+- RydePool names the next passenger and stop. The third greeting identifies the third passenger. A missed initial spawn check retries on the next frame. See [verification](docs/testing/0.5.4-dev6-evidence.md).
+
 ## 0.5.4-dev.5 · Local development
 
 - RydePool can pick up three riders separately. Each route has one, two or three destinations, with a matching Developer filter.

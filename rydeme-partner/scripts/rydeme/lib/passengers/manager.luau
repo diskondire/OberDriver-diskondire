@@ -191,7 +191,7 @@ function M.make_fare(j: Job): boolean
             j.spawnQueuedAt = returned
             j.model = model
             j.phase = "find"
-            j.nextLookup=nil
+            j.nextLookup,j.spawnChecks,j.firstCheckMs=nil,0,nil
             j.timer = 0
             j.tries += 1
             log(string.format("fare asked for at %.1f %.1f %.1f, model %s (try %d)", born.x, born.y, born.z, model,
@@ -211,10 +211,14 @@ end
 
 function M.find_spawn(j: Job)
     if j.phase == "find" then
-        -- Probe next frame, then at most ten times per second if creation is delayed.
+        -- A queued Pool rider can miss the first frame. Allow one extra
+        -- check on the following tick, then resume the 100 ms backoff.
         if U.clock<(j.nextLookup or 0) then return end
-        j.nextLookup=U.clock+0.1
+        local checks=(j.spawnChecks or 0)+1
+        j.spawnChecks=checks
+        j.nextLookup=if checks==1 and j.info and j.info.kind=="Shared" then U.clock else U.clock+0.1
         local lookup=vise.time.clock()
+        if checks==1 then j.firstCheckMs=(lookup-(j.spawnQueuedAt or lookup))*1000 end
         local spot = j.spot :: Point
         local born = j.spawn_at or spot
         local ped_found: string? = nil
@@ -232,9 +236,9 @@ function M.find_spawn(j: Job)
             local afterDress=vise.time.clock()
             -- The gap includes intervening frames. Only lookup and outfit
             -- are synchronous samples, separate from the submission above.
-            log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s",
+            log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s checks=%d first_check=%.2fms",
                 j.ticket.id, j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
-                (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed)))
+                (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed),checks,j.firstCheckMs or 0))
             if dressed then
                 Donor.release(j.source)
                 take_fare(j, ped_found :: string, "spawned")

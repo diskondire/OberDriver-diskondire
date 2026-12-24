@@ -10,6 +10,9 @@ local ctx=loaded["rydeme/dispatch/context"]
 local originalTick=ctx.tick
 local n=3
 local triple=false
+local originalLeg=Line.leg
+local objective
+Line.leg=function(words) objective=words originalLeg(words) end
 local park=place(3700,"Park")
 local tower=place(5300,"Tower")
 ctx.tick=function(p)
@@ -58,17 +61,21 @@ local function start(pool,stops,partial,twoSeats)
     if twoSeats then check(o.info.pax==2,"two-seat offer") end
     x=100
     if pool then
+        check(objective:find("first passenger") and objective:find(o.info.pickup,1,true),"first pickup instructions")
         runUntil(function() return Ride.trip().first end,"pickup 1",30)
+        check(objective:find("second passenger") and objective:find(o.info.via,1,true),"second pickup instructions")
         drive(600)
         if o.info.via3 then
             runUntil(function() return Ride.trip().third end,"pickup 2",40)
             check(target.x==1100 and Journal.messages[1].title=="Third pickup" and Ride.trip().record.thirdPickup,"third pickup GPS")
+            check(objective:find("third passenger") and objective:find(o.info.via3,1,true),"third pickup instructions")
             drive(1100)
         end
     end
     local j=Ride.trip()
     if partial then occupants[0]="visitor" end
     runUntil(function() return j.phase=="ride" end,"boarding",if pool and partial then 140 else 120)
+    if o.info.via3 then check(Journal.messages[1].title=="Third passenger","third greeting") end
     check(j.ticket.meters==meters and j.dest==dest and target==dest,"first GPS")
     return j
 end
@@ -76,6 +83,8 @@ local function done(j,count,bonus)
     local before,stars,trips=credits,Stats.now.reviews,Journal.count
     local total=money
     for i=1,count do
+        check(objective:find("Drop off") and objective:find(j.info.destination,1,true),"current drop objective")
+        if j.info.via3 and count==2 and i==2 and not j.reduced then check(objective:find("passengers 2 and 3"),"shared exit") end
         drive(j.dest.x)
         if i<count then
             check(not Pay.finish(j.ticket,cab,0,j.record,true),"early settlement rejected")
@@ -184,6 +193,8 @@ for count=1,3 do
     j=start(true,count)
     check(j.info.pax==3 and j.first=="A" and j.third=="B" and j.fare=="C" and Group.together(j),"3 confirmed riders")
     for i=1,count do
+        check(objective:find("Drop off") and objective:find(j.info.destination,1,true),"current drop objective")
+        if j.info.via3 and count==2 and i==2 and not j.reduced then check(objective:find("passengers 2 and 3"),"shared exit") end
         drive(j.dest.x)
         if i<count then
             check(j.exiting==(if i==1 then "A" else "B") and not j.record.closed,"pickup order exits")
@@ -197,4 +208,23 @@ for count=1,3 do
 end
 P.cycle(3)
 check(P.booking()=="Random" and not P.dropRange(),"restore normal dispatch")
+
+-- Simulate a missed first frame without creating another passenger.
+local scans=0
+local peds=loaded["rydeme/passengers/peds"]
+local originalScan=peds.of_model
+peds.of_model=function() scans+=1 return {} end
+local waiting={phase="find",info={kind="Shared"},spot=pickup,timer=0}
+local manager=require("rydeme/passengers/manager")
+local now=U.clock
+for _,dt in {0,0.016,0.032,0.064,0.11} do
+    U.clock=now+dt
+    manager.find_spawn(waiting)
+end
+check(scans==2 and waiting.spawnChecks==2,"one extra next-frame check, then backoff")
+U.clock=now+0.12
+manager.find_spawn(waiting)
+check(scans==3,"normal 100 ms checks resume")
+U.clock=now
+peds.of_model=originalScan
 print("Multi-stop and distance checks",checks)

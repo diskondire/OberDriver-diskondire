@@ -254,6 +254,9 @@ for i=1,7 do move(40) end
 press(40,"9 / 17")
 check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"middle summary rows")
 press("select","Trip #9")
+press("select","Driving record")
+check(lines["Ride performance"] and lines["Trip #9"] and lines["Lowest --"],"performance for selected trip")
+press("back","View ride performance")
 check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"receipt detail scrolls by trip")
 press("back","9 / 17")
 for i=1,7 do move(40) end
