@@ -1,0 +1,617 @@
+--!nonstrict
+-- RydeME 0.5.5-dev.10 Phase 1. Only a normal booking on the Developer profile can opt in.
+local Config = require("rydeme/core/config")
+local Profiles = require("rydeme/career/profiles")
+local H = require("vise_helpers")
+local U = require("rydeme/core/util")
+local W = require("rydeme/passengers/wardrobe")
+local Fare = require("rydeme/passengers/fare")
+local Group = require("rydeme/dispatch/group")
+local Cabs = require("rydeme/vehicles/cabs")
+local Exit = require("rydeme/passengers/exit")
+local Board = require("rydeme/passengers/boarding")
+local Walk = require("rydeme/passengers/walk")
+local Cleanup = require("rydeme/passengers/cleanup")
+local Pilot = {}
+if Config.wardrobePilot and Config.wardrobeTest34 then
+    U.log("Developer default Strict / appearance rules / Phase 3 + 4 / 198 + 73 preferred looks")
+elseif Config.wardrobePilot and Config.wardrobePhaseOne then
+    U.log("Phase 1 enabled for Developer rides only / 69 preferred looks")
+end
+
+-- Jobs change between Pool stops. The ticket and each individual rider survive the change.
+local requests, draining, blocked = {}, {}, {}
+local attempted = setmetatable({}, {__mode="k"})
+local pickPurpose,classification
+local pick, unavailable, recover, pendingExit
+-- One allowlisted outfit per model. Keep a failure out of subsequent draws
+-- for this script session, including across save loads. Never change the donor pool.
+local coverage={}
+local rejected={}
+local function reject(r,reason)
+    rejected[r.look.model]=true
+    pick=nil
+    W.event(r,"disabled for session / "..reason)
+end
+local function enabled()
+    if Config.wardrobePilot~=true or not Profiles.dev() or not vise.gameui then return false end
+    local ok,mission=pcall(vise.gameui.mission_flag)
+    return ok and mission==false
+end
+
+function Pilot.strict()
+    return Config.wardrobePilot==true and Config.wardrobeTest34==true and Profiles.dev()
+        and Profiles.value(12)~="Unrestricted"
+end
+
+local function bookingPurpose(info)
+    local purpose=info.purpose or "Standard"
+    if purpose=="Airport transfer" or purpose=="Business" then return purpose end
+    local stay=info.context and info.context.accommodation
+    if stay then return if stay=="Resort" then "Resort" else "Hospitality" end
+    return purpose
+end
+
+local function prepareSelector(j)
+    local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
+    if not pick or pickPurpose~=purpose then
+        local rules=if purpose then require("rydeme/pilot/context") else nil
+        W.supported()
+        local trial=Config.wardrobeTest34==true
+        local full=Config.wardrobePhaseOne==true
+        local selector=require("rydeme/pilot/selector")
+        local allowed,models,enabledPhases,seen={},{},{},{}
+        local function add(data,phase,count)
+            assert(#data.models==count,"incorrect pilot size")
+            enabledPhases[phase]=true
+            for _,m in ipairs(data.models) do
+                local look=m.looks[1]
+                assert(not seen[m.model] and m.phase==phase and #m.looks==1 and m.preferred==look.outfit
+                    and (look.screen=="everyday" or (phase==3 and look.screen=="sport"))
+                    and data.allow[m.model][m.preferred]==true,"invalid pilot")
+                seen[m.model]=true
+                if rules then
+                    local rule=rules[m.model]
+                    assert(rule and rule.outfit==look.outfit,"missing preferred outfit classification")
+                    if not rule.jobs[purpose] then continue end
+                    -- Weight the approved outfit, leaving the unrestricted catalogue intact.
+                    m=table.clone(m)
+                    m.style=rule.tag
+                end
+                table.insert(models,m)
+                if not rejected[m.model] then allowed[m.model]=data.allow[m.model] end
+            end
+        end
+        if trial then
+            add(require("rydeme/pilot/phase3_01"),3,198)
+            add(require("rydeme/pilot/phase4_02"),4,73)
+        elseif full then
+            add(require("rydeme/pilot/phase_one_69"),1,69)
+        else
+            add(require("rydeme/pilot/phase1_01"),1,6)
+        end
+        local session=if full or trial then require("rydeme/locations/pick").session or 0 else 0
+        pick=selector.new(models,enabledPhases,allowed,521+session%1000000,not trial,
+            if full or trial then coverage else nil,trial)
+        pickPurpose,classification=purpose,rules
+    end
+end
+
+-- Only compile one catalogue module per tick. Never draw a passenger here.
+local warmModules={"rydeme/pilot/selector","rydeme/pilot/context","rydeme/pilot/phase3_01","rydeme/pilot/phase4_02"}
+local warmIndex=1
+function Pilot.preload(offer)
+    if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 or not Profiles.dev() then return end
+    local name=warmModules[warmIndex]
+    if not name and not (offer and offer.info) then return end
+    local start=vise.time.clock()
+    local ok,err
+    if name then
+        ok,err=pcall(require,name)
+        warmIndex+=1
+    else
+        if pick and pickPurpose==(if Pilot.strict() then bookingPurpose(offer.info) else nil) then return end
+        ok,err=pcall(prepareSelector,offer)
+    end
+    if not ok then
+        unavailable=true
+        U.log("Wardrobe preload failed: "..tostring(err))
+    else
+        U.log(string.format("Wardrobe preload %s ms=%.3f",name or pickPurpose or "Unrestricted",
+            (vise.time.clock()-start)*1000))
+    end
+end
+
+local function choose(j)
+    prepareSelector(j)
+    local a,b=j.excludeModel,j.otherModel
+    for _,entry in Cleanup.records() do
+        local r=entry.owner
+        if not r then continue end
+        if r.ticket==j.ticket then
+            if not a then a=r.look.model elseif a~=r.look.model then b=r.look.model end
+        end
+    end
+    return pick(j.info,a,b)
+end
+
+local function drainingUnsafe()
+    for r in draining do
+        if not r.isolated or r.ambiguous or r.incomplete then return true end
+    end
+    return false
+end
+
+-- One active booking. These slots hold streaming resources only, never peds.
+-- Alternate companion work so a tick runs at most one extra wardrobe stage.
+local batch
+local function dropBatch()
+    if not batch then return end
+    for _,r in batch.slots do
+        if not W.release(r) then
+            r.stop,r.retry=vise.time.clock()+4,U.clock
+            draining[r]=true
+        end
+    end
+    batch=nil
+end
+
+local function warmGroup(j,lead)
+    local second=pick(j.info,lead.look.model,nil)
+    if not second or blocked[second.model] then return end
+    local third=pick(j.info,lead.look.model,second.model)
+    if not third or blocked[third.model] then return end
+    batch={ticket=j.ticket,cab=j.cab,player=lead.player,purpose=pickPurpose,slots={},cursor=2}
+    for i,look in {second,third} do
+        batch.slots[i+1]={look=look,ticket=j.ticket,ordinal=i+1,stage="model",
+            started=lead.started,deadline=lead.started+4}
+    end
+end
+
+local function warmTick()
+    if not batch then return end
+    local t=vise.time.clock()
+    if unavailable or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
+        or H.current_vehicle(batch.player)~=batch.cab then dropBatch() return end
+    for _=1,2 do
+        local i=batch.cursor
+        batch.cursor=5-i
+        local r=batch.slots[i]
+        if not r then continue end
+        if t>=r.deadline then W.event(r,"preparation expired") dropBatch() return end
+        if r.stage=="create" then continue end
+        local ok,err=pcall(W.advance,r)
+        if not ok then
+            W.event(r,"preparation stopped: "..tostring(err))
+            dropBatch()
+        elseif r.stage=="create" then
+            r.deadline=r.started+20
+            W.event(r,string.format("prepared_ms=%.1f",(t-r.started)*1000))
+        end
+        return
+    end
+end
+
+local function takeWarm(j,ordinal)
+    if not batch then return end
+    local r=batch.slots[ordinal]
+    local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
+    if not r or j.ticket~=batch.ticket or j.cab~=batch.cab or purpose~=batch.purpose
+        or vise.time.clock()>=r.deadline or rejected[r.look.model] or blocked[r.look.model]
+        or r.look.model==j.excludeModel or r.look.model==j.otherModel then
+        dropBatch()
+        return
+    end
+    batch.slots[ordinal]=nil
+    if not next(batch.slots) then batch=nil end
+    return r
+end
+
+function Pilot.begin(j,prepare,heading)
+    if requests[j] then return true end
+    local strict=Pilot.strict()
+    local attempts=attempted[j] or 0
+    if attempts>=(if strict then 2 else 1) or unavailable or not enabled() or drainingUnsafe() then return false end
+    attempted[j]=attempts+1
+    if recover then
+        recover=false
+        if not strict then return false end
+    end
+    local heap=W.heap()
+    local driver=H.player_ped()
+    if not driver or H.current_vehicle(driver)~=j.cab then dropBatch() return false end
+    local ordinal=j.ordinal or (if j.third then 3 elseif j.first then 2 else 1)
+    local warm=takeWarm(j,ordinal)
+    local ok,look=true,nil
+    if warm then look=warm.look else ok,look=pcall(choose,j) end
+    if not ok then
+        unavailable=true
+        U.log("Wardrobe unavailable: "..tostring(look))
+        return false
+    end
+    if not look or blocked[look.model] then return false end
+    local point=prepare(j)
+    local t=vise.time.clock()
+    local r=warm or {look=look,ticket=j.ticket,ordinal=ordinal,started=t,deadline=t+4,stage="model"}
+    r.player,r.cab,r.point,r.heading=driver,j.cab,point,heading(j,point)
+    requests[j]=r
+    if warm then
+        W.event(r,"prepared handoff stage="..r.stage)
+        if r.stage=="create" then r.deadline=t+4 end
+        r.lastPoll=t
+    elseif ordinal==1 and j.info.kind=="Group" and j.info.pax==3 and Config.wardrobeTest34 then
+        local prepared,err=pcall(warmGroup,j,r)
+        if not prepared then dropBatch() W.event(r,"preparation skipped: "..tostring(err)) end
+    end
+    j.phase,j.timer="find",0
+    W.event(requests[j],"request heap_kib="..heap.." components="..#look.pairs.." context="..(pickPurpose or "Unrestricted").." class="..(if classification then classification[look.model].tag else "any"))
+    return true
+end
+
+-- A timed-out VISE creation has no cancellation token. Quarantine its model instead of
+-- allowing a later donor scan to claim an unidentified arrival.
+function Pilot.blocked(model)
+    return next(draining)~=nil or blocked[model]==true
+end
+
+local function drain(r)
+    local clean=W.release(r)
+    local ok,done=pcall(W.discard,r)
+    if clean and ok and done and not r.queued then
+        draining[r]=nil
+        blocked[r.look.model]=nil
+        W.event(r,"acquisition cleanup confirmed")
+    elseif clean and ok and r.isolated and r.queued and not r.ambiguous and not r.incomplete
+        and (r.emptyScans or 0)>=3 and vise.time.clock()>=r.stop then
+        -- The host has no cancellation token. Keep this hash blocked and never
+        -- adopt or delete a guessed entity. Unrelated models may continue.
+        draining[r]=nil
+        W.event(r,"late arrival unresolved / model quarantined")
+    elseif r.ambiguous or (r.queued and vise.time.clock()>=r.deadline) or vise.time.clock()>=r.stop then
+        W.event(r,"cleanup unconfirmed, pilot suspended")
+        unavailable=true
+        draining[r]=nil
+    else
+        r.retry=U.clock+0.1
+    end
+end
+
+function Pilot.cancel(j)
+    local r=requests[j]
+    if batch and batch.ticket==j.ticket and (r or not j.ordinal) then dropBatch() end
+    if not r then return end
+    requests[j]=nil
+    if j.ticket==r.ticket then j.phase,j.timer="pickup",0 end
+    blocked[r.look.model]=true
+    r.stop=vise.time.clock()+4
+    if r.isolated then r.deadline=r.stop end
+    draining[r]=true
+    drain(r)
+end
+
+local function distanceInterruption(j,r)
+    local at=U.position(r.cab)
+    if not at then return nil end
+    local distance=U.distance(at,j.pickup)
+    local limit=Group.pickupRange(j.info.kind)
+    if distance>limit then
+        return string.format("distance interrupted distance_m=%.2f limit_m=%d",distance,limit)
+    end
+    return false
+end
+
+function Pilot.poll(j)
+    local r=requests[j]
+    if not r then return false end
+    local advanced,interruption=false,nil
+    local ok,ped=pcall(function()
+        assert(j.phase=="find" and j.ticket==r.ticket and j.cab==r.cab and enabled(),"interrupted")
+        assert(H.player_ped()==r.player and H.current_vehicle(r.player)==r.cab and U.exists(r.cab),"vehicle changed")
+        if r.stage=="create" then
+            interruption=distanceInterruption(j,r)
+            assert(interruption~=nil,"cab position unavailable")
+            if interruption then return nil end
+        end
+        advanced=true
+        local result=W.advance(r)
+        if r.queued and not r.groupQueuedAt and j.info.kind=="Group" then r.groupQueuedAt=U.clock end
+        return result
+    end)
+    local fallback=if pickPurpose then " context retry" else " donor fallback"
+    if interruption then
+        W.event(r,interruption..fallback)
+        Pilot.cancel(j)
+        return true,nil,true
+    elseif not ok then
+        if advanced then reject(r,r.stage.." / "..tostring(ped)) end
+        W.event(r,r.stage.." failed,"..fallback..": "..tostring(ped))
+        Pilot.cancel(j)
+        return true,nil,true
+    elseif ped then
+        requests[j]=nil
+        if not Cleanup.attach(r) then
+            -- A duplicate handle is never ours to delete or replace.
+            unavailable=true
+            W.release(r)
+            W.event(r,"arrival already owned, pilot suspended")
+            j.phase,j.timer="pickup",0
+            return true,nil,true
+        end
+        r.detailed=Profiles.value(11)=="Detailed"
+        j.model,j.source=r.look.model,nil
+        j.groupQueuedAt=r.groupQueuedAt
+        W.event(r,string.format("ready_ms=%.1f max_poll_gap_ms=%.1f heap_kib=%s",
+            (vise.time.clock()-r.started)*1000,r.maxGap*1000,W.heap()))
+        return true,ped
+    end
+    return true
+end
+
+function Pilot.reserve(ped,cab,index)
+    local r=Cleanup.owner(ped)
+    if not r then return true end
+    -- The reservation lives on the owner, including while an exit is pending.
+    for _,entry in Cleanup.records() do
+        local other=entry.owner
+        if not other then continue end
+        if other~=r and other.cab==cab and other.seat==index then return false end
+    end
+    if r.closing or r.cab~=cab or not W.owned(r)
+        or not Group.available(cab,index,nil) then return false end
+    local ok,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",cab,index)
+    if not ok or (who and vise.native.handle_valid(who)) then return false end
+    r.seat=index
+    return true
+end
+
+local function seated(r)
+    local cab,ped=r.cab,r.ped
+    if not r.seat or H.current_vehicle(ped)~=cab then return false end
+    local ok,inside=U.call("PED::IS_PED_IN_VEHICLE","h,h,b,b,b->b",ped,cab,false,false,false)
+    return ok and inside==true and Group.confirmed(cab,ped)==r.seat
+end
+
+local function inspect(r)
+    local ok,why=pcall(W.snapshot,r)
+    if not ok then
+        reject(r,"ride check / "..tostring(why))
+        -- Never swap an accepted rider mid-journey. The next acquisition uses the donor path.
+        recover=true
+        W.release(r)
+        return false
+    end
+    return true
+end
+
+local function belongs(j,ped)
+    local r=Cleanup.owner(ped)
+    return not r or (r.ticket==j.ticket and not r.closing and r.cab==j.cab)
+end
+
+function Pilot.confirm(j,settling)
+    if not Cleanup.hasOwners() then return true end
+    if not belongs(j,j.fare) or not belongs(j,j.first) or not belongs(j,j.third) then return false end
+    for ped,entry in Cleanup.records() do
+        local r=entry.owner
+        if not r then continue end
+        if r.ticket~=j.ticket or r.closing then continue end
+        if r.cab~=j.cab or (ped~=j.fare and ped~=j.first and ped~=j.third)
+            or not W.owned(r) or not seated(r) then return false end
+        if (not r.boarded or settling or r.recheck) and not inspect(r) then return false end
+        r.recheck=nil
+        local ok,driver=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",r.cab,-1)
+        if not ok or driver~=r.player or H.player_ped()~=driver or H.current_vehicle(driver)~=r.cab then return false end
+        if settling then W.event(r,"settlement match") end
+        if not r.boarded then
+            W.event(r,"seat verified seat="..r.seat)
+            r.boarded=true
+            -- One delayed stability sample per rider. Detailed diagnostics
+            -- optionally continue sampling every five seconds.
+            r.nextCheck=U.clock+5
+        end
+    end
+    return true
+end
+
+-- The game loop calls this only after a large position jump resolves
+-- without a save load. A real reload discards the previous generation.
+function Pilot.recheck()
+    for _,entry in Cleanup.records() do
+        local r=entry.owner
+        if r and not r.closing then r.recheck=true end
+    end
+end
+
+function Pilot.watch(j)
+    if not Cleanup.hasOwners() then return true end
+    for ped,entry in Cleanup.records() do
+        local r=entry.owner
+        if not r then continue end
+        if r.ticket~=j.ticket or r.closing then
+            if ped==j.fare or ped==j.first or ped==j.third then return false end
+            continue
+        end
+        if r.cab~=j.cab or not W.owned(r,r.player) then return false end
+        if j.phase=="leave" or j.exiting==ped then continue end
+        if not enabled() then return false end
+        if r.boarded then
+            if r.recheck or U.clock>=(r.probe or 0) then
+                r.probe=U.clock+0.2
+                if not seated(r) then return false end
+            end
+            if r.recheck or (r.nextCheck and U.clock>=r.nextCheck) then
+                if not inspect(r) then return false end
+                W.event(r,if r.recheck then "post-jump match" else "in-ride match")
+                r.recheck=nil
+                r.nextCheck=if r.detailed then U.clock+5 else nil
+            end
+        else
+            local vehicle=H.current_vehicle(ped)
+            if vehicle and vehicle~=r.cab then return false end
+            if r.seat then
+                local ok,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",r.cab,r.seat)
+                if not ok or (who and who~=ped and vise.native.handle_valid(who)) then return false end
+            end
+        end
+    end
+    return true
+end
+
+function Pilot.safe(ped)
+    local r=Cleanup.owner(ped)
+    return not r or W.owned(r)
+end
+
+function Pilot.tracked(ped)
+    return Cleanup.owner(ped)~=nil
+end
+
+function Pilot.outside(ped)
+    local r=Cleanup.owner(ped)
+    if not r then return true end
+    if not W.owned(r) then return false end
+    local ok,inside=U.call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",ped,false,false,false)
+    if not ok or inside~=false or H.current_vehicle(ped) then return false end
+    if U.exists(r.cab) then
+        local read,aboard=U.call("PED::IS_PED_IN_VEHICLE","h,h,b,b,b->b",ped,r.cab,false,false,false)
+        if not read or aboard~=false then return false end
+        for _,index in Cabs.indices(r.cab) do
+            local read,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",r.cab,index)
+            if not read or who==ped then return false end
+        end
+    end
+    return true
+end
+
+local function forget(r)
+    if not Cleanup.detach(r) then return end
+    r.seat=nil
+    Board.forget(r.ped)
+    Walk.forget(r.ped)
+    Exit.forget(r.ped)
+    local held=r.request~=nil
+    if not W.release(r) then
+        unavailable=true
+        W.event(r,"release unconfirmed, pilot suspended")
+    elseif held then
+        W.event(r,"outfit request released")
+    end
+end
+
+-- After cancellation the booking may no longer exist. Keep the seat until the rider exits.
+local function dismiss(r)
+    local ped,cab=r.ped,r.cab
+    if not W.owned(r) then
+        W.event(r,"identity lost, forgetting")
+        forget(r)
+        Fare.detach(ped)
+        return
+    end
+    if Pilot.outside(ped) then
+        forget(r)
+        W.event(r,(if r.after then "exit confirmed" else "dismissed on foot").." heap_kib="..W.heap())
+        if r.after then
+            local j=r.after
+            Fare.release(ped,nil,j.door_after,j.yard_after,j.home_after,j.no_way_after,false)
+        else
+            U.call("TASK::CLEAR_PED_TASKS","h,b->",ped,false)
+            Fare.own(ped)
+        end
+        return
+    end
+    r.retry=U.clock+0.25
+    if r.exits>=3 then
+        if not r.warned then reject(r,"exit unconfirmed, observing only") r.warned=true end
+        return
+    end
+    if not U.exists(cab) or H.current_vehicle(ped)~=cab then return end
+    local speed=U.speed(cab)
+    if type(speed)~="number" or not (speed>=0 and speed<1) then return end
+    local ok,inside=U.call("PED::IS_PED_IN_VEHICLE","h,h,b,b,b->b",ped,cab,false,false,false)
+    if ok and inside==true then
+        Exit.start(ped,cab,nil,nil)
+        r.exits+=1
+        r.retry=U.clock+3
+    end
+end
+
+function Pilot.dismiss(ped,j)
+    local r=Cleanup.owner(ped)
+    if not r then return false end
+    if not r.closing then
+        pendingExit=true
+        r.closing,r.exits=true,0
+        if j and j.phase=="leave" then r.after=j end
+        dismiss(r)
+    end
+    return true
+end
+
+function Pilot.tick()
+    warmTick()
+    -- A service overlay or a suspended placement search may prevent the normal find tick.
+    for j,r in requests do
+        if vise.time.clock()>=r.deadline or vise.time.clock()-r.started>=24 then
+            local interruption=not r.queued and U.exists(r.cab) and distanceInterruption(j,r)
+            if interruption then W.event(r,interruption)
+            else
+                r.isolated=r.queued and r.stage=="find" and r.late and not r.ambiguous
+                    and not r.incomplete and (r.emptyScans or 0)>=3
+                reject(r,"timeout "..r.stage)
+            end
+            Pilot.cancel(j)
+        end
+    end
+    for r in draining do if U.clock>=r.retry then drain(r) end end
+    if not pendingExit then return end
+    pendingExit=false
+    for _,entry in Cleanup.records() do
+        local r=entry.owner
+        if r and r.closing then
+            if U.clock>=r.retry then dismiss(r) end
+            if entry.owner then pendingExit=true end
+        end
+    end
+end
+
+-- A save load invalidates all old world handles. Drop bookkeeping, never touch a recycled ped.
+function Pilot.reset(j)
+    dropBatch()
+    for job,r in requests do
+        W.release(r)
+        if job.ticket==r.ticket then job.phase="pickup" end
+        requests[job]=nil
+    end
+    for r in draining do W.release(r) draining[r]=nil end
+    local function clear(job)
+        for _,field in {"fare","first","third","sibling","exiting"} do
+            if Cleanup.owner(job[field]) then job[field]=nil end
+        end
+    end
+    if j then
+        clear(j)
+        if j.party then for _,member in j.party.members do clear(member) end end
+    end
+    for ped,entry in Cleanup.records() do
+        local r=entry.owner
+        if r then forget(r) Fare.detach(ped) end
+    end
+    pendingExit=false
+    table.clear(blocked)
+    recover=false
+end
+
+function Pilot.unload()
+    for j in requests do Pilot.cancel(j) end
+    for r in draining do drain(r) end
+    for ped,entry in Cleanup.records() do
+        local r=entry.owner
+        if not r then continue end
+        if not r.closing then Pilot.dismiss(ped) end
+        if Cleanup.owner(ped) and Pilot.outside(ped) then dismiss(r) end
+        if Cleanup.owner(ped) then W.event(r,"unload before confirmed exit") end
+    end
+    Pilot.reset(nil)
+end
+
+return Pilot

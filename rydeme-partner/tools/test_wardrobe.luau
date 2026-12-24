@@ -1,0 +1,103 @@
+-- Synthetic models share an outfit ID. The first pair occurs twice on purpose.
+local function model(n, phase, style)
+    local key = string.format("0xFFFFFFFFFFFF%04X", n)
+    return {model=key, phase=phase, role="Example staff", style=style, preferred=0xF0000001,
+        looks={{outfit=0xF0000001, screen="everyday", pairs={key,"0x0123456789ABCDEF",key}}}}
+end
+local a,b,c = model(1,1,"formal"), model(2,1,"business"), model(3,1,"casual")
+local d,e,f = model(4,3,"visitor"), model(5,5,"sport"), model(6,4,"evening")
+local g = model(7,2,"visitor")
+local all = {a,b,c,d,e,f,g}
+local enabled = {[1]=true,[2]=true,[3]=true,[4]=true,[5]=true}
+local allow = {}
+for _, m in all do allow[m.model] = {[m.preferred]=true} end
+local function pick(models, seed)
+    return Selector.new(models, enabled, allow, seed or 42)
+end
+local standard = {purpose="Standard"}
+local work = {purpose="Business", rideId="Saver"}
+local leisure = {purpose="Leisure"}
+assert(not pick({})())
+assert(not Selector.new(all, {}, allow)())
+assert(not Selector.new(all, enabled, {})())
+assert(not Selector.new({a}, enabled, {[a.model]={[2]=true}})())
+assert(not Selector.new({a}, {[1]="false"}, allow)())
+assert(not pick({a,b})(work,a.model,b.model))
+assert(pick({a,b,c})(work,a.model,b.model).model == c.model)
+local controlled = Selector.new({a,b,c}, enabled, allow, 42, true)
+assert(not controlled(work,a.model,b.model))
+assert(not controlled({purpose="Nightlife",rideId="Executive"}))
+assert(not controlled({purpose="Business",context={accommodation="Resort"}}))
+assert(controlled({purpose="Airport transfer",context={accommodation="Resort"}}))
+assert(controlled({purpose="Shopping"}).model == c.model)
+assert(controlled(standard))
+
+-- All five phases are individually gated. Role and off-duty information is explicit.
+for _,m in all do
+    local info = {purpose="Shopping", context={passengerRole=m.role}}
+    local result = Selector.new(all, {[m.phase]=true}, {[m.model]=allow[m.model]})(info)
+    assert(result.model == m.model and result.outfit == m.preferred)
+    assert(result.pairs[1] == m.model and result.pairs[3] == m.model and #result.pairs == 3)
+    result.pairs[1] = "changed"
+    assert(m.looks[1].pairs[1] == m.model)
+end
+assert(not pick({d,e})(standard))
+assert(not pick({d,e})({purpose="Residential commute",context={passengerRole="Other"}}))
+assert(pick({d})({purpose="Residential commute",context={offDuty=true}}).model == d.model)
+assert(not pick({d})({purpose="Business",context={offDuty=true}}))
+e.looks[1].screen = "sport"
+table.insert(e.looks, {outfit=3,screen="everyday",pairs={e.model}})
+allow[e.model][3] = true
+assert(not pick({e})({purpose="Shopping",context={passengerRole=e.role}}))
+assert(pick({e})(leisure).model == e.model)
+for _,screen in {"gear review","work review","beach review","coverage review","rebuild review","unknown"} do
+    e.looks[1].screen = screen
+    assert(not pick({e})({purpose="Leisure",context={passengerRole=e.role}}))
+end
+
+-- The job wins over service. Only equivalent ranks avoid the previous model.
+local direct = pick({a,c})
+for i=1,10 do assert(direct(work).model == a.model) end
+assert(pick({a,c})({rideId="Executive"}).model == a.model)
+assert(pick({a,c})({rideId="Moto"}).model == c.model)
+assert(pick({a,c,g})({purpose="Business",context={accommodation="Hotel"}}).model == g.model)
+assert(pick({a,c,g})({purpose="Airport transfer",context={accommodation="Resort"}}).model == g.model)
+
+-- Fixed seeds reproduce the full sequence and never advance dispatch randomness.
+math.randomseed(300)
+local expected = math.random()
+math.randomseed(300)
+local first, second = pick({a,b,c}), pick({a,b,c})
+local last = nil
+for i=1,300 do
+    local x,y = first(standard),second(standard)
+    assert(x.model == y.model and x.outfit == y.outfit and x.model ~= last)
+    last = x.model
+end
+assert(math.random() == expected)
+local formal = 0
+local weighted = pick({a,b,c})
+for i=1,3000 do
+    if weighted(work).model == a.model then formal += 1 end
+    assert(weighted({rideId="Saver"}).model == c.model)
+end
+assert(formal > 1550 and formal < 1850, "Business 18:14 weighting")
+
+-- A second look is never a second model ticket. No implicit default on an empty pool.
+local before = pick({a,b,c})
+local seq = {}
+for i=1,100 do seq[i] = before().model end
+table.insert(a.looks, {outfit=2,screen="sport",pairs={a.model}})
+assert(pick({a})(leisure).outfit == a.preferred)
+local restricted = pick({a})
+assert(restricted(leisure).outfit == a.preferred and restricted(leisure).outfit == a.preferred)
+allow[a.model][2] = true
+local rotation = pick({a})
+assert(rotation(leisure).outfit == a.preferred)
+assert(rotation(leisure).outfit == 2)
+assert(rotation(leisure).outfit == a.preferred)
+assert(rotation(standard).outfit == a.preferred)
+local after = pick({a,b,c})
+for i=1,100 do assert(after().model == seq[i]) end
+a.looks[1].pairs[1] = "0x0000"
+assert(not pcall(pick,{a}))

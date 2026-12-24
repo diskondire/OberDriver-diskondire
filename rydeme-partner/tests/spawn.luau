@@ -176,10 +176,10 @@ end
 for _,mode in {"pavement","beside","other side","positive blocked","snapped","approach"} do
     local j=begin(mode)
     if mode=="approach" then
-        x=-50
+        x=-76
         for _=1,60 do frame() end
         check(queries==0 and probes==0 and not j.reduced,"no distant or premature fallback")
-        x=20
+        x=-75
         runUntil(function() return #requested==2 end,"before parking",25)
         check(queries==1 and #entered==0,"nearby recovery while approaching")
         x=100

@@ -18,3 +18,8 @@ dist/
 __pycache__/
 scripts/.rdyeme-*.json
 *.rdyeme-tmp
+
+# Private pilot inputs and local native comparison diagnostics
+/tools/city_six.json
+/tools/compare_wardrobe.py
+/tools/test_compare_wardrobe.py

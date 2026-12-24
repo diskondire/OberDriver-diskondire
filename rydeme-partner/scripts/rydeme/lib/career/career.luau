@@ -112,6 +112,7 @@ local function record(why,duration)
     M.flush()
 end
 function M.suspend(why)
+    if P.dev() then return end
     if U.clock>=window then strikes=0 end
     local seconds=math.min(C.maxHold,(if why=="Vehicle destroyed" then C.destroyed else C.rollover)*2^strikes)
     strikes=math.min(5,strikes+1)
@@ -179,6 +180,7 @@ function M.pendingImpact(cab)
 end
 
 function M.poll(force)
+    if P.dev() then return end
     if not force and U.clock<nextCheck then return nil end
     nextCheck=U.clock+0.5
     local ped=H.get_wanted_level and H.player_ped()

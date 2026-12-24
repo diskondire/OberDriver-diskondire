@@ -103,7 +103,7 @@ function M.start(ped: string, to: Point, radius: number, straight: boolean?, ris
     return ok
 end
 
-function M.tick(ped: string, dt: number): (string, boolean)
+function M.tick(ped: string, dt: number, arrivalSlack: number?): (string, boolean)
     local w = walks[ped]
     if w == nil then
         return "none", false
@@ -114,7 +114,7 @@ function M.tick(ped: string, dt: number): (string, boolean)
         return "walking", w.nav
     end
     local d = if w.rise ~= nil then dist3(p, w.to) else distance(p, w.to)
-    if distance(p, w.to) <= w.radius + 0.8 and math.abs(p.z - w.to.z) < (w.rise or THERE_RISE) then
+    if distance(p, w.to) <= w.radius + (arrivalSlack or 0.8) and math.abs(p.z - w.to.z) < (w.rise or THERE_RISE) then
         walks[ped] = nil
         return "there", w.nav
     end

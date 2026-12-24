@@ -105,6 +105,7 @@ local function geometry(veh:string,model:string,class:number,seats:number,doors:
         if bone(veh,door) and (index~=0 or right>0) then
             result.side[index]=if right<0 then "left" else "right"
             result.ahead[index]=ahead
+            if index==0 and ahead>0 then result.frontReach=right end
         end
     end
     return result
@@ -123,6 +124,13 @@ function M.doorOffset(veh:string,seat:number):number
     local f=c and c.veh==veh and c.result and c.result.ahead[seat]
     if f and (if seat==0 then f>0 else f<0) then return f end
     return if seat==0 then 1.05 else -1.1
+end
+
+-- Lateral distance from the vehicle centre to the verified passenger entry.
+function M.frontReach(veh:string):number?
+    local c=cache
+    if c and c.veh==veh and c.result then return c.result.frontReach end
+    return nil
 end
 
 function M.indices(veh:string):{number}

@@ -19,6 +19,7 @@ local Marks = require("rydeme/locations/marks")
 local Fare = require("rydeme/passengers/fare")
 local Voice = require("rydeme/passengers/voice")
 local Donor = require("rydeme/passengers/donor")
+local Pilot = require("rydeme/passengers/pilot")
 local Doors = require("rydeme/locations/doors")
 local Prompt = require("rydeme/ui/prompt")
 local Line = require("rydeme/ui/line")
@@ -235,12 +236,37 @@ App.init({
     closed = phone_closed,
 })
 
+-- Developer driving only. Aggregate elapsed callback time, without logging every frame.
+local samples,elapsed,peak,slow,gap=0,0,0,0,0
+local peakSetup,peakPassengers,peakVoice,peakRide,peakTail=0,0,0,0,0
+-- A long interval can precede a short callback. Keep those timings separate.
+local previousStart,previousEnd,previousTicket,lastSpike=0,0,-1,-10
+local previousPhase="none"
+local function flushDrive()
+    if samples==0 then return end
+    log(string.format("drive perf ticks=%d avg_ms=%.3f peak_ms=%.3f over_2ms=%d max_dt_ms=%.1f peaks_ms setup=%.3f pilot_fare=%.3f voice=%.3f ride=%.3f tail=%.3f",
+        samples,elapsed/samples,peak,slow,gap,peakSetup,peakPassengers,peakVoice,peakRide,peakTail))
+    samples,elapsed,peak,slow,gap=0,0,0,0,0
+    peakSetup,peakPassengers,peakVoice,peakRide,peakTail=0,0,0,0,0
+end
+
 vise.on_tick(function(dt)
     if not vise.native.available() then
+        previousTicket=-1
         return
     end
     -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
     local held = U.paused()
+    local observed=if not held then Ride.trip() else nil
+    if observed and not Profiles.dev() then observed=nil end
+    local measure=observed~=nil
+    local driving=measure and Ride.fare_aboard()
+    local beginTick=if measure then vise.time.clock() else 0
+    local ticket=if observed and observed.ticket then observed.ticket.id else -1
+    local phase=if observed then observed.phase or "unknown" else "none"
+    local continuous=measure and ticket~=-1 and ticket==previousTicket
+    previousTicket=-1 -- early returns, including teleport waits, break the interval
+    if not driving and samples>0 then flushDrive() end
     if not held then
         U.clock += dt
     end
@@ -264,6 +290,7 @@ vise.on_tick(function(dt)
         Journal.clearMessages()
         Prompt.forget()
         Voice.clear()
+        Pilot.reset(Ride.trip())
         go_offline("a save was loaded", nil)
         require("rydeme/passengers/cleanup").reset()
         Pick.forget_marks()
@@ -282,6 +309,7 @@ vise.on_tick(function(dt)
             return
         end
         jump_until = nil
+        Pilot.recheck()
         log("no save was loaded: on as usual")
     end
     if not held then
@@ -296,7 +324,7 @@ vise.on_tick(function(dt)
             if Ride.safety(incident) then
                 Career.suspend(incident)
                 go_offline(incident,Ride.offline_text(),true)
-                Journal.notify(incident,Career.status() or "Dispatch suspended",true)
+                Journal.notify(incident,if Profiles.dev() then "Test ended / No cooldown" else Career.status() or "Dispatch suspended",true)
             elseif not trip or not trip.boarded then
                 Journal.notify("Rollover warning","Drive carefully  /  No penalty",true)
             end
@@ -323,9 +351,15 @@ vise.on_tick(function(dt)
     if held then
         return
     end
+    local setup=if measure then vise.time.clock() else 0
+    if Ride.on_shift() and not Ride.on_ride() then Pilot.preload(Offer.peek()) end
+    Pilot.tick()
     Fare.tick(dt)
+    local passengers=if measure then vise.time.clock() else 0
     Voice.tick()
+    local voice=if measure then vise.time.clock() else 0
     Ride.ride_tick(dt)
+    local ride=if measure then vise.time.clock() else 0
     local dismissed = Ride.dismissal()
     if dismissed ~= nil then
         go_offline(dismissed, Text.get(Text.SIGNED_OUT), true)
@@ -338,12 +372,42 @@ vise.on_tick(function(dt)
         noticeFault = true
         log("Notification error: " .. tostring(err))
     end
+    if measure then
+        local finish=vise.time.clock()
+        local ms=(finish-beginTick)*1000
+        local wall=if continuous then (beginTick-previousStart)*1000 else 0
+        local prior=if continuous then (previousEnd-previousStart)*1000 else 0
+        local between=if continuous then (beginTick-previousEnd)*1000 else 0
+        -- No new native calls. A normal tick does no string formatting.
+        if (ms>=5 or (continuous and (wall>=50 or dt>=0.05)))
+            and (beginTick-lastSpike>=1 or ((ms>=16 or wall>=150) and beginTick-lastSpike>=0.25)) then
+            lastSpike=beginTick
+            log(string.format("tick gap #%d %s>%s aboard=%s dt_ms=%.1f wall_ms=%.1f prior_ms=%.3f between_ms=%.1f current_ms=%.3f setup=%.3f pilot_fare=%.3f voice=%.3f ride=%.3f tail=%.3f",
+                ticket,if continuous then previousPhase else "start",phase,tostring(driving),
+                dt*1000,wall,prior,between,ms,(setup-beginTick)*1000,(passengers-setup)*1000,
+                (voice-passengers)*1000,(ride-voice)*1000,(finish-ride)*1000))
+        end
+        previousStart,previousEnd,previousTicket,previousPhase=beginTick,finish,ticket,phase
+        if not driving then return end
+        samples+=1
+        elapsed+=ms
+        peak=math.max(peak,ms)
+        if ms>2 then slow+=1 end
+        gap=math.max(gap,dt*1000)
+        peakSetup=math.max(peakSetup,(setup-beginTick)*1000)
+        peakPassengers=math.max(peakPassengers,(passengers-setup)*1000)
+        peakVoice=math.max(peakVoice,(voice-passengers)*1000)
+        peakRide=math.max(peakRide,(ride-voice)*1000)
+        peakTail=math.max(peakTail,(finish-ride)*1000)
+        if samples>=600 then flushDrive() end
+    end
 end)
 
 vise.on_unload(function(_reason)
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
+    pcall(Pilot.unload)
     pcall(survey.stop)
     pcall(Pick.release_routes)
     Services.stop(true)

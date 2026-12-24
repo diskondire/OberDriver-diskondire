@@ -39,6 +39,7 @@ local Exit = require("rydeme/passengers/exit")
 local U = require("rydeme/core/util")
 local Behaviour = require("rydeme/passengers/behaviour")
 local Passenger = require("rydeme/passengers/manager")
+local Pilot = require("rydeme/passengers/pilot")
 
 local call, log, hud = U.call, U.log, U.hud
 local distance, position, speed, exists = U.distance, U.position, U.speed, U.exists
@@ -54,7 +55,6 @@ local RIDE_BANDS: { Band } = {
     { cards = 5, lo = 4000, hi = Pick.RIDE_MAX },
 }
 local deck: { Band } = {}
-local SPAWN_RANGE = Passenger.SPAWN_RANGE
 local SHOW_FARE = 40
 local BOARD_RANGE = 40
 -- Stops keep 25 m from a crossing's centre: within this range the cab stands clear of it.
@@ -222,7 +222,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
         return
     end
     Voice.stopAmbient()
-    Behaviour.phone_off(j)
+    if Pilot.safe(j.fare) then Behaviour.phone_off(j) end
     Party.close(j)
     Services.stop(true)
     Marks.clear_all()
@@ -342,7 +342,14 @@ local function plan_ride(from: Point)
     local ok,hour = call("CLOCK::GET_CLOCK_HOURS","->i32")
     local ratingRange=Group.range(Stats.now)
     local limit,approach=Context.limits(from,ratingRange)
+    -- Explicit Developer distance filter. Keep fixed airport and multi-drop fixtures intact.
+    local shortTest=Profiles.value(5)=="Short" and not Profiles.dropRange() and airport=="Off"
     local band,wish = draw_wish(limit)
+    if shortTest then
+        band=RIDE_BANDS[1]
+        limit=math.min(limit,band.hi)
+        wish=band.lo+math.random()*(limit-band.lo)
+    end
     local p = Context.new(from,if ok and type(hour)=="number" then hour else 12,
         Donor.get()~=nil,kind,band.lo,band.hi,wish,airport,sh and sh.lastPurpose,sh and sh.lastPickup,sh and sh.lastDrop)
     p.quote=quote
@@ -508,6 +515,11 @@ local function offer(sh: Shift, p: Plan)
         length=updated
     end
     p.quote = quote
+    if not p.airport and not range and Profiles.value(5)=="Short" and (length :: number)>RIDE_BANDS[1].hi then
+        plan_cancel(p)
+        retry_search(sh,"Looking for a short ride")
+        return
+    end
     sh.offered = p
     sh.searching = nil
     Line.off("search")
@@ -878,6 +890,7 @@ local function shared_failure(j: Job,why: string)
         local seat=Group.confirmed(cab,j.third)
         if seat==nil or seat==Group.confirmed(cab,j.first) then group_abort(j,"Seats unclear") return end
     end
+    Pilot.cancel(j)
     Party.release(j.fare,cab)
     if j.third then
         j.fare,j.third,j.sibling=j.third,nil,nil
@@ -913,7 +926,7 @@ local function advanceStop(j,at,velocity,inCab)
     if not ok or dead~=false then group_abort(j,"Rider unavailable at stop") return end
     local inside,aboard=call("PED::IS_PED_IN_VEHICLE","h,h,b->b",ped,j.cab,false)
     if not inside or aboard~=false or velocity>=STOPPED or not inCab then return end
-    if Group.seat(j.cab,ped)~=nil then return end
+    if Group.seat(j.cab,ped)~=nil or not Pilot.outside(ped) then return end
     if current_cab()~=j.cab then return end
     local remaining=Group.confirmed(j.cab,j.fare)
     local other=if j.third then Group.confirmed(j.cab,j.third) else nil
@@ -925,7 +938,10 @@ local function advanceStop(j,at,velocity,inCab)
     Board.forget(ped)
     Walk.forget(ped)
     Exit.forget(ped)
-    Fare.release(ped,j.cab,if yard then nil else dest.front,yard,own_house(dest),dest.no_way_in,false)
+    if not Pilot.dismiss(ped,{phase="leave",door_after=if yard then nil else dest.front,
+        yard_after=yard,home_after=own_house(dest),no_way_after=dest.no_way_in}) then
+        Fare.release(ped,j.cab,if yard then nil else dest.front,yard,own_house(dest),dest.no_way_in,false)
+    end
     j.first,j.firstSeat,j.third=j.third,other,nil
     j.exiting,j.tracker,j.verifyAt,j.missing=nil,nil,nil,nil
     j.record.row.completedStops=j.stopIndex
@@ -948,6 +964,10 @@ local function step(j: Job, dt: number)
     if cab_lost(cab) then
         return
     end
+    if not Pilot.watch(j) then
+        if j.phase=="leave" then end_job(nil) else group_abort(j,"Passenger verification failed") end
+        return
+    end
     if j.ticket.pair and not j.both and not j.reduced and j.record.arrivedAt and not j.record.closed
         and U.clock-j.record.arrivedAt>Groups.boardLimit then
         shared_failure(j,if j.third then "Third pickup timed out" elseif j.first then "Second pickup timed out" else "First pickup timed out")
@@ -968,7 +988,7 @@ local function step(j: Job, dt: number)
             log(if exists(fare) then "fare dead (" .. death_of(fare) .. ")" else "fare gone from the world")
             Board.forget(fare)
             Exit.forget(fare)
-            Fare.lost(fare)
+            if not Pilot.dismiss(fare) then Fare.lost(fare) end
             j.fare = nil
             end_job(Text.get(Text.TRIP_CANCELED), true)
             return
@@ -1059,12 +1079,13 @@ local function step(j: Job, dt: number)
     end
 
     if j.phase == "pickup" then
-        local range=if j.info.kind=="Group" then Groups.approach else SPAWN_RANGE
+        local range=Group.pickupRange(j.info.kind)
         if distance(at, j.pickup) > range or j.timer < 0 then
             return
         end
         if j.spot == nil or not j.door_done then
             local state = Spot.settle(j, distance(at, j.pickup))
+            if j.info.kind=="Group" and state~="failed" then Party.prepare(j,at) end
             if state == "failed" then
                 if j.ticket.pair then shared_failure(j,"Pickup spot unavailable") return end
                 end_job(Text.get(Text.TRIP_CANCELED), true)
@@ -1081,6 +1102,11 @@ local function step(j: Job, dt: number)
             return
         end
         if not Passenger.make_fare(j) then
+            if Pilot.strict() then
+                if j.ticket.pair then shared_failure(j,"No matching passenger")
+                else group_abort(j,"No matching passenger") end
+                return
+            end
             j.timer = -RETRY_EVERY
             if not j.waiting_said then
                 j.waiting_said = true
@@ -1091,6 +1117,7 @@ local function step(j: Job, dt: number)
     end
 
     if j.phase=="find" then
+        if j.info.kind=="Group" then Party.prepare(j,at) end
         Passenger.find_spawn(j)
         return
     end
@@ -1273,6 +1300,7 @@ local function step(j: Job, dt: number)
             j.verifyAt=nil
         end
         if seated then
+            if not Pilot.confirm(j) then group_abort(j,"Cannot confirm passenger seat") return end
             local seats = {}
             for s = -1, 6 do
                 local okp, who = call("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", cab, s)
@@ -1439,7 +1467,7 @@ local function step(j: Job, dt: number)
             if j.pillion and idle and speed(cab)>=0.25 then j.beside=0 end
             -- One placement attempt only after the normal task has stalled beside a stopped bike.
             -- The next tick still has to confirm boarding through the normal seat checks.
-            if j.pillion and not j.placed and j.seat==0 and not j.ticket.pair and not held
+            if j.pillion and not Pilot.tracked(fare) and not j.placed and j.seat==0 and not j.ticket.pair and not held
                 and in_cab and oke and entering==false and math.abs(fp.z-cp.z)<1.5
                 and d<=2.0 and j.timer<BOARD_LIMIT and (j.beside :: number)>BESIDE_SECONDS
                 and speed(cab)<0.25 and current_cab()==cab then
@@ -1469,6 +1497,7 @@ local function step(j: Job, dt: number)
     end
 
     if j.phase == "choose_dest" then
+        if not Pilot.confirm(j) then group_abort(j,"Passenger seat lost") return end
         if j.fare ~= nil then
             Passenger.keep_seated(j.fare :: string)
         end
@@ -1637,6 +1666,7 @@ local function step(j: Job, dt: number)
             -- An interrupted exit sequence must not execute this settlement branch twice.
             -- Bypass the 5 Hz health poll before consuming the payment token.
             -- A pending exit is handled by the existing cancellation branch next tick.
+            if not Pilot.confirm(j,true) then group_abort(j,"Passenger verification failed") return end
             local pull = Condition.tick(j.record,cab,true)
             if pull then return end
             local ready=if (j.reduced or j.stopIndex) and not j.first then Group.confirmed(cab,fare)~=nil else j.both and Group.together(j)
@@ -1674,6 +1704,8 @@ local function step(j: Job, dt: number)
                 -- Do not shuffle across another rider's seat.
                 Exit.start(j.first,cab,nil,dest.traffic)
                 if j.third then Exit.start(j.third,cab,nil,dest.traffic) end
+                Exit.start(fare,cab,nil,dest.traffic)
+            elseif Pilot.tracked(fare) then
                 Exit.start(fare,cab,nil,dest.traffic)
             else
                 Exit.start(fare, cab, if dest.home and dest.door == nil then (if yard ~= nil then yard.back else nil)
@@ -1717,6 +1749,11 @@ local function step(j: Job, dt: number)
             end
         end
         j.tracker=if remaining>1 then remaining.." riders exiting" else "Passenger exiting"
+        if remaining==0 then
+            for _,ped in {fare,j.first,j.third} do
+                if not Pilot.outside(ped) then remaining+=1 end
+            end
+        end
         if remaining==0 or j.timer > LEAVE_LIMIT then
             local sh = shift
             if sh ~= nil then

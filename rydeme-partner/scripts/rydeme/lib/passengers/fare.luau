@@ -1077,6 +1077,13 @@ local function unplan(ped: string)
     unwaiting[ped] = nil
 end
 
+-- Lost ownership or save generation. Forget state without issuing an entity command.
+function M.detach(ped: string)
+    unplan(ped)
+    Mind.forget(ped)
+    Cleanup.forget(ped)
+end
+
 function M.flee(ped: string)
     unplan(ped)
     call("TASK::CLEAR_PED_TASKS", "h,b->", ped, false)

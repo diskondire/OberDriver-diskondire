@@ -2,6 +2,7 @@
 -- Passenger acquisition, seat tasks and release. The ride owns the job and its deadlines.
 -- As in dev.1, VISE queues creation and the subsequent model scan is heuristic.
 local Group = require("rydeme/dispatch/group")
+local Pilot = require("rydeme/passengers/pilot")
 local H = require("vise_helpers")
 local Passers = require("rydeme/passengers/passers")
 local Peds = require("rydeme/passengers/peds")
@@ -25,7 +26,7 @@ type Point = { x: number, y: number, z: number }
 local call, log, handle_buffer = U.call, U.log, U.handle_buffer
 local distance, position, speed, exists, model_of = U.distance, U.position, U.speed, U.exists, U.model_of
 local PASSENGER_DOORS = Fare.PASSENGER_DOORS
-M.SPAWN_RANGE = 150
+M.SPAWN_RANGE = Group.pickupRange("Solo")
 M.RETRY_EVERY = 2
 local FIND_LIMIT = 5
 local SPAWN_TRIES = 3
@@ -138,7 +139,34 @@ local function street_heading(j: Job, at: Point): number
     return math.deg(math.atan2(-dx, dy)) % 360
 end
 
+local function prepare_spawn(j: Job): Point
+    local spot = j.spot :: Point
+    local cab_at = position(j.cab)
+    if not j.spawn_decided then
+        j.spawn_decided = true
+        if (j.variant == "door" or j.variant == "porch") and j.door_at ~= nil then
+            if Nav.visible(j.door_at :: Point, 1.5) then
+                log("the door is in view: the fare waits at the street instead")
+                j.variant = "street"
+            else
+                j.spawn_at = j.door_at
+                j.porch = j.variant == "porch"
+            end
+        end
+    end
+    if not j.ordinal and j.spawn_at == nil and cab_at ~= nil and distance(cab_at, spot) < Spot.SPAWN_GAP then
+        j.spawn_at = Spot.away_spawn(spot, cab_at, j.door_at)
+    end
+    return j.spawn_at or spot
+end
+
 function M.make_fare(j: Job): boolean
+    if Pilot.begin(j, prepare_spawn, street_heading) then return true end
+    -- A generic street donor cannot prove a match to the preferred outfit.
+    if Pilot.strict() then
+        log("Strict passenger unavailable / "..tostring(j.info.purpose))
+        return false
+    end
     local began=vise.time.clock()
     local spot = j.spot :: Point
     local source,rank = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info,j.otherModel)
@@ -159,26 +187,10 @@ function M.make_fare(j: Job): boolean
     end
     if not source and j.ordinal and exists(j.first) then source=j.first end
     local model = if source ~= nil then model_of(source) else nil
-    if source ~= nil and model ~= nil and j.tries < SPAWN_TRIES then
+    if source ~= nil and model ~= nil and not Pilot.blocked(model) and j.tries < SPAWN_TRIES then
         j.source = source
-        local cab_at = position(j.cab)
-        if not j.spawn_decided then
-            j.spawn_decided = true
-            if (j.variant == "door" or j.variant == "porch") and j.door_at ~= nil then
-                if Nav.visible(j.door_at :: Point, 1.5) then
-                    log("the door is in view: the fare waits at the street instead")
-                    j.variant = "street"
-                else
-                    j.spawn_at = j.door_at
-                    j.porch = j.variant == "porch"
-                end
-            end
-        end
-        if not j.ordinal and j.spawn_at == nil and cab_at ~= nil and distance(cab_at, spot) < Spot.SPAWN_GAP then
-            j.spawn_at = Spot.away_spawn(spot, cab_at, j.door_at)
-        end
+        local born = prepare_spawn(j)
         local before: { [string]: boolean } = {}
-        local born = j.spawn_at or spot
         for _, p in Peds.of_model(born.x, born.y, born.z, 8, model) do
             before[p] = true
         end
@@ -215,11 +227,16 @@ function M.make_fare(j: Job): boolean
     return false
 end
 
-function M.find_spawn(j: Job)
+function M.find_spawn(j: Job): boolean?
+    local handled, rider, fallback = Pilot.poll(j)
+    if handled then
+        if rider then take_fare(j,rider,"spawned") end
+        return fallback
+    end
     if j.phase == "find" then
         -- A queued Pool rider can miss the first frame. Allow one extra
         -- check on the following tick, then resume the 100 ms backoff.
-        if U.clock<(j.nextLookup or 0) then return end
+        if U.clock<(j.nextLookup or 0) then return nil end
         local checks=(j.spawnChecks or 0)+1
         j.spawnChecks=checks
         j.nextLookup=if checks==1 and j.info and j.info.kind=="Shared" then U.clock else U.clock+0.1
@@ -248,20 +265,20 @@ function M.find_spawn(j: Job)
             if dressed then
                 Donor.release(j.source)
                 take_fare(j, ped_found :: string, "spawned")
-                return
+                return nil
             end
             call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string))
             j.phase = "pickup"
             j.timer = -M.RETRY_EVERY
-            return
+            return nil
         end
         if j.timer > FIND_LIMIT then
             log("spawned fare not found near the spot")
             j.phase = "pickup"
             j.timer = 0
         end
-        return
     end
+    return nil
 end
 
 -- Right of the forward vector: seat 2.
@@ -313,7 +330,7 @@ function M.enter(j: Job, fare: string, cab: string, seat: number?)
     j.on_seat = 0
     j.timer = 0
     -- A bike has no doors: the fare mounts from their own side.
-    if not Group.available(cab,s,j.firstSeat) then
+    if not Group.available(cab,s,j.firstSeat) or not Pilot.reserve(fare,cab,s) then
         j.no_way=true
         log("reserved seat became unavailable")
         return
@@ -389,8 +406,10 @@ function M.keep_seated(fare: string)
 end
 
 function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?)
+    Pilot.cancel(j)
     -- First rider stays owned by this job until the shared exit or any interruption.
     local function releaseCompanion(first: string)
+        if Pilot.dismiss(first,j) then return end
         Board.forget(first)
         Walk.forget(first)
         Exit.forget(first)
@@ -402,6 +421,7 @@ function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, 
     end
     if j.first then releaseCompanion(j.first) j.first=nil end
     if j.third then releaseCompanion(j.third) j.third=nil end
+    if j.fare and Pilot.dismiss(j.fare,j) then return end
     if failed and not fled and j.fare ~= nil then
         Conversation.cancel(j.fare, angry)
     end

@@ -12,7 +12,7 @@ local M = {}
 
 type Point = { x: number, y: number, z: number }
 export type Settling = { pickup: Pick.Place, spot: Point?, spotReached: boolean?, spotWalk: { Point }?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
-    spot_cleared: string?, door_cand: Point?, door_ask: number?, door_done: boolean?, door_cleared: string?,
+    spot_cleared: string?, spotOwner: string?, door_cand: Point?, door_ask: number?, door_done: boolean?, door_cleared: string?,
     door_at: Point?, variant: string?, timer: number }
 
 -- The last try this far off, so the fare stands there before the cab does.
@@ -73,7 +73,7 @@ end
 -- rider 1's data point or a spot in the road.
 function M.settle(j: Settling, d: number, companion: boolean?): string
     local p = j.pickup
-    local owner = if companion then "pickup companion" else "pickup spot"
+    local owner = if companion then (j.spotOwner or "pickup companion") else "pickup spot"
     local kerb: Point = { x = p.x, y = p.y, z = p.z }
     if j.spot == nil then
         if j.spot_ask == nil then

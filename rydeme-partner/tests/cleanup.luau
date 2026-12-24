@@ -40,3 +40,25 @@ guard=nil
 C.paid("A",37,2)
 C.reset()
 check(not C.tracked("A"),"reset")
+
+local owner={ped="A",ticket={id=42},look={model="human"}}
+local stale=table.clone(owner)
+check(C.attach(owner) and C.hasOwners() and C.owner("A")==owner,"acquisition registered")
+check(not C.attach(stale) and not C.detach(stale),"duplicate owner and stale release refused")
+C.forget("A")
+C.paid("A",41,1)
+check(not C.tracked("A") and C.owner("A")==owner,"unrelated payment cannot advance ownership")
+check(not C.distant("A",far) and not C.handoff("A",true),"unpaid rider protected")
+C.paid("A",42,1)
+check(C.tracked("A") and C.owner("A")==owner,"payment preserves owner")
+check(not step(750) and not C.handoff("A",false) and C.owner("A")==owner,"exit still pending")
+check(C.detach(owner) and not C.hasOwners() and C.tracked("A"),"handoff keeps paid record")
+check(C.handoff("A",true) and not C.distant("A",far),"released rider observation only")
+check(not C.attach(stale),"no reuse during paid cleanup observation")
+exists=false
+step(751)
+check(not C.tracked("A"),"confirmed cleanup retires record")
+exists=true
+check(C.attach(owner),"new generation")
+C.reset()
+check(C.detach(owner) and not C.detach(owner) and not C.hasOwners(),"reset preserves outstanding release")

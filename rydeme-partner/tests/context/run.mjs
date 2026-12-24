@@ -27,11 +27,23 @@ local experiment = true
     }
     console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','lost_close','prompt_retry','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio','chains','stops','immersion','vehicle_names','conversation']
+    tests.push('wardrobe')
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['chains','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
-      const pair=['group','party','boarding','spawn','trio','stops'].includes(test)
+      const pair=['group','party','boarding','spawn','trio','stops','wardrobe'].includes(test)
+      if(test==='wardrobe') {
+        const local = process.env.RYDE_CITY_SIX === '1'
+        const module = (key,path) => 'loaders["rydeme/pilot/'+key+'"]=function()\n'+read(path)+'\nend\n'
+        fixture+=module('selector',local?'dist/wardrobe/city_six/selector.luau':'tools/wardrobe_selector.luau')
+        if(process.env.RYDE_TEST34==='1') {
+          fixture+=module('context','dist/wardrobe/context/context.luau')
+          for(const key of ['phase3_01','phase4_02']) fixture+=module(key,'dist/wardrobe/developer34/'+key+'.luau')
+        }
+        if(process.env.RYDE_PHASE_ONE==='1') fixture+=module('phase_one_69','dist/wardrobe/phase_one_69/phase1_01.luau')
+        if(local) fixture+=module('phase1_01','dist/wardrobe/city_six/phase1_01.luau')
+      }
       if(pair || ['lost_close','prompt_retry','passenger_tasks','flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
         if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
@@ -67,7 +79,7 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
         if(test==='migration04') source=source.replace('[3]==25','[3]==10').replace('offer.rate)==29','offer.rate)==66').replace('gross==29','gross==66')
         if(test==='safety34') source=source.replace('fuel==2 and job.record.row.gross==21','fuel==5 and job.record.row.gross==52')
         if(test==='patience') source=source.replace('lines["$21"]','lines["$52"]')
-        source=source.replace('#P.tools==6 and P.tools[6][1]=="Demand"','#P.tools==11 and P.tools[7][1]=="Airport test" and P.value(7)=="Off"').replace('RydeGo  Est. $21','RydeGo / Business  $68')
+        source=source.replace('RydeGo  Est. $21','RydeGo / Business  $68')
         // The old automatic substitution assertion is inapplicable. edges tests no offer.
         if(test==='group') source=source.replace(/direct=true ready\(\)\ncheck\(.*\)/,'')
         fixture=read('tests/context/fixture.luau')+'\n'+fixture

@@ -7,7 +7,9 @@ local Spot=require("rydeme/locations/spot")
 local Nav=require("rydeme/locations/nav")
 local Clear=require("rydeme/passengers/clear")
 local Peds=require("rydeme/passengers/peds")
+local Pilot=require("rydeme/passengers/pilot")
 local Doors=require("rydeme/locations/doors")
+local approach=require("rydeme/core/config").groups.approach
 local Spawn={wait=5}
 local SIDE_GAP, SNAP, CLEARANCE = 1.5, 0.35, 1.25
 local RANGE, MAX_OBJECTS = 7, 12
@@ -22,9 +24,10 @@ local function log(j,p,msg)
 end
 
 function Spawn.close(p)
+    Pilot.cancel(p)
     if p.plan then
         if p.plan.spot_ask~=nil then Nav.drop(p.plan.spot_ask) end
-        Clear.release("pickup companion")
+        Clear.release(p.plan.spotOwner or "pickup companion")
         p.plan=nil
     end
     if p.query~=nil then Nav.drop(p.query) p.query=nil end
@@ -213,7 +216,7 @@ end
 -- its perpendicular so a street running north/south gets Y offsets too.
 -- A zero-length approach has no known orientation. Keep the old X pair.
 local function pavementAim(j,p)
-    local a,b=j.spot,j.pickup
+    local a,b=j.spot or j.spot_cand,j.pickup
     local d=U.distance(a,b)
     local tx,ty=1,0
     if d>=0.5 then
@@ -292,9 +295,11 @@ end
 
 local function separateWalk(j,p,at)
     if not p.plan then
-        p.aim=pavementAim(j,p)
+        p.aim=p.seed or pavementAim(j,p)
+        p.seed=nil
         if not p.aim then return nil,"reserved by rider 2" end
-        p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0}
+        p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0,
+            spotOwner=if p.ordinal==3 then "pickup companion 3" else "pickup companion"}
         p.untilAt=U.clock+1.35
         p.method="pavement walk"
         return nil,"pending"
@@ -312,6 +317,7 @@ local function separateWalk(j,p,at)
     if state~="done" then return nil,state end
     local q=p.plan.spot
     if not q or not nearby(j.spot,q) then return nil,"walk ends outside separation limits" end
+    if p.siblingSpot and U.distance(q,p.siblingSpot)<CLEARANCE then return nil,"reserved by rider 2" end
     p.aim=q
     return ground(j,p,q)
 end
@@ -345,6 +351,29 @@ local function search(j,p,at)
     return ground(j,p,q)
 end
 
+local function planStep(j,p,at,preview)
+    local spot,why=search(j,p,at)
+    if spot then
+        p.spot=spot
+        p.checkedAt,p.cleared=U.clock,false
+        if preview then log(j,p,"pavement reserved") end
+    elseif why~="pending" then
+        reject(j,p,why)
+    end
+end
+
+-- Only preview the walk and ground. Final prop, traffic and pedestrian
+-- checks stay with the active rider, as do creation and the stopped timer.
+function Spawn.preview(j,p,at,allowPath)
+    if p.spot or p.failed or p.stage>2 or U.clock<p.nextAt or U.distance(at,j.pickup)>approach then return end
+    p.nextAt=U.clock+0.05
+    if not allowPath then
+        if not p.seed and not p.plan then p.seed=pavementAim(j,p) end
+        return
+    end
+    planStep(j,p,at,true)
+end
+
 function Spawn.tick(j,p,dt,make,find,at,parked)
     if p.fare or p.failed then return end
     local expired=p.waited>=Spawn.wait
@@ -353,10 +382,14 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         -- A queued request must resolve before any other creation. On a
         -- missing handle we cannot prove the game did not create that NPC.
         if expired then p.nextLookup=nil end
-        find(p)
+        local fallback=find(p)
         if p.fare then
             log(j,p,"spawn confirmed")
             Spawn.close(p)
+        elseif fallback and not expired and p.requests<2 then
+            -- Revalidate this spot before a donor retry, within the same deadline.
+            p.cleared=false
+            p.nextAt=U.clock+0.05
         elseif expired or p.phase=="pickup" then
             single(j,p,"Rider 2 spawn timeout")
         end
@@ -367,20 +400,14 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         return
     end
     if U.clock<p.nextAt or (p.started and not parked) then return end
-    if not p.aim and U.distance(at,j.spot)>100 then p.nextAt=U.clock+0.2 return end
+    if not p.aim and U.distance(at,j.pickup)>approach then p.nextAt=U.clock+0.2 return end
     p.nextAt=U.clock+0.05
     if not p.spot then
-        local spot,why=search(j,p,at)
-        if spot then
-            p.spot=spot
-            p.checkedAt,p.cleared=U.clock,false
-        elseif why~="pending" then
-            reject(j,p,why)
-        end
+        planStep(j,p,at)
         return
     end
     if Spawn.wait-p.waited<0.25 then return end
-    if U.distance(at,j.spot)>100 then
+    if U.distance(at,j.pickup)>approach then
         p.cleared=false
         p.nextAt=U.clock+0.2
         return

@@ -1,0 +1,27 @@
+import unittest
+from classify_wardrobe import appearance, JOBS
+
+
+def classify(garments, role="Retail staff", name="shopkeeper"):
+    return appearance(dict(role=role, model=name), dict(screen="everyday", garments=garments))
+
+
+class OutfitRules(unittest.TestCase):
+    def test_occupation_does_not_determine_suitability(self):
+        for role in ("Retail staff", "Office worker", "Vehicle operator", "Hotel staff"):
+            self.assertEqual(classify("Suit Jacket 2 | Dress Shirt 1 | Dress Pants 1",role),"business")
+            self.assertNotIn("Business",JOBS[classify("Jeans 1 | Casual Cap 1",role)])
+
+    def test_uniform_overrides_tailoring(self):
+        for item in ("Hi-Vis Vest", "Duty Shirt", "Medical Coat", "Life Vest", "Work Gloves", "Bow Tie"):
+            tag=classify(f"{item} 2 | Dress Shirt 7 | Dress Pants 2")
+            self.assertNotIn("Business",JOBS[tag])
+            self.assertNotIn("Nightlife",JOBS[tag])
+        flight=classify("Suit Jacket 1 | Tie 2 | Dress Shirt 1",name="airlineattendant")
+        self.assertEqual(JOBS[flight],["Airport transfer","Transport connection"])
+
+    def test_specific_clothing(self):
+        self.assertEqual(classify("Cocktail Dress 1 | Courts Shoes 2"),"evening")
+        self.assertEqual(classify("Sports Shorts 1 | Dress Shirt 1"),"sport")
+        self.assertEqual(classify("Dress Pants 3 | Polo T-Shirt 1 | Oxford Shoes 1","Bank teller"),"smart")
+        self.assertNotIn("Business",JOBS[classify("Blazer Jacket 1 | Jeans 1 | Slippers Shoes 1")])

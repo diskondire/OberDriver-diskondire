@@ -6,6 +6,11 @@ local U=require("rydeme/core/util")
 local config=require("rydeme/core/config").groups
 local M={}
 
+-- Dispatch and the last pre-creation check must agree on the pickup boundary.
+function M.pickupRange(kind)
+    return if kind=="Group" then config.approach else 150
+end
+
 local Pref=require("rydeme/storage/preferences")
 local Career=require("rydeme/career/career")
 function M.sharedAllowed(s)

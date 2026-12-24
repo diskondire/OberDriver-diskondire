@@ -1,0 +1,675 @@
+-- The normal booking, boarding, settlement and unload paths with a simulated F21 host.
+local pilot=require("rydeme/passengers/pilot")
+local config=require("rydeme/core/config")
+local profiles=require("rydeme/career/profiles")
+local cleanup=require("rydeme/passengers/cleanup")
+local helpers=loaded.vise_helpers
+local fare=loaded["rydeme/passengers/fare"]
+local previous=vise.native.call
+local trial=loaders["rydeme/pilot/phase3_01"]~=nil
+config.wardrobeTest34=trial
+local full=loaders["rydeme/pilot/phase_one_69"]~=nil
+config.wardrobePhaseOne=full
+local key=if full then "rydeme/pilot/phase_one_69" else "rydeme/pilot/phase1_01"
+local citySix=not full and loaders[key]~=nil
+if not loaders[key] then
+    loaders[key]=function()
+        local data={models={},allow={}}
+        for i=1,6 do
+            local hash=string.format("0xF00000000000000%d",i)
+            local look={screen="everyday",outfit=0xF0000001,pairs={hash,"0x1122334455667788",hash}}
+            local style=({"formal","business","casual","visitor","smart","evening"})[i]
+            table.insert(data.models,{model=hash,style=style,phase=1,preferred=look.outfit,looks={look}})
+            data.allow[hash]={[look.outfit]=true}
+        end
+        return data
+    end
+end
+local data=require(key)
+local phases={}
+if trial then
+    data={models={}}
+    for _,id in {"phase3_01","phase4_02"} do
+        for _,m in require("rydeme/pilot/"..id).models do
+            table.insert(data.models,m)
+            phases[m.model]=m.phase
+        end
+    end
+end
+local expected={}
+for _,m in data.models do expected[m.model]=m.looks[1] end
+local zero="0x0000000000000000"
+local player="player"
+local active,models,collections,items,world={},{},{},{},{}
+local n,nextPed,deleted,created,released,samples=0,0,0,0,0,0
+local mode,mission,velocity,cleared=nil,false,0,0
+local applied={}
+local function advance(dt) U.clock+=dt or 0.1 pilot.tick() end
+vise.time.clock=function() return U.clock end
+vise.gameui.mission_flag=function() return mission end
+vise.native.resolve=yes
+vise.native.handle_valid=function(h) return type(h)=="string" and #h==16 and h~=string.rep("\0",16) end
+helpers.current_vehicle=function(p)
+    if p==player then return cab end
+    return if world[p] then world[p].vehicle or (seatOf[p] and "cab") else nil
+end
+helpers.entity_coords=function(p)
+    return true,if world[p] and not seatOf[p] then world[p].x else x,0,0
+end
+local function remove(p)
+    vacate(p)
+    world[p]=nil
+    released+=1
+end
+fare.own=remove
+fare.release=remove
+fare.detach=function() cleared+=1 end
+loaded["rydeme/passengers/exit"].start=function(p,veh)
+    check(velocity<1 and veh=="cab" and world[p] and world[p].ours,"only stopped owned exit")
+    exits[p]=(exits[p] or 0)+1
+    if not waitAtExit then vacate(p) end
+end
+local function arrive(hash,px)
+    nextPed+=1
+    local handle=string.format("%016d",nextPed)
+    world[handle]={hash=hash,x=px,ours=true}
+    return handle
+end
+vise.native.call=function(name,sig,a,b,c,d,...)
+    if name=="STREAMING::IS_MODEL_A_PED" then return expected[a]~=nil
+    elseif name=="STREAMING::REQUEST_MODEL" then assert(not models[a]) models[a]=true
+    elseif name=="STREAMING::HAS_MODEL_LOADED" then return mode~="model timeout"
+    elseif name=="STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED" then assert(models[a]) models[a]=nil
+    elseif name=="VISE::_REQUEST_MODEL_OUTFIT" then
+        assert(models[a] and b==expected[a].outfit)
+        active[a]=true
+        return a:sub(3)
+    elseif name=="MISC::_RELEASE_OUTFIT_REQUEST" then
+        local hash="0x"..a
+        assert(active[hash])
+        active[hash]=nil
+    elseif name=="MISC::_HAS_OUTFIT_REQUEST_LOADED" then return mode~="stream timeout"
+    elseif name=="MISC::_REQUEST_OUTFIT_COLLECTION" then n+=1 collections[n]={} return n
+    elseif name=="MISC::_RELEASE_OUTFIT_COLLECTION" then assert(collections[a]) collections[a]=nil
+    elseif name=="MISC::_INSERT_OUTFIT_COLLECTION_ITEM" then
+        table.insert(collections[a],b)
+        return mode~="insert"
+    elseif name=="VISE::_LOAD_OUTFIT_COLLECTION" then return mode~="load"
+    elseif name=="MISC::_GET_APPEARANCE_OF_OUTFIT_COLLECTION" then return string.format("%016d",a)
+    elseif name=="MISC::_COPY_PED_OUTFIT_TO_COLLECTION" then
+        local w=assert(world[a])
+        w.checks+=1 samples+=1
+        if w.checks<=2 then
+            check(active[w.hash] and models[w.hash],"request held through two readbacks")
+            check(U.clock-applied[a]>=0.25*w.checks-0.00001,"timed readback")
+        else check(active[w.hash] and not models[w.hash],"only the outfit request stays loaded") end
+        local result=collections[b]
+        for i=#w.pairs,1,-1 do table.insert(result,w.pairs[i]) end
+        if mode=="mismatch"..w.checks then result[1]="0xABCDEF1234567890" end
+        if mode=="short" then table.remove(result) end
+        if mode=="extra" then table.insert(result,result[1]) end
+        return true
+    elseif name=="VISE::_GET_OUTFIT_COLLECTION_ITEM" then return collections[a][b+1] or zero
+    elseif name=="ITEMSETS::CREATE_ITEMSET" then assert(not items.open) items.open=true return 123
+    elseif name=="ITEMSETS::IS_ITEMSET_VALID" then return true
+    elseif name=="ITEMSETS::DESTROY_ITEMSET" then assert(items.open) table.clear(items)
+    elseif name=="ENTITY::_GET_ENTITIES_NEAR_POINT" then
+        for p,w in world do if math.abs(w.x-a)<d then table.insert(items,p) end end
+        return #items
+    elseif name=="ITEMSETS::GET_ITEMSET_SIZE" then return #items
+    elseif name=="ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET" then
+        -- NPC-Wardrobe F21 passes a zero-based index first and the item set second.
+        assert(items.open and b==123 and a>=0 and a<#items,"expected index, item set")
+        return a+1
+    elseif name=="MISC::_GET_PED_FROM_INDEXED_ITEM" then
+        if mode=="transient" then mode=nil return string.rep("\0",16) end
+        if mode=="invalid" then return nil end
+        return items[a]
+    elseif name=="VISE::_CREATE_PED" and expected[a] then
+        assert(active[a] and models[a])
+        if mode=="refused" then return 0 end
+        created+=1
+        if mode~="late" then
+            local p=arrive(a,b)
+            if mode=="ambiguous" then arrive(a,b) end
+            if mode=="occupied" then world[p].vehicle="other" end
+        end
+        return 1
+    elseif name=="ENTITY::DOES_ENTITY_EXIST" then return world[a]~=nil
+    elseif name=="ENTITY::GET_ENTITY_MODEL" and world[a] then return world[a].hash
+    elseif name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" then return world[a] and world[a].ours
+    elseif name=="ENTITY::IS_ENTITY_VISIBLE" then return world[a].visible==true
+    elseif name=="ENTITY::SET_ENTITY_VISIBLE" then
+        if b then check(world[a].checks==3,"no early visibility") end
+        world[a].visible=b
+    elseif name=="PED::IS_PED_IN_ANY_VEHICLE" then return helpers.current_vehicle(a)~=nil
+    elseif name=="ENTITY::GET_ENTITY_SPEED" then return velocity
+    elseif name=="INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED" then
+        local w=assert(world[a])
+        local parts=collections[tonumber(b)]
+        check(active[w.hash] and table.concat(parts)==table.concat(expected[w.hash].pairs),"ordered application")
+        w.pairs,w.checks,applied[a]=table.clone(parts),0,U.clock
+        return mode~="apply"
+    elseif name=="ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY" then return true
+    elseif name=="ENTITY::DELETE_ENTITY" then
+        local p=buffer.readstring(a,0,16)
+        assert(world[p] and world[p].ours and not helpers.current_vehicle(p))
+        deleted+=1 world[p]=nil
+    else return previous(name,sig,a,b,c,d,...) end
+end
+
+local function clean()
+    check(not next(active) and not next(models) and not next(collections) and not next(items),"no request leaks")
+end
+local function job()
+    return {ticket={id=71},cab=cab,spot=pickup,pickup=pickup,info={purpose="Standard"},phase="pickup",tries=0}
+end
+local function start(j)
+    return pilot.begin(j,function(q) return q.spot end,function() return 0 end)
+end
+local function poll(j)
+    for i=1,125 do
+        advance()
+        local handled,p=pilot.poll(j)
+        if not handled or p or j.phase~="find" then return p end
+    end
+    error("unbounded request")
+end
+local dev=profiles.dev
+config.wardrobePilot=false
+profiles.dev=yes
+check(not start(job()),"off switch blocks Developer")
+profiles.dev=dev
+config.wardrobePilot=true
+check(not start(job()),"ordinary profile unchanged")
+profiles.dev=yes
+if trial then profiles.cycle(12) end
+mission=true check(not start(job()),"mission guard") mission=false
+x=100
+local integrated=pilot
+for _,failure in {"model timeout","stream timeout","insert","load","refused","apply","short","extra",
+    "mismatch1","mismatch2","mismatch3"} do
+    -- Each case starts a new VM-equivalent provider. Failed models stay out for that session.
+    pilot=loaders["rydeme/passengers/pilot"]()
+    mode=failure
+    local j=job()
+    check(start(j),failure)
+    local failed=logs[#logs]:match("model=(0x%x+)")
+    check(not poll(j) and j.phase=="pickup" and not start(j),"bounded fallback "..failure)
+    check(not next(world),"no undressed ped "..failure)
+    pilot.reset(j)
+    for i=1,8 do
+        local nextJob=job()
+        check(start(nextJob) and failed and not logs[#logs]:find(failed,1,true),"failed look remains disabled")
+        pilot.cancel(nextJob)
+    end
+    clean()
+end
+pilot=integrated
+mode=nil
+local j=job()
+start(j) advance() pilot.poll(j)
+cab="other" advance() pilot.poll(j) cab="cab"
+check(j.phase=="pickup" and not pilot.poll(j),"vehicle change invalidates request")
+clean()
+j=job() start(j)
+for i=1,3 do advance() pilot.poll(j) end
+pilot.cancel(j)
+check(not pilot.poll(j),"stale callback ignored")
+clean()
+-- Exercise fallback through the actual passenger manager, including the original donor dress.
+-- Isolate the injected rejection so it cannot consume one of the Pool test's two riders.
+do
+    local isolated=loaders["rydeme/passengers/pilot"]()
+    loaded["rydeme/passengers/pilot"]=isolated
+    local manager=loaders["rydeme/passengers/manager"]()
+    loaded["rydeme/passengers/pilot"]=integrated
+    if citySix then
+        local unmatched=job()
+        unmatched.info.purpose="Nightlife"
+        unmatched.excludeModel=data.models[5].model
+        local before=created
+        check(manager.make_fare(unmatched) and unmatched.source=="donor" and created==before,
+            "no suitable style sends this booking straight to ordinary passenger selection")
+        manager.find_spawn(unmatched)
+        check(unmatched.phase=="wait" and not isolated.tracked(unmatched.fare),"ordinary fallback passenger ready")
+        table.clear(roster)
+        clean()
+    end
+    j=job()
+    mode="insert"
+    check(manager.make_fare(j) and j.phase=="find","normal acquisition boundary")
+    for i=1,15 do
+        U.clock+=0.1
+        isolated.tick()
+        manager.find_spawn(j)
+        if j.phase=="pickup" then break end
+    end
+    mode=nil
+    check(j.phase=="pickup" and manager.make_fare(j) and j.source=="donor","one bounded attempt then donor")
+    manager.find_spawn(j)
+    check(j.phase=="wait" and j.fare=="A" and not isolated.tracked(j.fare),"existing provider retained")
+    table.clear(roster)
+    clean()
+end
+
+j=job()
+start(j)
+for i=1,3 do advance() pilot.poll(j) end
+pilot.reset(j)
+check(j.phase=="pickup" and not pilot.poll(j),"pending save reload")
+clean()
+j=job() start(j)
+advance() pilot.poll(j)
+mission=true
+advance() pilot.poll(j)
+mission=false
+check(j.phase=="pickup" and not next(models),"mission interrupts streaming")
+clean()
+
+pilot=loaders["rydeme/passengers/pilot"]()
+local function acquire(j)
+    check(start(j),"pilot began")
+    j.fare=assert(poll(j))
+    check(active[world[j.fare].hash] and not next(models) and not next(collections) and not next(items),
+        "one request per rider, temporary resources released")
+    return j.fare
+end
+do
+    local saved=pilot
+    pilot=loaders["rydeme/passengers/pilot"]()
+    for _,case in {{"Group",160,true},{"Group",175,true},{"Group",175.1,false},
+                   {"Solo",150,true},{"Solo",150.1,false},{"Pool",150.1,false}} do
+        local one=job()
+        one.info.kind=case[1]
+        x=pickup.x+case[2]
+        local before=created
+        check(start(one),"distance request")
+        local rider=poll(one)
+        if case[3] then
+            check(rider and created==before+1,"create within pickup range")
+            if case[1]=="Group" then check(one.groupQueuedAt~=nil,"group creation timestamp") end
+            pilot.dismiss(rider)
+        else
+            check(not rider and created==before and one.phase=="pickup","distance fallback before create")
+            check(logs[#logs-1]:find("distance interrupted",1,true),"distance logged separately")
+        end
+        clean()
+    end
+    local delayed=job()
+    delayed.info.kind="Group"
+    x=pickup.x+180
+    check(start(delayed),"distance timeout request")
+    advance(5)
+    check(delayed.phase=="pickup" and logs[#logs-1]:find("distance interrupted",1,true),
+        "distance timeout has no model penalty")
+    clean()
+    x=100
+    pilot=saved
+end
+local p
+if trial then
+    local rules=require("rydeme/pilot/context")
+    check(not pilot.strict(),"unrestricted opt in")
+    profiles.cycle(12)
+    check(pilot.strict(),"strict default")
+    local pre=created
+    for i=1,5 do pilot.preload({info={purpose="Business"}}) end
+    check(created==pre and not next(active) and logs[#logs]:find("Wardrobe preload Business",1,true),
+        "prepare Business before pickup without streaming or selecting")
+    for _,purpose in {"Standard","Business","Nightlife","Shopping","Resort","Airport transfer","Leisure","Hospitality","Residential commute","Transport connection"} do
+        for _,kind in {"Solo","Group","Shared"} do
+            local ids={}
+            for n=1,(if kind=="Solo" then 1 else 3) do
+                local one=job()
+                one.info.purpose,one.info.kind=purpose,kind
+                one.excludeModel,one.otherModel=ids[1],ids[2]
+                local rider=acquire(one)
+                local hash=world[rider].hash
+                check(rules[hash].jobs[purpose] and not table.find(ids,hash),"strict "..kind.." "..purpose)
+                table.insert(ids,hash)
+                pilot.dismiss(rider)
+                clean()
+            end
+        end
+    end
+    do
+        local lead=job()
+        lead.info={purpose="Business",kind="Group",pax=3}
+        local before=created
+        check(start(lead),"group lead started")
+        for _=1,5 do advance(0.03) pilot.poll(lead) end
+        local count=0
+        for hash in active do count+=1 check(rules[hash].jobs.Business,"business preparation") end
+        check(count==3 and created==before,"three concurrent outfit requests before creation")
+        pilot.cancel(lead)
+        clean()
+        lead=job()
+        lead.info={purpose="Business",kind="Group",pax=3}
+        check(start(lead),"second group")
+        local passengers={assert(poll(lead))}
+        for _=1,24 do advance(0.03) end
+        check(created==before+1,"prepared companions remain unspawned")
+        for i=2,3 do
+            local member=job()
+            member.ticket,member.info,member.ordinal=lead.ticket,lead.info,i
+            member.excludeModel=world[passengers[1]].hash
+            if i==3 then member.otherModel=world[passengers[2]].hash end
+            check(start(member) and logs[#logs-1]:find("prepared handoff stage=create",1,true),"prepared companion handed off")
+            advance(0.03)
+            pilot.poll(member)
+            check(created==before+i,"only approved rider created")
+            passengers[i]=assert(poll(member))
+            pilot.cancel(member)
+        end
+        for _,ped in passengers do pilot.dismiss(ped) end
+        clean()
+    end
+    local business=job()
+    business.info.purpose="Business"
+    mode="refused"
+    check(start(business),"strict business request")
+    local refused=logs[#logs]:match("model=(0x%x+)")
+    check(rules[refused].jobs.Business and not poll(business),"business model refused")
+    mode=nil
+    local replacement=acquire(business)
+    check(world[replacement].hash~=refused and rules[world[replacement].hash].jobs.Business,
+        "only another business passenger can replace a failed business spawn")
+    pilot.dismiss(replacement)
+    clean()
+    local unknown=job()
+    unknown.info.purpose="Unmapped"
+    check(not require("rydeme/passengers/manager").make_fare(unknown),"no generic donor for unknown purpose")
+    profiles.cycle(12)
+    pilot=loaders["rydeme/passengers/pilot"]()
+end
+if full or trial then
+    local seen={}
+    local previousPhase=nil
+    for i=1,(if trial then 271 else 69) do
+        local one=job()
+        local rider=acquire(one)
+        local hash=world[rider].hash
+        check(not seen[hash] and expected[hash],"unique pilot draw")
+        if trial and i<=146 then
+            check(previousPhase~=phases[hash],"rotate phase while both have unused candidates")
+            previousPhase=phases[hash]
+        end
+        seen[hash]=true
+        check(pilot.reserve(rider,cab,1),"reservation")
+        seatOf[rider],occupants[1]=1,rider
+        check(pilot.confirm(one),"boarding")
+        advance(6)
+        check(pilot.watch(one) and pilot.confirm(one,true),"delayed and settlement checks")
+        vacate(rider) pilot.dismiss(rider)
+        clean()
+    end
+    for _,purpose in {"Business","Nightlife","Shopping","Resort","Airport transfer","Leisure","Hospitality","Residential commute","Transport connection"} do
+        local one=job()
+        one.info.purpose=purpose
+        local rider=acquire(one)
+        pilot.dismiss(rider)
+        clean()
+    end
+end
+if citySix then
+    for _,m in data.models do
+        local probe=job()
+        probe.info.purpose=({formal="Business",business="Business",casual="Shopping",visitor="Resort",evening="Nightlife"})[m.style]
+        for _,other in data.models do
+            if other~=m and (other.style==m.style or (probe.info.purpose=="Business" and (other.style=="formal" or other.style=="business")) or (m.style=="casual" and other.style=="visitor")) then
+                if probe.excludeModel then probe.otherModel=other.model else probe.excludeModel=other.model end
+            end
+        end
+        local rider=acquire(probe)
+        check(world[rider].hash==m.model,"context selection "..m.model)
+        pilot.dismiss(rider)
+        clean()
+    end
+    local one,two=job(),job()
+    one.info.purpose="Business"
+    one.excludeModel=data.models[4].model
+    two.ticket=one.ticket
+    p=acquire(one)
+    check(world[p].hash==data.models[2].model,"formal control")
+    check(pilot.reserve(p,cab,1) and not pilot.confirm(one),"reservation alone is insufficient")
+    seatOf[p],occupants[1]=1,p
+    check(pilot.confirm(one),"solo boarded")
+    local count=samples
+    advance(1)
+    check(pilot.confirm(one) and samples==count,"route selection does not duplicate boarding snapshot")
+    advance(6)
+    check(pilot.watch(one) and samples==count+1,"solo in-ride match")
+    for i=1,48 do
+        advance(5)
+        check(pilot.watch(one) and samples==count+1,"no recurring full reads in Basic")
+    end
+    pilot.recheck()
+    check(pilot.watch(one) and samples==count+2,"world jump revalidates outfit")
+    check(pilot.watch(one) and samples==count+2,"jump consumed once")
+    mode="mismatch7"
+    check(not pilot.confirm(one,true) and samples==count+3,"settlement always takes fresh sample")
+    mode=nil
+    two.info.purpose="Business"
+    two.excludeModel=one.excludeModel
+    check(not start(two),"failed formal look remains excluded")
+    vacate(p) pilot.dismiss(p)
+    check(not pilot.tracked(p) and not next(world),"solo dismissal")
+    clean()
+    pilot=loaders["rydeme/passengers/pilot"]()
+    local value=profiles.value
+    profiles.value=function(index) return if index==11 then "Detailed" else value(index) end
+    one=job()
+    p=acquire(one)
+    check(pilot.reserve(p,cab,1),"detailed reservation")
+    seatOf[p],occupants[1]=1,p
+    check(pilot.confirm(one),"detailed boarding")
+    count=samples
+    for i=1,3 do
+        advance(5)
+        check(pilot.watch(one) and samples==count+i,"detailed interval")
+    end
+    mode="mismatch8"
+    advance(5)
+    check(not pilot.watch(one),"detailed late mismatch detected")
+    mode=nil
+    vacate(p) pilot.dismiss(p)
+    profiles.value=value
+    clean()
+else
+    -- Two independent requests, no duplicate seats even if the engine reports both free.
+    local one,two=job(),job()
+    two.ticket=one.ticket
+    local q
+    p,q=acquire(one),acquire(two)
+    one.first=q
+    check(world[p].hash~=world[q].hash and pilot.reserve(p,cab,1) and not pilot.reserve(q,cab,1),"one seat per rider")
+    check(pilot.reserve(q,cab,2) and not pilot.confirm(one),"reserved is not occupied")
+    seatOf[p],seatOf[q],occupants[1],occupants[2]=1,2,p,q
+    check(pilot.confirm(one),"confirmed pair")
+    local stale=table.clone(one)
+    stale.ticket={id=one.ticket.id}
+    check(not pilot.confirm(stale) and not pilot.watch(stale),"same number, stale ticket")
+    world[q].vehicle="other"
+    check(not pilot.confirm(one),"wrong vehicle")
+    world[q].vehicle=nil
+    occupants[2]="unrelated"
+    check(not pilot.watch(one),"seat stolen")
+    occupants[2]=q
+    mode="mismatch5"
+    advance(6)
+    check(not pilot.watch(one),"ride recheck mismatch")
+    check(not start(job()),"mismatch routes next pickup to existing provider")
+    mode=nil
+    velocity=9
+    pilot.dismiss(p) pilot.dismiss(q)
+    check(not exits[p] and not exits[q],"no moving exit")
+    velocity=0 waitAtExit=true
+    for i=1,6 do advance(3.1) end
+    check(exits[p]==3 and exits[q]==3 and pilot.tracked(p) and pilot.tracked(q),"bounded failed exit, no release")
+    vacate(p) vacate(q) advance(0.3)
+    check(not pilot.tracked(p) and not pilot.tracked(q) and not next(world),"confirmed dismissal")
+    waitAtExit=false
+    pilot=loaders["rydeme/passengers/pilot"]()
+    one,two=job(),job()
+    two.ticket=one.ticket
+    p,q=acquire(one),acquire(two)
+    one.first=q
+    pilot.reset(one)
+    check(not cleanup.hasOwners() and not one.fare and not one.first,"all owners cleared on shared reload")
+    world[p],world[q]=nil,nil
+    clean()
+end
+pilot=loaders["rydeme/passengers/pilot"]()
+j=job() p=acquire(j)
+world[p].ours=false
+local detachedBefore=cleared
+check(not pilot.watch(j) and pilot.dismiss(p) and world[p] and cleared==detachedBefore+1,"no action after ownership loss")
+world[p]=nil
+j=job() p=acquire(j)
+pilot.reset(j)
+check(not j.fare and not pilot.tracked(p) and world[p],"reload forgets recycled handles")
+world[p]=nil clean()
+
+-- An actual two-stop RydePool booking through the entry point, no early credit.
+pilot=integrated
+if not citySix then
+    if trial then profiles.cycle(12) end
+    local firstLog=#logs+1
+    profiles.dev=dev
+    config.groups.weights.Economy={0,0,100}
+    ready() profiles.dev=yes take()
+    x=100
+    loaded["rydeme/passengers/boarding"].side_of=function(_,ped)
+        return if Ride.trip().first then "left" else "right",true
+    end
+    runUntil(function() return Ride.trip() and Ride.trip().first end,"pilot Pool first",65)
+    for i=200,600,100 do x=i frame() end
+    runUntil(function() return Ride.trip() and Ride.trip().phase=="ride" end,"pilot Pool second",65)
+    local trip=assert(Ride.trip())
+    local poolPhases={phases[world[trip.first].hash],phases[world[trip.fare].hash]}
+    check(credits==0 and pilot.tracked(trip.first) and pilot.tracked(trip.fare) and Group.together(trip),"Pool boarding")
+    local before=samples
+    local timingStart=#logs+1
+    local originalClock=vise.time.clock
+    local simulatedTime=U.clock
+    vise.time.clock=function() return simulatedTime end
+    for i=1,55 do simulatedTime+=0.1 frame() end
+    vise.time.clock=originalClock
+    check(samples>=before+2,"in-ride readbacks")
+    local gaps=0
+    for i=timingStart,#logs do
+        if logs[i]:find("tick gap #"..trip.ticket.id.." ",1,true) then
+            gaps+=1
+            check(logs[i]:find("between_ms=",1,true) and logs[i]:find("prior_ms=",1,true),"gap timing fields")
+        end
+    end
+    check(gaps>0 and gaps<=6,"rate limited Developer timing on simulated 100ms frames")
+    for i=700,2100,100 do x=i frame() end
+    frame()
+    check(credits==0 and trip.record.closed and trip.record.row.total>0 and not Ride.on_ride() and not next(world),
+        "simulated Developer settlement and both exits without cash")
+    for rider=1,2 do
+        local tag=(if trial then "Phase "..poolPhases[rider].." #" elseif full then "Phase 1 #" else "City Six #")..trip.ticket.id.." rider="..rider.." "
+        local order={" queued "," created "," applied "," first matched "," second matched "," retained matched ",
+            " max_poll_gap_ms="," seat verified "," in-ride match"," outfit request released"," exit confirmed "}
+        local wanted=1
+        for i=firstLog,#logs do
+            if logs[i]:find(tag,1,true) and logs[i]:find(order[wanted],1,true) then
+                wanted+=1
+                if wanted>#order then break end
+            end
+        end
+        check(wanted>#order,"independent rider evidence "..rider.." missing stage "..wanted)
+    end
+    clean()
+end
+
+-- No handle can be inferred from other occupants or an ambiguous scan.
+x=100
+if trial then
+    local saved=pilot
+    pilot=loaders["rydeme/passengers/pilot"]()
+    check(pilot.strict(),"late recovery uses strict rules")
+    local function delayed()
+        local one=job()
+        one.info.purpose="Business"
+        mode="late"
+        local before=created
+        check(start(one),"begin late arrival")
+        for i=1,30 do
+            advance()
+            pilot.poll(one)
+            if created>before then break end
+        end
+        check(created==before+1,"one queued creation")
+        local hash=next(active)
+        for i=1,44 do advance() pilot.poll(one) end
+        check(active[hash] and one.phase=="find","still observing after four seconds")
+        return one,hash
+    end
+    local one,hash=delayed()
+    local handle=arrive(hash,100)
+    check(poll(one)==handle,"verified arrival within grace")
+    pilot.dismiss(handle)
+    clean()
+    one,hash=delayed()
+    for i=1,18 do advance() pilot.poll(one) end
+    check(one.phase=="pickup" and pilot.blocked(hash),"timeout in quarantine")
+    mode=nil
+    local replacement=acquire(one)
+    check(world[replacement].hash~=hash,"different replacement model")
+    local late=arrive(hash,100)
+    advance(0.25)
+    check(world[replacement] and not world[late],"only late arrival removed")
+    pilot.dismiss(replacement)
+    clean()
+    one,hash=delayed()
+    for i=1,62 do advance() pilot.poll(one) end
+    check(pilot.blocked(hash) and not pilot.blocked("other"),"missing model stays isolated")
+    mode=nil
+    replacement=acquire(one)
+    check(world[replacement].hash~=hash,"unrelated model survives empty timeout")
+    pilot.dismiss(replacement)
+    clean()
+    pilot=saved
+end
+local priorCreates=created
+mode="transient"
+j=job()
+local recovered=acquire(j)
+check(created==priorCreates+1 and not mode and world[recovered].checks==3,"retry whole scan without duplicate creation")
+pilot.dismiss(recovered)
+clean()
+local savedPilot=pilot
+pilot=loaders["rydeme/passengers/pilot"]()
+mode="invalid"
+j=job()
+check(start(j) and not poll(j) and not start(job()),"persistent invalid handle fails closed")
+clean()
+table.clear(world)
+pilot=savedPilot
+local prior=deleted
+mode="occupied"
+j=job() start(j)
+for i=1,15 do advance() pilot.poll(j) end
+pilot.cancel(j)
+check(deleted==prior,"no occupied deletion")
+pilot.reset(j) table.clear(world)
+mode="late"
+j=job() start(j)
+for i=1,15 do advance() pilot.poll(j) end
+local hash=next(active)
+pilot.cancel(j)
+check(pilot.blocked("unrelated"),"no overlapping donor while waiting for arrival")
+arrive(hash,100)
+advance(0.2)
+check(not pilot.poll(j) and not next(world),"late creation cleaned without adoption")
+mode="ambiguous"
+j=job() start(j)
+prior=deleted
+check(not poll(j) and deleted==prior and next(world),"ambiguous arrival untouched")
+clean()
+check(not start(job()),"unconfirmed cleanup blocks another pilot")
+unload("test")
+print(if trial then "Phase 3/4 checks" elseif full then "Phase 1 checks" else "City Six checks",checks,"readbacks",samples)

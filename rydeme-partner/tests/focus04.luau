@@ -214,6 +214,9 @@ press("RB","Fuel & repair")
 local career=require("rydeme/career/career")
 local wanted=2
 require("vise_helpers").get_wanted_level=function() return true,wanted end
+check(P.dev() and not career.poll(true) and not career.status(),"Developer bypasses wanted gate")
+-- Exercise the timed safety screen on a regular driver.
+P.select(1) career.switch(3)
 career.poll(true)
 press("select","Wanted level active")
 check(lines["No countdown yet"] and not lines["TIME REMAINING"],"no premature timer")
@@ -227,6 +230,7 @@ press(38,"Safety cooldown")
 for i=1,61 do frame(1) end
 press(38,"Dispatch available")
 press("back","Fuel & repair")
+P.select(3) career.switch(1)
 -- Browse the three-row Activity pages and inspect the selected receipt.
 local journal=require("rydeme/notifications/journal")
 local read,count=journal.read,journal.count

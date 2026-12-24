@@ -70,6 +70,7 @@ local function inspect()
     return Cabs.inspect(cab)
 end
 check(inspect().free==3,"open car with verified doors")
+check(Cabs.frontReach(cab)==1 and Cabs.frontReach("other")==nil,"lateral measurement belongs to this cab")
 visitor=1
 check(Cabs.inspect(cab).free==2 and probes==1,"only geometry cached")
 visitor=nil missing=0xE179BCEE
