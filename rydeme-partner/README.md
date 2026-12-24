@@ -172,7 +172,7 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.2 · Windows · GTA VI 1.0.2.1 · VISE 0.9.7**. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. Build the installer or manual ZIP before deploying. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
+**0.5.2 · Windows · GTA VI 1.0.2.1 · VISE 0.9.7**. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. For routine development deployment, follow the [local testing handoff](../docs/ai/local-codex-handoff.md#direct-development-deployment); the installer and ZIP procedures below apply to release builds. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
 
 **Developer shifts** continue between bookings. Select Developer, set your test options and choose **Home > Go online** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Go offline** on Home. Test earnings remain simulated.
 
@@ -195,6 +195,8 @@ The installer maps [source modules](scripts/rydeme/lib/) to `scripts/lib/rydeme/
 Use the managed installer to upgrade from dev.8 or dev.9. For dev.7 or earlier, use the same installer. It checks the previous installation, retires 55 flat modules and records their original paths for rollback. A ZIP overlay leaves old files behind. If the installer reports unmanaged modules, keep a backup and repair the previous installation before retrying.
 
 ### Install and recover
+
+The following steps describe managed release-package installation and recovery, not the default direct development workflow.
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
 2. From this directory run `python tools/package_combined.py` if building locally. Open `dist/RydeME-Partner-0.5.2.py`. Use **F** to select the game root if needed. Run **2** to verify the previous install, **1** to install, then **2** again. Reopen the installer for each choice. Stop on conflicts or edited scripts. The installer requires existing VISE helpers and leaves the shared libraries alone.

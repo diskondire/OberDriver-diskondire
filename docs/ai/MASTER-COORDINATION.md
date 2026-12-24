@@ -18,11 +18,21 @@ The latest explicit owner decision takes precedence. Record approved changes in 
 | Planning/Product | Current requirements, decisions, scope and priorities |
 | UI Design | Approved layouts, assets, interaction states and implementation handoff |
 | VISE Compatibility | Version-specific API feasibility, limitations and native evidence |
-| Development | Implementation, tests, data compatibility and private installer |
+| Development | Implementation, tests, safe direct development deployment and data compatibility |
 | GitHub/Release | Integration, documented provenance, authorized release packages |
 | Trello | Individual feature cards, acceptance checklists and execution status |
 
-Assign one active implementation owner per affected file or tightly coupled change. Check actual working branches before editing; do not reset or overwrite unrelated work. Record the exact branch, commit and runtime version, rather than inferring the build from the branch name. Use a separate branch for isolated experiments. Keep development test packages private. The approved stable ZIP includes both the Python installer and manual files. No new release, tag or gameplay scope is authorized by this document.
+Assign one active implementation owner per affected file or tightly coupled change. Check actual working branches before editing; do not reset or overwrite unrelated work. Record the exact branch, commit and runtime version, rather than inferring the build from the branch name. Use a separate branch for isolated experiments. Generate distribution packages only for release builds by default. The approved stable ZIP includes both the Python installer and manual files. No new release, tag or gameplay scope is authorized by this document.
+
+## Default development and release workflow
+
+Owner decision (24 December 2026): this workflow applies to all future development unless the owner explicitly overrides it for a task.
+
+- **Development builds:** implement changes, run offline regression tests, then automatically deploy the verified changed runtime files directly to the owner's local game when local access is available and deployment is safe. Skip Python installer generation, ZIP packaging and clean rebuilds. Preserve settings, saves and existing user data.
+- **Release builds only:** perform clean rebuilds, generate the installer and ZIP with manual drag-and-drop files, and verify packages, checksums, installation and rollback before authorized publication.
+- Direct deployment must preserve the verified rollback baseline, respect the installed VISE version and source-to-runtime module mapping, and avoid unrelated files. Follow the [local testing handoff](local-codex-handoff.md) for safeguards. Never claim installation or native gameplay verification without evidence.
+- An explicit offline-only/no-deployment request overrides automatic installation. Do not launch the game unless separately requested. If tests fail, local access is unavailable, files conflict or safe rollback cannot be established, stop deployment and report the blocker.
+- This workflow does not itself authorize a release, a merge or changes to gameplay requirements.
 
 ## Evidence and handoffs
 
