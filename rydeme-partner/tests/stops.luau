@@ -40,7 +40,9 @@ local function start(pool,stops,partial,twoSeats)
     if twoSeats then Group.capacity=function(car) return math.min(2,capacity(car)) end end
     ready()
     local o=Offer.peek()
-    check(#o.info.drops==n and o.words:find("Drop 2") and o.info.distanceBonus==Pay.distanceBonus(if n==3 then 5200 else 3600,1,1),"offer stops and bonus")
+    -- Developer can draw RydeLite even when the story driver disabled it.
+    local rate=if o.info.rideId=="Saver" then 0.85 else 1
+    check(#o.info.drops==n and o.words:find("Drop 2") and o.info.distanceBonus==Pay.distanceBonus(if n==3 then 5200 else 3600,rate,1),"offer stops and bonus")
     open() frame() check(lines["Drop 1/"..n],"phone route") close()
     take()
     Group.capacity=capacity
@@ -123,6 +125,6 @@ back() back() back() close()
 local savedWrites=writes
 j=start(false,3)
 for _,stop in {2100,3700,5300} do drive(stop) frame() end
-check(not Ride.on_ride() and j.record.row.distanceBonus==5 and j.record.row.completedStops==3,"simulated stops")
+check(not Ride.on_ride() and j.record.row.distanceBonus==(if j.ticket.name=="Saver" then 4 else 5) and j.record.row.completedStops==3,"simulated stops")
 check(credits==before and writes==savedWrites and Journal.messages[1].body:find("No payout"),"no cash or persistence")
 print("Multi-stop and distance checks",checks)

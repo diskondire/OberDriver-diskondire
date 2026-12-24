@@ -46,3 +46,28 @@ check(failed==2,"interrupted extension cases")
 cfg.chance=0
 check(not run(plan("Group")).chain and not run(plan("Shared")).chain,"common drops retained")
 print("Extra stops G2/G3/Pool, peak concurrent routes",two,three,pool,peakLive)
+
+-- Matched first destinations and wishes. Include failed searches. Report
+-- route-planning overhead separately from the supplied-route trip benchmark.
+for _,chance in {0,1/3,1} do
+    cfg.chance=chance
+    local samples,extra,probes,ticks,sum={},0,0,0,0
+    for i=1,300 do
+        math.randomseed(54000+i)
+        local from=if i%4==0 then sparse else dense
+        local kind=if i%2==0 then "Group" else "Shared"
+        local start=os.clock()
+        local p=C.new(from,8,true,kind,500,7000,1800)
+        p.maxRide,p.stopSeats=7000,3
+        run(p)
+        local elapsed=(os.clock()-start)*1000
+        table.insert(samples,elapsed)
+        sum+=elapsed
+        probes+=p.probes
+        ticks+=p.ticks
+        if p.chain then extra+=1 end
+    end
+    table.sort(samples)
+    print(string.format("Extension %.2f: %d/300 chains, planning ms mean %.3f p95 %.3f peak %.3f, probes %.2f ticks %.2f",
+        chance,extra,sum/300,samples[285],samples[300],probes/300,ticks/300))
+end
