@@ -510,7 +510,7 @@ local function dashboard(a:number)
             elseif row.on then "Enabled" else "Available"
         local w=Phone.line(261,y+133,state,"regular",20,if row.why then GREY else GREEN,a)
         local rate=string.format(if row.name=="Saver" then "%.2f" else "%.1f",row.rate)
-        local suffix=if Phone.supports("×","regular") then "× fare" else "x fare"
+        local suffix=if Phone.supports("Ãƒâ€”","regular") then "Ãƒâ€” fare" else "x fare"
         Phone.line(274+w,y+133,rate..suffix,"regular",20,GREY,a)
         if row.why then
             if not Phone.menu("lock",578,y+72,35,35,GREY,a) then label(564,y+90,"Lock",22,65,GREY,a) end
@@ -703,16 +703,30 @@ local function requestCard(info,remaining,a)
     Phone.rect(LEFT,207,610,6,CARD,a)
     Phone.rect(LEFT,207,610*math.clamp(remaining/math.max(1,Config.window),0,1),6,timer,a)
     panel(231,204,"panel",a)
-    local accent=if info.rideId=="Saver" then GREEN elseif info.rideId=="Economy" then {55,116,236} else LILAC
-    glyph("car",91,283,52,accent,a)
-    label(134,266,if info.rideId then Config.rideName(info.rideId) else info.title,33,286,WHITE,a)
+    local accent=if info.rideId=="Saver" then {143,191,131} elseif info.rideId=="Economy" then {104,159,239} else LILAC
+    Phone.rect(LEFT,250,5,166,accent,a)
+    glyph("car",91,265,38,accent,a)
+    label(122,265,if info.rideId then Config.rideName(info.rideId) else info.title,29,252,accent,a)
     local n=info.pax or 1
-    label(134,304,if info.via then "RydePool, "..n.." riders" elseif n>1 then "Group of "..n else "Solo, 1 rider",23,280,GREY,a)
-    label(134,339,info.purpose or "",23,280,GREY,a)
-    right(267,"Estimated fare",22,200,GREY,a)
-    right(319,info.amount or "--",46,196,GREEN,a)
-    Phone.rect(64,367,560,2,PILL,a)
-    label(65,401,info.note or (if info.test then "Test booking / No payout" elseif Pref.values.journey then "Trip bonus up to 10%" else "Standard fare"),23,559,if info.test then GOLD else GREEN,a)
+    right(265,if info.via then "RydePool, "..n.." riders" elseif n>1 then "Group of "..n else "Solo, 1 rider",23,244,GREY,a)
+    local note=info.note or ""
+    local test=info.test or string.sub(note,1,16)=="TEST / No payout"
+    if test then note=string.gsub(note,"^TEST / No payout */? *","") end
+    local footer=test or #note>24
+    local y=if footer then 311 else 329
+    label(70,y,"Estimated fare",22,222,GREY,a)
+    label(68,y+50,info.amount or "--",58,225,WHITE,a)
+    right(y+12,info.purpose or "",23,312,GREY,a)
+    if #note<=24 then right(y+53,note,23,318,GOLD,a) end
+    if footer then
+        Phone.rect(65,393,560,2,PILL,a)
+        local text=if test then (if #note>24 then "No payout" else "Test booking / No payout") else ""
+        if #note>24 then
+            local compact=string.gsub(note,"Distance up to","Dist. up to")
+            text..=(if test then " / " else "")..compact
+        end
+        label(68,414,text,21,555,GOLD,a)
+    end
     local drops=info.drops or {{name=info.destination,km=info.far}}
     local pickups=if info.via3 then 3 elseif info.via then 2 else 1
     local total=pickups+#drops
@@ -723,8 +737,8 @@ local function requestCard(info,remaining,a)
     Phone.rect(84,515+step/2,3,step*(total-1),PILL,a)
     local function point(i,kind,name,km)
         local y=515+(i-0.5)*step
-        Phone.round_rect(67,y-18,36,36,18,if i<=pickups then LILAC else TYPE_GREEN,a)
-        label(78,y,tostring(i),22,22,WHITE,a)
+        Phone.round_rect(67,y-18,36,36,18,if i<=pickups then LILAC else accent,a)
+        label(78,y,tostring(i),22,22,{17,17,28},a)
         if total>=5 then
             label(119,y,kind,19,112,GREY,a)
             label(237,y,name,24,281,WHITE,a)
@@ -746,7 +760,7 @@ local function requestCard(info,remaining,a)
     right(907,Stats.rating(),24,94,WHITE,a)
     local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
     label(64,958,"Dispatch & protection",22,255,GREY,a)
-    right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s" else " / No protection"),22,298,WHITE,a)
+    right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s grace" else " / No protection"),22,298,if grace>0 then GREEN else WHITE,a)
     Phone.menu(if second then "selected" else "panel",40,1009,251,82,nil,a)
     Phone.menu(if second then "panel" else "primary",305,1009,345,82,nil,a)
     label(111,1050,"Decline",28,165,RED,a)

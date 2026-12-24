@@ -2,7 +2,9 @@
 local Profiles=require("rydeme/career/profiles")
 local Cabs = require("rydeme/vehicles/cabs")
 local Config = require("rydeme/core/config")
-local DB = require("rydeme/vehicles/vehicle_db")
+local Catalogue = require("rydeme/vehicles/vehicle_db")
+local DB = Catalogue.eligibility
+local Text = require("rydeme/ui/text")
 local U = require("rydeme/core/util")
 local Condition = require("rydeme/driving/condition")
 local Stats = require("rydeme/storage/stats")
@@ -42,6 +44,62 @@ local road: { [number]: boolean } = {
     [7]=true, [9]=true, [12]=true, [17]=true, [29]=true,
 }
 
+local categories: {[number]:string} = {
+    [0]="Compact car", [1]="Sedan", [2]="SUV", [3]="Coupe", [4]="Muscle car",
+    [5]="Sports classic", [6]="Sports car", [7]="Supercar", [8]="Motorcycle",
+    [9]="Off-road vehicle", [10]="Industrial vehicle", [11]="Utility vehicle",
+    [12]="Van", [13]="Bicycle", [14]="Boat", [15]="Helicopter", [16]="Plane",
+    [17]="Service vehicle", [18]="Emergency vehicle", [19]="Military vehicle",
+    [20]="Commercial vehicle", [21]="Train", [29]="Pickup truck",
+}
+local cache: {[string]:string} = {}
+local cached=0
+-- The phone renders one to three byte UTF-8. Reject malformed or truncated labels.
+local function readable(text:string):boolean
+    local i=1
+    while i<=#text do
+        local b=string.byte(text,i)
+        if b<0x80 then i+=1 continue end
+        if b<0xC2 or b>0xEF then return false end
+        local c=string.byte(text,i+1)
+        if not c or c<0x80 or c>0xBF or (b==0xE0 and c<0xA0) or (b==0xED and c>=0xA0) then return false end
+        if b>=0xE0 then
+            local d=string.byte(text,i+2)
+            if not d or d<0x80 or d>0xBF then return false end
+            i+=1
+        end
+        i+=2
+    end
+    return true
+end
+local function nativeName(key:string):string?
+    local ok,id=U.call("VEHICLE::GET_DISPLAY_NAME_FROM_VEHICLE_MODEL","u64->u32",key)
+    if not ok or type(id)~="number" or id%1~=0 or id<=0 or id>=0xFFFFFFFF then return nil end
+    local read,label=pcall(Text.words_of,id)
+    if not read or type(label)~="string" or #label>96 or label:find("%c") or label:find("~")
+        or label:find("�") or not readable(label) then return nil end
+    local value=label:match("^%s*(.-)%s*$") or ""
+    local upper=value:upper()
+    if value=="" or upper=="NULL" or upper=="UNKNOWN" or upper=="NOT FOUND"
+        or upper:find("^PROG_VEHICLES_") or upper:find("^0X%x+$") or upper:find("^CLASS %d+$")
+        or tonumber(value) then return nil end
+    return value
+end
+
+local function displayName(v:any,key:string):string
+    if not v.model and not v.class then return if v.reason=="Vehicle data unavailable" then "Unknown vehicle" else "No vehicle" end
+    if #key==18 and key:match("^0x%x+$") and key~="0x0000000000000000" and key~="0xFFFFFFFFFFFFFFFF" then -- vise-validate: ignore
+        if not cache[key] then
+            if cached>=512 then table.clear(cache) cached=0 end
+            local record=DB[key]
+            cache[key]=nativeName(key) or (record and record.name) or Catalogue.names[key] or ""
+            cached+=1
+        end
+        if cache[key]~="" then return cache[key] end
+    end
+    return if v.bike then "Motorcycle" else categories[v.class] or "Unknown vehicle"
+end
+
 function M.classify(v: any): any
     local disabled=slots[Profiles.id]
     local key = "0x" .. string.upper(string.gsub(tostring(v.model), "^0[xX]", ""))
@@ -57,7 +115,7 @@ function M.classify(v: any): any
         elseif not v.bike and v.doors < 2 then reason = "No passenger door"
         elseif v.free < 1 then reason = "No accessible free seat" end
     end
-    local result: any = { name = if record then record.name elseif v.class == 29 then "Pickup truck" elseif v.model then "Class " .. tostring(v.class) else "No vehicle",
+    local result: any = { name = displayName(v,key),
         model = v.model, usable = v.usable, rank = "Unavailable", reason = reason, rows = {}, enabled = {} }
     for i, item in Config.services do
         local name = item.name

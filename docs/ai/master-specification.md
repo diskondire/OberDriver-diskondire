@@ -10,6 +10,14 @@ Use this file for current decisions across development, UI, planning, compatibil
 - [Driving and messages](../../rydeme-partner/releases/v0.5.1/) — v0.5.1 added simultaneous routes, seat checks, rolling pickups, passenger messages and supplementary driver snapshots. Offers stay in the app and require a driver response.
 - [Showcases](../../README.md#gameplay-showcase) — The v0.4 previews are historical. Use footage from the build being promoted for future videos.
 
+## Current development build
+
+**0.5.5-dev.5** on `feature/v0.5.5-passenger-immersion` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
+
+- Prioritize safe direct matches, then related styles, then generic civilians. Compare available models near the pickup, driver and held donors. Ride Type influences selection within a tier. Of 417 models, 329 have style labels, 50 remain unknown and 38 are excluded. Preserve search bounds, group diversity, fallback and dispatch rules. Keep inferred outfit hints separate from live verification.
+- Prefer localized vehicle labels, then catalogue names and readable category fallbacks. Identification must not alter eligibility, seat checks or XL approval.
+- Offer opt-in mid-journey conversation through the existing speech queue. Suppress it during phone use, prompts, unsafe driving, boarding and exits. Keep the 27 existing INI keys intact. Retry temporary playback blocks every three seconds within the conversation window. Use the normal 30-55% opening threshold and 70% cutoff on eligible car trips of at least 1 km direct distance. Skip the next eligible ride after accepted playback. Keep normal passenger phone use.
+
 ## Current stable build
 
 **0.5.4** is the stable release targeting GTA VI 1.0.2.1 and VISE 0.9.8. Keep slot 0 for the player and use only a free job slot. Keep all storage identities, preferences, service weights, supplements and Developer isolation unchanged.

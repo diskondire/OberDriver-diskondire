@@ -1,7 +1,15 @@
 -- Opt-in only. Trace the final fixture's native boundary and each simulated frame.
 local traceRows={}
+local nameReads={}
 local originalNative,originalFrame=vise.native.call,frame
 vise.native.call=function(name,sig,...)
+    -- Check the new read separately to preserve all 11 passenger trace oracles.
+    if name=="VEHICLE::GET_DISPLAY_NAME_FROM_VEHICLE_MODEL" then
+        local key=...
+        assert(sig=="u64->u32" and select("#",...)==1 and not nameReads[key],"unexpected vehicle name lookup")
+        nameReads[key]=true
+        return originalNative(name,sig,...)
+    end
     if string.match(name,"^PED::") or string.match(name,"^TASK::") or string.match(name,"^ENTITY::")
         or string.match(name,"^VEHICLE::") or string.match(name,"^MOBILE::") or string.find(name,"OUTFIT")
         or name=="VISE::_CREATE_PED" or name=="VISE::_ADD_CASH" then

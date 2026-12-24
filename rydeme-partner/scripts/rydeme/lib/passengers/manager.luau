@@ -3,6 +3,7 @@
 -- As in dev.1, VISE queues creation and the subsequent model scan is heuristic.
 local Group = require("rydeme/dispatch/group")
 local H = require("vise_helpers")
+local Passers = require("rydeme/passengers/passers")
 local Peds = require("rydeme/passengers/peds")
 local Cabs = require("rydeme/vehicles/cabs")
 local Board = require("rydeme/passengers/boarding")
@@ -140,17 +141,19 @@ end
 function M.make_fare(j: Job): boolean
     local began=vise.time.clock()
     local spot = j.spot :: Point
-    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
-    if source == nil then
+    local source,rank = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info,j.otherModel)
+    if not source or (rank and rank>1) then
         local ped = H.player_ped()
         local here = if ped ~= nil then position(ped) else nil
         if here ~= nil and distance(here,spot)>5 then
-            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
+            local nearby,otherRank = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info,j.otherModel)
+            if nearby and (not source or otherRank<rank) then source,rank=nearby,otherRank end
         end
     end
-    if source == nil then
-        source = Donor.get(j.excludeModel,j.otherModel)
-        if source ~= nil then
+    if not source or (rank and rank>1) then
+        local held,heldRank=Donor.get(j.excludeModel,j.otherModel,j.info)
+        if held and (not source or heldRank<rank) then
+            source,rank=held,heldRank
             log("outfit from the donor held on the way")
         end
     end
@@ -188,6 +191,9 @@ function M.make_fare(j: Job): boolean
             j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), j.tries+1,
             (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
         if okc and queued == 1 then
+            log(string.format("passenger selection #%d purpose=%s style=%s match=%s",j.ticket.id,
+                (j.info and j.info.purpose) or "Standard",Passers[model] or "unknown",
+                if not rank then "unknown" elseif rank<2 then "direct" elseif rank<3 then "related" elseif rank<4 then "generic" else "reuse"))
             j.spawnQueuedAt = returned
             j.model = model
             j.phase = "find"

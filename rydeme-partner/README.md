@@ -1,12 +1,16 @@
-# RydeME Partner v0.5.4
+# RydeME Partner v0.5.5-dev.5
+
+This development build adds contextual passenger selection, vehicle names and optional conversation. To enable conversation, go offline and open **Settings → Configuration → Passenger conversation**. It starts off. See [offline results and integration status](../docs/testing/0.5.5-dev1-evidence.md).
+
+## Integrated v0.5.4 changes
 
 The incoming booking HUD wraps long names across two lines. On crowded offers it counts intermediate pickups and drops. The phone still lists the complete route.
 
 In Activity → Rides, select a receipt and choose **View ride performance**. Back returns to the same receipt. [Performance checks](../docs/testing/0.5.4-dev6-evidence.md) and [RydePool controls](../docs/testing/0.5.4-dev5-evidence.md). See the [stable release guide](releases/v0.5.4/).
 
-Stable Windows release for GTA VI 1.0.2.1 and the full [VISE 0.9.8 runner](https://github.com/letilav0/VISE/releases/tag/v0.9.8). [Stable v0.5.2](releases/v0.5.2/) remains the rollback version for VISE 0.9.7.
+The installation instructions below cover the stable v0.5.4 Windows release for GTA VI 1.0.2.1 and the full [VISE 0.9.8 runner](https://github.com/letilav0/VISE/releases/tag/v0.9.8). [Stable v0.5.2](releases/v0.5.2/) remains the rollback version for VISE 0.9.7.
 
-This build recognizes managed and manual 0.5.3-dev.1 installations. The [offline checks](../docs/testing/0.5.4-dev1-evidence.md) cover both upgrade paths.
+The stable installer recognizes managed and manual 0.5.3-dev.1 installations. The [offline checks](../docs/testing/0.5.4-dev1-evidence.md) cover both upgrade paths.
 
 ## Known issues
 

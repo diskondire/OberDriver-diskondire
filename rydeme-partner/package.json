@@ -3,7 +3,7 @@
     "luau-web": "^1.5.1"
   },
   "name": "rdyeme-partner",
-  "version": "0.5.4",
+  "version": "0.5.5-dev.5",
   "private": true,
   "scripts": {
     "test": "node tests/context/run.mjs",

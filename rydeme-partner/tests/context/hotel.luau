@@ -57,16 +57,23 @@ for _,side in {"Outbound","Return"} do
     for _,tag in {"airport","3","4","5","8"} do check(links[tag..side],tag..side) end
 end
 check(seen.Group and seen.Shared,"multiple")
--- Synthetic allowlist matches exercise preference and nearest eligible fallback.
+-- Actual catalogue IDs with synthetic donors, including a third unclassified model.
 local ids={}
-for hash in require("rydeme/passengers/passers") do table.insert(ids,hash) end
-vise.mm3_64=function(n) return if n=="a_m_m_business_01" then ids[2] else ids[3] end
+for hash,style in require("rydeme/passengers/passers") do
+    if style=="unknown" then ids[1]=hash elseif style=="formal" then ids[2]=hash elseif style=="beach" then ids[3]=hash end
+end
 local ped=loaders["rydeme/passengers/peds"]()
 ped.scan=function() return {handles={"1","2","3"}} end
 ped.ordinary=function() return true end
 loaded.vise_helpers.entity_coords=function(id) return true,tonumber(id),0,0 end
 vise.native.call=function(_,_,id) return ids[tonumber(id)] end
 local function source(t,exclude) return ped.passer_by(0,0,0,40,nil,exclude,t) end
-check(source({pickup=4})=="2" and source({accommodation="Resort"})=="3","preferred")
-check(source({pickup=4},ids[2])=="1" and source({pickup=5})=="1","fallback")
+local office,resort=0,0
+for _=1,300 do
+    if source({purpose="Business"})=="2" then office+=1 end
+    if source({purpose="Resort Transfer",context={accommodation="Resort"}})=="3" then resort+=1 end
+    check(source({purpose="Business"},ids[2])~="2","avoid duplicate")
+end
+check(office>240 and resort>190,"weighted preference")
+check(source({purpose="Standard"})=="1","nearest fallback")
 print("Accommodation checks",checks)

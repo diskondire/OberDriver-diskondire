@@ -1,5 +1,21 @@
 # RydeME Partner
 
+## 0.5.5-dev.5 - Passenger matching
+
+- Jobs now prefer a matching passenger, then a related style, then a generic civilian. Thirty more model labels have activity or clothing classifications. Passenger selection logs include the purpose, style and match.
+- The approved booking card stays. Optional journey conversations return to variable timing and wait while passengers use their phones.
+
+## 0.5.5-dev.2 · Passenger conversation hotfix
+
+- Temporary interruptions no longer use up the conversation before playback. The passenger may try again after three seconds while the ride remains eligible.
+- Only an accepted opening line triggers the next-trip cooldown. Refused lines stay silent. The log now records planning, waiting reasons and playback results under `journey chat`.
+
+## 0.5.5-dev.1 · Isolated offline development
+
+- Passengers use purpose and Ride Type to prefer suitable donors. Vehicle names use the game label or catalogue without changing ride eligibility.
+- Optional conversation uses existing native speech on longer car journeys. Enable it in Settings → Configuration while offline.
+- [Verification and hotfix integration status](docs/testing/0.5.5-dev1-evidence.md).
+
 ## What's new in v0.5.4
 
 - **Multi-stop Group and RydePool journeys:** Group carries two or three riders from one pickup to up to three destinations. RydePool collects two or three riders separately and supports shared or individual destinations. Each booking retains one quote, one final payment and one review.

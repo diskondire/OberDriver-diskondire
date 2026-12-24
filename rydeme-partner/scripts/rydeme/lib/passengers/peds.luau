@@ -121,14 +121,42 @@ function M.describe(ped: string): string
         tostring(flag("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", ped)))
 end
 
--- Optional VISE example models. Never request or whitelist an asset.
-local beach, business = {}, {}
-if vise.mm3_64 then
-    for name, pool in {a_m_y_beach_01=beach, a_f_y_beach_01=beach, a_m_m_business_01=business} do
-        local ok, hash=pcall(vise.mm3_64,name)
-        if ok and hash and Passers[hash] then pool[hash]=true end
+-- 6+ is a direct match, 2-5 a related style. Service only breaks ties within a tier.
+local weights: {[string]:{[string]:number}} = {
+    Business={formal=18,business=14,smart=7,club=3},
+    ["Airport transfer"]={visitor=8,formal=4,business=4,smart=3,casual=2},
+    Hospitality={visitor=8,smart=4,formal=3,business=3,club=3},
+    Resort={visitor=6,beach=8,marine=7,club=4,sport=2},
+    Nightlife={evening=10,smart=4},
+    Shopping={shopping=10,arts=6,casual=4,visitor=3},
+    ["Residential commute"]={casual=6,formal=6,business=6,smart=3},
+    ["Transport connection"]={casual=6,visitor=6,formal=3,business=3},
+    Leisure={sport=6,beach=6,outdoor=7,marine=7,arts=6,club=6,visitor=4,casual=3},
+}
+local function preference(info:any): {[string]:number}?
+    if not info then return nil end
+    local context=info.context
+    if info.purpose=="Airport transfer" then return weights[info.purpose] end
+    if context and context.accommodation then
+        if context.accommodation=="Resort" then return weights.Resort end
+        return weights.Hospitality
     end
+    return weights[info.purpose]
 end
+
+-- Local stream so appearance decisions cannot move the next dispatch draw.
+local seed=521
+local function priority(style:string, profile:{[string]:number}?, service:string?):number
+    local weight=if profile then profile[style] or 1 else 1
+    if service=="Executive" or service=="Premium" or service=="Premium XL" then
+        if style=="formal" or style=="smart" or style=="business" then weight*=if service=="Executive" then 4 else 2 end
+    elseif (service=="Saver" or service=="Moto") and style=="casual" then
+        weight*=2
+    end
+    seed=(seed*48271)%2147483647
+    return -math.log(seed/2147483647)/weight
+end
+
 -- Recent handles are hints only. No entity is retained by this history.
 local recent: {string} = {}
 local lastModel: string? = nil
@@ -138,49 +166,61 @@ function M.served(ped: string, model: string?)
     lastModel=model
 end
 
-local NEAR = 40
--- Nobody at work, no police, no gang: a fare gets the passer-by's model and clothes.
-function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, context: any?, other: string?): string?
-    local preferred=nil
-    if context then
-        if context.pickup==4 or context.dropoff==4 or context.via==4 or context.via3==4 then
-            preferred=business
-        elseif context.accommodation=="Resort" or context.pickup==8 or context.dropoff==8 or context.via==8 or context.via3==8 then
-            preferred=beach
-        end
+local function tier(style:string, profile:{[string]:number}?, service:string?):number
+    if profile then
+        local weight=profile[style] or 0
+        return if weight>=6 then 1 elseif weight>0 then 2 else 3
     end
-    local repeatModel: string? = nil
-    local seen: {[string]:boolean} = {}
-    local alternative: string? = nil
-    local first: string? = nil
+    if service=="Executive" or service=="Premium" or service=="Premium XL" then
+        if style=="formal" or style=="smart" or style=="business" then return 1 end
+    elseif (service=="Saver" or service=="Moto") and style=="casual" then return 1 end
+    return 3
+end
+
+function M.matchRank(model:string, info:any, exclude:string?, other:string?):number
+    local style=Passers[model]
+    if not style or style=="excluded" then return 99 end
+    local rank=tier(style,preference(info),info and info.rideId)
+    if model==exclude or model==other then return rank+6 end
+    -- Prefer a different model within the same tier, but keep a job match
+    -- ahead of unrelated models from a different ride.
+    if model==lastModel then return rank+0.5 end
+    return rank
+end
+
+-- One bounded scan per location for classified jobs. Stop early only after
+-- finding a safe direct match. Never put a duplicate ahead of a fresh model.
+function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, info: any?, other: string?): (string?,number)
+    local profile=preference(info)
+    local service=info and info.rideId
+    local ranked=profile~=nil or service=="Executive" or service=="Premium" or service=="Premium XL"
+        or service=="Saver" or service=="Moto"
+    local best:string?=nil
+    local rank,score=99,math.huge
     local remaining=4
-    -- close by first: in town that is a handful of people, and the first who fits ends the search
-    for _, r in { math.min(radius, NEAR), radius } do
-        for _, ped in nearest(x, y, z, r) do
+    local seen:{[string]:boolean}={}
+    local first=if ranked then radius else math.min(radius,40)
+    for _,r in {first,radius} do
+        for _,ped in nearest(x,y,z,r) do
             if seen[ped] or table.find(recent,ped) then continue end
             seen[ped]=true
-            local ok, model = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
-            if first then remaining-=1 end
-            if ok and Passers[model :: string] and (not first or (preferred and preferred[model :: string]))
-                and M.ordinary(ped, cars) then
-                if model==exclude or model==other then
-                    alternative=alternative or ped
-                elseif model==lastModel then
-                    repeatModel=repeatModel or ped
-                elseif not preferred or not next(preferred) or preferred[model :: string] then
-                    return ped
-                else
-                    first=ped
+            if rank==1 then remaining-=1 end
+            local ok,model=pcall(vise.native.call,"ENTITY::GET_ENTITY_MODEL","h->u64",ped)
+            if ok and type(model)=="string" then
+                local candidate=M.matchRank(model,info,exclude,other)
+                if candidate<99 and candidate<=rank then
+                    local key=if ranked then priority(Passers[model],profile,service) else 0
+                    if (candidate<rank or key<score) and M.ordinary(ped,cars) then
+                        best,rank,score=ped,candidate,key
+                        if not ranked and rank==3 then return best,rank end
+                    end
                 end
             end
-            if remaining==0 then return first end
+            if remaining==0 then break end
         end
-        if first then return first end
-        if r == radius then
-            break
-        end
+        if r==radius then break end
     end
-    return repeatModel or alternative
+    return best,rank
 end
 
 function M.vehicles(x: number, y: number, z: number, radius: number): { string }

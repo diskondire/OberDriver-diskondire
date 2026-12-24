@@ -221,6 +221,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
     if j == nil then
         return
     end
+    Voice.stopAmbient()
     Behaviour.phone_off(j)
     Party.close(j)
     Services.stop(true)
@@ -1513,7 +1514,9 @@ local function step(j: Job, dt: number)
         Condition.start(j.record,cab)
         Pay.start(j.ticket)
         j.route_m = c.length or distance(at, dest)
-        Journey.start(j.record,(j.route_m or j.ticket.meters)+(j.tail or 0),distance(at,dest)+(j.straightTail or 0))
+        local direct=distance(at,dest)+(j.straightTail or 0)
+        Journey.start(j.record,(j.route_m or j.ticket.meters)+(j.tail or 0),direct)
+        Conversation.plan(j,direct)
         Behaviour.ride_begins(j)
         if not j.dest_marked then
             Pick.mark(dest)
@@ -1558,7 +1561,9 @@ local function step(j: Job, dt: number)
         else
             j.stood = (j.stood or 0) + dt
         end
-        Behaviour.phone_tick(j, fare, dt, distance(at, dest))
+        local toStop=distance(at,dest)
+        Behaviour.phone_tick(j, fare, dt, toStop)
+        Conversation.travel(j,toStop,velocity,in_cab)
         local stood = j.stood or 0
         if stood >= STAND_LIMIT and distance(at, dest) >= ARRIVE_RANGE then
             log(string.format("the cab stood %.0f s with the fare aboard: the fare leaves", stood))
@@ -1878,6 +1883,11 @@ function M.ride_tick(dt: number)
     local j = job
     if j ~= nil then
         step(j, dt)
+        if job==j and j.phase=="ride" and not j.exiting and not dismissed and not j.record.closed and not j.record.pull then
+            Voice.ambientTick()
+        else
+            Voice.stopAmbient()
+        end
     end
 end
 

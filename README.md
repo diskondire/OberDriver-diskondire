@@ -2,6 +2,8 @@
 
 # RydeME Partner
 
+**Development v0.5.5-dev.5** includes the v0.5.4 UI fixes and adds contextual passenger selection, vehicle identification and optional conversation. See the [development checks](docs/testing/0.5.5-dev1-evidence.md).
+
 **Stable v0.5.4 · Windows · VISE 0.9.8**
 
 [Download RydeME-Partner-0.5.4.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.4/RydeME-Partner-0.5.4.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.4) · [Repository ZIP](rydeme-partner/releases/v0.5.4/RydeME-Partner-0.5.4.zip) · [SHA-256](rydeme-partner/releases/v0.5.4/SHA256SUMS.txt)

@@ -1,6 +1,6 @@
 -- Real candidate selection against a bounded synthetic crowd.
 local ids={}
-for id in require("rydeme/passengers/passers") do table.insert(ids,id) end
+for id,style in require("rydeme/passengers/passers") do if style~="excluded" then table.insert(ids,id) end end
 local peds=loaders["rydeme/passengers/peds"]()
 local crowd={"1","2","3"}
 local scans,held,released=0,0,0

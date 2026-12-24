@@ -222,6 +222,15 @@ do
     snapshot(48)
     info.via,info.via3,info.leg,info.leg3="Leonida Keys","Ocean Beach","1.2 km","3.4 km"
     snapshot(49)
+    if not capture then
+        info.test=true
+        info.note="TEST / No payout / Surge 1.50x +$45 / Distance up to +$12 / Stop +30s"
+        snapshot(50)
+        offer.info={rideId="Economy",amount="$43",pax=1,pickup="Vice Beach Hotel",near="1.2 km",
+            destination="Little Haiti",far="4.8 km"}
+        offers.visible=function() return 2 end
+        snapshot(51)
+    end
     offers.peek,offers.visible=peek,visible
 end
 ride.trip,ride.cancelReason=originalTrip,originalCancel
