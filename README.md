@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**Private v0.5.3-dev.1 · Windows · VISE 0.9.8** adds three-rider Groups and updated passenger behaviour. See [candidate installation](rydeme-partner/README.md#installation) and [offline evidence](docs/testing/0.5.3-dev1-evidence.md).
+**Private v0.5.4-dev.1 · Windows · VISE 0.9.8** adds multiple destinations, wider pickup searches and Ride Types brightness adjustments. See [candidate installation](rydeme-partner/README.md#installation) and [offline evidence](docs/testing/0.5.4-dev1-evidence.md).
 
 **Published rollback v0.5.2 · Windows · VISE 0.9.7**
 
@@ -40,7 +40,7 @@ The ZIP contains no player records, personal settings, receipts or saves. VISE c
 Before you accept a ride, check why the passenger is travelling and how many stops you’ll make. You have 30 seconds of active game time to decide.
 
 - **Hotel or airport?** You can take riders to and from hotels, motels, inns and resorts. Trips between accommodation and the airport count as airport transfers.
-- **Travelling together?** Group riders get in together, up to three in the private build. On RydePool, you collect them at separate stops and take them to one destination. Both legs count towards your fare.
+- **Travelling together?** Group riders get in together, up to three in the private build. On RydePool, you collect them at separate stops and take them to a common destination or, in the private build, separate destinations.
 - **Taking the bike?** RydeBike offers solo trips on supported motorcycles with a free rear seat.
 - **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides at any level. Silver (10 trips) reduces RydePool offers. Gold (30 trips) lets you turn them off and choose Short, Long or Any.
 - **How far can you drive?** You start with a 7 km trip limit. After 10 trips and at least one review, your rating sets the limit. A rating of 4.80 or higher unlocks trips up to 10 km.
@@ -69,7 +69,7 @@ You can go online on foot. Requests start once you’re driving an eligible vehi
 ### 🚕 Updated Ride Services
 
 - **RydeGo** — Economy and Comfort are now combined into one convenient, affordable service.
-- **RydePool** — Pick up two passengers from different locations and bring them to a shared destination.
+- **RydePool** — Pick up two passengers from different locations and bring them to a shared destination. The private build also offers separate drop-offs.
 - **Vehicle eligibility** — Easily see which services are available for your current vehicle.
 
 ### 🏆 Driver Career & Rewards

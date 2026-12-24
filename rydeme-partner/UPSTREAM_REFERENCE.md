@@ -8,6 +8,8 @@ Compared the local upstream 0.5.0 snapshot in [screen](../upstream/scripts/lib/o
 
 ## Current development baseline
 
+Compare 0.5.4-dev.1 to 0.5.3-dev.1 at 3a02600. [OberDriver 0.7.0 ober_stops](https://github.com/armaku-mods/OberDriver/blob/8cdaa6b1c7faccb66f191bf559605267198d0fad/scripts/lib/ober_stops.luau) by armaku supplied the forward progress, stop separation, bounded leg and longest checked route ideas. Keep the original contextual destination first, then sample residential stops. Skip upstream rush selection, reordering and backtracking. Use existing RydeME booking preferences, seat ownership, simulated road checks, pricing and final payment. See [results](../docs/testing/0.5.4-dev1-evidence.md).
+
 Use [v0.5.2](releases/v0.5.2/) at 1ed6e36 for [candidate comparisons](../docs/testing/0.5.3-dev1-evidence.md).
 
 ### VISE 0.9.8

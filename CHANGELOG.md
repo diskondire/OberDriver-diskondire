@@ -1,5 +1,12 @@
 # RydeME Partner
 
+## 0.5.4-dev.1 · Journey Expansion & Visual Polish · Private Windows build
+
+- A third Group rider can try two wider verified pavement positions when the near spots are blocked.
+- Group and RydePool can have separate drop-offs. The offer, GPS, phone and receipt follow one booking through final payment.
+- Ride Types uses softer vehicle and highlight tints. The seven source images are unchanged.
+- Long-distance incentives are configurable in source and disabled pending approval. See [verification and proposed rates](docs/testing/0.5.4-dev1-evidence.md).
+
 ## 0.5.3-dev.1 · Private Windows candidate · VISE 0.9.8
 
 - Group bookings use two or three available passenger seats. Riders board independently and share one destination, quote, payment and review. RydePool retains two pickups.
