@@ -1,5 +1,11 @@
 # RydeME Partner
 
+## What's new in v0.5.4
+
+- Group riders board together and can have up to three destinations. RydePool supports two or three pickups with shared or separate drops. Each booking pays once and has one review.
+- The phone request shows the fare, countdown and every stop. Use left or right to choose Decline or Accept ride. Career groups driver benefits, booking preferences and support. Open a receipt to review ride performance.
+- Wider pavement searches help the third rider spawn. Ride Types images have adjusted brightness. Long-distance incentives remain disabled pending approval.
+
 ## 0.5.4-dev.7 · Local development
 
 - The booking HUD groups fare, booking type, ETA and timer above the route. Names wrap to two lines. Crowded offers summarize intermediate stops. The dashboard and phone route remain unchanged.

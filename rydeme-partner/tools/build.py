@@ -94,6 +94,7 @@ def build(output):
     manifests[".rdyeme-0.5.4-dev.4.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.4.json").read_bytes())
     manifests[".rdyeme-0.5.4-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.5.json").read_bytes())
     manifests[".rdyeme-0.5.4-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.6.json").read_bytes())
+    manifests[".rdyeme-0.5.4-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.7.json").read_bytes())
     names = set(manifests[".rdyeme-0.5.2-dev.7.json"])
     for group, modules in MODULES.items():
         for module in modules.split():

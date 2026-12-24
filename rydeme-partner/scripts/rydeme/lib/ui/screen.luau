@@ -533,7 +533,7 @@ local function dashboard(a:number)
     Phone.line(345,1042,hint,"medium",Phone.fit(hint,"medium",22,606),GREY,a,"center")
 end
 
-local careerOrder={1,4,5,6,7,8,2,3}
+local careerOrder={1,4,5,6,7,2,3,8}
 local benefits={
     "Your starting membership","Fewer RydePool bookings","More choice over your bookings",
     "Preference for higher-rate ride types","The highest career milestone",
@@ -631,30 +631,29 @@ local function report(a: number)
     Phone.line(LEFT,229,"Build your reputation, one ride at a time.","regular",24,GREY,a)
     scrollbar(if cursor==1 then 1 else 2,1,2,a)
     if cursor~=1 then
-        label(LEFT,299,"Driver benefits",31,610,WHITE,a)
-        local function benefit(id:number,y:number,art:string,title:string,status:string,detail:string)
-            panel(y,151,if cursor==id and navFocus==BODY then "selected" else "panel",a)
-            Phone.menu(art,55,y+13,135,125,nil,a)
-            label(213,y+40,title,26,390,WHITE,a)
-            label(213,y+81,status,23,390,GREEN,a)
-            label(213,y+118,detail,21,388,GREY,a)
-            glyph("chevron",620,y+75,26,GREY,a)
+        local function row(id,y,h,icon,title,detail,value,tone)
+            local mid=y+h/2
+            panel(y,h,if cursor==id and navFocus==BODY then "selected" else "panel",a)
+            glyph(icon,85,mid,36,LILAC,a)
+            label(125,if detail then mid-17 else mid,title,26,if value then 329 else 455,WHITE,a)
+            if detail then label(125,mid+18,detail,21,455,tone,a) end
+            if value then
+                Phone.round_rect(453,mid-21,134,42,18,PLUM,a)
+                label(466,mid,value,21,109,tone,a)
+            end
+            glyph("chevron",616,mid,24,GREY,a)
         end
-        benefit(4,342,"pickupArt","Late Pickup Protection",if grace>0 then "Available   /   "..grace.." seconds" else string.format("Requires a %.2f rating",Config.pickup.minimumRating),"A little extra time at pickup.")
-        benefit(5,510,"dispatchArt","Dispatch priority",level,if wait>0 then "+"..wait.."s extra wait" else "No extra dispatch wait")
-        local names={"Booking preferences","Milestones","Help Centre","Safety history","Driver profiles   /   "..Profiles.name()}
-        for i,id in {6,7,8,2,3} do
-            local y=681+(i-1)*71
-            panel(y,63,if cursor==id and navFocus==BODY then "primary" else "panel",a)
-            if id==2 then
-                local blocked=Career.status()~=nil
-                local tone=if blocked then {255,87,104} else GREEN
-                glyph(if blocked then "shield" else "checkCircle",82,y+32,35,tone,a)
-                label(116,y+19,if blocked then "Dispatch blocked" else "No active suspension",22,445,tone,a)
-                label(116,y+45,safetySummary(),19,456,WHITE,a)
-            else label(65,y+32,names[i],24,512,WHITE,a) end
-            glyph("chevron",610,y+32,25,WHITE,a)
-        end
+        label(LEFT,282,"Driver benefits",28,610,WHITE,a)
+        row(4,311,94,"clock","Late Pickup Protection",if grace>0 then "Available" else string.format("Requires a %.2f rating",Config.pickup.minimumRating),if grace>0 then "+"..grace.."s" else nil,if grace>0 then GREEN else GREY)
+        row(5,414,94,"trend","Dispatch priority",if wait>0 then "+"..wait.."s extra wait" else "No extra wait",level,if wait>0 then GOLD else GREEN)
+        label(LEFT,546,"Career tools",28,610,WHITE,a)
+        row(6,574,75,"settings","Booking preferences")
+        row(7,658,75,"trophy","Milestones")
+        label(LEFT,772,"Account & support",28,610,WHITE,a)
+        local blocked=Career.status()~=nil
+        row(2,800,94,"shield","Safety history",if blocked then safetySummary() else "No active suspension",nil,if blocked then RED else GREEN)
+        row(3,903,81,"users","Driver profiles",nil,Profiles.name(),WHITE)
+        row(8,993,81,"help","Help Centre")
         if U.clock<messageUntil then
             Phone.round_rect(35,965,620,69,19,PILL,a)
             label(54,1000,inline,22,580,PINK,a)
@@ -697,13 +696,69 @@ local stages: {[string]: string} = {
     leave = "Trip complete",
 }
 
+local function requestCard(info,remaining,a)
+    local timer=if remaining<=3 then RED elseif remaining<=8 then GOLD else GREEN
+    label(LEFT,171,"New ride request",38,478,WHITE,a)
+    right(171,remaining.."s",35,115,timer,a)
+    Phone.rect(LEFT,207,610,6,CARD,a)
+    Phone.rect(LEFT,207,610*math.clamp(remaining/math.max(1,Config.window),0,1),6,timer,a)
+    panel(231,204,"panel",a)
+    local accent=if info.rideId=="Saver" then GREEN elseif info.rideId=="Economy" then {55,116,236} else LILAC
+    glyph("car",91,283,52,accent,a)
+    label(134,266,if info.rideId then Config.rideName(info.rideId) else info.title,33,286,WHITE,a)
+    local n=info.pax or 1
+    label(134,304,if info.via then "RydePool, "..n.." riders" elseif n>1 then "Group of "..n else "Solo, 1 rider",23,280,GREY,a)
+    label(134,339,info.purpose or "",23,280,GREY,a)
+    right(267,"Estimated fare",22,200,GREY,a)
+    right(319,info.amount or "--",46,196,GREEN,a)
+    Phone.rect(64,367,560,2,PILL,a)
+    label(65,401,info.note or (if info.test then "Test booking / No payout" elseif Pref.values.journey then "Trip bonus up to 10%" else "Standard fare"),23,559,if info.test then GOLD else GREEN,a)
+    local drops=info.drops or {{name=info.destination,km=info.far}}
+    local pickups=if info.via3 then 3 elseif info.via then 2 else 1
+    local total=pickups+#drops
+    panel(450,359,"panel",a)
+    label(65,486,"Your route",29,352,WHITE,a)
+    right(486,total.." stops",22,154,GREY,a)
+    local step=280/total
+    Phone.rect(84,515+step/2,3,step*(total-1),PILL,a)
+    local function point(i,kind,name,km)
+        local y=515+(i-0.5)*step
+        Phone.round_rect(67,y-18,36,36,18,if i<=pickups then LILAC else TYPE_GREEN,a)
+        label(78,y,tostring(i),22,22,WHITE,a)
+        if total>=5 then
+            label(119,y,kind,19,112,GREY,a)
+            label(237,y,name,24,281,WHITE,a)
+        else
+            label(119,y-17,kind,20,360,GREY,a)
+            label(119,y+14,name,if total==2 then 32 else 26,400,WHITE,a)
+        end
+        if km then right(y,km,21,100,GREY,a) end
+    end
+    point(1,if info.via then "Pickup 1" else "Pickup",info.pickup,info.near)
+    if info.via then point(2,"Pickup 2",info.via,info.leg) end
+    if info.via3 then point(3,"Pickup 3",info.via3,info.leg3) end
+    for i,d in drops do point(pickups+i,if #drops==1 then "Destination" else "Drop-off "..i,d.name,d.km) end
+    panel(824,168,"panel",a)
+    label(64,856,"Vehicle condition",23,235,GREY,a)
+    right(856,"Body "..(if profile.body then profile.body.."%" else "--").." / Engine "..(if profile.engine then profile.engine.."%" else "--"),22,316,WHITE,a)
+    label(64,907,"Driver rating",23,228,GREY,a)
+    glyph("star",508,907,26,GOLD,a)
+    right(907,Stats.rating(),24,94,WHITE,a)
+    local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
+    label(64,958,"Dispatch & protection",22,255,GREY,a)
+    right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s" else " / No protection"),22,298,WHITE,a)
+    Phone.menu(if second then "selected" else "panel",40,1009,251,82,nil,a)
+    Phone.menu(if second then "panel" else "primary",305,1009,345,82,nil,a)
+    label(111,1050,"Decline",28,165,RED,a)
+    label(395,1050,"Accept ride",29,230,WHITE,a)
+end
+
 local function booking(a: number)
     local b = shown
     local info = b.info
-    local incoming = b == Offer.peek()
-    local remaining = if incoming then Offer.visible(b) else 0
+    if b==Offer.peek() then requestCard(info,Offer.visible(b),a) return end
     local count=if b.record then b.record.row.riders or 1 else info.pax or 1
-    local heading = if incoming then "New ride request" elseif confirm then "Cancel this ride?"
+    local heading = if confirm then "Cancel this ride?"
         elseif Services.active and Services.active.waiting then "Awaiting repair"
         elseif Services.active then Services.active.point.kind.." stop"
         elseif b.exiting then "Wait for rider to exit"
@@ -711,12 +766,7 @@ local function booking(a: number)
         elseif b.phase=="pickup" then "Head to "..(if b.third and info.via3 then info.via3 elseif b.first and info.via then info.via else info.pickup)
         elseif b.phase=="board" then (if count==2 then "Passengers boarding" else "Passenger boarding")
         else stages[b.phase] or "Trip"
-    label(LEFT,172,heading,32,if incoming then 476 else 610,if confirm then RED else GREEN,a)
-    if incoming then
-        label(546, 172, tostring(remaining) .. "s", 34, 102, if remaining <= 3 then RED else WHITE, a)
-        Phone.rect(LEFT, 214, 610, 6, CARD, a)
-        Phone.rect(LEFT, 214, 610 * math.clamp(remaining / math.max(1,Config.window), 0, 1), 6, GREEN, a)
-    end
+    label(LEFT,172,heading,32,610,if confirm then RED else GREEN,a)
     local rideId=if b.ticket then b.ticket.name else info.rideId
     if rideId=="Comfort" then rideId="Economy" end
     local hasArt=rideId and Phone.menu(rideId,LEFT,236,106,77,nil,a)
@@ -725,8 +775,6 @@ local function booking(a: number)
     local caption=b.tracker or info.note
     if b.phase=="ride" and b.record and b.record.journey and not b.record.closed then
         caption=b.record.journey.status..(if b.record.journey.traffic>=1 then ", adjusted for traffic" else "")
-    elseif incoming and Pref.values.journey and not caption then
-        caption="Trip bonus up to 10%"
     end
     label(LEFT,330,riders,24,216,GREY,a)
     if caption then right(330,caption,23,382,GREEN,a) end
@@ -734,7 +782,7 @@ local function booking(a: number)
     if info.via3 then
         local drops=info.drops or {{name=info.destination,km=info.far}}
         local step=316/(3+#drops)
-        local current=if incoming then 0 elseif b.dest then 3+(b.stopIndex or 1) elseif b.third then 3 elseif b.first then 2 else 1
+        local current=if b.dest then 3+(b.stopIndex or 1) elseif b.third then 3 elseif b.first then 2 else 1
         local function line(i,kind,name,km)
             local y=362+(i-0.5)*step
             label(60,y,kind,21,125,if current==i then GREEN else GREY,a)
@@ -752,14 +800,14 @@ local function booking(a: number)
             right(y,km,21,220,GREY,a)
             label(68,y+33,name,27,550,WHITE,a)
         end
-        point(1,"Pickup",info.pickup,info.near,not incoming and not b.first and not b.dest)
+        point(1,"Pickup",info.pickup,info.near,not b.first and not b.dest)
         if info.via then point(2,"Second pickup",info.via,info.leg,b.first and not b.dest) end
         for i,d in info.drops do
             point(i+(if info.via then 2 else 1),"Drop "..i.."/"..#info.drops,d.name,d.km,b.stopIndex==i)
         end
     elseif info.via then
         local function stop(n:number,y:number,kind:string,where:string,length:string)
-            local active=not incoming and n==(if b.both or b.reduced then 3 elseif b.first then 2 else 1)
+            local active=n==(if b.both or b.reduced then 3 elseif b.first then 2 else 1)
             label(68,y,kind,21,330,if active then GREEN else GREY,a)
             right(y,length,21,220,if active then GREEN else GREY,a)
             label(68,y+43,where,31,550,WHITE,a)
@@ -778,10 +826,6 @@ local function booking(a: number)
     end
     local level = Stats.dispatch()
     local detail = "Rating "..Stats.rating() .. "    /    " .. level
-    if incoming then
-        local bonus = Journal.grace(Stats.now.stars,Stats.now.reviews)
-        detail = detail .. (if bonus>0 then "   /   +"..bonus.."s grace" else "   /   No protection")
-    end
     if b.record and not b.record.arrived then detail = Journal.timer(b.record)
     elseif b.record and b.record.late>0 then detail = "Late pickup   /   -"..b.record.late.."%" end
     if confirm then
@@ -813,10 +857,7 @@ local function booking(a: number)
         label(LEFT,978,"Pull over so your riders can get out",27,608,WHITE,a)
         return
     end
-    if incoming then
-        button(886, "Accept ride", not second, false, a)
-        button(998, "Decline", second, false, a)
-    elseif b.phase == "leave" then
+    if b.phase == "leave" then
         label(LEFT, 915, if count==2 then "Passengers exiting" else "Passenger exiting", 34, 600, GREEN, a)
         return
     else
@@ -1943,7 +1984,7 @@ local function navigate()
         end
         -- Activity has a horizontal section selector and two vertical actions in Insights.
         local first=if page==3 then math.min(cursor,3) else 1
-        local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) else 3
+        local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) elseif page==4 then 8 else 3
         local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
         if delta~=0 then
             if navFocus==UPDATES or navFocus==SETTINGS then
@@ -1976,6 +2017,10 @@ local function navigate()
     if history and (detailMode==2 or detailMode==4) then
         if detailMode==2 and pressed(39,"DPAD_RIGHT") then detailMode,insights=4,Journal.insights() return end
         if detailMode==4 and pressed(37,"DPAD_LEFT") then detailMode=2 loadList() return end
+    end
+    if page==1 and bookingOpen and shown and shown==Offer.peek() then
+        if pressed(37,"DPAD_LEFT") then second=true return end
+        if pressed(39,"DPAD_RIGHT") then second=false return end
     end
     if not up and not down then return end
     if page==4 and submenu and (cursor==4 or cursor==5) then cursor=if up then 4 else 5 return end

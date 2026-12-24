@@ -130,7 +130,7 @@ end
 Screen.back() key(40) snapshot(7)
 select() snapshot(8)
 Screen.back() key(40) select() snapshot(9)
-Screen.back() key(40) key(40) key(40) select() snapshot(10)
+Screen.back() down(5) select() snapshot(10)
 Screen.back() Screen.back()
 key(38) key(38) select() snapshot(11)
 key(40) key(40) select() snapshot(35)
@@ -180,7 +180,7 @@ down(1) snapshot(24)
 driver.rides,driver.best,driver.meters=150,12,340000
 key(38) snapshot(25)
 stats.now,stats.progress=savedStats,originalProgress
-Screen.back() down(2) select()
+Screen.back() down(1) select()
 local previousHistory=C.history
 C.history=function() return {"Wanted level / 60s","Wanted level / 60s"} end
 snapshot(26)
@@ -210,6 +210,20 @@ local originalCancel=ride.cancelReason
 ride.trip=function() return trip end
 ride.cancelReason=function() return "Stop safely to cancel" end
 snapshot(34)
+do
+    local offers=require("rydeme/dispatch/offer")
+    local peek,visible=offers.peek,offers.visible
+    local info={rideId="Saver",amount="$135",pax=3,purpose="Shopping",note="Surge 1.50x +$45",
+        pickup="Avery Pawn",near="0.7 km",drops={{name="Ambrosia",km="4.3 km"},{name="Port Gellhorn",km="6.1 km"},{name="Vice Beach",km="2.5 km"}}}
+    local offer={info=info}
+    ride.trip=function() return nil end
+    offers.peek=function() return offer end
+    offers.visible=function() return 23 end
+    snapshot(48)
+    info.via,info.via3,info.leg,info.leg3="Leonida Keys","Ocean Beach","1.2 km","3.4 km"
+    snapshot(49)
+    offers.peek,offers.visible=peek,visible
+end
 ride.trip,ride.cancelReason=originalTrip,originalCancel
 -- The locale atlas loads only on demand.
 local lang=next(require("rydeme/ui/cjk").languages)

@@ -4,7 +4,7 @@ local C=require("rydeme/career/career")
 local Pref=require("rydeme/storage/preferences")
 local function profiles()
     open() tabs(-1)
-    for i=1,7 do move(40) end
+    for i=1,6 do move(40) end
     selectRow()
     check(lines["Select Driver"] and lines["Continue"] and (lines["Manage active profile"] or lines["Developer tools"]),"shared driver cards in Career")
 end

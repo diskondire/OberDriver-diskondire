@@ -55,7 +55,7 @@ local function start(pool,stops,partial,twoSeats)
     local rate=if o.info.rideId=="Saver" then 0.85 else 1
     local meters=2000+1600*(n-1)
     check((if n==1 then not o.info.drops else #o.info.drops==n and o.words:find("Drop 2")) and o.info.distanceBonus==Pay.distanceBonus(meters,rate,1),"offer stops and bonus")
-    open() frame() check(lines["Drop 1/"..n],"phone route") close()
+    open() frame() check(lines["Drop-off 1"],"phone route") close()
     take()
     Group.capacity=capacity
     if twoSeats then check(o.info.pax==2,"two-seat offer") end
@@ -152,7 +152,7 @@ frame(.6)
 loaded.vise_helpers.get_wanted_level=function() return true,0 end
 for _=1,62 do frame(1) end
 open() tabs(-1)
-for _=1,7 do move(40) end
+for _=1,6 do move(40) end
 selectRow() move(40) move(40) selectRow() selectRow()
 local P=require("rydeme/career/profiles")
 check(P.dev(),"Developer selected")

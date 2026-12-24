@@ -147,7 +147,7 @@ check(not Ride.busy() and credits==paid and j.record.closed,"safety stops trio")
 loaded.vise_helpers.get_wanted_level=function() return true,0 end
 for _=1,62 do frame(1) end
 open() tabs(-1)
-for _=1,7 do move(40) end
+for _=1,6 do move(40) end
 selectRow() move(40) move(40) selectRow() selectRow()
 local P=require("rydeme/career/profiles")
 check(P.dev(),"Developer selected")

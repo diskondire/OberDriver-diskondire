@@ -11,7 +11,7 @@ if P.dev() then
     open()
 else
     open() tabs(-1)
-    for i=1,7 do move(40) end
+    for i=1,6 do move(40) end
     selectRow()
     move(40) move(40) selectRow() selectRow()
     check(P.dev() and lines["DEVELOPER TOOLS"] and lines["Airport test"],"Developer screen")

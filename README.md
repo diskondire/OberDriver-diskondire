@@ -2,36 +2,32 @@
 
 # RydeME Partner
 
-**Private v0.5.4-dev.1 · Windows · VISE 0.9.8** adds multiple destinations, wider pickup searches and Ride Types brightness adjustments. See [candidate installation](rydeme-partner/README.md#installation) and [offline evidence](docs/testing/0.5.4-dev1-evidence.md).
+**Stable v0.5.4 · Windows · VISE 0.9.8**
 
-**Published rollback v0.5.2 · Windows · VISE 0.9.7**
-
-[Download RydeME-Partner-0.5.2.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.2/RydeME-Partner-0.5.2.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.2) · [Repository ZIP](rydeme-partner/releases/v0.5.2/RydeME-Partner-0.5.2.zip) · [SHA-256](rydeme-partner/releases/v0.5.2/SHA256SUMS.txt)
+[Download RydeME-Partner-0.5.4.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.4/RydeME-Partner-0.5.4.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.4) · [Repository ZIP](rydeme-partner/releases/v0.5.4/RydeME-Partner-0.5.4.zip) · [SHA-256](rydeme-partner/releases/v0.5.4/SHA256SUMS.txt)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.2 release guide](rydeme-partner/releases/v0.5.2/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
+[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.4 release guide](rydeme-partner/releases/v0.5.4/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/testing/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
 
 ## Installation
 
-The following instructions cover the published v0.5.2 ZIP.
+The following instructions cover the published v0.5.4 ZIP.
 
-Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.7** runner. Extract `RydeME-Partner-0.5.2.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
+Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.8** runner. Extract `RydeME-Partner-0.5.4.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
 
-1. **Python installer** (recommended for upgrades). Run `python RydeME-Partner-0.5.2.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`. Check the folder, then press **1**. Reopen, select the same folder and use **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized installation or uninstalls a fresh copy.
+1. **Python installer** (recommended for upgrades). Run `python RydeME-Partner-0.5.4.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`. Check the folder, then press **1**. Reopen, select the same folder and use **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized installation or uninstalls a fresh copy.
 2. **Manual installation** (fresh installs only). Copy `Manual Installation/scripts` into the game root. Merge folders, skip identical shared files and stop on conflicts. For manual rollback use your backup. Preserve your latest data and remove only files added by the ZIP.
 
-Start the game and look for `v0.5.2 loaded` in `vise.log`. The optional settings companion and message template are in `Optional/`. See `README.txt` in the ZIP.
+Start the game and look for `v0.5.4 loaded` in `vise.log`. The optional settings companion and message template are in `Optional/`. See `README.txt` in the ZIP.
 
-## What's new in v0.5.2
+## What's new in v0.5.4
 
-- Set Group, RydePool and trip length preferences under Career. Existing membership requirements still apply.
-- Developer shifts continue after a ride, decline, cancellation or missed offer. Each booking requires acceptance. Developer fares show **No payout**.
-- Phone notifications reuse the Partner logo. Routine titles are shorter and declined bookings show just the title.
-- Going online can recover from a missed phone-close event. Failed or invalid HUD prompts retry without resetting the booking timer.
-- One download includes the Python installer and manual files. Partner modules are grouped under `scripts/lib/rydeme/`. Existing installs should use the installer to migrate and preserve rollback.
+- Group riders board together and can have up to three destinations. RydePool supports two or three pickups with shared or separate drops. Each booking pays once and has one review.
+- The phone request shows the fare, countdown and every stop. Use left or right to choose Decline or Accept ride. Career groups driver benefits, booking preferences and support. Open a receipt to review ride performance.
+- Wider pavement searches help the third rider spawn. Ride Types images have adjusted brightness. Long-distance incentives remain disabled pending approval.
 
 The ZIP contains no player records, personal settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
 
@@ -40,7 +36,7 @@ The ZIP contains no player records, personal settings, receipts or saves. VISE c
 Before you accept a ride, check why the passenger is travelling and how many stops you’ll make. You have 30 seconds of active game time to decide.
 
 - **Hotel or airport?** You can take riders to and from hotels, motels, inns and resorts. Trips between accommodation and the airport count as airport transfers.
-- **Travelling together?** Group riders get in together, up to three in the private build. On RydePool, you collect them at separate stops and take them to a common destination or, in the private build, separate destinations.
+- **Travelling together?** Group riders get in together, up to three riders. On RydePool, you collect them at separate stops and take them to a common destination or separate destinations.
 - **Taking the bike?** RydeBike offers solo trips on supported motorcycles with a free rear seat.
 - **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides at any level. Silver (10 trips) reduces RydePool offers. Gold (30 trips) lets you turn them off and choose Short, Long or Any.
 - **How far can you drive?** You start with a 7 km trip limit. After 10 trips and at least one review, your rating sets the limit. A rating of 4.80 or higher unlocks trips up to 10 km.
@@ -69,7 +65,7 @@ You can go online on foot. Requests start once you’re driving an eligible vehi
 ### 🚕 Updated Ride Services
 
 - **RydeGo** — Economy and Comfort are now combined into one convenient, affordable service.
-- **RydePool** — Pick up two passengers from different locations and bring them to a shared destination. The private build also offers separate drop-offs.
+- **RydePool** — Collect two or three riders at different locations and take them to shared or separate destinations.
 - **Vehicle eligibility** — Easily see which services are available for your current vehicle.
 
 ### 🏆 Driver Career & Rewards

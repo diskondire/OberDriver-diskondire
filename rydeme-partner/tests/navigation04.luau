@@ -69,7 +69,7 @@ check(loaders["rydeme/storage/preferences"]().values.length=="Any","right wraps 
 Stats.now.rides=previousRides
 move(40) selectRow()
 check(lines["Platinum & Diamond"],"benefits dialog")
-back() back() move(40) move(40) selectRow()
+back() back() move(40) move(40) move(40) move(40) selectRow()
 check(lines["Help Centre"] and lines["Browse by topic"] and not lines["Back to Career"],"Career opens Help Centre")
 move(39) selectRow()
 check(lines["Rides and vehicles"] and lines["All topics"],"open help from Career")
@@ -112,7 +112,7 @@ check(not Ride.busy() and not Offer.pending(),"no dispatch without types")
 reopen()
 check(lines["Go offline"] and lines["Check Ride Types"] and not lines["Select Driver"],"online eligibility reason")
 tabs(-1)
-for i=1,7 do move(40) end
+for i=1,6 do move(40) end
 selectRow()
 check(lines["Go offline and end navigation first"] and not lines["Select Driver"],"no implicit sign-out")
 back() tabs(1) move(40) move(40) selectRow()
