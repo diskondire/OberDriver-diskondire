@@ -365,7 +365,7 @@ function M.tick(p,dt)
         p.limit = (p.maxRide or Pick.RIDE_MAX)-via
         if p.limit<Pick.RIDE_MIN then miss(p,"via: too long") return end
         p.floor = math.max(Pick.RIDE_MIN,math.min(p.pick.length,(p.maxRide or Pick.RIDE_MAX)*0.8)-via)
-        if p.dropRange and p.kind=="Group" then
+        if p.dropRange and p.kind~="Solo" then
             -- Leave space for the requested onward legs within the rating cap.
             p.limit-=(p.dropRange[1]-1)*Stops.minLeg
             if p.limit<p.floor then miss(p,"no room for drops") return end

@@ -36,7 +36,7 @@ for _,item in require("rydeme/core/config").services do table.insert(rideTypes,i
 P.tools={
     {"Membership",{"Bronze","Silver","Gold","Platinum","Diamond"},3},
     {"Rating",{"1.00","2.00","3.00","4.00","4.20","4.49","4.50","4.80","5.00"},9},
-    {"Booking",{"Random","Solo","Group","Shared","Group 2-3 drops","Group 2 drops","Group 3 drops"},1},
+    {"Booking",{"Random","Solo","Group","Shared","Group 2-3 drops","Group 2 drops","Group 3 drops","RydePool 2 drops"},1},
     {"Ride type",rideTypes,1},
     {"Distance",{"Auto","Any","Short","Long"},1},
     {"Demand",{"Live","Normal","Peak","Surge"},1},
@@ -56,11 +56,12 @@ function P.value(i)
     return P.tools[i][2][choices[i]]
 end
 -- Filters are session-only Developer choices, never new booking types.
-local ranges={["Group 2-3 drops"]={2,3},["Group 2 drops"]={2,2},["Group 3 drops"]={3,3}}
+local ranges={["RydePool 2 drops"]={2,2},["Group 2-3 drops"]={2,3},["Group 2 drops"]={2,2},["Group 3 drops"]={3,3}}
 function P.dropRange()
     return ranges[P.value(3)]
 end
 function P.booking()
+    if P.value(3)=="RydePool 2 drops" then return "Shared" end
     return if P.dropRange() then "Group" else P.value(3)
 end
 function P.cycle(i)

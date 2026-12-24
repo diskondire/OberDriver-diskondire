@@ -86,3 +86,15 @@ for _,range in {{2,2},{3,3},{2,3}} do
     end
     check(matches>0,"Developer bypasses random chance")
 end
+
+local split=0
+for i=1,30 do
+    local p=plan("Shared")
+    p.dropRange={2,2}
+    run(p)
+    if p.chain then
+        check(p.via.result and #p.chain==2 and p.chain[1].result.slot~=p.chain[2].result.slot and p.service<=7000,"split Pool route")
+        split+=1
+    end
+end
+check(split>0,"Pool filter bypasses zero chance")
