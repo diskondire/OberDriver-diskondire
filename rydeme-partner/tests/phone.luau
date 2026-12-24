@@ -2,6 +2,7 @@
 local original=vise.native.call
 local sprites, count, page={},0,0
 local paths={}
+local tinted={}
 vise.gameui.picture_load=function(path,name)
     local icons={rdyeme_icon=true,rdyeme_menu=true,rdyeme_ui=true,rdyeme_timer=true}
     local sub=if icons[name] then "icons/" elseif name=="rdyeme_mark" then "branding/" else ""
@@ -21,7 +22,13 @@ vise.native.call=function(n,sig,...)
         if key=="rdyeme_menu" then
             if v==1220/1632 or v==1480/1632 then sprites.brand=true end
             if v==196/1632 then sprites.portrait=true end
-            if u==1328/1536 then sprites.vehicles=(sprites.vehicles or 0)+1 end
+            if u==1328/1536 then
+                sprites.vehicles=(sprites.vehicles or 0)+1
+                if w>0.25 then
+                    assert(r==116 and g==r and b==r and a==255,"opaque neutral Ride Types tint")
+                    tinted[v]=true
+                end
+            end
             if v==1257/1632 then sprites.lettering=true end
         end
         if key=="rdyeme_mark" then
@@ -135,6 +142,9 @@ for i=1,3 do key(40) end
 snapshot(12)
 for i=1,3 do key(40) end
 snapshot(13)
+local number=0
+for _ in tinted do number+=1 end
+check(number==7,"seven Ride Types images checked")
 local journal=require("rydeme/notifications/journal")
 local savedCount,savedRead=journal.count,journal.read
 journal.count=3

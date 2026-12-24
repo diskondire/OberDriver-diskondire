@@ -127,6 +127,7 @@ local function plan_cancel(p: Plan?)
         Pick.cancel(p.pick)
         Pick.cancel(p.via)
         Pick.cancel(p.dest)
+        if p.extension then Pick.cancel(p.extension) end
     end
 end
 
@@ -143,7 +144,11 @@ local function planned(p: Plan?): (Place?, Place?, number?)
         or distance(via.result :: Place,d.result :: Place)<Groups.minGap) then
         return nil,nil,nil
     end
-    return p.pick.result, d.result, (d.length :: number)+(if via then via.length or 0 else 0)
+    local total=(d.length :: number)+(if via then via.length or 0 else 0)
+    if p.chain then
+        for i=2,#p.chain do total+=p.chain[i].length end
+    end
+    return p.pick.result, d.result, total
 end
 
 local function current_cab(): (string?, string?)
@@ -322,7 +327,8 @@ local function plan_ride(from: Point)
     end
     local sh = shift
     local quote = if sh then Tiers.choose(Tiers.check(sh.cab)) else nil
-    local multi=quote and Group.eligible(sh.cab)
+    local seats=if quote then Group.capacity(sh.cab) else 0
+    local multi=seats>=2
     local roll=math.random()
     local kind = if multi then Group.draw(quote.name,Stats.now,roll) else "Solo"
     local airport=Profiles.value(7)
@@ -335,6 +341,7 @@ local function plan_ride(from: Point)
         Donor.get()~=nil,kind,band.lo,band.hi,wish,airport,sh and sh.lastPurpose,sh and sh.lastPickup,sh and sh.lastDrop)
     p.quote=quote
     if not p.airport then
+        p.stopSeats=seats
         p.ratingRange,p.maxRide,p.maxPickup=ratingRange,limit,approach
         p.priority=require("rydeme/career/career").platinum(Stats.now) and limit>=7000
         if multi then
@@ -387,7 +394,7 @@ local function start_ride(cab: string, p: Plan)
         phase = "pickup",
         cab = cab,
         pickup = pickup,
-        choice = p.dest,
+        choice = p.dest, chain=p.chain,
         wish = p.wish,
         band_lo = p.lo,
         band_hi = p.hi,
@@ -479,6 +486,11 @@ local function offer(sh: Shift, p: Plan)
         sh.next_at=U.clock+5
         return
     end
+    if p.chain and #p.chain>capacity then
+        while #p.chain>capacity do table.remove(p.chain) end
+        local _,_,updated=planned(p)
+        length=updated
+    end
     p.quote = quote
     sh.offered = p
     sh.searching = nil
@@ -503,12 +515,26 @@ local function offer(sh: Shift, p: Plan)
         route="1. "..card.pickup.." "..card.near.."~n~2. "..card.via.." "..card.leg.."~n~"..card.destination.." "..card.far
         log(string.format("group pickup 2 at %.1f %.1f / %.0f m to pickup 2 / %.0f m combined",via.x,via.y,card.legMeters,length))
     end
+    if p.chain then
+        card.drops={}
+        route="Pickup "..card.pickup.." "..card.near
+        if card.via then route..="~n~Pickup 2 "..card.via.." "..card.leg end
+        for i,leg in p.chain do
+            if i>1 then Pick.mark(leg.result) end
+            local _,detail=Text.offer(q,nil,leg.result,leg.length)
+            table.insert(card.drops,{name=detail.destination,km=detail.far})
+            route..="~n~Drop "..i.." "..detail.destination.." "..detail.far
+        end
+        d=p.chain[#p.chain].result
+    end
     card.kind=p.kind or "Solo"
     card.pax=if card.kind=="Shared" then 2 else capacity
     card.car = profile.name
     card.rideId = quote.name
     card.surge,card.bonus,card.demand,card.extra=demand.rate,price-base,demand.reason,extra
+    card.distanceBonus=Pay.distanceBonus(length,quote.rate,1)
     local note=if demand.rate>1 then string.format("Surge %.2fx +$%d",demand.rate,price-base) else ""
+    if card.distanceBonus>0 then note..=(if note=="" then "" else " / ").."Distance up to +$"..card.distanceBonus end
     if extra>0 then note=note..(if note=="" then "" else " / ").."Stop +"..extra.."s" end
     if Profiles.dev() then note="TEST / No payout"..(if note~="" then " / "..note else "") end
     if note~="" then
@@ -523,6 +549,7 @@ local function offer(sh: Shift, p: Plan)
     card.minutes=math.max(1,math.ceil(Journey.estimate(length,demand)/60))
     card.amount="$"..price
     card.footer=rideName(card.kind).."  /  "..(if card.via then "2 pickups" else "1 pickup")
+    if card.drops then card.footer=rideName(card.kind).."  /  "..#card.drops.." drops" end
     route=(if card.pax==1 then "1 rider" else card.pax.." riders").." / "..rideName(card.kind).."~n~"..route
     sh.lastPurpose,sh.lastPickup,sh.lastDrop=p.id,q.slot,d.slot
     p.info = card
@@ -752,7 +779,7 @@ local function leg_line(j: Job)
     local here = position(j.cab)
     if Services.active then Line.leg("Service stop / "..Services.active.point.name)
     elseif j.phase == "ride" then
-        Line.leg(Text.ride_to(j.dest :: Place, here))
+        Line.leg((if j.stopIndex then "Drop "..j.stopIndex.."/"..#j.chain.."  /  " else "")..Text.ride_to(j.dest :: Place, here))
     elseif j.phase == "pickup" or j.phase == "find" or j.phase == "wait" then
         Line.leg((if j.first then "Pickup 2/2  /  " else "")..Text.go_to(j.pickup, here))
     end
@@ -772,7 +799,7 @@ local function second_pickup(j: Job, fare: string, seat: number)
     Journal.second(j.record,j.info.legMeters)
     job={
         ticket=j.ticket,record=j.record,info=j.info,cab=j.cab,boarded=true,
-        first=fare,firstSeat=seat,pickup=via,phase="pickup",choice=j.choice,
+        first=fare,firstSeat=seat,pickup=via,phase="pickup",choice=j.choice,chain=j.chain,
         wish=j.wish,band_lo=j.band_lo,band_hi=j.band_hi,dest_marked=true,
         timer=0,tries=0,waiting_said=false,unseated=0,closest=math.huge,
         stuck=0,nobody_said=false,walking=false,
@@ -823,6 +850,49 @@ local function shared_failure(j: Job,why: string)
     reduced(j,why)
 end
 
+-- Keep the exiting handle in j.first until its exit is confirmed so every
+-- cancellation path still owns and releases all passengers exactly once.
+local function advanceStop(j,at,velocity,inCab)
+    if U.clock-j.exitAt>LEAVE_LIMIT or distance(at,j.dest)>ARRIVE_RANGE then
+        group_abort(j,"Drop-off interrupted") return
+    end
+    if U.clock<(j.nextExitProbe or 0) then return end
+    j.nextExitProbe=U.clock+0.15
+    local ped=j.exiting
+    if not exists(ped) then group_abort(j,"Rider lost at stop") return end
+    local ok,dead=call("PED::IS_PED_DEAD_OR_DYING","h,b->b",ped,true)
+    if not ok or dead~=false then group_abort(j,"Rider unavailable at stop") return end
+    local inside,aboard=call("PED::IS_PED_IN_VEHICLE","h,h,b->b",ped,j.cab,false)
+    if not inside or aboard~=false or velocity>=STOPPED or not inCab then return end
+    if Group.seat(j.cab,ped)~=nil then return end
+    if current_cab()~=j.cab then return end
+    local remaining=Group.confirmed(j.cab,j.fare)
+    local other=if j.third then Group.confirmed(j.cab,j.third) else nil
+    if remaining==nil or (j.third and (other==nil or other==remaining)) then
+        group_abort(j,"Remaining rider missing") return
+    end
+    local dest=j.dest
+    local yard=if dest.home and not dest.door then dest.yard else nil
+    Board.forget(ped)
+    Walk.forget(ped)
+    Exit.forget(ped)
+    Fare.release(ped,j.cab,if yard then nil else dest.front,yard,own_house(dest),dest.no_way_in,false)
+    j.first,j.firstSeat,j.third=j.third,other,nil
+    j.exiting,j.tracker,j.verifyAt,j.missing=nil,nil,nil,nil
+    j.record.row.completedStops=j.stopIndex
+    j.record.pendingDrops-=1
+    j.stopIndex+=1
+    local leg=j.chain[j.stopIndex]
+    j.straightTail=math.max(0,j.straightTail-distance(dest,leg.result))
+    j.dest,j.route_m,j.info.destination=leg.result,leg.length,j.info.drops[j.stopIndex].name
+    j.stood,j.stand_warned,j.unseated=0,nil,0
+    if shift then shift.stop=j.dest end
+    Marks.target(Marks.STYLE_PLACE,j.dest,nil,Marks.NAME_DEST)
+    leg_line(j)
+    Journal.notify("Drop "..j.stopIndex.."/"..#j.chain,"Drive to "..j.info.destination)
+    log(string.format("booking #%d exit confirmed, heading to stop %d/%d",j.ticket.id,j.stopIndex,#j.chain))
+end
+
 local function step(j: Job, dt: number)
     j.timer += dt
     local cab = j.cab
@@ -834,7 +904,7 @@ local function step(j: Job, dt: number)
         shared_failure(j,if j.first then "Second pickup timed out" else "First pickup timed out")
         return
     end
-    if j.first and j.phase~="leave" and not j.record.closed then
+    if j.first and not j.exiting and j.phase~="leave" and not j.record.closed then
         local lost=Group.watch(j,Passenger.keep_seated)
         if lost then group_abort(j,lost) return end
         if not j.both then Pay.tick(dt,0) end
@@ -1203,7 +1273,7 @@ local function step(j: Job, dt: number)
             end
             if j.first then
                 j.both=true
-                log(string.format("booking #%d: passengers seated, routing to shared destination",j.ticket.id))
+                log(string.format("booking #%d: passengers seated, routing to destination",j.ticket.id))
             end
             local c = j.choice
             if not c or not c.done or not c.length or not c.result then
@@ -1368,10 +1438,34 @@ local function step(j: Job, dt: number)
         end
         j.boarded = true
         j.record.row.drop = j.info.destination
+        if j.chain then
+            -- Assign stops only to confirmed occupants. A shorter party keeps
+            -- the accepted quote and the longest checked prefix it can serve.
+            local count=if j.third then 3 elseif j.first then 2 else 1
+            while #j.chain>count do
+                table.remove(j.chain)
+                table.remove(j.info.drops)
+            end
+            j.stopIndex=1
+            j.record.pendingDrops=#j.chain-1
+            j.tail=0
+            local straight=0
+            for i=2,#j.chain do
+                j.tail+=j.chain[i].length
+                straight+=distance(j.chain[i-1].result,j.chain[i].result)
+            end
+            j.straightTail=straight
+            local row=j.record.row
+            row.drop=j.info.drops[#j.chain].name
+            row.stop1=if #j.chain>=2 then j.info.destination else nil
+            row.stop2=if #j.chain==3 then j.info.drops[2].name else nil
+            j.record.serviceMeters=(j.info.legMeters or 0)+c.length+j.tail
+            row.km=j.record.serviceMeters/1000
+        end
         Condition.start(j.record,cab)
         Pay.start(j.ticket)
         j.route_m = c.length or distance(at, dest)
-        Journey.start(j.record,j.route_m or j.ticket.meters,distance(at,dest))
+        Journey.start(j.record,(j.route_m or j.ticket.meters)+(j.tail or 0),distance(at,dest)+(j.straightTail or 0))
         Behaviour.ride_begins(j)
         if not j.dest_marked then
             Pick.mark(dest)
@@ -1398,7 +1492,11 @@ local function step(j: Job, dt: number)
         local okSpeed, measured = call("ENTITY::GET_ENTITY_SPEED", "h->f32", cab)
         local velocity = if okSpeed and type(measured) == "number" and measured >= 0 then measured else math.huge
         Pay.tick(dt, velocity)
-        if record.journey then Journey.tick(record,dt,velocity,distance(at,dest),in_cab) end
+        if record.journey then Journey.tick(record,dt,velocity,distance(at,dest)+(j.straightTail or 0),in_cab) end
+        if j.exiting then
+            advanceStop(j,at,velocity,in_cab)
+            return
+        end
         if Seat.inside == (j.loose == true) then
             j.loose, j.loose_at = not Seat.inside, U.clock
             call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", fare, not j.loose)
@@ -1472,7 +1570,8 @@ local function step(j: Job, dt: number)
             log(string.format("fare seated again after %.2f s", j.unseated))
             j.unseated = 0
         end
-        if not j.walk_planned and distance(at, dest) < PLAN_AHEAD then
+        local intermediate=j.chain and j.stopIndex<#j.chain
+        if not intermediate and not j.walk_planned and distance(at, dest) < PLAN_AHEAD then
             j.walk_planned = true
             if dest.home and dest.door == nil then
                 Fare.plan_ahead(fare, dest, nil, dest.yard, own_house(dest))
@@ -1487,10 +1586,21 @@ local function step(j: Job, dt: number)
             -- A pending exit is handled by the existing cancellation branch next tick.
             local pull = Condition.tick(j.record,cab,true)
             if pull then return end
-            local ready=if j.reduced and not j.first then Group.confirmed(cab,fare)~=nil else j.both and Group.together(j)
+            local ready=if (j.reduced or j.stopIndex) and not j.first then Group.confirmed(cab,fare)~=nil else j.both and Group.together(j)
             if j.ticket.pair and not ready then
                 j.verifyAt=j.verifyAt or U.clock
                 if U.clock-(j.verifyAt :: number)>2 then group_abort(j,"Group incomplete") end
+                return
+            end
+            if intermediate then
+                if not j.first then group_abort(j,"Missing stop assignment") return end
+                -- Group companion 2 or Pool pickup 1 leaves first. The primary
+                -- fare remains owned through settlement. No mid-trip payment.
+                j.exiting=j.first
+                j.exitAt=U.clock
+                j.tracker="Drop "..j.stopIndex.."/"..#j.chain.." / Rider exiting"
+                Marks.end_route()
+                Exit.start(j.exiting,cab,nil,dest.traffic)
                 return
             end
             local result = Pay.finish(j.ticket, cab, Text.area_label(dest),j.record,ready==true,if shift then shift.streak+1 else 0)
@@ -1501,8 +1611,8 @@ local function step(j: Job, dt: number)
             end
             Journal.finish(j.record,"Completed",j.record.late>0 and "Late pickup" or "Trip complete",result,nil,Stats.rating())
             local group = j.info and j.info.kind == "Group"
-            Cleanup.paid(fare, j.ticket.id, if j.first and not group then 2 else 1)
-            if j.first then Cleanup.paid(j.first, j.ticket.id, if group then 2 else 1) end
+            Cleanup.paid(fare, j.ticket.id, if not group and (j.first or (j.stopIndex or 1)>1) then 2 else 1)
+            if j.first then Cleanup.paid(j.first, j.ticket.id, if not group then 1 elseif j.stopIndex==2 then 3 else 2) end
             if j.third then Cleanup.paid(j.third,j.ticket.id,3) end
             Behaviour.recordPace(j)
             Conversation.goodbye(fare, result.fare, result.tip)

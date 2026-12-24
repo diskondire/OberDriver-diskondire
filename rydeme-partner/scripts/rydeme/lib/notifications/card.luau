@@ -37,10 +37,10 @@ local function line(x:number,y:number,text:string,face:string,size:number,room:n
 end
 
 -- Only abbreviate the HUD copy. Full route names stay on the phone.
-local function stopName(text:string,fallback:string):string
-    if Draw.supports(text,"semibold") and Draw.width(text,"semibold",12)<=197 then return text end
+local function stopName(text:string,fallback:string,limit:number?):string
+    if (not limit or #text<=limit) and Draw.supports(text,"semibold") and Draw.width(text,"semibold",12)<=197 then return text end
     local clean=string.gsub(text,"[^ -~]","")
-    local n=math.min(#clean,36)
+    local n=math.min(#clean,if limit then limit-3 else 36)
     while n>=3 do
         local short=string.sub(clean,1,n).."..."
         if Draw.width(short,"semibold",12)<=197 then return short end
@@ -61,7 +61,29 @@ function M.prepare(info:any): any
     c.note=if info.extra and info.extra>0 then "Stop +"..info.extra.."s" else nil
     if info.test then c.note="Test ride, no payout"..(if c.note then "  /  "..c.note else "") end
     c.eta=if info.minutes then "ETA "..info.minutes.." min" else "ETA --"
-    c.height=H+(if c.via then 22 else 0)+(if c.note then 19 else 0)
+    if (info.distanceBonus or 0)>0 then
+        c.note=(if c.note then c.note.." / " else "").."Distance +$"..info.distanceBonus.." max"
+    end
+    if info.drops then
+        -- Budget the extra stop rows once per offer. Full names, purpose
+        -- and individual leg distances remain on the phone.
+        c.heading=if info.rideId then Config.rideName(info.rideId) else c.heading
+        c.footer=(if info.via then "RydePool" else "Group").." / "..#info.drops.." drops"
+        c.pickup=stopName(info.pickup,"Pickup",12)
+        if info.via then c.via=stopName(info.via,"Pickup 2",12) end
+        c.eta=if info.minutes then info.minutes.." min" else "--"
+        if c.badge then c.badge=string.format("%.2fx +$%d",info.surge,info.bonus) end
+        local notes={}
+        if info.test then table.insert(notes,"No payout") end
+        if (info.extra or 0)>0 then table.insert(notes,"+"..info.extra.."s") end
+        if (info.distanceBonus or 0)>0 then table.insert(notes,"Dist max $"..info.distanceBonus) end
+        c.note=if #notes>0 then table.concat(notes," / ") else nil
+        c.drops={}
+        for i,drop in info.drops do
+            table.insert(c.drops,{name=stopName(drop.name,"Drop "..i,12),km=if i==#info.drops then info.far else ""})
+        end
+    end
+    c.height=H+(if c.drops then (#c.drops-1)*22 else 0)+(if c.via then 22 else 0)+(if c.note then 19 else 0)
     return {info=c,aspect=aspect()}
 end
 
@@ -78,23 +100,25 @@ function M.draw(card:any,left:number,duration:number):boolean
         line(x+293,y+19,math.ceil(left).."s","bold",17,43,accent,true)
         Draw.rect(x+11,y+36,282,3,TRACK)
         Draw.rect(x+11,y+36,282*fraction,3,accent)
-        Draw.line(x+11,y+53,"Estimated fare","medium",11,MUTED)
+        Draw.line(x+11,y+53,if c.drops then "Est." else "Estimated fare","medium",11,MUTED)
         line(x+11,y+76,c.amount or "--","bold",26,141,RAW)
         if c.badge then
             Draw.hudArt(x+161,y+54,132,26,320,140,112,24,RAW)
             line(x+168,y+67,c.badge,"semibold",13,118,colors[AMBER])
         end
-        local last=if c.via then 154 else 132
+        local last=(if c.via then 154 else 132)+(if c.drops then (#c.drops-1)*22 else 0)
         Draw.rect(x+11,y+95,282,1,TRACK)
         Draw.rect(x+16,y+110,1,last-110,LINE)
         local function stop(dy:number,name:string,km:string,finish:boolean)
             Draw.hudArt(x+11,y+dy-5,11,11,if finish then 336 else 320,172,12,12,RAW)
             line(x+29,y+dy,name,"semibold",15,197,WHITE)
-            line(x+293,y+dy,km,"semibold",14,62,LIGHT,true)
+            if km~="" then line(x+293,y+dy,km,"semibold",14,62,LIGHT,true) end
         end
         stop(110,c.pickup,c.near,false)
-        if c.via then stop(132,c.via,c.leg,false) end
-        stop(last,c.destination,c.far,true)
+        if c.via then stop(132,c.via,if c.drops then "" else c.leg,false) end
+        if c.drops then
+            for i,drop in c.drops do stop(last-(#c.drops-i)*22,drop.name,drop.km,true) end
+        else stop(last,c.destination,c.far,true) end
         Draw.rect(x+11,y+last+14,282,1,TRACK)
         line(x+11,y+last+31,c.footer or "Solo  /  1 pickup","semibold",13,187,LIGHT)
         line(x+293,y+last+31,c.eta,"medium",13,90,MUTED,true)
@@ -164,7 +188,7 @@ local function notice(x:number,y:number,event:any)
     panel(x,y,title,detail,icon,tone,event.value)
 end
 
--- A Pool ticket covers two riders to the same destination but only one active boarding.
+-- A Pool ticket covers two riders but only one active boarding.
 -- Party polls seats already. Use those confirmations without any more native queries.
 local function boarding(j:any): (boolean,string)
     local p=j.party
@@ -192,7 +216,7 @@ function M.events(j:any,offer:any?)
     local timing=s and not s.arrived and not s.closed
     local comfort=s and s.comfort and not s.closed and Pref.values.hud and U.clock<(s.meterUntil or 0)
     local journey=s and s.journey and not s.closed and U.clock<s.journey.showUntil
-    local tracker=s and j.info and j.info.kind and (j.phase=="leave" or (not s.closed and
+    local tracker=s and j.info and j.info.kind and (j.exiting or j.phase=="leave" or (not s.closed and
         (j.phase=="find" or j.phase=="pickup" or j.phase=="wait" or j.phase=="board")))
     local pool=tracker and j.info.kind=="Shared"
     if pool and s.arrived and j.phase~="leave" and j.phase~="board" and not j.tracker then
@@ -238,7 +262,7 @@ function M.events(j:any,offer:any?)
             panel(x,y,title,detail,icon,tone,s.timerValue,s.timerSecond/math.max(1,limit))
         elseif tracker then
             local pair=(s.row.riders or 1)>1
-            if j.phase=="leave" then
+            if j.exiting or j.phase=="leave" then
                 panel(x,y,"Drop-off",j.tracker or (if pair then "Passengers exiting" else "Passenger exiting"),icons.users,PURPLE)
             elseif j.phase=="board" or (j.party and j.party.started) then
                 local both,instruction=boarding(j)

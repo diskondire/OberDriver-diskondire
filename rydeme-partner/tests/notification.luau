@@ -95,7 +95,33 @@ for _,size in sizes do
     check(bar and calls>65 and not outcome,"group card with surge and two stops")
     Offer.stop() frame(0)
 end
+card.drops={{name="Market",km="1.2 km"},{name="Downtown",km="1.1 km"}}
+card.distanceBonus=5
+for _,size in sizes do
+    view=size begin() frame(0)
+    expect("Market") expect("Downtown")
+    check(bar and not outcome,"separate Pool destinations")
+    Offer.stop() frame(0)
+end
 card.via,card.leg,card.footer=nil,nil,nil
+card.pax=3
+table.insert(card.drops,{name="Marina",km="0.8 km"})
+for _,size in sizes do
+    view=size begin() frame(0)
+    expect("Marina")
+    check(bar and not outcome,"three Group destinations")
+    Offer.stop() frame(0)
+end
+card.test=true
+card.drops[1].name="Fircroft Capital"
+card.drops[2].name="Nauticus Condos"
+card.drops[3].name="Washed Ashore"
+card.distanceBonus=15
+begin() frame(0)
+expect("No payout / +240s / Dist max $15")
+Offer.stop() frame(0)
+card.test=nil
+card.drops,card.distanceBonus,card.pax=nil,nil,2
 for k,answer in {"accept","decline"} do
     begin() frame(0) frame(0.1)
     Offer.respond(Offer.peek(),answer)

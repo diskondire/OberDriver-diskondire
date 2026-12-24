@@ -18,7 +18,7 @@ local ORIGINAL=#LABEL
 local STAND={0xA98783F1,0xC6315488,0x219B88D6,0x53C5566F,0x68AA60CB,0xF65E45FB,0xA399EA23}
 
 local function log(j,p,msg)
-    U.log(string.format("group #%d rider %d %s: %s",j.ticket.id,p.ordinal or 2,LABEL[p.stage],msg))
+    U.log(string.format("group #%d rider %d %s: %s",j.ticket.id,p.ordinal or 2,LABEL[p.stage]..(if p.wide then " wide" else ""),msg))
 end
 
 function Spawn.close(p)
@@ -44,6 +44,10 @@ local function reject(j,p,why)
     p.aim,p.spot,p.index,p.method=nil,nil,nil,nil
     if p.requests>=2 or p.stage==#LABEL then
         single(j,p,if p.requests>0 then "Rider 2 unavailable" else "No safe second spot")
+    elseif p.ordinal==3 and p.stage==2 and not p.wide and p.requests==0 then
+        -- One extra pair, in separate ticks. Never extend the stopped deadline,
+        -- queue overlapping requests or disturb the normal two-rider path.
+        p.stage,p.wide=1,true
     else
         p.stage+=1
     end
@@ -217,12 +221,19 @@ local function pavementAim(j,p)
         if tx<0 or (tx==0 and ty<0) then tx,ty=-tx,-ty end
     end
     local side=if p.stage==1 then SIDE_GAP else -SIDE_GAP
-    if p.ordinal==3 then side=-side end
+    if p.ordinal==3 then
+        -- Prefer the side opposite the actual sibling, even if rider 2 used B.
+        local b=p.siblingSpot
+        if not b or (b.x-a.x)*tx+(b.y-a.y)*ty>=0 then side=-side end
+        if p.wide then side*=2.2 end
+    end
     local aim={x=a.x+tx*side,y=a.y+ty*side,z=a.z,name=b.name,front=b.front}
     -- The pickup's precomputed wait point belongs to rider 1. Give
     -- the pavement / entrance search a new origin and no fixed wait.
+    -- Do not spend a walk query on a point already reserved by rider 2.
+    if p.siblingSpot and U.distance(aim,p.siblingSpot)<CLEARANCE then return nil end
     local q=Pick.fare_spot(aim,false)
-    if not q or not nearby(a,q) or U.distance(q,aim)>2 or
+    if not q or not nearby(a,q) or U.distance(q,aim)>(if p.wide then SNAP else 2) or
         ((q.x-a.x)*tx+(q.y-a.y)*ty)*side<=0 then
         -- A snap back to the lead is common. Request a walk to the aim
         -- itself. Only the verified walk endpoint can become a spawn.
@@ -282,6 +293,7 @@ end
 local function separateWalk(j,p,at)
     if not p.plan then
         p.aim=pavementAim(j,p)
+        if not p.aim then return nil,"reserved by rider 2" end
         p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0}
         p.untilAt=U.clock+1.35
         p.method="pavement walk"

@@ -5,6 +5,7 @@ local G = require("rydeme/core/config").groups
 local pools = require("rydeme/locations/index")
 local cells = require("rydeme/locations/drops_all").cells
 local M = {}
+local Stops=require("rydeme/core/config").dropoffs
 local cap, chunk = 160, 16
 -- One primary purpose, two category pools, relative weight by time,
 -- probability of travelling towards the anchor by time. The second pool is the anchor.
@@ -170,6 +171,7 @@ function M.cancel(p,why)
     Pick.cancel(p.pick)
     Pick.cancel(p.via)
     Pick.cancel(p.dest)
+    Pick.cancel(p.extension)
     p.done,p.reason,p.lists,p.pool = true,why,nil,nil
     if p.airport then
         p.help=if p.blocked and p.blocked>0 then "Drive near pedestrians and retry"
@@ -206,7 +208,7 @@ local function add(p,slot)
         M.cancel(p,"airport index mismatch")
         return
     end
-    local drop = p.leg=="dest"
+    local drop = p.leg=="dest" or p.leg=="extension"
     -- Cull distant stops before allocating yards or checking recent visits.
     local dx,dy = row[2]/10-p.from.x,row[3]/10-p.from.y
     if p.airport and not drop then p.gap=math.sqrt(dx*dx+dy*dy) end
@@ -229,6 +231,14 @@ local function add(p,slot)
     local dist = Pick.distance(p.from,d)
     local round = 1
     if drop then
+        if p.leg=="extension" then
+            for _,leg in p.chain do
+                if same(d,leg.result,150) then return end
+            end
+            -- OberDriver 0.7.0 ober_stops: keep moving away from the pickup.
+            local origin=p.pick.result
+            if Pick.distance(origin,d)<Pick.distance(origin,p.from)+dist/3 then return end
+        end
         local failed=p.failed and p.failed[p.pick.result.slot]
         if failed and failed[slot] then return end
         if dist>p.limit or same(d,p.pick.result,400) or same(d,p.via and p.via.result,400) then return end
@@ -264,10 +274,40 @@ local function classify(p)
         arriving=b.tag==2, period=p.period, rule=p.id}
 end
 
+-- Each extension is optional. Keep the longest checked prefix on a miss.
+-- One live batch at most, inside the original 36 probe / 18 second budget.
+local function complete(p)
+    if p.extension then Pick.cancel(p.extension) end
+    p.extension=nil
+    if p.chain and #p.chain<2 then p.chain=nil end
+    p.done,p.lists,p.pool=true,nil,nil
+end
+
+local function extend(p,c)
+    if not p.chain then
+        if not p.stopSeats or p.kind=="Solo" or p.airport or p.stopSeats<2
+            or math.random()>=Stops.chance then complete(p) return end
+        p.chain={}
+        p.service=if p.via then p.via.length else 0
+        p.stopLimit=if p.kind=="Shared" then 2 else math.min(3,p.stopSeats)
+    end
+    table.insert(p.chain,c)
+    p.service+=c.length
+    p.extension=nil
+    local left=math.min(p.hi or Pick.RIDE_MAX,p.maxRide or Pick.RIDE_MAX)-p.service
+    if #p.chain>=p.stopLimit or left<Stops.minLeg or p.probes>=36 or p.seconds>=16 then
+        complete(p) return
+    end
+    p.floor,p.limit=Stops.minLeg,math.min(left,Stops.maxLeg)
+    p.wish=math.clamp(p.initialWish-p.service,p.floor,p.limit)
+    begin(p,"extension",c.result,pools.residential)
+end
+
 function M.tick(p,dt)
     if p.done then return end
     p.ticks+=1
     p.seconds+=dt
+    if p.leg=="extension" and (p.seconds>18 or p.ticks>1200) then complete(p) return end
     if p.seconds>18 or p.ticks>1200 then M.cancel(p,"deadline "..p.leg) return end
     if p.leg=="select" then attempt(p) end
     local leg = p.leg
@@ -282,6 +322,14 @@ function M.tick(p,dt)
             if p.done then return end
         end
         if p.cursor<p.n then return end
+        if leg=="extension" then
+            if p.count==0 or p.probes>=36 then complete(p) return end
+            local nextLeg=Pick.contextChoice(p.from,p.lists,"dest",p.wish,p.floor,p.limit)
+            nextLeg.budget=math.min(Stops.probes,36-p.probes)
+            nextLeg.probed={}
+            p.extension=nextLeg
+            return
+        end
         if p.count==0 then
             miss(p,leg..(if p.blocked>0 then ": empty, donor exclusions" else ": no candidate"))
             return
@@ -298,11 +346,13 @@ function M.tick(p,dt)
     Pick.choose_tick(c,dt)
     p.probes+=c.attempts-before
     if not c.done then return end
+    if leg=="extension" and (not c.result or not c.length) then complete(p) return end
     if not c.result or not c.length then miss(p,leg..": no checked route") return end
     p.routes+=1
-    if leg=="dest" then
+    if leg=="extension" then extend(p,c)
+    elseif leg=="dest" then
         classify(p)
-        p.done,p.lists,p.pool = true,nil,nil
+        extend(p,c)
     elseif leg=="pick" and p.kind=="Shared" then
         begin(p,"via",c.result,pools[p.origin])
     else

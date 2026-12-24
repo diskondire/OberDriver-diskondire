@@ -268,7 +268,9 @@ function J.begin(ticket, info, meters,stars,reviews)
         clock("CLOCK::GET_CLOCK_MONTH")+1,clock("CLOCK::GET_CLOCK_DAY_OF_MONTH"),
         clock("CLOCK::GET_CLOCK_HOURS"),clock("CLOCK::GET_CLOCK_MINUTES"))
     local row = {id=J.count, service=ticket.name, rate=ticket.rate, km=ticket.meters/1000,
-        car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=info.destination,
+        car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=if info.drops then info.drops[#info.drops].name else info.destination,
+        stop1=if info.drops then info.drops[1].name else nil,
+        stop2=if info.drops and #info.drops==3 then info.drops[2].name else nil,
         kind=info.kind or (if info.via then "Shared" else "Solo"), riders=info.pax or (if ticket.pair then 2 else 1),
         date=date, status="Interrupted", reason="No final receipt", total=0,
         gross=ticket.gross or require("rydeme/economy/pay").estimate(ticket.meters,ticket.rate*(ticket.surge or 1)),
@@ -389,7 +391,9 @@ function J.finish(s,status,reason,result,review,rating)
     if result then
         row.reward=result.reward or 0
         row.incentive=result.incentive or 0
-        row.total=result.fare+result.tip+row.reward+row.incentive
+        if row.stop1 then row.completedStops=if row.stop2 then 3 else 2 end
+        if (result.distanceBonus or 0)>0 then row.distanceBonus=result.distanceBonus end
+        row.total=result.fare+result.tip+row.reward+row.incentive+(row.distanceBonus or 0)
         row.tip=result.tip
         row.late=result.late
         row.fuel=result.fuel or 0

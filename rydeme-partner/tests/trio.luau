@@ -70,6 +70,31 @@ end
 ready()
 occupants[0]="visitor" take()
 check(not Ride.on_ride() and Journal.count==0,"lost third seat invalidates stale offer")
+-- Downtown regression: opposite pavement blocked by car, other side
+-- reserved for rider 2. The third must walk-check a wider location.
+local scans=loaded["rydeme/passengers/peds"]
+local scan=scans.scan
+local near,wide=0,0
+scans.scan=function(px,py,pz,radius,kind,...)
+    if #roster==2 and kind==2 then
+        if math.abs(px-100)<2 then near+=1 return {size=1} end
+        wide+=1
+    end
+    return scan(px,py,pz,radius,kind,...)
+end
+local regression=start()
+aboard(regression,3)
+check(near==1 and wide==1 and math.abs(requests[3].x-100)>3,"wide checked pavement")
+deliver(regression,3)
+scans.scan=function(px,py,pz,radius,kind,...)
+    if #roster==2 and kind==2 then return {size=1} end
+    return scan(px,py,pz,radius,kind,...)
+end
+regression=start()
+aboard(regression,2)
+check(#requests==2,"no unsafe third spawn")
+deliver(regression,2)
+scans.scan=scan
 local j=start()
 velocity=4
 runUntil(function() return #requests==3 end,"third request",70)

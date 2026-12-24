@@ -8,7 +8,7 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    version = "0.5.3-dev.1",
+    version = "0.5.4-dev.1",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end
@@ -27,6 +27,9 @@ return {
         weights={Moto={100,0,0}, Saver={60,15,25}, Economy={65,25,10},
             ["Economy XL"]={30,60,10}, Comfort={65,35,0}, Premium={80,20,0},
             ["Premium XL"]={35,65,0}, Executive={90,10,0}}},
+    dropoffs={chance=1/3, maxLeg=2000, minLeg=400, probes=3},
+    -- Proposal only. Metres, percent of net service fare. No bonus until enabled.
+    longDistance={enabled=false, tiers={{5000,5},{8000,8}}, cap=15},
     fares={base=24, perKm=14, minimum=40, multiplier=1, tipMax=0.25},
     window = 30, -- seconds of active game time after the offer is first shown
     -- Health in percent. Safety thresholds in m/s^2 and seconds.

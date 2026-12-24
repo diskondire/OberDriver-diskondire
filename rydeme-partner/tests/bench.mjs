@@ -17,6 +17,17 @@ for(const name of ['mock','context/fixture','world','passengers']) code+=read('t
 code+=`
 local cfg=require("rydeme/core/config")
 cfg.groups.weights.Economy=if size==1 then {100,0,0} else {0,100,0}
+if variant=="split" then
+ local ctx=loaded["rydeme/dispatch/context"]
+ local step=ctx.tick
+ ctx.tick=function(p)
+    step(p)
+    if p.done then
+        p.dest={result=place(900,"Park"),length=800,done=true}
+        p.chain={p.dest,{done=true,result=place(1500,"Library"),length=600},{done=true,result=dest,length=600}}
+    end
+ end
+end
 local board=loaded["rydeme/passengers/boarding"]
 board.groupRoute=function() return {{x=100,y=0,z=0}} end
 board.atDoor=yes
@@ -38,7 +49,10 @@ end
 loaded["rydeme/passengers/peds"].passer_by=function() scans+=1 return "donor" end
 local ask=loaded["rydeme/locations/nav"].ask
 loaded["rydeme/locations/nav"].ask=function(...) requests+=1 return ask(...) end
-loaded["rydeme/passengers/peds"].scan=function() clearance+=1 return {size=0} end
+loaded["rydeme/passengers/peds"].scan=function(px,_,_,_,kind)
+ clearance+=1
+ return {size=if variant=="blocked" and #roster==2 and kind==2 and math.abs(px-100)<2 then 1 else 0}
+end
 local line=phoneDraw.line
 phoneDraw.line=function(...) hud+=1 return line(...) end
 local samples={}
@@ -56,7 +70,7 @@ take()
 x=100
 local j=Ride.trip()
 runUntil(function() return j.phase=="ride" end,"ride",100)
-for pos=200,2100,100 do x=pos frame() end
+for pos=200,2100,100 do x=pos frame() if j.exiting then frame() end end
 frame()
 local released=0
 for _,n in releases do released+=n end
@@ -65,9 +79,11 @@ return table.concat(samples,","),table.concat({#samples,calls,creates,enters,sca
 `
 console.log('size frames,calls,creates,enters,sources,paths,clearance,lines,releases samples mean_us p95_us max_us')
 try{
- for(const n of [1,2,3]){
+ const cases=[[1,"solo"],[2,"pair"],[3,"trio"]]
+ if(!process.argv[2]) cases.push([3,"blocked"],[3,"split"])
+ for(const [n,label] of cases){
   if(n===3 && JSON.parse(read('package.json')).version==='0.5.2') break
-  const run=vm.loadstring('local size='+n+'\n'+code,'bench',true)
+  const run=vm.loadstring('local variant="'+label+'" local size='+n+'\n'+code,'bench',true)
   const times=[]
   let stats
   for(let i=0;i<110;i++){
@@ -77,7 +93,7 @@ try{
    stats=counts
   }
   times.sort((a,b)=>a-b)
-  console.log(n,stats,times.length,times.reduce((a,b)=>a+b)/times.length,times[Math.ceil(.95*times.length)-1],times.at(-1))
+  console.log(label,stats,times.length,times.reduce((a,b)=>a+b)/times.length,times[Math.ceil(.95*times.length)-1],times.at(-1))
  }
  // Separate deterministic probes for two modules mocked by the trip fixture.
  const probe=code.slice(0,code.indexOf('local cfg=require("rydeme/core/config")'))+`

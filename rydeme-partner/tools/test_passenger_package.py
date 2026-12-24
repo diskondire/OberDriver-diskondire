@@ -16,7 +16,7 @@ def snapshot(root):
     return {p.relative_to(root): build.digest(p.read_bytes()) for p in root.rglob("*") if p.is_file()}
 
 
-def verify(runner):
+def verify(runner, prior=None):
     assert json.loads((runner/"vise-bundle.json").read_bytes())["version"] == "0.9.8"
     base = build.ROOT / "dist" / ("RydeME-Partner-" + build.VERSION)
     installer = Path(str(base)+".py")
@@ -40,8 +40,13 @@ def verify(runner):
         root = Path(tmp)
         with ZipFile(stable) as z:
             old = runpy.run_path(z.extract("RydeME-Partner-0.5.2.py", root))
+        version = "0.5.2"
+        if prior:
+            assert build.digest(prior.read_bytes())=="afe2f209a3147057a6fb5be512ee1df182bb1923329d4e2668fc4e558e7ac901"
+            old=runpy.run_path(str(prior))
+            version="0.5.3-dev.1"
         old_files = old["package"]()[1]
-        assert {k:build.digest(v) for k,v in old_files.items()} == candidate["package"]()[0][".rdyeme-0.5.2.json"]
+        assert {k:build.digest(v) for k,v in old_files.items()} == candidate["package"]()[0][f".rdyeme-{version}.json"]
 
         def menu(action, expected):
             result = subprocess.run([sys.executable, "-I", str(installer)], cwd=root,
@@ -57,7 +62,7 @@ def verify(runner):
                     # Stage stable with its supported manifest before changing runners.
                     manifest = game/"vise-bundle.json"
                     original = manifest.read_bytes()
-                    manifest.write_text('{"version":"0.9.7","target_build":"1.0.2.1"}')
+                    if not prior: manifest.write_text('{"version":"0.9.7","target_build":"1.0.2.1"}')
                     old["apply"](game,"1")
                     manifest.write_bytes(original)
                 else:
@@ -73,7 +78,7 @@ def verify(runner):
                 (cfg/"RydeME.ini").write_bytes(b"; Driver settings\n")
                 (cfg/"messages.json").write_bytes(b'{"group":["Welcome"]}')
                 (game/"story.sav").write_bytes(b"fixture")
-                assert "0.5.2" in candidate["apply"](game,"2")
+                assert version in candidate["apply"](game,"2")
             before = snapshot(game)
             if scenario == "manual":
                 for name,data in files.items():
@@ -102,9 +107,9 @@ def verify(runner):
                 menu(3, "Uninstalled" if scenario=="fresh" else "Restored")
             assert snapshot(game)==before
             if scenario.endswith("upgrade"):
-                assert "0.5.2" in old["apply"](game,"2")
+                assert version in old["apply"](game,"2")
             print(scenario, "verified, byte-exact rollback")
 
 
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]).resolve())
+    verify(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None)

@@ -22,6 +22,9 @@ local SPLASH, FADE = 2.35, 0.15
 local firstLaunch=true
 
 -- The phone's display takes these as linear light and shows them far brighter: 1 as about 13, 3 as 28, 100 as 168.
+local TYPE_ART={116,116,116}
+local TYPE_TEXT,TYPE_MUTED={163,155,177},{82,76,106}
+local TYPE_GREEN,TYPE_FOCUS,TYPE_PURPLE={43,135,90},{162,30,93},{86,20,160}
 local BG = { 1, 1, 2 }
 local CARD = { 2, 2, 4 }
 local PILL = { 7, 5, 12 }
@@ -238,14 +241,14 @@ local function tabs(a: number)
 end
 
 -- first is the top visible item, in display order. Keep long logs easy to see.
-local function scrollbar(first:number,visible:number,total:number,a:number)
+local function scrollbar(first:number,visible:number,total:number,a:number,accent:any?)
     if total<=visible then return end
     local track=761
     local thumb=math.max(40,math.floor(track*visible/total))
     local progress=math.clamp((first-1)/(total-visible),0,1)
     local offset=math.floor((track-thumb)*progress+0.5)
     Phone.round_rect(669,289,12,track,6,PILL,a)
-    Phone.round_rect(669,289+offset,12,thumb,6,FOCUS,a)
+    Phone.round_rect(669,289+offset,12,thumb,6,accent or FOCUS,a)
 end
 
 -- Keep the storage and policy indices independent of their display order.
@@ -472,6 +475,9 @@ local function dashboard(a:number)
         Phone.line(345,1090,hint,"medium",Phone.fit(hint,"medium",22,608),GREY,a,"center")
         return
     end
+    -- The menu atlas is already opaque. Limit linear-light peaks only on
+    -- this catalogue. Keep opacity, UVs, day/night overlay and other tabs.
+    local WHITE,GREY,GREEN,FOCUS,PURPLE=TYPE_TEXT,TYPE_MUTED,TYPE_GREEN,TYPE_FOCUS,TYPE_PURPLE
     -- Match the 410px approved catalogue at the phone's native width.
     -- Retain the summary and tabs while the D-pad moves the three-card window.
     label(LEFT,174,"Ride Types",45,610,WHITE,a)
@@ -496,7 +502,7 @@ local function dashboard(a:number)
         if not Phone.menu(if row.on then "rowOn" else "rowOff",LEFT,y,607,180,nil,a) then
             Phone.round_rect(LEFT,y,607,180,26,if row.on then SELECTED else CARD,a)
         end
-        if not Phone.menu(row.name,54,y+20,190,139,nil,a) then
+        if not Phone.menu(row.name,54,y+20,190,139,TYPE_ART,a) then
             Phone.drawing("car",105,y+48,84,84,GREY,a)
         end
         label(261,y+47,Config.rideName(row.name),28,285,WHITE,a)
@@ -518,7 +524,7 @@ local function dashboard(a:number)
         end
     end
     local total=#profile.rows
-    scrollbar(sheet,1,math.ceil(total/perPage),a)
+    scrollbar(sheet,1,math.ceil(total/perPage),a,FOCUS)
     if navFocus==BODY then
         local edge=if cursor==1 then "Top" elseif cursor==total then "End" else "Ride Types"
         Phone.line(345,1083,edge.."   /   "..cursor.." of "..total,"semibold",22,FOCUS,a,"center")
@@ -678,6 +684,7 @@ local function booking(a: number)
     local heading = if incoming then "New ride request" elseif confirm then "Cancel this ride?"
         elseif Services.active and Services.active.waiting then "Awaiting repair"
         elseif Services.active then Services.active.point.kind.." stop"
+        elseif b.exiting then "Wait for rider to exit"
         elseif b.phase=="ride" then "Drive to "..info.destination
         elseif b.phase=="pickup" then "Head to "..(if b.first and info.via then info.via else info.pickup)
         elseif b.phase=="board" then (if count==2 then "Passengers boarding" else "Passenger boarding")
@@ -702,7 +709,19 @@ local function booking(a: number)
     label(LEFT,330,riders,24,216,GREY,a)
     if caption then right(330,caption,23,382,GREEN,a) end
     Phone.round_rect(LEFT, 352, 610, 336, 26, CARD, a)
-    if info.via then
+    if info.drops then
+        local function point(n,kind,name,km,active)
+            local y=378+79*(n-1)
+            label(68,y,kind,20,330,if active then GREEN else GREY,a)
+            right(y,km,21,220,GREY,a)
+            label(68,y+33,name,27,550,WHITE,a)
+        end
+        point(1,"Pickup",info.pickup,info.near,not incoming and not b.first and not b.dest)
+        if info.via then point(2,"Second pickup",info.via,info.leg,b.first and not b.dest) end
+        for i,d in info.drops do
+            point(i+(if info.via then 2 else 1),"Drop "..i.."/"..#info.drops,d.name,d.km,b.stopIndex==i)
+        end
+    elseif info.via then
         local function stop(n:number,y:number,kind:string,where:string,length:string)
             local active=not incoming and n==(if b.both or b.reduced then 3 elseif b.first then 2 else 1)
             label(68,y,kind,21,330,if active then GREEN else GREY,a)
@@ -877,7 +896,11 @@ local function historyPage(a: number)
         local rate=if r.rate then string.format("%.2fx",r.rate) else "--"
         local km=if r.km then string.format("%.2f km",r.km) else "--"
         label(66,376,table.concat({Config.rideName(r.service),kind,pax,rate,km}," / "),25,550,GREEN,a)
-        if r.via then
+        if r.stop1 then
+            label(66,410,"From  "..r.pickup..(if r.via then "  /  "..r.via else ""),22,550,WHITE,a)
+            label(66,449,"1  "..r.stop1..(if r.stop2 then "    2  "..r.stop2 else ""),22,550,WHITE,a)
+            label(66,488,"Final  "..r.drop.."  /  "..(r.completedStops or 0).." reached",22,550,WHITE,a)
+        elseif r.via then
             label(66,415,"1    "..(r.pickup or "--"),23,550,WHITE,a)
             label(66,453,"2    "..r.via,23,550,WHITE,a)
             label(66,491,"To  "..(r.drop or "--"),23,550,WHITE,a)
@@ -900,6 +923,9 @@ local function historyPage(a: number)
         amount(803,if (r.fuel or 0)>0 then "Damage / Fuel stop" else "Vehicle damage",
             moneyField(r.damage,"-")..(if (r.fuel or 0)>0 then " / -$"..r.fuel else ""),GREY)
         Phone.rect(LEFT,882,610,2,GREY,a)
+        if r.distanceBonus then
+            label(LEFT,895,"Long distance  +$"..r.distanceBonus,21,550,GREEN,a)
+        end
         amount(921,if Profiles.dev() then "Simulated" else "Paid",payment(r),GREEN)
         label(LEFT,974,(r.reason or r.status)..(if r.boardIssue then " / "..r.boardIssue else ""),26,606,WHITE,a)
         local stars=if (r.stars or 0)>0 then r.stars.." / 5 stars" else "No review"
@@ -1258,8 +1284,8 @@ local function bookingHelp(a:number)
         label(78,y+40,detail,24,535,GREY,a)
     end
     if info then
-        item(388,"Group bookings","2 or 3 riders at one pickup.")
-        item(502,"RydePool bookings","Two pickups with one shared destination.")
+        item(388,"Group bookings","2 or 3 riders, up to 3 destinations.")
+        item(502,"RydePool bookings","Two pickups, one or two destinations.")
         item(616,"Trip length","Favours short, long or any distance.")
         label(78,694,"Preferences do not guarantee a specific trip.",24,535,GREY,a)
         label(78,774,"Changes apply to new requests only.",24,535,LILAC,a)

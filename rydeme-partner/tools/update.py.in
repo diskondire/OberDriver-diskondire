@@ -1,6 +1,6 @@
 r"""RydeME Partner @VERSION@ | Windows | VISE 0.9.1, 0.9.5, 0.9.7 or 0.9.8
 Close GTA VI and your launcher first. Keep this file for rollback.
-Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.9 and stable 0.5.2 baselines.
+Supports verified managed installs, manual 0.5.1-R1 and the dev.1 through dev.9 and stable 0.5.2 baselines, plus 0.5.3-dev.1.
 Your mod preferences and ride history follow the active version.
 No game saves or launcher settings are edited.
 """
@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.2.json", ".rdyeme-0.5.2-dev.9.json", ".rdyeme-0.5.2-dev.8.json", ".rdyeme-0.5.2-dev.7.json", ".rdyeme-0.5.2-dev.6.json", ".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.3-dev.1.json", ".rdyeme-0.5.2.json", ".rdyeme-0.5.2-dev.9.json", ".rdyeme-0.5.2-dev.8.json", ".rdyeme-0.5.2-dev.7.json", ".rdyeme-0.5.2-dev.6.json", ".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@

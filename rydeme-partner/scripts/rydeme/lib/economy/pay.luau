@@ -25,6 +25,19 @@ function M.estimate(meters: number, rate: number): number
     return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate * fares.multiplier + 0.5))
 end
 
+-- Highest eligible tier only. The base excludes surge, approach, party,
+-- tips and every reward. Scale down with the actual fare after deductions.
+local distancePolicy=require("rydeme/core/config").longDistance
+function M.distanceBonus(meters:number,rate:number,retained:number):number
+    if not distancePolicy.enabled or meters<=0 or retained<=0 then return 0 end
+    local percent=0
+    for _,tier in distancePolicy.tiers do
+        if meters>=tier[1] then percent=math.max(percent,tier[2]) end
+    end
+    local base=M.estimate(meters,rate)*math.clamp(retained,0,1)
+    return math.floor(math.clamp(base*percent/100+0.5,0,distancePolicy.cap))
+end
+
 function M.extra(pickup:number,kind:string?):number
     local approach=math.floor(math.clamp((pickup-500)*0.006,0,18)+0.5)
     return approach+(if kind=="Shared" then 16 elseif kind=="Group" then 6 else 0)
@@ -153,6 +166,7 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         log("settlement refused: stale, cancelled or unboarded trip")
         return nil
     end
+    if record and (record.pendingDrops or 0)>0 then return nil end
     -- Consume before calling any native or persistence callback, including reentrant ones.
     active = nil
     if record and (record.pull or record.closed) then
@@ -176,7 +190,9 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
     local reward=Journey.reward(record,fare)
     local incentive,day=Stats.incentive()
     incentive+=if run==5 then 50 elseif run==10 then 150 else 0
-    local total=fare+tip+reward+incentive
+    local meters=if record and record.serviceMeters then math.min(ticket.meters,record.serviceMeters) else ticket.meters
+    local distanceBonus=M.distanceBonus(meters,ticket.rate,fare/gross)
+    local total=fare+tip+reward+incentive+distanceBonus
     local paid,cash=false,false
     if ticket.simulated then
         log("TEST MODE simulated $"..total.." / no credit")
@@ -185,10 +201,10 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
         paid,cash=credit(total)
     end
     if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(ticket.meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil)
+    Stats.add(meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil)
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
+    return { distanceBonus=distanceBonus, fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
 end
 
 return M
