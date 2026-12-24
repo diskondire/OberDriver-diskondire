@@ -17,7 +17,7 @@ if ($Hud) {
     $null = New-Item -ItemType Directory -Force -Path $out
     $pages = @('solo','group','pool','pickup','due','grace','late','boarding','comfort','rough','fuel','penalty','journey','exit','accepted','earned','rating','storage',
         'cancelled','missed','declined','unavailable','second','onboard','rider','skipped','rider-waiting',
-        'rollover','offline','wanted','cooldown','clear','destroyed','repair','waiting','delayed')
+        'rollover','offline','wanted','cooldown','clear','destroyed','repair','waiting','delayed','short','long','stress')
 }
 $textures = @{}
 Push-Location -LiteralPath $root
@@ -30,7 +30,7 @@ try {
         $width,$height,$ox,$oy,$gamma,$tag = 690,1206,0,0,(1/2.2),$i
         if ($Hud) {
             $tag = $pages[$i]
-            $crop = if ($i -lt 3) { 236 } else { 84 }
+            $crop = if ($i -lt 3 -or $tag -in "short","long","stress") { 332 } else { 84 }
             $width,$height,$ox,$oy,$gamma = 3840,2160,49,(1619-2*$crop),1
             $bitmap = [Bitmap]::new(640,2*$crop)
         } else { $bitmap = [Bitmap]::new(690,1206) }

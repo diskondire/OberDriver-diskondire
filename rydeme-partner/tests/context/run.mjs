@@ -67,7 +67,7 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
         if(test==='migration04') source=source.replace('[3]==25','[3]==10').replace('offer.rate)==29','offer.rate)==66').replace('gross==29','gross==66')
         if(test==='safety34') source=source.replace('fuel==2 and job.record.row.gross==21','fuel==5 and job.record.row.gross==52')
         if(test==='patience') source=source.replace('lines["$21"]','lines["$52"]')
-        source=source.replace('#P.tools==6 and P.tools[6][1]=="Demand"','#P.tools==11 and P.tools[7][1]=="Airport test" and P.value(7)=="Off"').replace('RydeGo  Est. $21','RydeGo / Business  $68').replace(/lines\["RydeGo"\](?= and lines\["[12] rider)/g,'lines["RydeGo / Business"]')
+        source=source.replace('#P.tools==6 and P.tools[6][1]=="Demand"','#P.tools==11 and P.tools[7][1]=="Airport test" and P.value(7)=="Off"').replace('RydeGo  Est. $21','RydeGo / Business  $68')
         // The old automatic substitution assertion is inapplicable. edges tests no offer.
         if(test==='group') source=source.replace(/direct=true ready\(\)\ncheck\(.*\)/,'')
         fixture=read('tests/context/fixture.luau')+'\n'+fixture

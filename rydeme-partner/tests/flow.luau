@@ -43,7 +43,7 @@ local function waitPrompt()
     print(table.concat(logs," | ",#logs-10)) error("No request "..Ride.doing())
 end
 waitPrompt()
-check(lines["RydeGo / Business"] and lines["1 rider"] and lines["Estimated fare"] and lines["$52"] and lines["30s"],"HUD quote")
+check(lines["RydeGo"] and lines["1 rider"] and lines["Est."] and lines["Solo / 1 drop"] and lines["$52"] and lines["30s"],"HUD quote")
 check(lines["Pick-Up (100, 0)"] and lines["Destination (2100, 0)"]
     and lines["0.1 mi"] and lines["1.2 mi"],"locations and distances")
 for i=1,301 do frame() end

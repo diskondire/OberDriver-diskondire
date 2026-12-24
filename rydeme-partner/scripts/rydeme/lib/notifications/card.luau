@@ -36,63 +36,123 @@ local function line(x:number,y:number,text:string,face:string,size:number,room:n
     Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left")
 end
 
--- Only abbreviate the HUD copy. Full route names stay on the phone.
-local function stopName(text:string,fallback:string,limit:number?):string
-    if (not limit or #text<=limit) and Draw.supports(text,"semibold") and Draw.width(text,"semibold",12)<=197 then return text end
-    local clean=string.gsub(text,"[^ -~]","")
-    local n=math.min(#clean,if limit then limit-3 else 36)
-    while n>=3 do
-        local short=string.sub(clean,1,n).."..."
-        if Draw.width(short,"semibold",12)<=197 then return short end
-        n-=1
+-- Measure once per offer. UTF-8 boundaries keep accented and CJK names intact.
+local function ink(s:string):number
+    local _,count=s:gsub("[^ \128-\191]","")
+    return count
+end
+
+local function wrap(name:string,room:number,budget:number):{string}
+    local text=name
+    if not Draw.supports(text,"semibold") then text=text:gsub("[^ -~]","") end
+    if text=="" then text="Stop" end
+
+    local lines={}
+    for row=1,2 do
+        if ink(text)<=budget and Draw.width(text,"semibold",14)<=room then
+            table.insert(lines,text)
+            break
+        end
+        local suffix=if row==2 then "..." else ""
+        -- VISE has no utf8 library. Split on leading bytes only.
+        local starts={}
+        for pos in text:gmatch("()[^\128-\191]") do table.insert(starts,pos) end
+        local function prefix(n:number):string
+            return text:sub(1,(starts[n+1] or (#text+1))-1)
+        end
+        local lo,hi=0,#starts
+        while lo<hi do
+            local mid=math.ceil((lo+hi)/2)
+            local candidate=prefix(mid)..suffix
+            if ink(candidate)<=budget and Draw.width(candidate,"semibold",14)<=room then lo=mid else hi=mid-1 end
+        end
+        local chunk=prefix(lo)
+        local word=chunk:match("^(.*)%s+%S*$")
+        if word and #word>=#chunk*0.6 and not text:sub(#chunk+1):match("^%s") then chunk=word end
+        if row==1 and budget-ink(chunk)<5 then
+            -- A glyph-limited name that fits one line still needs an ellipsis.
+            continue
+        end
+        table.insert(lines,chunk..suffix)
+        text=text:sub(#chunk+1):gsub("^%s+","")
+        budget-=ink(chunk)
     end
-    return fallback
+    return lines
 end
 
 function M.prepare(info:any): any
     if not Pref.values.card or not Config.bookingCard or not info or not Draw.ready() then return nil end
-    local c=table.clone(info)
-    c.pickup=stopName(info.pickup,"Pickup")
-    c.destination=stopName(info.destination,"Destination")
-    if info.via then c.via=stopName(info.via,"Second pickup") end
-    c.heading=info.heading or info.title
+    local c:any=table.clone(info)
+    c.heading=if info.rideId then Config.rideName(info.rideId) else info.heading or info.title
     if not Draw.supports(c.heading,"bold") then return nil end
-    c.badge=if info.surge and info.surge>1 then string.format("Surge %.2fx  +$%d",info.surge,info.bonus) else nil
-    c.note=if info.extra and info.extra>0 then "Stop +"..info.extra.."s" else nil
-    if info.test then c.note="Test ride, no payout"..(if c.note then "  /  "..c.note else "") end
+    local count=if info.drops then #info.drops else 1
+    local pickups=if info.via3 then 3 elseif info.via then 2 else 1
+    c.riders=if (info.pax or 1)>1 then info.pax.." riders" else "1 rider"
+    local kind=if info.via then "RydePool" elseif info.kind=="Group" or (info.pax or 1)>1 then "Group" else "Solo"
+    c.label=kind.." / "..count..(if count==1 then " drop" else " drops")
     c.eta=if info.minutes then "ETA "..info.minutes.." min" else "ETA --"
-    if (info.distanceBonus or 0)>0 then
-        c.note=(if c.note then c.note.." / " else "").."Distance +$"..info.distanceBonus.." max"
+    c.badge=if info.surge and info.surge>1 then string.format("Surge %.2fx  +$%d",info.surge,info.bonus) else nil
+    local notes={}
+    if info.test then table.insert(notes,"No payout") end
+    if (info.extra or 0)>0 then table.insert(notes,(if info.test then "+" else "Stop +")..info.extra.."s") end
+    if (info.distanceBonus or 0)>0 then table.insert(notes,"Dist max $"..info.distanceBonus) end
+    c.note=if #notes>0 then table.concat(notes," / ") else nil
+
+    -- Native text costs one sprite per visible glyph. Reserve the fixed art,
+    -- countdown, quote and distances before allocating the route's share.
+    local remaining=153-(if c.note then 13 else 11)-ink(c.heading)-ink(c.riders)-ink(c.amount or "--")-ink(c.label)
+        -ink(c.eta)-ink(c.badge or "")-ink(c.note or "")-ink(info.near)-ink(info.far)-ink("Est.")
+    local rows:any={}
+    local function add(name,km,drop,muted)
+        table.insert(rows,{name=name,km=km,drop=drop,muted=muted})
     end
+    add(info.pickup,info.near,false)
+    if info.via3 then add("+ 2 pickups","",false,true)
+    elseif info.via then add(info.via,if info.drops then "" else info.leg or "",false) end
     if info.drops then
-        -- Budget the extra stop rows once per offer. Full names, purpose
-        -- and individual leg distances remain on the phone.
-        c.heading=if info.rideId then Config.rideName(info.rideId) else c.heading
-        c.footer=(if info.via then "RydePool" else "Group").." / "..#info.drops.." drops"
-        c.pickup=stopName(info.pickup,"Pickup",12)
-        if info.via then c.via=stopName(info.via,"Pickup 2",12) end
-        c.eta=if info.minutes then info.minutes.." min" else "--"
-        if c.badge then c.badge=string.format("%.2fx +$%d",info.surge,info.bonus) end
-        local notes={}
-        if info.test then table.insert(notes,"No payout") end
-        if (info.extra or 0)>0 then table.insert(notes,"+"..info.extra.."s") end
-        if (info.distanceBonus or 0)>0 then table.insert(notes,"Dist max $"..info.distanceBonus) end
-        c.note=if #notes>0 then table.concat(notes," / ") else nil
-        c.drops={}
-        for i,drop in info.drops do
-            table.insert(c.drops,{name=stopName(drop.name,"Drop "..i,12),km=if i==#info.drops then info.far else ""})
-        end
+        for i,d in info.drops do add(d.name,if i==count then info.far else "",true) end
+    else add(info.destination,info.far,true) end
+    local need=#rows
+    for i,r in rows do
+        need+=ink(r.name)
+        if i>1 and i<#rows then need+=ink(r.km) end
     end
-    if info.via3 then
-        -- Summarize the two onward pickups on the HUD. The phone lists every address.
-        c.via,c.leg="+ 2 pickups",""
-        if c.drops and #c.drops==3 then
-            c.pickup=stopName(info.pickup,"Pickup",10)
-            for i,d in c.drops do d.name=stopName(info.drops[i].name,"Drop "..i,10) end
-        end
-        c.footer="RydePool / "..(if c.drops then #c.drops.." drops" else "1 drop")
+    if need>remaining and c.badge then
+        local short=string.format("%.2fx +$%d",info.surge,info.bonus)
+        remaining+=ink(c.badge)-ink(short)
+        c.badge=short
     end
-    c.height=H+(if c.drops then (#c.drops-1)*22 else 0)+(if c.via then 22 else 0)+(if c.note then 19 else 0)
+    if need>remaining and info.minutes then
+        remaining+=3
+        c.eta=info.minutes.." min"
+    end
+    if need>remaining and #rows>2 then
+        local middle={}
+        if pickups>1 then table.insert(middle,"+ "..(pickups-1)..(if pickups==2 then " pickup" else " pickups")) end
+        if count>1 then table.insert(middle,(count-1)..(if count==2 then " earlier drop" else " earlier drops")) end
+        local first,last=rows[1],rows[#rows]
+        rows={first}
+        local summary=table.concat(middle," / ")
+        if pickups>1 and count>1 and ink(first.name)+ink(summary)+ink(last.name)+3>remaining then
+            summary="+"..(pickups-1)..(if pickups==2 then " pickup" else " pickups").."   +"..(count-1)..(if count==2 then " drop" else " drops")
+        end
+        add(summary,"",false,true)
+        table.insert(rows,last)
+        c.collapsed=true
+    end
+    remaining-=#rows
+    for i=2,#rows-1 do remaining-=ink(rows[i].name)+ink(rows[i].km) end
+    local first=math.min(ink(rows[1].name),math.max(math.ceil(remaining/2),remaining-ink(rows[#rows].name)))
+    local y=115
+    for i,r in rows do
+        local budget=if i==1 then first elseif i==#rows then remaining-first else ink(r.name)
+        local room=if r.km=="" then 258 else 252-math.min(64,Draw.width(r.km,"semibold",13))
+        r.lines=wrap(r.name,room,math.max(5,budget))
+        r.y=y
+        y+=26+17*(#r.lines-1)
+    end
+    c.rows=rows
+    c.height=y+(if c.note then 31 else 3)
     return {info=c,aspect=aspect()}
 end
 
@@ -103,35 +163,34 @@ function M.draw(card:any,left:number,duration:number):boolean
     local ok,why=Draw.on_screen(card.aspect,scale(card.aspect),function(sw:number,sh:number)
         local x,y=anchor(sw,sh,c.height)
         Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
-        Draw.drawing("mark",x+10,y+6,26,26,RAW)
-        line(x+44,y+19,c.heading,"bold",if c.purpose then 12 else 17,145,WHITE)
-        line(x+246,y+19,if (c.pax or 1)>1 then c.pax.." riders" else "1 rider","medium",12,54,LIGHT,true)
-        line(x+293,y+19,math.ceil(left).."s","bold",17,43,accent,true)
-        Draw.rect(x+11,y+36,282,3,TRACK)
-        Draw.rect(x+11,y+36,282*fraction,3,accent)
-        Draw.line(x+11,y+53,if c.drops then "Est." else "Estimated fare","medium",11,MUTED)
-        line(x+11,y+76,c.amount or "--","bold",26,141,RAW)
-        if c.badge then
-            Draw.hudArt(x+161,y+54,132,26,320,140,112,24,RAW)
-            line(x+168,y+67,c.badge,"semibold",13,118,colors[AMBER])
+        Draw.menu(if c.rideId=="Moto" then "bike" else "car",x+11,y+8,24,24,colors[PURPLE],1)
+        line(x+43,y+20,c.heading,"bold",19,140,colors[PURPLE])
+        line(x+246,y+20,c.riders,"medium",13,56,LIGHT,true)
+        line(x+292,y+20,math.ceil(left).."s","bold",18,42,accent,true)
+        Draw.rect(x+11,y+39,282,3,TRACK)
+        Draw.rect(x+11,y+39,282*fraction,3,accent)
+        Draw.line(x+12,y+66,"Est.","medium",13,MUTED)
+        line(x+42,y+64,c.amount or "--","bold",27,106,RAW)
+        if c.badge then line(x+12,y+86,c.badge,"semibold",12,141,colors[AMBER]) end
+        Draw.menu("panel",x+160,y+50,133,23,{215,181,255},1)
+        line(x+284,y+62,c.label,"semibold",12,116,colors[PURPLE],true)
+        Draw.menu("clock",x+271-math.min(74,Draw.width(c.eta,"medium",12)),y+79,14,14,LIGHT,1)
+        line(x+291,y+86,c.eta,"medium",12,74,LIGHT,true)
+        Draw.rect(x+11,y+99,282,1,TRACK)
+        Draw.rect(x+17,y+115,1,c.rows[#c.rows].y-115,LINE)
+        for _,r in c.rows do
+            local cy=y+r.y
+            Draw.hudArt(x+12,cy-5,11,11,if r.drop then 336 else 320,172,12,12,RAW)
+            for i,words in r.lines do
+                Draw.line(x+32,cy+17*(i-1),words,"semibold",14,if r.muted then MUTED else WHITE)
+            end
+            if r.km~="" then line(x+292,cy,r.km,"semibold",13,64,LIGHT,true) end
         end
-        local last=(if c.via then 154 else 132)+(if c.drops then (#c.drops-1)*22 else 0)
-        Draw.rect(x+11,y+95,282,1,TRACK)
-        Draw.rect(x+16,y+110,1,last-110,LINE)
-        local function stop(dy:number,name:string,km:string,finish:boolean)
-            Draw.hudArt(x+11,y+dy-5,11,11,if finish then 336 else 320,172,12,12,RAW)
-            line(x+29,y+dy,name,"semibold",15,197,WHITE)
-            if km~="" then line(x+293,y+dy,km,"semibold",14,62,LIGHT,true) end
+        if c.note then
+            Draw.rect(x+11,y+c.height-38,282,1,TRACK)
+            Draw.menu("money",x+12,y+c.height-28,18,18,colors[AMBER],1)
+            line(x+38,y+c.height-19,c.note,"semibold",13,253,colors[AMBER])
         end
-        stop(110,c.pickup,c.near,false)
-        if c.via then stop(132,c.via,if c.drops then "" else c.leg,false) end
-        if c.drops then
-            for i,drop in c.drops do stop(last-(#c.drops-i)*22,drop.name,drop.km,true) end
-        else stop(last,c.destination,c.far,true) end
-        Draw.rect(x+11,y+last+14,282,1,TRACK)
-        line(x+11,y+last+31,c.footer or "Solo  /  1 pickup","semibold",13,187,LIGHT)
-        line(x+293,y+last+31,c.eta,"medium",13,90,MUTED,true)
-        if c.note then line(x+11,y+last+51,c.note,"medium",12,282,colors[AMBER]) end
     end)
     if not ok then U.log("booking card failed, using objective: "..tostring(why)) end
     return ok

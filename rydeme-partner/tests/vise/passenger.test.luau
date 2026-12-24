@@ -5,7 +5,7 @@ T.test("staged passenger modules and blip route resolve on VISE 0.9.8",function(
     T.equal(type(require("rydeme/rides/party").finish),"function")
     T.equal(type(require("rydeme/passengers/inside").drop),"function")
     T.equal(type(require("rydeme/dispatch/group").capacity),"function")
-    T.equal(require("rydeme/core/config").version,"0.5.4-dev.6")
+    T.equal(require("rydeme/core/config").version,"0.5.4-dev.7")
     T.equal(require("rydeme/economy/pay").distanceBonus(10000,1,1),0)
     T.assert_not_called("VISE::_ADD_CASH")
 end)

@@ -1,5 +1,10 @@
 # RydeME Partner
 
+## 0.5.4-dev.7 · Local development
+
+- The booking HUD groups fare, booking type, ETA and timer above the route. Names wrap to two lines. Crowded offers summarize intermediate stops. The dashboard and phone route remain unchanged.
+- [Booking HUD checks](docs/testing/0.5.4-dev7-evidence.md) cover the sample routes and countdown.
+
 ## 0.5.4-dev.6 · Local development
 
 - Open Ride performance from a receipt to review the route, comfort, driving and earnings.

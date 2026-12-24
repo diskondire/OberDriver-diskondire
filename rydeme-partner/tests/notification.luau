@@ -123,7 +123,7 @@ Offer.stop() frame(0)
 card.via,card.via3="Second pickup","Third pickup"
 for _,size in sizes do
     view=size begin() frame(0)
-    expect("+ 2 pickups") expect("RydePool / 3 drops")
+    check(seen["+2 pickups   +2 drops"] or seen["+ 2 pickups / 2 earlier drops"],"intermediate counts") expect("RydePool / 3 drops")
     check(bar and not outcome,"six-stop Pool offer")
     Offer.stop() frame(0)
 end
@@ -183,6 +183,35 @@ example.via,example.leg,example.extra,example.footer="Little Haiti","1.5 km",240
 example.surge,example.bonus,example.far=1.5,32,"6.2 km"
 snapshot("pool",function() assert(N.draw(N.prepare(example),5,30)) end)
 expect("Little Haiti") expect("Stop +240s") expect("ETA 12 min")
+local function bookingPreview(tag,names)
+    local sample={rideId="Saver",amount="$160",pickup=names[1],destination=names[2],near="1.3 km",far="10.0 km",
+        via="Second",via3="Third",pax=3,minutes=12,test=true,drops={{name=names[2]},{name=names[3]},{name=names[4]}}}
+    for _,size in sizes do
+        view=size
+        local prepared=N.prepare(sample)
+        local c=prepared.info
+        check(c.collapsed==(if tag=="short" then nil else true),"route layout "..tag)
+        for _,row in c.rows do
+            check(#row.lines<=2 and #row.lines>0,"line count")
+            for _,words in row.lines do
+                check(Draw.width(words,"semibold",14)<=(if row.km=="" then 258 else 252-Draw.width(row.km,"semibold",13)),"distance column clear")
+            end
+        end
+        snapshot(if size==sizes[1] then tag else "check",function() assert(N.draw(prepared,13,30)) end)
+        if tag=="long" then
+            check(table.concat(c.rows[1].lines," ")==names[1] and table.concat(c.rows[#c.rows].lines," ")==names[4],"long endpoints fit")
+        end
+        peak=math.max(peak,calls)
+        expect("No payout") expect("RydePool / 3 drops")
+        check(sample.pickup==names[1] and sample.drops[3].name==names[4],"phone copy preserved")
+        if tag=="short" then expect("Vice City Airport") expect("+ 2 pickups")
+        else expect("+2 pickups   +2 drops") end
+    end
+end
+bookingPreview("short",{"Port Gellhorn","Vice City Airport","Little Haiti","Montana Vista"})
+bookingPreview("long",{"Port Gellhorn Marina & Convention Center","Vice City International Airport (Terminal 3)","Little Haiti Cultural District","Montana Vista Hills Estates"})
+bookingPreview("stress",{"Port Gellhorn International Marina and Waterfront Convention Center - North Entrance","Vice City International Airport (Terminal 3) - International Arrivals and Ground Transport","Little Haiti Cultural District and Community Arts Exhibition Centre","Montana Vista Hills Residential Estates - South Visitor Entrance"})
+view=sizes[1]
 local s={row={pickup="Port Gellhorn",limit=135,riders=2,service="Economy XL"},left=102,graceTime=30,cancelTime=30,late=0}
 local trip={record=s,phase="pickup",info={kind="Group"}}
 local function stage(tag,title,value)

@@ -16,7 +16,7 @@ import zlib
 
 OLD = ".ober-pro-0.1.5.2.json"
 NEW = ".rdyeme-@VERSION@.json"
-MANUAL = (".rdyeme-0.5.4-dev.5.json", ".rdyeme-0.5.4-dev.4.json", ".rdyeme-0.5.4-dev.3.json", ".rdyeme-0.5.4-dev.2.json", ".rdyeme-0.5.4-dev.1.json", ".rdyeme-0.5.3-dev.1.json", ".rdyeme-0.5.2.json", ".rdyeme-0.5.2-dev.9.json", ".rdyeme-0.5.2-dev.8.json", ".rdyeme-0.5.2-dev.7.json", ".rdyeme-0.5.2-dev.6.json", ".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
+MANUAL = (".rdyeme-0.5.4-dev.6.json", ".rdyeme-0.5.4-dev.5.json", ".rdyeme-0.5.4-dev.4.json", ".rdyeme-0.5.4-dev.3.json", ".rdyeme-0.5.4-dev.2.json", ".rdyeme-0.5.4-dev.1.json", ".rdyeme-0.5.3-dev.1.json", ".rdyeme-0.5.2.json", ".rdyeme-0.5.2-dev.9.json", ".rdyeme-0.5.2-dev.8.json", ".rdyeme-0.5.2-dev.7.json", ".rdyeme-0.5.2-dev.6.json", ".rdyeme-0.5.2-dev.5.json", ".rdyeme-0.5.2-dev.4.json", ".rdyeme-0.5.2-dev.3.json", ".rdyeme-0.5.2-dev.2.json", ".rdyeme-0.5.2-dev.1.json", ".rdyeme-0.5.1-R1.json", ".rdyeme-0.5.1.json", ".rdyeme-0.3.4.7.json", ".rdyeme-0.3.4.8.json", ".rdyeme-0.3.4.11.json", ".rdyeme-0.3.4.11-pickup-5685151.json")
 OLD_DATA = ".data/ober_driver_pro.json"
 NEW_DATA = ".data/rdyeme_partner.json"
 CREDITS = @CREDITS@

@@ -12,7 +12,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current testing build
 
-**0.5.4-dev.6** is a private development build targeting GTA VI 1.0.2.1 and VISE 0.9.8. Keep slot 0 for the player and use only a free job slot. Keep all storage identities, preferences, service weights, supplements and Developer isolation unchanged.
+**0.5.4-dev.7** is a private development build targeting GTA VI 1.0.2.1 and VISE 0.9.8. Keep slot 0 for the player and use only a free job slot. Keep all storage identities, preferences, service weights, supplements and Developer isolation unchanged.
 
 Group offers request two or three reachable passenger seats, rechecked at acceptance. Stagger validated spawns, reserve separate doors and retain only confirmed riders after partial boarding. Group has one pickup and up to three destinations. Skip rider 2’s reserved point and try wider positions on both sides before falling back. RydePool has two or three separate pickups and one destination per rider at most. With three pickups and two destinations, the first rider leaves at the first stop and the remaining two share the last stop. Keep the single-destination variants. Check seated riders before each drop and confirm the intermediate exit before continuing. One quote, one final settlement and one review. Keep the accepted quote on partial boarding, trim unused destinations and count only retained planned legs. No partial payment on interruption. Prefer varied contextual models and limit held donors to one normally or two during Group acquisition. Enter only unlocked doors and reserve activity points until released.
 
@@ -62,7 +62,7 @@ The installed Windows core, Luau plugin and validator matched the 0.9.7 runner b
 
 ### Current verification
 
-See [v0.5.4-dev.6 verification](../testing/0.5.4-dev6-evidence.md) for the current build. See [v0.5.3-dev.1 offline evidence](../testing/0.5.3-dev1-evidence.md) for VISE 0.9.8, passenger checks, packaging and remaining gameplay risks.
+See [v0.5.4-dev.7 verification](../testing/0.5.4-dev7-evidence.md) for the current build. See [v0.5.3-dev.1 offline evidence](../testing/0.5.3-dev1-evidence.md) for VISE 0.9.8, passenger checks, packaging and remaining gameplay risks.
 
 See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offline reproductions, package hashes, rollback and owner UAT sign-off. Retain the [dev.8 baseline](../testing/0.5.2-dev8-evidence.md) for comparison. Use the [owner checklist](../../rydeme-partner/README.md#owner-checklist) for live acceptance.
 
