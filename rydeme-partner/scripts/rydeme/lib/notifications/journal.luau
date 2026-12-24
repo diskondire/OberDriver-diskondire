@@ -191,7 +191,7 @@ function J.notify(title, detail, warning, value, template, field)
     end
     local q = J.queue
     -- Discard obsolete notices if a trip ends or a new urgent event supersedes them.
-    if title=="At pickup" or title=="Passenger onboard" or title=="Ride complete" or title=="Both riders aboard" or title=="Driver cancelled"
+    if title=="At pickup" or title=="Passenger onboard" or title=="Ride complete" or title=="Both riders aboard" or title=="3 riders aboard" or title=="2 riders aboard" or title=="Driver cancelled"
         or title=="Damage cancellation" or title=="Passenger cancelled" or title=="Interrupted"
         or title=="Grace period" or title=="Late pickup" or title=="Booking accepted" or title=="Unconfirmed" then
         for i=#q,1,-1 do
@@ -268,7 +268,7 @@ function J.begin(ticket, info, meters,stars,reviews)
         clock("CLOCK::GET_CLOCK_MONTH")+1,clock("CLOCK::GET_CLOCK_DAY_OF_MONTH"),
         clock("CLOCK::GET_CLOCK_HOURS"),clock("CLOCK::GET_CLOCK_MINUTES"))
     local row = {id=J.count, service=ticket.name, rate=ticket.rate, km=ticket.meters/1000,
-        car=info.car or "Vehicle", pickup=info.pickup, via=info.via, drop=if info.drops then info.drops[#info.drops].name else info.destination,
+        car=info.car or "Vehicle", pickup=info.pickup, via=info.via, via3=info.via3, drop=if info.drops then info.drops[#info.drops].name else info.destination,
         stop1=if info.drops then info.drops[1].name else nil,
         stop2=if info.drops and #info.drops==3 then info.drops[2].name else nil,
         kind=info.kind or (if info.via then "Shared" else "Solo"), riders=info.pax or (if ticket.pair then 2 else 1),
@@ -282,14 +282,20 @@ function J.begin(ticket, info, meters,stars,reviews)
     J.notify("Booking accepted","Head to "..info.pickup)
     return state
 end
-function J.second(s,meters)
-    s.firstWait,s.firstLimit,s.firstLate=s.row.wait,s.row.limit,s.late
+function J.nextPickup(s,meters,third)
+    s.thirdPickup=third
+    s.usedGrace=s.usedGrace or s.row.wait>s.row.limit or (s.left or 0)<0
+    s.firstWait,s.firstLimit,s.firstLate=(s.firstWait or 0)+s.row.wait,(s.firstLimit or 0)+s.row.limit,s.late
     s.row.firstWait,s.row.firstLimit=s.firstWait,s.firstLimit
     s.pickupStart=U.clock
     s.row.limit=math.ceil(C.base+math.max(0,meters)*C.perKm/1000)
     s.left,s.arrived,s.grace,s.warned,s.legLate=s.row.limit,false,false,false,0
     s.arrivedAt=nil
-    J.notify("Second pickup","1 rider aboard, head to "..s.row.via,false,nil,"second_pickup",s.row.via)
+    if third then
+        local detail="2 riders aboard, head to "..s.row.via3
+        J.message("Third pickup",detail)
+        J.notify("Third pickup",detail)
+    else J.notify("Second pickup","1 rider aboard, head to "..s.row.via,false,nil,"second_pickup",s.row.via) end
 end
 function J.time(t)
     local n=math.ceil(math.abs(t))
@@ -385,7 +391,7 @@ function J.finish(s,status,reason,result,review,rating)
     if s.firstWait then
         row.wait+=s.firstWait
         row.limit+=s.firstLimit
-        if row.arrival=="On time" and s.firstWait>s.firstLimit then row.arrival="Grace" end
+        if row.arrival=="On time" and (s.usedGrace or s.firstWait>s.firstLimit) then row.arrival="Grace" end
     end
     row.stars=review or 0
     if result then

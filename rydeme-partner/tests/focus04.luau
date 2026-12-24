@@ -227,7 +227,7 @@ press(38,"Safety cooldown")
 for i=1,61 do frame(1) end
 press(38,"Dispatch available")
 press("back","Fuel & repair")
--- The main Activity preview fits. Overflow starts inside the receipt browser.
+-- Browse the three-row Activity pages and inspect the selected receipt.
 local journal=require("rydeme/notifications/journal")
 local read,count=journal.read,journal.count
 journal.count=17
@@ -237,27 +237,31 @@ end
 press("RB","Ride Types")
 press("RB","Recent rides")
 press(40,"Ride history")
-check(not thumb and lines["Your rides, earnings and progress."],"three fixed recent rides stay focused")
-press("select","#17   Completed")
+check(thumb and lines["Your rides, earnings and progress."],"three recent rides per page")
+check(lines["$48"] and lines["3"] and lines["completed rides"] and lines["Simulated fares"],"current page totals")
+press("select","Trip #16")
+press(38,"Trip #17")
 check(thumb and thumb.y==289 and not pagesActive(),"newest receipt")
-press(40,"#16   Completed")
+press(40,"Trip #16")
 check(thumb and thumb.y>289,"receipt scrolls toward older trips")
 press("back","Recent rides")
 press(39,"Ride summary")
-press("select","#17")
-check(thumb and thumb.y==289,"first eight summary rows")
+press("select","1 / 17")
+check(thumb and thumb.y==289,"first three summary rows")
+press(39,"Driving recommendation")
+press(37,"Ride history")
 for i=1,7 do move(40) end
-press(40,"#9")
+press(40,"9 / 17")
 check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"middle summary rows")
-press("select","RIDE PERFORMANCE   /   #9")
-check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"performance detail scrolls by trip")
-press("back","#9")
+press("select","Trip #9")
+check(thumb and thumb.y>289 and thumb.y+thumb.h<1050,"receipt detail scrolls by trip")
+press("back","9 / 17")
 for i=1,7 do move(40) end
-press(40,"#1")
+press(40,"17 / 17")
 check(thumb and thumb.y+thumb.h==1050,"partial last summary page")
 press("back","Ride summary")
-journal.count=8
-press("select","#8")
+journal.count=3
+press("select","1 / 3")
 check(not thumb,"a single summary page needs no scrollbar")
 press("back","Ride summary")
 journal.count,journal.read=count,read

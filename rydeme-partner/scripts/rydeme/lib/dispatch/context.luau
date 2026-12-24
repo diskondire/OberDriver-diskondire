@@ -109,7 +109,7 @@ local function attempt(p)
     p.returning=p.reverse and id~=9 and p.direction=="Auto"
     p.origin,p.target=rule[2],rule[3]
     if back then p.origin,p.target=p.target,p.origin end
-    p.pick,p.via,p.dest=nil,nil,nil
+    p.pick,p.via,p.via3,p.dest=nil,nil,nil,nil
     p.limit,p.floor,p.wish=nil,nil,p.initialWish
     begin(p,"pick",p.cab,pools[p.origin])
     return true
@@ -170,6 +170,7 @@ end
 function M.cancel(p,why)
     Pick.cancel(p.pick)
     Pick.cancel(p.via)
+    Pick.cancel(p.via3)
     Pick.cancel(p.dest)
     Pick.cancel(p.extension)
     p.done,p.reason,p.lists,p.pool = true,why,nil,nil
@@ -198,7 +199,15 @@ local function miss(p,why)
 end
 
 function M.donorOK(p,donor)
-    return donor or not (p.pick.result.home or (p.via and p.via.result.home))
+    return donor or not (p.pick.result.home or (p.via and p.via.result.home) or (p.via3 and p.via3.result.home))
+end
+
+local function pickupMeters(p)
+    return (if p.via then p.via.length else 0)+(if p.via3 then p.via3.length else 0)
+end
+
+local function viaLimit(p)
+    return (p.maxRide or Pick.RIDE_MAX)-Pick.RIDE_MIN-pickupMeters(p)
 end
 
 local function add(p,slot)
@@ -212,7 +221,7 @@ local function add(p,slot)
     -- Cull distant stops before allocating yards or checking recent visits.
     local dx,dy = row[2]/10-p.from.x,row[3]/10-p.from.y
     if p.airport and not drop then p.gap=math.sqrt(dx*dx+dy*dy) end
-    local r = if drop then p.limit elseif p.leg=="via" then math.min(G.maxRoute,(p.maxRide or Pick.RIDE_MAX)-Pick.RIDE_MIN) else (p.maxPickup or 5000)
+    local r = if drop then p.limit elseif p.leg~="pick" then math.min(G.maxRoute,viaLimit(p)) else (p.maxPickup or 5000)
     if dx*dx+dy*dy>r*r then return end
     if not p.airport then
         if p.leg=="pick" and slot==p.previousPickup then return end
@@ -241,11 +250,13 @@ local function add(p,slot)
         end
         local failed=p.failed and p.failed[p.pick.result.slot]
         if failed and failed[slot] then return end
-        if dist>p.limit or same(d,p.pick.result,400) or same(d,p.via and p.via.result,400) then return end
+        if dist>p.limit or same(d,p.pick.result,400) or same(d,p.via and p.via.result,400)
+            or same(d,p.via3 and p.via3.result,400) then return end
     else
         -- Only the fixed simulation may request a nearby approach.
         round = if p.airport and dist<200 then 1 else Pick.contextRound(dist)
-        if not round or (p.leg=="via" and (dist>G.maxRoute or same(d,p.pick.result,G.minGap))) then return end
+        if not round or (p.leg~="pick" and (dist>G.maxRoute or same(d,p.pick.result,G.minGap)
+            or same(d,p.via and p.via.result,G.minGap))) then return end
     end
     local list = p.lists[round]
     -- Prefer the requested ride length. A little jitter avoids always selecting the same stop.
@@ -266,11 +277,12 @@ end
 local function classify(p)
     local a,b=p.pick.result,p.dest.result
     local via=p.via and p.via.result
-    local stay=pools.stays[a.slot] or (via and pools.stays[via.slot]) or pools.stays[b.slot]
+    local third=p.via3 and p.via3.result
+    local stay=(third and pools.stays[third.slot]) or pools.stays[a.slot] or (via and pools.stays[via.slot]) or pools.stays[b.slot]
     if not stay then return end
-    local airport=a.tag==1 or b.tag==1 or (via and via.tag==1)
+    local airport=a.tag==1 or b.tag==1 or (via and via.tag==1) or (third and third.tag==1)
     p.purpose=if airport then rules[1][1] else stay.." Transfer"
-    p.context={accommodation=stay, pickup=a.tag, via=via and via.tag, dropoff=b.tag,
+    p.context={accommodation=stay, pickup=a.tag, via=via and via.tag, via3=third and third.tag, dropoff=b.tag,
         arriving=b.tag==2, period=p.period, rule=p.id}
 end
 
@@ -288,8 +300,12 @@ local function extend(p,c)
         if not p.stopSeats or p.kind=="Solo" or p.airport or p.stopSeats<2
             or (not p.dropRange and math.random()>=Stops.chance) then complete(p) return end
         p.chain={}
-        p.service=if p.via then p.via.length else 0
-        p.stopLimit=if p.kind=="Shared" then 2 else math.min(if p.dropRange then p.dropRange[2] else 3,p.stopSeats)
+        p.service=pickupMeters(p)
+        local riders=if p.kind=="Shared" and not p.via3 then 2 else p.stopSeats
+        -- A natural three-rider split can share the final stop even when
+        -- there is room for a longer route. Exact Developer filters win.
+        local target=if p.dropRange then p.dropRange[2] elseif p.via3 then math.random(2,3) else 3
+        p.stopLimit=math.min(target,riders)
     end
     table.insert(p.chain,c)
     p.service+=c.length
@@ -340,8 +356,9 @@ function M.tick(p,dt)
             return
         end
         if p.probes>=36 then M.cancel(p,"route budget") return end
-        local approach=if leg=="via" then (p.maxRide or Pick.RIDE_MAX)-Pick.RIDE_MIN else p.maxPickup
-        p[leg] = Pick.contextChoice(p.from,p.lists,leg,p.wish,p.floor,p.limit,approach)
+        local mode=if leg=="via3" then "via" else leg
+        local approach=if mode=="via" then viaLimit(p) else p.maxPickup
+        p[leg] = Pick.contextChoice(p.from,p.lists,mode,p.wish,p.floor,p.limit,approach)
         p[leg].probed={}
         p[leg].budget=math.min(36-p.probes,if p.airport or p.forced or p.id==9 then 12 elseif p.kind=="Shared" then 3 else 4)
         p[leg].singleTest=p.airport~=nil
@@ -360,8 +377,11 @@ function M.tick(p,dt)
         extend(p,c)
     elseif leg=="pick" and p.kind=="Shared" then
         begin(p,"via",c.result,pools[p.origin])
+    elseif leg=="via" and (p.stopSeats or 0)>=3 and viaLimit(p)>=G.minGap
+        and (if p.dropRange then p.dropRange.pickups==3 else math.random(3)==1) then
+        begin(p,"via3",c.result,pools[p.origin])
     else
-        local via = if p.via then p.via.length else 0
+        local via = pickupMeters(p)
         p.limit = (p.maxRide or Pick.RIDE_MAX)-via
         if p.limit<Pick.RIDE_MIN then miss(p,"via: too long") return end
         p.floor = math.max(Pick.RIDE_MIN,math.min(p.pick.length,(p.maxRide or Pick.RIDE_MAX)*0.8)-via)
@@ -377,8 +397,8 @@ end
 
 function M.describe(p)
     local function slot(c) return if c and c.result then c.result.slot else 0 end
-    return string.format("C %s %s>%s reverse=%s %s slots=%d/%d/%d sampled=%d probes=%d legs=%d ticks=%d elapsed=%.3f status=%s",
-        p.purpose or "Unselected",p.origin or "-",p.target or "-",tostring(p.returning),p.kind,slot(p.pick),slot(p.via),slot(p.dest),
+    return string.format("C %s %s>%s reverse=%s %s slots=%d/%d/%d/%d sampled=%d probes=%d legs=%d ticks=%d elapsed=%.3f status=%s",
+        p.purpose or "Unselected",p.origin or "-",p.target or "-",tostring(p.returning),p.kind,slot(p.pick),slot(p.via),slot(p.via3),slot(p.dest),
         p.tried,p.probes,p.routes,p.ticks,p.seconds,(p.reason or "paired")..(if p.airport then " test="..p.airport else " attempts="..p.attempt.." standard_weight="..p.standardRate))
 end
 

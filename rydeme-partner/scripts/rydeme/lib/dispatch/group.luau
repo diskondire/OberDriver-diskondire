@@ -115,9 +115,10 @@ function M.watch(j,keep)
     local missing=false
     for i=1,if j.third then 2 else 1 do
         local a=if i==1 then j.first else j.third
-        if not U.exists(a) then return if i==1 then "First rider missing" else "Third rider missing" end
+        local rider=if j.info and j.info.kind=="Shared" then "RydePool passenger" elseif i==1 then "First rider" else "Third rider"
+        if not U.exists(a) then return rider.." missing" end
         local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",a,true)
-        if ok and dead then return if i==1 then "First rider lost" else "Third rider lost" end
+        if ok and dead then return rider.." lost" end
         if seated(j.cab,a) then keep(a) else missing=true end
     end
     if missing then

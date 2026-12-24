@@ -1,5 +1,11 @@
 # RydeME Partner
 
+## 0.5.4-dev.5 · Local development
+
+- RydePool can pick up three riders separately. Each route has one, two or three destinations, with a matching Developer filter.
+- Activity shows three rides per page, a route receipt and driving insights. Career shows eligibility and dispatch timing together.
+- See [offline evidence and owner checks](docs/testing/0.5.4-dev5-evidence.md).
+
 ## 0.5.4-dev.1 · Journey Expansion & Visual Polish · Private Windows build
 
 - A third Group rider can try two wider verified pavement positions when the near spots are blocked.

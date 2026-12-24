@@ -103,7 +103,7 @@ direct=true ready()
 check(not Offer.peek().info.via,"no second route falls back to solo")
 
 local synthetic={row={limit=60,wait=73,via="B"},start=U.clock-73,late=10,graceTime=0,cancelTime=30}
-Journal.second(synthetic,500)
+Journal.nextPickup(synthetic,500)
 check(not Journal.approach(synthetic,false) and synthetic.late==10,"first deduction survives new timer")
 U.clock+=109
 check(not Journal.approach(synthetic,true) and synthetic.late==10,"two late pickups do not stack")

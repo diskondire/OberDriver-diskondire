@@ -8,10 +8,11 @@ local function plan(kind)
     return p
 end
 local two,three,pool,failed=0,0,0,0
+local natural={}
 for i=1,150 do
     local p=run(plan(if i<=100 then "Group" else "Shared"))
     if p.chain then
-        local total=if p.via then p.via.length else 0
+        local total=(if p.via then p.via.length else 0)+(if p.via3 then p.via3.length else 0)
         check(#p.chain>=2 and #p.chain<=p.stopLimit and p.chain[1]==p.dest,"checked prefix")
         for k,c in p.chain do
             if k>1 then
@@ -22,9 +23,11 @@ for i=1,150 do
             total+=c.length
             check(c.done and c.result and total<=7000,"bounded metres")
         end
+        if p.via3 then natural[#p.chain]=true end
         if p.via then pool+=1 elseif #p.chain==3 then three+=1 else two+=1 end
     end
 end
+check(natural[2] and natural[3],"normal RydePool splits two and three ways")
 check(two>0 and three>0 and pool>0,"both group variants and split pool")
 for i=1,40 do
     local p=plan("Group")
@@ -90,7 +93,7 @@ end
 local split=0
 for i=1,30 do
     local p=plan("Shared")
-    p.dropRange={2,2}
+    p.dropRange={2,2,pickups=2}
     run(p)
     if p.chain then
         check(p.via.result and #p.chain==2 and p.chain[1].result.slot~=p.chain[2].result.slot and p.service<=7000,"split Pool route")
@@ -98,3 +101,28 @@ for i=1,30 do
     end
 end
 check(split>0,"Pool filter bypasses zero chance")
+
+for count=1,3 do
+    local matches=0
+    for i=1,60 do
+        local p=plan("Shared")
+        p.dropRange={count,count,pickups=3}
+        run(p)
+        check(p.probes<=36 and not next(roads),"bounded three-pickup route")
+        if not p.reason and p.via3 and p.via3.result and p.dest and p.dest.result and (if p.chain then #p.chain else 1)==count then
+            local seen={}
+            for _,c in {p.pick,p.via,p.via3} do
+                check(not seen[c.result.slot],"distinct pickups")
+                seen[c.result.slot]=true
+            end
+            for _,c in p.chain or {p.dest} do
+                check(not seen[c.result.slot],"distinct destinations")
+                seen[c.result.slot]=true
+            end
+            check(p.service<=7000,"full route cap")
+            matches+=1
+        end
+    end
+    check(matches>0,"three-pickup route available "..count)
+    print("3 pickups, destinations / matches",count,matches)
+end

@@ -143,9 +143,9 @@ local NEAR = 40
 function M.passer_by(x: number, y: number, z: number, radius: number, cars: boolean?, exclude: string?, context: any?, other: string?): string?
     local preferred=nil
     if context then
-        if context.pickup==4 or context.dropoff==4 or context.via==4 then
+        if context.pickup==4 or context.dropoff==4 or context.via==4 or context.via3==4 then
             preferred=business
-        elseif context.accommodation=="Resort" or context.pickup==8 or context.dropoff==8 or context.via==8 then
+        elseif context.accommodation=="Resort" or context.pickup==8 or context.dropoff==8 or context.via==8 or context.via3==8 then
             preferred=beach
         end
     end

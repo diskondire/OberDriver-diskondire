@@ -9,22 +9,30 @@ check(Pay.distanceBonus(10000,4,1)==15 and Pay.distanceBonus(8000,1,0.5)==5,"cap
 local ctx=loaded["rydeme/dispatch/context"]
 local originalTick=ctx.tick
 local n=3
+local triple=false
 local park=place(3700,"Park")
 local tower=place(5300,"Tower")
 ctx.tick=function(p)
     originalTick(p)
     if not p.done or not p.dest then return end
+    if triple or p.dropRange and p.dropRange.pickups==3 then
+        p.via3={done=true,result=place(1100,"Station"),length=500}
+        p.dest.length-=500
+    end
+    if n==1 then return end
     p.chain={p.dest,{done=true,result=park,length=1600}}
     if n==3 then table.insert(p.chain,{done=true,result=tower,length=1600}) end
 end
 local board=loaded["rydeme/passengers/boarding"]
 board.groupRoute=function() return {{x=100,y=0,z=0}} end
 board.atDoor=yes
+-- The front passenger door is on the right in this fixture.
+board.side_of=function(_,p) return if p=="B" then "left" else "right",true end
 loaded["rydeme/passengers/walk"].start=yes
 loaded["rydeme/passengers/walk"].tick=function() return "there" end
 Pick.pavement=function(q) return q end
 loaded.vise_helpers.entity_coords=function(p)
-    return true,if seatOf[p] or p=="cab" or p=="player" then x elseif p=="B" then (if Ride.trip() and Ride.trip().info.via then 600 else 102) elseif p=="C" then 98 else 100,0,0
+    return true,if seatOf[p] or p=="cab" or p=="player" then x elseif p=="B" then (if Ride.trip() and Ride.trip().info.via then 600 else 102) elseif p=="C" then (if Ride.trip() and Ride.trip().info.via3 then 1100 else 98) else 100,0,0
 end
 local function drive(goal)
     while x~=goal do
@@ -42,7 +50,8 @@ local function start(pool,stops,partial,twoSeats)
     local o=Offer.peek()
     -- Developer can draw RydeLite even when the story driver disabled it.
     local rate=if o.info.rideId=="Saver" then 0.85 else 1
-    check(#o.info.drops==n and o.words:find("Drop 2") and o.info.distanceBonus==Pay.distanceBonus(if n==3 then 5200 else 3600,rate,1),"offer stops and bonus")
+    local meters=2000+1600*(n-1)
+    check((if n==1 then not o.info.drops else #o.info.drops==n and o.words:find("Drop 2")) and o.info.distanceBonus==Pay.distanceBonus(meters,rate,1),"offer stops and bonus")
     open() frame() check(lines["Drop 1/"..n],"phone route") close()
     take()
     Group.capacity=capacity
@@ -51,11 +60,16 @@ local function start(pool,stops,partial,twoSeats)
     if pool then
         runUntil(function() return Ride.trip().first end,"pickup 1",30)
         drive(600)
+        if o.info.via3 then
+            runUntil(function() return Ride.trip().third end,"pickup 2",40)
+            check(target.x==1100 and Journal.messages[1].title=="Third pickup" and Ride.trip().record.thirdPickup,"third pickup GPS")
+            drive(1100)
+        end
     end
     local j=Ride.trip()
     if partial then occupants[0]="visitor" end
-    runUntil(function() return j.phase=="ride" end,"boarding",120)
-    check(j.ticket.meters==(if n==3 then 5200 else 3600) and j.dest==dest and target==dest,"first GPS")
+    runUntil(function() return j.phase=="ride" end,"boarding",if pool and partial then 140 else 120)
+    check(j.ticket.meters==meters and j.dest==dest and target==dest,"first GPS")
     return j
 end
 local function done(j,count,bonus)
@@ -72,7 +86,7 @@ local function done(j,count,bonus)
     end
     frame()
     local row=Journal.read(trips)
-    check(not Ride.on_ride() and Journal.count==trips and row.completedStops==count,"one receipt")
+    check(not Ride.on_ride() and Journal.count==trips and (row.completedStops or 1)==count,"one receipt")
     check(Stats.now.reviews==stars+1 and credits==before+1 and money-total==row.total,"one payment and review")
     check((row.distanceBonus or 0)==bonus and row.total==row.gross+row.tip+row.reward+row.incentive+bonus,"bonus once")
     check(not Pay.finish(j.ticket,cab,0,j.record,true),"no replay")
@@ -110,6 +124,19 @@ j=start(false,3)
 drive(2100)
 vacate("C") frame()
 check(not Ride.on_ride() and credits==before,"remaining rider lost")
+triple=true
+for drops=1,3 do
+    j=start(true,drops)
+    check(j.info.pax==3 and j.record.thirdPickup and #roster==3,"three separate pickups")
+    done(j,drops,if drops==3 then 5 else 0)
+end
+j=start(true,3,true)
+check(j.reduced and j.record.row.riders==2 and #j.chain==2 and j.record.row.km==3.6,"blocked third seat retains two")
+check(releases.C==1 and not exits.C,"unboarded third passenger released")
+table.remove(roster)
+done(j,2,0)
+triple=false
+before=credits
 -- Developer mode must never credit or persist even with the proposal on.
 loaded.vise_helpers.get_wanted_level=function() return true,1 end
 frame(.6)
@@ -151,6 +178,23 @@ drive(2100) frame()
 check(exits.A==1 and not exits.B and target==park,"Pool first exit and second route")
 drive(3700) frame()
 check(j.record.row.completedStops==2 and j.record.closed and credits==before and writes==savedWrites,"Pool simulation only")
+for count=1,3 do
+    P.cycle(3)
+    check(P.booking()=="Shared" and P.dropRange().pickups==3 and P.dropRange()[1]==count,"three pickup filter")
+    j=start(true,count)
+    check(j.info.pax==3 and j.first=="A" and j.third=="B" and j.fare=="C" and Group.together(j),"3 confirmed riders")
+    for i=1,count do
+        drive(j.dest.x)
+        if i<count then
+            check(j.exiting==(if i==1 then "A" else "B") and not j.record.closed,"pickup order exits")
+            runUntil(function() return not j.exiting end,"intermediate exit",10)
+        end
+    end
+    frame()
+    check(j.record.closed and j.record.row.status=="Completed" and j.record.row.via3==j.info.via3 and j.record.row.km==2+1.6*(count-1),"pool receipt")
+    check(not Ride.on_ride() and credits==before and writes==savedWrites,"simulation only")
+    for _,ped in roster do check(exits[ped]==1 and releases[ped]==1,"pool cleanup") end
+end
 P.cycle(3)
 check(P.booking()=="Random" and not P.dropRange(),"restore normal dispatch")
 print("Multi-stop and distance checks",checks)

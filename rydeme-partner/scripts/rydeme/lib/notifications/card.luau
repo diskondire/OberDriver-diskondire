@@ -83,6 +83,15 @@ function M.prepare(info:any): any
             table.insert(c.drops,{name=stopName(drop.name,"Drop "..i,12),km=if i==#info.drops then info.far else ""})
         end
     end
+    if info.via3 then
+        -- Summarize the two onward pickups on the HUD. The phone lists every address.
+        c.via,c.leg="+ 2 pickups",""
+        if c.drops and #c.drops==3 then
+            c.pickup=stopName(info.pickup,"Pickup",10)
+            for i,d in c.drops do d.name=stopName(info.drops[i].name,"Drop "..i,10) end
+        end
+        c.footer="RydePool / "..(if c.drops then #c.drops.." drops" else "1 drop")
+    end
     c.height=H+(if c.drops then (#c.drops-1)*22 else 0)+(if c.via then 22 else 0)+(if c.note then 19 else 0)
     return {info=c,aspect=aspect()}
 end
@@ -188,7 +197,7 @@ local function notice(x:number,y:number,event:any)
     panel(x,y,title,detail,icon,tone,event.value)
 end
 
--- A Pool ticket covers two riders but only one active boarding.
+-- RydePool boards one rider at a time.
 -- Party polls seats already. Use those confirmations without any more native queries.
 local function boarding(j:any): (boolean,string)
     local p=j.party
@@ -197,6 +206,7 @@ local function boarding(j:any): (boolean,string)
     end
     if not j.dest and not j.reduced then
         if j.info.kind=="Shared" then
+            if j.third then return false,"Wait for the third passenger to enter." end
             if j.first then return false,"Wait for the second passenger to enter." end
             return false,"Wait for the first passenger to enter."
         elseif j.info.kind=="Group" and p and p.fare and j.fare and not p.failed
@@ -222,7 +232,7 @@ function M.events(j:any,offer:any?)
     if pool and s.arrived and j.phase~="leave" and j.phase~="board" and not j.tracker then
         tracker=false
     end
-    if pool and event and event.title=="Second pickup" then event=nil end
+    if pool and event and (event.title=="Second pickup" or event.title=="Third pickup") then event=nil end
     -- A persistent clock supersedes the matching transient message. Never
     -- stack the same warning twice or show a stale countdown.
     if event and ((timing and (event.title=="Pickup due soon" or event.title=="Grace period" or event.title=="Late pickup"))
@@ -249,7 +259,7 @@ function M.events(j:any,offer:any?)
         elseif timing then
             Journal.timer(s)
             local stop=Services.active
-            local at=if s.pickupStart and s.row.via then s.row.via else s.row.pickup
+            local at=if s.thirdPickup then s.row.via3 elseif s.pickupStart and s.row.via then s.row.via else s.row.pickup
             local title,detail,icon,tone="Head to pickup",at,icons.pin,PURPLE
             local limit=s.row.limit
             if s.timerMode=="late" then
@@ -258,7 +268,7 @@ function M.events(j:any,offer:any?)
                 title,detail,icon,tone,limit="Pickup grace period","Reach pickup to avoid a fee",icons.clock,AMBER,s.graceTime
             elseif s.left<=30 then title,icon,tone="Pickup due soon",icons.clock,AMBER
             elseif stop then detail=if stop.waiting then "Awaiting repair" else stop.point.kind.." stop first"
-            elseif s.row.via then title=if s.pickupStart then "Second pickup" else "First pickup" end
+            elseif s.row.via then title=if s.thirdPickup then "Third pickup" elseif s.pickupStart then "Second pickup" else "First pickup" end
             panel(x,y,title,detail,icon,tone,s.timerValue,s.timerSecond/math.max(1,limit))
         elseif tracker then
             local pair=(s.row.riders or 1)>1

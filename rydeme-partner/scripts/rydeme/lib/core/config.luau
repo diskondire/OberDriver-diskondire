@@ -8,7 +8,7 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    version = "0.5.4-dev.4",
+    version = "0.5.4-dev.5",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end
@@ -20,10 +20,10 @@ return {
         daily={5,100}, weekly={20,500}, cooldown=60,
         rollover=120, destroyed=180, maxHold=600, repeatWindow=1800, invertedTime=0.7,
     },
-    -- Route metres between the two pickup locations and seconds for boarding at each stop.
+    -- Route metres between successive pickup locations and seconds for boarding at each stop.
     groups = {enabled=true, minGap=150, maxRoute=3000, boardLimit=90,
         approach=175, spawnGap=1.5, retry=12, stalled=4, recover=25, enterSpeed=1.5,
-        -- Relative weights: solo, group (one pickup), shared (two pickups).
+        -- Relative weights: solo, group (one pickup), shared (two or three pickups).
         weights={Moto={100,0,0}, Saver={60,15,25}, Economy={65,25,10},
             ["Economy XL"]={30,60,10}, Comfort={65,35,0}, Premium={80,20,0},
             ["Premium XL"]={35,65,0}, Executive={90,10,0}}},

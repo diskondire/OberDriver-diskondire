@@ -120,6 +120,14 @@ card.distanceBonus=15
 begin() frame(0)
 expect("No payout / +240s / Dist max $15")
 Offer.stop() frame(0)
+card.via,card.via3="Second pickup","Third pickup"
+for _,size in sizes do
+    view=size begin() frame(0)
+    expect("+ 2 pickups") expect("RydePool / 3 drops")
+    check(bar and not outcome,"six-stop Pool offer")
+    Offer.stop() frame(0)
+end
+card.via,card.via3=nil,nil
 card.test=nil
 card.drops,card.distanceBonus,card.pax=nil,nil,2
 for k,answer in {"accept","decline"} do
@@ -228,7 +236,7 @@ local pool={row={kind="Shared",via="Second",limit=100},start=U.clock,graceTime=0
 for stop=1,2 do
     table.clear(J.queue)
     check(not J.approach(pool,true) and pool.arrived and #J.queue==0,"no routine pool arrival")
-    if stop==1 then J.second(pool,500) end
+    if stop==1 then J.nextPickup(pool,500) end
 end
 pool.arrived=false pool.pickupStart=U.clock-pool.row.limit-1
 J.approach(pool,true)

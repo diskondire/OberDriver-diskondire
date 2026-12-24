@@ -153,9 +153,19 @@ journal.read=function(n)
         date="2019-07-31  20:04",km=2.5,stars=5,status="Completed",total=32}
 end
 key("RB") snapshot(31)
-down(1) select() snapshot(32) Screen.back()
+key(39) select() snapshot(32)
+key(39) snapshot(42) key(37)
+journal.read=function(n)
+    return {id=n,service="Saver",kind="Shared",riders=3,total=135,rate=0.85,km=9.75,
+        pickup="Fircroft Capital",via="Lombank",via3="Bayfront Station",stop1="Hotel",
+        stop2="Gellhorn",drop="ShoreFront HQ",wait=98,boardSeconds=22,duration=643,
+        date="2019-08-05  08:40",car="Vapid Aleutian",stars=5,comfort=100,status="Completed",
+        surge=1.35,bonus=16,tip=17,gross=88,reward=10,incentive=10,distanceBonus=10,late=0,damage=0}
+end
+Screen.back() select() snapshot(43) select() snapshot(44) Screen.back() Screen.back()
 journal.count,journal.read=savedCount,savedRead
 key("RB") key(40)
+select() snapshot(45) down(1) snapshot(46) key(38) Screen.back()
 local C=require("rydeme/career/career")
 local stats=require("rydeme/storage/stats")
 local originalProgress=stats.progress

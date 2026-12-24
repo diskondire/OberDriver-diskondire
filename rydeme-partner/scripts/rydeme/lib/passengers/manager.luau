@@ -185,7 +185,7 @@ function M.make_fare(j: Job): boolean
         local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
         local returned=vise.time.clock()
         log(string.format("spawn #%d %s rider=%d attempt=%d prep=%.2fms create_ped=%.2fms queued=%s",
-            j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.first then 2 else 1), j.tries+1,
+            j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), j.tries+1,
             (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
         if okc and queued == 1 then
             j.spawnQueuedAt = returned
@@ -233,7 +233,7 @@ function M.find_spawn(j: Job)
             -- The gap includes intervening frames. Only lookup and outfit
             -- are synchronous samples, separate from the submission above.
             log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s",
-                j.ticket.id, j.ordinal or (if j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
+                j.ticket.id, j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
                 (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed)))
             if dressed then
                 Donor.release(j.source)
