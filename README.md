@@ -25,11 +25,16 @@ Start the game and look for `v0.5.4 loaded` in `vise.log`. The optional settings
 
 ## What's new in v0.5.4
 
-- Group riders board together and can have up to three destinations. RydePool supports two or three pickups with shared or separate drops. Each booking pays once and has one review.
-- The phone request shows the fare, countdown and every stop. Use left or right to choose Decline or Accept ride. Career groups driver benefits, booking preferences and support. Open a receipt to review ride performance.
-- Wider pavement searches help the third rider spawn. Ride Types images have adjusted brightness. Long-distance incentives remain disabled pending approval.
+- **Multi-stop Group and RydePool journeys:** Group carries two or three riders from one pickup to up to three destinations. RydePool collects two or three riders separately and supports shared or individual destinations. Each booking retains one quote, one final payment and one review.
+- **Passenger behaviour:** Wider pavement searches help third-rider placement; staggered spawning, distinct boarding approaches, varied passenger models and accessible-building entry improve pickup handling. RydePool guidance identifies the next rider and stop, including the third passenger. An initial missed spawn check retries on the next tick.
+- **Booking HUD and phone:** The compact HUD organizes fare, booking type, ETA and countdown, wraps long names and summarizes intermediate stops when needed. The phone shows the complete route and explicit Decline / Accept ride choices.
+- **Activity and receipts:** Browse three rides per page, inspect route receipts with up to six stops, and open Ride performance for timing, comfort, driving, tips and deductions. Earnings includes ride summaries and driving insights; older missing measurements remain blank or dashed.
+- **Career:** Driver benefits, booking preferences and support are grouped together, with eligibility and dispatch timing displayed in the benefits views.
+- **Visual polish:** Softer Ride Types vehicle-image and highlight tints retain the original artwork.
+- **Compatibility:** Targets GTA VI 1.0.2.1 on Windows with VISE 0.9.8; job GPS routing preserves personal waypoints. The combined release ZIP includes Python-assisted upgrades and manual fresh installation.
+- **Developer testing:** Route filters cover three-pickup RydePool bookings with one, two or three destinations; simulated bookings do not pay real money.
 
-The ZIP contains no player records, personal settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
+Long-distance fare incentives remain disabled pending approval of rates and balancing. Full native route, boarding, exit and visual checks remain open; see the [stable v0.5.4 verification record](docs/testing/0.5.4-evidence.md).
 
 ## Booking and reward rules
 

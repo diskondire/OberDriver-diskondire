@@ -15,7 +15,7 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | Testing records | Build-specific verification, performance and runtime evidence |
 | History | Superseded requirements, design decisions and prior handoffs |
 
-The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) is supporting context; live Trello and the Master Specification govern new work.
+The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) is a public-facing entry point to Trello and the current specification, not a second feature backlog.
 
 ## Active handoffs
 
@@ -51,7 +51,7 @@ Run this command from the repository root with Python 3.9 or later.
 
 The checker reads tracked Markdown in a Git checkout. Stage new files first so it can check exact path spelling, including case on Windows. Without Git it scans the files on disk. It checks common inline links and images, reference definitions, HTML `href` and `src` attributes and Markdown heading fragments. It skips fenced examples.
 
-External URLs are unchecked. Review branch links flagged in active handoffs, guides and the roadmap. Check requirements, uncommon Markdown syntax and non-Markdown dependencies separately before moving or deleting files.
+External URLs are unchecked. Review branch links flagged in active handoffs and guides. Check requirements, uncommon Markdown syntax and non-Markdown dependencies separately before moving or deleting files.
 
 ## Future branch naming (proposal only)
 

@@ -93,6 +93,6 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 ## Scope and evidence
 
-Use the [live Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) for proposals, task progress and acceptance criteria, and the [documentation index](../README.md) for supporting evidence. The [roadmap](../../rydeme-partner/ROADMAP.md) is supporting context, not an independent specification. Record the build, test conditions and observed results. Distinguish simulated checks from in-game results. Keep private profiles, logs and media projects outside the repository.
+Use the [live Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) for proposals, task progress and acceptance criteria, and the [documentation index](../README.md) for supporting evidence. The [roadmap](../../rydeme-partner/ROADMAP.md) is a public-facing entry point, not an independent specification. Record the build, test conditions and observed results. Distinguish simulated checks from in-game results. Keep private profiles, logs and media projects outside the repository.
 
 The [original approved scope and acceptance checklist](https://github.com/diskondire/RydeME-Partner/blob/1a09bf54fafb4a25c1100c8658d7aff411713c77/docs/RydeME-v0.4.0-Master-Specification.md) preserves earlier requirements, exclusions and design decisions. A historical checklist item alone does not establish current status.
