@@ -1,0 +1,447 @@
+RydeME Partner — NPC-Wardrobe Integration
+Objective
+Integrate the standalone NPC-Wardrobe research project into RydeME Partner to provide a significantly expanded, reliable and context-aware passenger spawning system.
+
+The implementation must support all 523 reviewed passenger candidates, using explicit model and outfit selection, with phased native testing and activation.
+
+Preserve existing RydeME functionality throughout development.
+1. Reference projects
+NPC-Wardrobe
+- Repository: https://github.com/diskondire/NPC-Wardrobe
+- Visibility: Private
+- Consolidation commit: e761440a72bb16f0025b6f6572810ce2cf537753
+- Local directory: C:\Users\admin\Documents\ChatGPT\GTA 6 RydeME\NPC-Wardrobe
+Read the following before implementing anything.
+File	Purpose
+README.md	Project overview
+docs/consolidation.md	Consolidated research and integration handoff
+docs/checkpoint.md	Native testing evidence
+docs/findings.md	Research methodology and limitations
+sdk/README.md	Catalogue export API
+local/combined/	Complete outfit catalogue
+local/passenger-review/Model-assessment.csv	Model eligibility and restrictions
+local/passenger-review/Outfit-assessment.csv	Individual outfit eligibility
+local/passenger-review/Ride-test-shortlist.csv	All 523 approved candidates
+local/passenger-review/offline/HANDOFF.md	Offline testing handoff
+local/passenger-review/offline/Offline-results.csv	Candidate staging and technical evidence
+local/F21.luau	Successful forced-outfit implementation
+local/forced-results.csv	Consolidated native test results
+NOTICES.md	Attribution requirements
+The private repository intentionally excludes raw research evidence and generated catalogue data. Use the local NPC-Wardrobe installation.
+
+NPC Outfit Streamer is archived. Do not introduce dependencies on it or resume development there.
+
+NPC-Wardrobe is the maintained source of truth.
+2. Research baseline
+The completed research established the following.
+Metric	Count
+Catalogued NPC models	1,651
+Catalogued outfits	21,463
+Models assessed for passenger suitability	1,277
+Reviewed passenger candidates	523
+General passenger candidates	270
+Context-specific passenger candidates	253
+Eligible outfit combinations	8,413
+Excluded outfit combinations	3,846
+Models with all outfits eligible	154
+Models requiring outfit filtering	369
+Preferred outfits with exact historical component matches	395
+Preferred outfits with catalogue evidence only	127
+Preferred outfits with a hair colour discrepancy	1
+The research verified clothing data and historical component application. It has not established native passenger entry, seating, behaviour, dismissal or compatibility with RydeME ride logic.
+
+Do not treat offline simulation results as successful native ride tests.
+3. Inspect RydeME before implementation
+Identify the current refactoring branch, development version and existing passenger architecture.
+
+Audit the following:
+- Passenger model selection.
+- Passenger spawning and streaming.
+- Existing donor-based or appearance-selection logic.
+- Passenger ownership and cleanup.
+- Pickup and destination handling.
+- Vehicle entry and seat allocation.
+- Shared ride and RydePool behaviour.
+- Passenger dismissal.
+- Journey classification.
+- Cancellation and recovery paths.
+- Performance safeguards.
+- Save data, progression and accounting dependencies.
+Determine the cleanest integration point within the existing refactoring architecture.
+
+Reuse existing abstractions where appropriate. Avoid introducing a second independent ride-management system.
+
+Preserve the current working passenger provider as a reversible fallback throughout development.
+4. Passenger catalogue architecture
+Create a build-time catalogue export using the NPC-Wardrobe SDK and reviewed passenger assessment data.
+
+RydeME must be able to operate independently at runtime without requiring:
+- NPC-Wardrobe installation.
+- NPC Outfit Streamer installation.
+- Python.
+- GitHub access.
+- External research CSV files.
+- Raw game data dumps.
+Bundle only the required generated passenger records in RydeME.
+
+Each passenger record should support the following information where applicable.
+- Model name.
+- Model key.
+- Passenger classification.
+- Journey eligibility.
+- Integration phase.
+- Eligible outfit identifiers.
+- Preferred outfit identifier.
+- Ordered item and variant pairs.
+- Clothing classification.
+- Historical verification status.
+- Native passenger verification status.
+- Outfit restrictions.
+- Technical exclusions.
+Preserve 64-bit identifiers as hexadecimal strings.
+
+Identify outfits using the combination of model key and outfit ID. Outfit IDs alone are not unique across models.
+
+Preserve component order and duplicate multiplicity.
+
+Validate the target game and VISE build before using build-specific records.
+Catalogue validation
+The exporter must reject:
+- Unknown model keys.
+- Invalid outfit identifiers.
+- Model and outfit mismatches.
+- Missing component records.
+- Invalid component pairs.
+- Unsupported build metadata.
+- Excluded outfits.
+- Duplicate passenger records.
+The initial generated catalogue must account for all 523 reviewed candidates.
+
+Support the complete set of 8,413 eligible outfit combinations without requiring all of them to be loaded into memory simultaneously.
+
+Initially prioritise each model's preferred outfit. Expand outfit variety through controlled testing.
+5. Mandatory explicit outfit selection
+Every NPC-Wardrobe passenger must be spawned using a deliberately selected eligible outfit.
+
+This applies even to models where every known outfit passed screening.
+
+Do not rely on default random outfit assignment.
+
+For each passenger:
+1. Select an eligible model for the current journey.
+2. Determine the approved outfits belonging to that model.
+3. Select an appropriate outfit.
+4. Request the correct model and appearance.
+5. Confirm that the required resources are loaded.
+6. Create the passenger under RydeME ownership.
+7. Apply the selected appearance using the validated implementation.
+8. Verify the resulting component collection.
+9. Confirm appearance stability.
+10. Continue into normal RydeME pickup behaviour.
+Reuse the successful native application methodology demonstrated in NPC-Wardrobe's local/F21.luau.
+
+Do not copy the entire diagnostic laboratory into production.
+
+Extract only the necessary functionality for:
+- Model-specific requests.
+- Outfit streaming.
+- Collection construction.
+- Appearance application.
+- Component readback.
+- Validation.
+- Resource release.
+- Failure recovery.
+Keep appearance requests alive until validation has completed.
+
+Compare the complete item and variant multiset at least twice, using the historical Ultra Fast checks as an initial timing reference.
+
+The reported outfit ID may be empty after successful collection application. Validate actual components rather than relying exclusively on the reported outfit ID.
+
+Recheck appearance stability after releasing resources and during controlled ride testing.
+
+If appearance validation fails, reject that candidate, clean up its resources and select a verified alternative through a bounded retry mechanism.
+
+Never silently accept an unapproved random appearance.
+6. Phased passenger activation
+Implement support for all five phases from the beginning, while controlling which phases are enabled during development.
+
+The following activation phases supersede the ordering of the four original research export stages. Derive phase membership from the assessment records.
+Phase	Passenger category	Additional models	Cumulative
+1	General, all outfits eligible, exact preferred match	69	69
+2	General, restricted outfits, exact preferred match	128	197
+3	Context-specific, exact preferred match	198	395
+4	General, catalogue-only preferred evidence	73	468
+5	Context-specific, catalogue-only or hair discrepancy	55	523
+Phase 1 — Initial native pilot
+Start with a small representative subset of the 69 eligible general passengers.
+
+Include different body profiles, clothing combinations and component counts.
+
+Verify:
+- Model loading.
+- Correct clothing application.
+- Spawn latency.
+- Walking and navigation.
+- Vehicle approach.
+- Entry animation.
+- Correct seat occupancy.
+- Ride persistence.
+- Exit behaviour.
+- Dismissal and cleanup.
+Expand to the remaining Phase 1 candidates after the implementation proves reliable.
+Phase 2 — Restricted general passengers
+Introduce the additional 128 general passenger models with historical exact preferred outfit matches.
+
+Explicit outfit filtering is mandatory.
+
+Verify that excluded outfits cannot be selected during normal operation, retries, cancellation or fallback.
+Phase 3 — Context-specific passengers
+Introduce the 198 context-specific candidates with previous exact appearance evidence.
+
+Integrate their selection with existing RydeME journey types.
+
+Maintain appropriate distinctions between general civilian passengers, occupational roles, off-duty passengers and sport or leisure passengers.
+
+Avoid assigning a specialised passenger to an incompatible journey.
+Phase 4 — Additional general passengers
+Introduce the remaining 73 general candidates whose preferred outfits currently have catalogue evidence only.
+
+Require native appearance validation before promoting individual candidates into normal selection.
+Phase 5 — Remaining context-specific passengers
+Introduce the final 55 candidates.
+
+These include 54 catalogue-only preferred outfits and one historical hair colour discrepancy.
+
+Investigate the following separately:
+- Model: s_f_x_aa_shopkeeperbodega_00
+- Outfit: 0x8CBF576E
+Determine whether the discrepancy is cosmetic, reproducible or indicative of an application problem before approving it.
+
+Do not globally weaken appearance validation to accommodate this candidate.
+7. Journey-aware passenger selection
+Separate passenger selection eligibility from appearance streaming and spawning.
+
+The selector should support:
+- General passenger journeys.
+- Work-related journeys.
+- Off-duty workers.
+- Sport and leisure journeys.
+- Existing specialised journey types.
+- Shared rides and RydePool.
+- Other journey categories already supported by RydeME.
+Map these classifications to the actual journey system found in the current codebase.
+
+Avoid inventing new journey mechanics solely to accommodate NPC-Wardrobe.
+
+Where appropriate, consider:
+- Pickup location.
+- Destination type.
+- Time of day.
+- Journey purpose.
+- Existing passenger selection weights.
+- Recently used models and outfits.
+- Other passengers in the same vehicle.
+Avoid unnecessary repetition while preserving valid weighted selection.
+
+Do not exclude a complete model simply because some of its outfits are unsuitable.
+8. Clothing restrictions
+The initial implementation must respect the current NPC-Wardrobe assessment decisions.
+Exclusion category	Models affected	Excluded outfits
+Special equipment and role clothing	244	1,281
+Beachwear and swimwear	138	1,409
+Workwear and uniforms	93	620
+Clothing coverage concerns	80	535
+Component reconstruction concerns	1	1
+These categories overlap at model level.
+
+Only the currently eligible everyday and sport outfits should enter the initial production selection pool.
+
+Design the architecture to support future reviewed exceptions, such as:
+- Beachwear for appropriate resort or beach journeys.
+- Sports clothing for gym and recreational journeys.
+- Relevant uniforms for workplace journeys.
+Do not automatically enable these excluded outfits during this integration.
+
+Any future reclassification should originate from NPC-Wardrobe and require appropriate validation.
+9. Vehicle entry and passenger lifecycle
+Integrate the new appearance provider with the existing RydeME passenger lifecycle.
+
+Maintain a clear separation between:
+- Passenger selection.
+- Appearance preparation.
+- Entity creation.
+- Vehicle interaction.
+- Ride state.
+- Payment and progression.
+For each passenger:
+- Maintain explicit entity ownership.
+- Reserve an appropriate seat in the intended vehicle.
+- Confirm the vehicle still exists and remains valid.
+- Confirm that the intended seat is available.
+- Verify the correct passenger occupies the correct seat.
+- Prevent a fare from starting before actual boarding.
+- Detect unexpected seat loss.
+- Handle vehicle replacement or ownership changes.
+- Confirm exit before releasing passenger ownership.
+- Dismiss passengers safely while stopped.
+Never delete, replace or forcibly remove unrelated game occupants.
+
+Preserve mission safety restrictions and existing production safeguards.
+
+The standalone research laboratory allowed diagnostic conditions that must not be transferred into normal gameplay.
+10. RydePool and multiple passengers
+Ensure the implementation supports multiple independently managed passengers.
+
+Each passenger must retain its own:
+- Model selection.
+- Outfit selection.
+- Entity handle.
+- Appearance request lifecycle.
+- Vehicle association.
+- Seat reservation.
+- Pickup and destination state.
+- Cleanup state.
+Verify that spawning a subsequent passenger cannot alter the clothing or ownership of an existing passenger.
+
+Test:
+- Multiple simultaneous passengers.
+- Sequential pickups.
+- Different drop-off orders.
+- One passenger failing to board.
+- Cancellation during another pickup.
+- Passenger departure while others remain seated.
+- Unavailable seats.
+- Vehicle replacement.
+- Repeated shared rides.
+Preserve existing fare calculations and reward behaviour.
+11. Performance and streaming
+Passenger spawning performance is a priority.
+
+Investigate and minimise existing spawning stutters before substantially increasing catalogue availability.
+
+The research established that a single generated 523-record Luau module would exceed the current 262,144-byte watcher limit. The preferred-outfit export was successfully divided into 14 smaller modules.
+
+Do not assume that passing the static file-size validator establishes acceptable runtime memory usage.
+
+Assess:
+- Luau VM memory headroom.
+- Script loading time.
+- Catalogue storage overhead.
+- Model streaming latency.
+- Appearance request latency.
+- Frame-time impact.
+- Concurrent streaming requests.
+- Repeated ride resource usage.
+Prefer:
+- Small data modules.
+- Selective loading where supported.
+- Compact catalogue indexes.
+- Deferred preparation.
+- Non-blocking state transitions.
+- Bounded streaming queues.
+- Controlled resource cleanup.
+Do not load the entire 8,413-outfit catalogue into the live VM without measuring the cost.
+
+Avoid synchronous work that blocks gameplay or introduces noticeable frame hitches.
+12. Failure recovery and fallback
+Preserve the previous working passenger implementation during development.
+
+Provide a reversible development configuration that allows controlled testing of the NPC-Wardrobe provider and selection of the maximum active integration phase.
+
+Handle:
+- Missing catalogue data.
+- Unsupported game builds.
+- Unavailable models.
+- Failed outfit requests.
+- Appearance mismatches.
+- Invalid entity handles.
+- Streaming timeouts.
+- Interrupted pickups.
+- Failed vehicle entry.
+- Seat conflicts.
+- Failed exits.
+- Script reloads.
+- Cancellation.
+- Mission transitions.
+Failures must not cause infinite retries, duplicated passengers, abandoned owned entities, permanent seat reservations or stuck ride states.
+
+Use a known-good candidate or the existing passenger provider where appropriate.
+
+Do not introduce unnecessary player-facing configuration options during initial development.
+13. Testing and regression requirements
+Offline testing
+Add automated tests covering:
+- Catalogue completeness.
+- All 523 candidate identities.
+- All 8,413 eligible outfit combinations.
+- Exclusion of all 3,846 currently restricted outfits.
+- Phase membership and cumulative counts.
+- Context eligibility.
+- Model and outfit compatibility.
+- Ordered component preservation.
+- Duplicate component handling.
+- Selection and fallback logic.
+- Resource cleanup.
+- Multi-passenger isolation.
+- Invalid and stale events.
+Run the existing RydeME regression suites and applicable Luau validation tools.
+Native gameplay testing
+Conduct controlled testing in the actual game environment.
+
+Record evidence for:
+- Correct visual appearance.
+- Successful outfit application.
+- Appearance persistence.
+- Vehicle entry and exit.
+- Seat compatibility.
+- Passenger navigation.
+- Shared rides.
+- Cancellation.
+- Resource cleanup.
+- Frame-time and streaming performance.
+- Repeated rides.
+- Save and reload behaviour.
+- Correct fares and payouts.
+- Existing progression and statistics.
+Maintain separate verification statuses for model spawning, appearance application and actual passenger functionality.
+
+A successful clothing readback does not establish successful passenger behaviour.
+
+Do not report unperformed native tests as passed.
+14. Development boundaries
+- Work within the current RydeME refactoring architecture.
+- Keep NPC-Wardrobe as the independent research and catalogue source.
+- Do not modify NPC-Wardrobe without a separate requirement.
+- Do not resume development in NPC Outfit Streamer.
+- Do not introduce unrelated features.
+- Preserve existing RydeME settings, controls, UI, economy and progression.
+- Preserve existing save compatibility.
+- Retain all applicable original credits, acknowledgements and licence notices.
+- Keep raw research data and native evidence out of the RydeME repository.
+- Review redistribution requirements before including generated data in a public release.
+- Do not publish a release, generate an installer or create a release ZIP during development.
+Follow the existing RydeME development workflow and install verified development changes directly into the local game for controlled testing.
+15. Required handoff
+Report the following after implementation:
+1. Which existing passenger components were changed.
+2. How NPC-Wardrobe data is exported and bundled.
+3. Which native spawning and appearance functions were reused.
+4. How explicit outfit selection is enforced.
+5. How all 523 candidates are represented.
+6. Which integration phases are implemented and enabled.
+7. Which candidates have passed actual native passenger testing.
+8. Which candidates remain restricted and why.
+9. How much memory and streaming overhead the integration introduces.
+10. What fallback and recovery mechanisms are available.
+11. Which regression tests passed.
+12. What remains outstanding before wider activation.
+Immediate starting instruction
+Begin by inspecting the current RydeME refactoring codebase and the consolidated NPC-Wardrobe implementation.
+
+Prepare an integration assessment identifying the existing reusable components, proposed architecture, potential conflicts and performance risks.
+
+Then implement the shared catalogue infrastructure, explicit outfit selection and Phase 1 development pilot.
+
+Build the architecture to accommodate all 523 candidates without requiring another major refactor when subsequent phases are activated.
+
+Do not enable all 523 candidates immediately. Expand the active passenger pool as native evidence establishes reliability.
