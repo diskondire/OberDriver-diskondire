@@ -35,7 +35,7 @@ end
 function M.draw(name,s,roll,purpose)
     local w=config.weights[name]
     if not config.enabled or not w then return "Solo" end
-    local forced=Profiles.value(3)
+    local forced=Profiles.booking()
     if forced=="Solo" then return "Solo" end
     if forced=="Group" and w[2]>0 and Pref.values.group then return "Group" end
     if forced=="Shared" and w[3]>0 and M.sharedAllowed(s) then return "Shared" end

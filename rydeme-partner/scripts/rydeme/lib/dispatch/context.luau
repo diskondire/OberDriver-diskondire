@@ -286,19 +286,24 @@ end
 local function extend(p,c)
     if not p.chain then
         if not p.stopSeats or p.kind=="Solo" or p.airport or p.stopSeats<2
-            or math.random()>=Stops.chance then complete(p) return end
+            or (not p.dropRange and math.random()>=Stops.chance) then complete(p) return end
         p.chain={}
         p.service=if p.via then p.via.length else 0
-        p.stopLimit=if p.kind=="Shared" then 2 else math.min(3,p.stopSeats)
+        p.stopLimit=if p.kind=="Shared" then 2 else math.min(if p.dropRange then p.dropRange[2] else 3,p.stopSeats)
     end
     table.insert(p.chain,c)
     p.service+=c.length
     p.extension=nil
-    local left=math.min(p.hi or Pick.RIDE_MAX,p.maxRide or Pick.RIDE_MAX)-p.service
+    local ceiling=p.maxRide or Pick.RIDE_MAX
+    local left=(if p.dropRange then ceiling else math.min(p.hi or Pick.RIDE_MAX,ceiling))-p.service
     if #p.chain>=p.stopLimit or left<Stops.minLeg or p.probes>=36 or p.seconds>=16 then
         complete(p) return
     end
     p.floor,p.limit=Stops.minLeg,math.min(left,Stops.maxLeg)
+    if p.dropRange and #p.chain+1<p.dropRange[1] then
+        p.limit=math.min(p.limit,left-Stops.minLeg)
+        if p.limit<p.floor then complete(p) return end
+    end
     p.wish=math.clamp(p.initialWish-p.service,p.floor,p.limit)
     begin(p,"extension",c.result,pools.residential)
 end
@@ -360,6 +365,11 @@ function M.tick(p,dt)
         p.limit = (p.maxRide or Pick.RIDE_MAX)-via
         if p.limit<Pick.RIDE_MIN then miss(p,"via: too long") return end
         p.floor = math.max(Pick.RIDE_MIN,math.min(p.pick.length,(p.maxRide or Pick.RIDE_MAX)*0.8)-via)
+        if p.dropRange and p.kind=="Group" then
+            -- Leave space for the requested onward legs within the rating cap.
+            p.limit-=(p.dropRange[1]-1)*Stops.minLeg
+            if p.limit<p.floor then miss(p,"no room for drops") return end
+        end
         p.wish = math.clamp(p.wish-via,p.floor,p.limit)
         begin(p,"dest",c.result,if p.testTarget then {p.testTarget} else pools[p.target])
     end

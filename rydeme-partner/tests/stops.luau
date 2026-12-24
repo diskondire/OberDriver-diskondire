@@ -120,10 +120,25 @@ for _=1,7 do move(40) end
 selectRow() move(40) move(40) selectRow() selectRow()
 local P=require("rydeme/career/profiles")
 check(P.dev(),"Developer selected")
-P.cycle(3) P.cycle(3)
+for _=1,4 do P.cycle(3) end
+check(P.booking()=="Group" and P.dropRange()[1]==2 and P.dropRange()[2]==3,"multi only")
+P.cycle(3)
+check(P.dropRange()[2]==2,"two only")
+P.cycle(3)
+check(P.dropRange()[1]==3,"three only")
+local offerPlan=ctx.tick
+local attempts=0
+ctx.tick=function(p)
+    offerPlan(p)
+    if p.done then
+        attempts+=1
+        if attempts==1 then p.chain=nil elseif attempts==2 then table.remove(p.chain) end
+    end
+end
 back() back() back() close()
 local savedWrites=writes
 j=start(false,3)
+check(attempts>=3,"reject common and two-drop offers in three-only mode")
 for _,stop in {2100,3700,5300} do drive(stop) frame() end
 check(not Ride.on_ride() and j.record.row.distanceBonus==(if j.ticket.name=="Saver" then 4 else 5) and j.record.row.completedStops==3,"simulated stops")
 check(credits==before and writes==savedWrites and Journal.messages[1].body:find("No payout"),"no cash or persistence")

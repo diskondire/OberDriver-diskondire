@@ -169,7 +169,7 @@ function M.choose(profile: any): any
         return nil
     end
     local enabled=profile.enabled
-    local kind=Profiles.value(3)
+    local kind=Profiles.booking()
     if kind=="Group" or kind=="Shared" then
         local options={}
         for _,v in enabled do

@@ -392,6 +392,7 @@ local function availability(a:number)
         elseif view.online then "You're Online" else "You're Offline")
     local detail=if hold then safetySummary() elseif shown then shown.info.title
         elseif paused then profile.reason
+        elseif Profiles.dropRange() then Profiles.value(3).." only / No payout"
         elseif Profiles.dev() and Profiles.value(7)~="Off" then "Airport / "..Profiles.value(7).." / No payout"
         elseif Profiles.dev() and Profiles.value(8)~="Auto" then Profiles.value(8).." / No payout"
         elseif Profiles.dev() then "Simulation only. No real payouts."

@@ -332,7 +332,7 @@ local function plan_ride(from: Point)
     local roll=math.random()
     local kind = if multi then Group.draw(quote.name,Stats.now,roll) else "Solo"
     local airport=Profiles.value(7)
-    if airport and airport~="Off" and Profiles.value(3)=="Random" then kind="Solo" end
+    if airport and airport~="Off" and Profiles.booking()=="Random" then kind="Solo" end
     local ok,hour = call("CLOCK::GET_CLOCK_HOURS","->i32")
     local ratingRange=Group.range(Stats.now)
     local limit,approach=Context.limits(from,ratingRange)
@@ -342,6 +342,7 @@ local function plan_ride(from: Point)
     p.quote=quote
     if not p.airport then
         p.stopSeats=seats
+        p.dropRange=Profiles.dropRange()
         p.ratingRange,p.maxRide,p.maxPickup=ratingRange,limit,approach
         p.priority=require("rydeme/career/career").platinum(Stats.now) and limit>=7000
         if multi then
@@ -428,7 +429,7 @@ local function from_cab(sh: Shift, here: Point): Point
 end
 
 local function retry_search(sh,reason)
-    local wait=math.random(10,20)
+    local wait=if Profiles.dropRange() and Profiles.value(10)=="Instant" then 1 else math.random(10,20)
     sh.next_at=U.clock+wait
     log("Context waiting "..wait.."s / "..reason)
 end
@@ -464,13 +465,19 @@ local function offer(sh: Shift, p: Plan)
     end
     local profile = Tiers.check(sh.cab)
     sh.premiumOnly=Tiers.premiumOnly(profile)
-    local forced=Profiles.value(3)
+    local forced=Profiles.booking()
     if forced and forced~="Random" and p.kind~=forced then
         plan_cancel(p)
         retry_search(sh,"No "..rideName(forced).." route")
         return
     end
     local capacity=if p.kind=="Solo" then 1 else Group.capacity(sh.cab)
+    local range=Profiles.dropRange()
+    if range and (not p.chain or math.min(capacity,#p.chain)<range[1] or #p.chain>range[2]) then
+        plan_cancel(p)
+        retry_search(sh,"Looking for "..Profiles.value(3))
+        return
+    end
     if (p.kind~="Solo" and capacity<2)
         or not Group.allowed(p.kind,Stats.now)
         or (p.quote and not Tiers.valid(sh.cab,p.quote,profile)) then
@@ -627,12 +634,14 @@ local function start_shift()
     end
     if Profiles.dev() then
         local requested=Profiles.value(4)
-        local kind=Profiles.value(3)
+        local kind=Profiles.booking()
         if kind=="Group" or kind=="Shared" then
             if not Group.allowed(kind,Stats.now) then
                 dismissed=rideName(kind).." off / Check preferences"
                 return
             end
+            local range=Profiles.dropRange()
+            if range and range[1]==3 and Group.capacity(cab)<3 then dismissed="Three free seats required" return end
             if not Group.eligible(cab) then dismissed="Two free seats required" return end
             local eligible=false
             for _,row in check.enabled do

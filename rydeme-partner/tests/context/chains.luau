@@ -71,3 +71,18 @@ for _,chance in {0,1/3,1} do
     print(string.format("Extension %.2f: %d/300 chains, planning ms mean %.3f p95 %.3f peak %.3f, probes %.2f ticks %.2f",
         chance,extra,sum/300,samples[285],samples[300],probes/300,ticks/300))
 end
+
+cfg.chance=0
+for _,range in {{2,2},{3,3},{2,3}} do
+    local matches=0
+    for i=1,20 do
+        local p=plan("Group")
+        p.dropRange=range
+        run(p)
+        if p.chain then
+            check(#p.chain<=range[2] and p.service<=7000,"requested stop cap")
+            if #p.chain>=range[1] then matches+=1 end
+        end
+    end
+    check(matches>0,"Developer bypasses random chance")
+end
