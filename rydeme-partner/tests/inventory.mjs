@@ -21,8 +21,12 @@ assert.deepEqual(imports, new Set(libraries.keys()), 'Library and import invento
 
 const pictures = new Set(files.filter(name => name.endsWith('.png')))
 const references = new Set(Array.from(source.matchAll(/["'](rydeme\/media\/[^"']+\.png)["']/g), m => m[1]))
-assert.equal(pictures.size, 10, 'Unexpected picture count')
+assert.equal(pictures.size, 11, 'Unexpected picture count')
 assert.deepEqual(pictures, references, 'Picture and reference inventory differ')
+const atlas = fs.readFileSync('scripts/rydeme/media/rdyeme_labels.png')
+const width = atlas.readUInt32BE(16), height = atlas.readUInt32BE(20)
+assert.ok(width * height * 4 <= 2 * 1024 * 1024 && width && height)
+assert.ok(source.includes('local LABEL_W, LABEL_H = '+width+', '+height))
 for (const notice of ['Inter', 'NotoSansCJK']) {
   assert.ok(fs.statSync('scripts/licenses/rdyeme_' + notice + '-LICENSE.txt').size > 0)
 }

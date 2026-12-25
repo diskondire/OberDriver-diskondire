@@ -8,6 +8,7 @@ vise.gameui.picture_load=function(path,name)
     local sub=if icons[name] then "icons/" elseif name=="rdyeme_mark" then "branding/" else ""
     check(path=="rydeme/media/"..sub..name..".png","unexpected picture path for "..name)
     paths[name]=path
+    if name=="rdyeme_labels" and noLabels then return nil end
     sprites[name]=true
     return name
 end
@@ -51,10 +52,10 @@ phoneDraw.game_ready=noop
 -- Use the reference vehicle and a saved opt-out only in the visual fixture.
 if recordScreens then
     model="0x334A71C4C0F2E29E"
-    -- Keep text runs for SVG export. PNG replay still uses every glyph sprite.
+    -- Keep text runs for SVG export. PNG replay uses the actual textures.
     local draw=phoneDraw.line
-    phoneDraw.line=function(x,y,words,face,size,c,a,align)
-        local width=draw(x,y,words,face,size,c,a,align)
+    phoneDraw.line=function(x,y,words,face,size,c,a,align,group)
+        local width=draw(x,y,words,face,size,c,a,align,group)
         if recordScreens and width>0 then
             print("TEXT "..page.." "..table.concat({x,y,width,size,c[1],c[2],c[3],a or 1,face,align or "left",words}," "))
         end
@@ -234,6 +235,21 @@ do
     offers.peek,offers.visible=peek,visible
 end
 ride.trip,ride.cancelReason=originalTrip,originalCancel
+-- Same width for both renderers. Only the original exact run can opt in.
+local function verifyLabel(text,face,size,align,group,expected)
+    count=0
+    local advance=phoneDraw.line(300,300,text,face,size,{100,90,80},0.5,align,group)
+    check(count==expected and advance==phoneDraw.width(text,face,size),"label path "..text)
+end
+verifyLabel("Home","semibold",23,"center","tabs",if noLabels then 4 else 1)
+verifyLabel("Home","semibold",23,"center",nil,4)
+verifyLabel("Home","bold",23,"center","tabs",4)
+verifyLabel("Home","semibold",22,"center","tabs",4)
+verifyLabel("Home","semibold",23,"left","tabs",4)
+verifyLabel("Café","semibold",23,"center","tabs",4)
+phoneDraw.language("sc")
+verifyLabel("中Home","semibold",23,"center","tabs",5)
+phoneDraw.language(nil)
 -- The locale atlas loads only on demand.
 local lang=next(require("rydeme/ui/cjk").languages)
 phoneDraw.language(lang)

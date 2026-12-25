@@ -232,7 +232,7 @@ local function tabs(a: number)
         local color=if i==page then PURPLE else GREY
         if i==page then Phone.round_rect(x-51,top,102,5,2,PURPLE,a) end
         glyph(navIcons[i],x,top+30,38,color,a)
-        Phone.line(x,1183,name,"semibold",Phone.fit(name,"semibold",23,150),color,a,"center")
+        Phone.line(x,1183,name,"semibold",Phone.fit(name,"semibold",23,150),color,a,"center","tabs")
         if i==1 and shown and not bookingOpen then Phone.circle(x+22,top+21,6,PINK,a) end
     end
 end

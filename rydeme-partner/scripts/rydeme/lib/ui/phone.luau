@@ -41,6 +41,19 @@ local function load(path: string, name: string, w: number, h: number)
     end
 end
 
+type LabelGroup = { face:string, size:number, align:string, scale:number, words:{[string]:{number}} }
+-- BEGIN label artwork (tools/label_art.ps1)
+local LABEL_W, LABEL_H = 512, 64
+local LABELS: {[string]: LabelGroup} = {
+    tabs = { face="semibold", size=23, align="center", scale=1, words={
+        ["Home"] = {3,3,64,19,-32,-9},
+        ["Ride Types"] = {73,3,118,24,-59,-10},
+        ["Activity"] = {197,3,82,24,-41,-10},
+        ["Career"] = {285,3,72,20,-36,-10},
+    }},
+}
+-- END label artwork
+
 -- Once, on the game's script thread.
 function M.load()
     if loaded then
@@ -55,6 +68,7 @@ function M.load()
     load("rydeme/media/icons/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
     load("rydeme/media/branding/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
     load("rydeme/media/icons/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
+    load("rydeme/media/rdyeme_labels.png", "rdyeme_labels", LABEL_W, LABEL_H)
 end
 
 function M.ready(): boolean
@@ -458,7 +472,21 @@ local CAP = 0.727 -- the height of Inter's capitals, in parts of the size
 
 -- Text whose capitals have their middle at `cy`.
 function M.line(x: number, cy: number, s: string, face: string, size: number, c: Colour, a: number?,
-    align: string?): number
+    align: string?, group: string?): number
+    -- Opt in at static call sites only. A different fit, face, alignment or translation
+    -- takes the full glyph path. Keep the measured advance independent of the ink box.
+    if group and pics.rdyeme_labels then
+        local spec = LABELS[group]
+        if spec and face == spec.face and size == spec.size and (align or "left") == spec.align then
+            local b = spec.words[s]
+            if b then
+                local p, k = pics.rdyeme_labels, spec.scale
+                sprite(p, x+b[5]/k, cy+b[6]/k, b[3]/k, b[4]/k, c, a or 1,
+                    b[1]/p.w, b[2]/p.h, (b[1]+b[3])/p.w, (b[2]+b[4])/p.h)
+                return M.width(s, face, size)
+            end
+        end
+    end
     local f = FACES[face]
     return M.text(x, cy + size * CAP / 2 - f.ascent * size / f.px, s, face, size, c, a, align)
 end

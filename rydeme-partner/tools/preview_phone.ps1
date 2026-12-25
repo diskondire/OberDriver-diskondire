@@ -3,7 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
-param([switch]$Hud, [string]$Only)
+param([switch]$Hud, [string]$Only, [switch]$NoLabels)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -23,7 +23,8 @@ $textures = @{}
 Push-Location -LiteralPath $root
 try {
     $flag = if ($Hud) { '--hud-sprites' } else { '--phone-sprites' }
-    $stream = node tests/run.mjs $flag
+    $options = @(if ($NoLabels) { "--no-labels" })
+    $stream = node tests/run.mjs $flag @options
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
     for ($i=0; $i -lt $pages.Length; $i++) {
         if ($Only -and $pages[$i] -notlike $Only) { continue }
@@ -46,6 +47,7 @@ try {
                 if (!$textures.ContainsKey($name)) {
                     $folder = if ($name -eq 'rdyeme_mark') { 'branding' }
                               elseif ($name -in 'rdyeme_icon','rdyeme_menu','rdyeme_ui','rdyeme_timer') { 'icons' }
+                              # Includes optional rdyeme_labels and original glyphs.
                               else { '.' }
                     $textures[$name] = [Bitmap]::FromFile((Join-Path $root "scripts/rydeme/media/$folder/$name.png"))
                 }

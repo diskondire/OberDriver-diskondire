@@ -8,7 +8,10 @@ local seen={}
 local function expect(words)
     check(seen[words],"expected HUD text "..words)
 end
-vise.gameui.picture_load=function(path,name) return name end
+vise.gameui.picture_load=function(path,name)
+    if name=="rdyeme_labels" and noLabels then return nil end
+    return name
+end
 vise.native.call=function(name,sig,...)
     if name=="GRAPHICS::GET_ACTUAL_SCREEN_RESOLUTION" then
         local a,b=...
@@ -41,7 +44,9 @@ Draw.line=function(x,y,text,...)
     check(not string.find(text,"via game prompts",1,true) and not string.find(text,"Accept / Decline",1,true)
         and not string.find(text,"Open phone",1,true) and not string.find(text,"or phone",1,true),"no answer hint")
     seen[text]=true
-    return originalLine(x,y,text,...)
+    local width=originalLine(x,y,text,...)
+    if record then print("TEXT "..phase.." "..text) end
+    return width
 end
 local words="RydePlus XL  Est. $88"
 local card={title=words,pickup="JDM International",destination="Frogswater",near="1.1 km",far="1.5 km"}
