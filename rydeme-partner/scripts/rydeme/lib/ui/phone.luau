@@ -340,9 +340,10 @@ for i,name in {"home","car","activity","career","settings","bell","star","clock"
     "pin","money","flag","wrench","help","info","back","close","play","pause","comfort","bike"} do
     MENU[name] = {704+(i-1)%12*64,math.floor((i-1)/12)*64,64,64}
 end
-for i,name in {"calendar","week","warning"} do
+for i,name in {"calendar","week","warning","bolt","plane","seat"} do
     MENU[name]={416+(i-1)*64,1380,64,64}
 end
+MENU.reset={1472,0,64,64}
 for i,name in {"tier1","tier2","tier3","tier4","tier5","safe","wanted","timed"} do
     MENU[name]={1424,1280+(i-1)*43,108,40}
 end

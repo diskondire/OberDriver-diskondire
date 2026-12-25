@@ -24,6 +24,10 @@ const pictures = new Set(files.filter(name => name.endsWith('.png')))
 const references = new Set(Array.from(source.matchAll(/["'](rydeme\/media\/[^"']+\.png)["']/g), m => m[1]))
 assert.equal(pictures.size, 11, 'Unexpected picture count')
 assert.deepEqual(pictures, references, 'Picture and reference inventory differ')
+const menu = fs.readFileSync('scripts/rydeme/media/icons/rdyeme_menu.png')
+assert.equal(createHash('sha256').update(menu).digest('hex'),
+  '8828dc0675727418af82730ccef2ce8056c27eff5c317449d3a281ce123ef77e', 'Unexpected menu artwork')
+assert.deepEqual([menu.readUInt32BE(16),menu.readUInt32BE(20)], [1536,1632])
 const atlas = fs.readFileSync('scripts/rydeme/media/rdyeme_labels.png')
 assert.equal(createHash('sha256').update(atlas).digest('hex'),
   '3af454ebb5f2aa7fc01b2cdadb9854a218292f6fde1dc1ee0d906c6edc3fd364', 'Unexpected static artwork')

@@ -92,7 +92,7 @@ local function snapshot(n)
     page=n
     count=0
     sprites.brand,sprites.vehicles,sprites.lettering=false,0,false
-    recordScreens=capture
+    recordScreens=capture and (not toolsCapture or n>=52)
     Screen.tick()
     recordScreens=false
     check(count>10 and (if n==1 or n==14 or n==15 or n==33 then sprites.portrait else sprites.brand),"approved art on page "..n)
@@ -198,10 +198,10 @@ C.history=previousHistory
 local helpers=require("vise_helpers")
 local oldWanted=helpers.get_wanted_level
 helpers.get_wanted_level=function() return true,2 end
-assert(C.poll(true)=="wanted")
+assert(C.poll(true,true)=="wanted")
 snapshot(27)
 helpers.get_wanted_level=function() return true,0 end
-assert(C.poll(true)=="cooldown")
+assert(C.poll(true,true)=="cooldown")
 snapshot(28)
 C.suspend("Vehicle destroyed")
 snapshot(29)
@@ -211,6 +211,65 @@ Screen.back() down(1) select()
 snapshot(33)
 key(40) key(40) select() select()
 check(require("rydeme/career/profiles").dev(),"developer screen rendered")
+if toolsCapture or not capture then
+    local P=require("rydeme/career/profiles")
+    local menu=phoneDraw.menu
+    if missingMenu then
+        -- Reject both optional atlases, retaining the base glyphs and brand.
+        local load=vise.gameui.picture_load
+        vise.gameui.picture_load=function(path,name)
+            if name=="rdyeme_menu" then error("menu unavailable") end
+            return load(path,name)
+        end
+        local missing=loaders["rydeme/ui/phone"]()
+        missing.load()
+        assert(missing.ready())
+        phoneDraw.menu=missing.menu
+        vise.gameui.picture_load=load
+    end
+    snapshot(52)
+    key("DPAD_RIGHT") snapshot(53)
+    key(39) snapshot(54)
+    key(38) select() snapshot(55)
+    Screen.back() key(38) key(38) select() down(1) snapshot(56)
+    Screen.back() key(39) down(1) select() snapshot(57)
+    down(2) select() snapshot(58)
+    down(1) select() snapshot(59)
+    Screen.back() down(1) select() snapshot(60)
+    Screen.back() down(1) select() snapshot(61)
+    Screen.back() down(1) select() snapshot(62)
+    Screen.back() down(1) select() snapshot(63)
+    Screen.back() down(1) select() snapshot(64)
+    Screen.back() down(1) select() snapshot(65)
+    Screen.back() key(39) down(1) select() snapshot(66)
+    Screen.back() down(1) select() snapshot(67)
+    Screen.back() key(39) down(1) select() snapshot(68)
+    Screen.back() down(1) select() snapshot(69)
+    Screen.back() down(1) select() snapshot(70)
+    Screen.back() down(1) select() snapshot(71)
+    Screen.back() key(39)
+    Screen.show(true,true) snapshot(72)
+    Screen.show(true,false)
+    for i,value in {"Platinum","4.49","Pool 3P / 3D","Premium XL","Short","Normal","Off","Transport connection","Outbound","Instant","Detailed","Unrestricted"} do
+        P.choose(i,assert(table.find(P.tools[i][2],value)))
+    end
+    P.choose(3,11) -- Set the range after the mutually exclusive airport filter.
+    P.seed(stats.now)
+    down(1) snapshot(73)
+    key(38) key(38) select() snapshot(74)
+    Screen.show(true,true) snapshot(75)
+    Screen.show(true,false)
+    Screen.back()
+    key(39) down(1) select()
+    check(P.value(1)=="Platinum","no immediate membership mutation")
+    Screen.show(true,true) snapshot(76)
+    select()
+    check(P.value(1)=="Platinum","lock cancels open sheet")
+    Screen.show(true,false)
+    phoneDraw.menu=menu
+    P.defaults()
+    P.seed(stats.now)
+end
 local ride=require("rydeme/rides/ride")
 local originalTrip=ride.trip
 local trip={phase="ride",ticket={name="Economy XL"},info={kind="Group",pax=2,rideId="Economy XL",title="RydeXL  Est. $83",

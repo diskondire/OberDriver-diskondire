@@ -3,7 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
-param([switch]$Hud, [string]$Only, [switch]$NoLabels)
+param([switch]$Hud, [string]$Only, [switch]$NoLabels, [switch]$Developer)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -12,6 +12,11 @@ $null = New-Item -ItemType Directory -Force -Path $out
 $pages = @('splash','drivers','home','ride-types','activity','career','memberships','benefits','pickup','dispatch','guide','settings','ride-types-middle','ride-types-last',
   'developer','continue','updates-focus','updates','footer','earnings','insights','fuel-focus','activity-focus',
   'milestones','achievements','diamond','safety','wanted','cooldown','suspended','safety-history','recent-rides','ride-history','career-drivers','group-ride','help-centre','help-answer','configuration','booking-basic','booking-gold','booking-benefits','booking-info','pool-insights','pool-history','pool-receipt','pool-protection','pool-priority','ride-performance','request-group','request-pool')
+if ($Developer) {
+    $out = Join-Path $root 'dist/developer'
+    $null = New-Item -ItemType Directory -Force -Path $out
+    $pages = @('scenario','driver','runtime','review','passengers','presets','pool','booking','service','distance','demand','purpose','direction','airport','membership','rating','timing','diagnostics','policy','reset','locked','long','long-review','locked-review','locked-driver')
+}
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'
     $null = New-Item -ItemType Directory -Force -Path $out
@@ -23,12 +28,13 @@ $textures = @{}
 Push-Location -LiteralPath $root
 try {
     $flag = if ($Hud) { '--hud-sprites' } else { '--phone-sprites' }
-    $options = @(if ($NoLabels) { "--no-labels" })
+    $options = @(if ($Developer) { "--developer-sprites" } if ($NoLabels) { "--no-labels" })
     $stream = node tests/run.mjs $flag @options
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
     for ($i=0; $i -lt $pages.Length; $i++) {
         if ($Only -and $pages[$i] -notlike $Only) { continue }
         $width,$height,$ox,$oy,$gamma,$tag = 690,1206,0,0,(1/2.2),$i
+        if ($Developer) { $tag = 52+$i }
         if ($Hud) {
             $tag = $pages[$i]
             $crop = if ($i -lt 3 -or $tag -in "short","long","stress") { 332 } else { 84 }

@@ -96,7 +96,7 @@ vise.gameui={save_get=function(k) return gen,blobs[k],status end,
     phone={is_open=function() return phone end,app_add=function() return 7 end,
         app_poll=function() if opened then opened=false return 7 end return 0 end,
         label_show=yes,app_lock=yes, label_watch=yes,label_rows=yes}}
-loaded.vise_helpers={player_ped=function() return "player" end,current_vehicle=function() return cab end,
+loaded.vise_helpers={get_wanted_level=function() return true,0 end,player_ped=function() return "player" end,current_vehicle=function() return cab end,
     entity_exists=yes,entity_coords=function(p) return true,if p=="cab" or p=="player" then x else 100,0,0 end}
 loaded["rydeme/economy/pump"]={at=function() return false end}
 loaded["rydeme/locations/marks"]=stub()

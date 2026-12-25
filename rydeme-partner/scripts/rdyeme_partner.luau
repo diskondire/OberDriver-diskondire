@@ -52,13 +52,15 @@ local function on_mission(): boolean
 end
 
 local function refusal(): string?
-    Career.poll(true)
     local hold=Career.status()
     if hold then return hold end
     if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
+    local ped = H.player_ped()
+    local clear=Career.canSignIn(ped)
+    if clear==nil then return Text.get(Text.UNAVAILABLE_NOW) end
+    if not clear then return "Lose your wanted level" end
     -- Developer presets need an eligible cab at sign-in.
     if not Profiles.dev() then return nil end
-    local ped = H.player_ped()
     local veh = if ped ~= nil then H.current_vehicle(ped) else nil
     if veh == nil or not Ride.at_wheel() then
         return Text.get(Text.DRIVER_SEAT)
@@ -225,13 +227,13 @@ local function guard_tick()
         end
         player_model = model
     end
+    return ped
 end
 
 App.init({
     ready = function(): boolean
         return ready
     end,
-    refusal = refusal,
     toggle = toggle_ready,
     closed = phone_closed,
 })
@@ -377,11 +379,15 @@ vise.on_tick(function(dt)
                 Journal.notify("Rollover warning","Drive carefully  /  No penalty",true)
             end
         end
-        local change=Career.poll(false)
-        if change=="wanted" and (ready or Ride.busy()) then
+    end
+    -- A mission or protagonist transition ends work before sampling the new world.
+    local player=guard_tick()
+    if not held then
+        local change=Career.poll(ready,false,player)
+        if change=="wanted" then
             local trip=Ride.trip()
             if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
-            go_offline("Wanted level",Ride.offline_text())
+            go_offline("Wanted level",if trip then Ride.offline_text() else nil)
             Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
         elseif change=="cooldown" then
             local status=Career.status() or "Dispatch suspended"
@@ -390,7 +396,6 @@ vise.on_tick(function(dt)
             Journal.notify("Suspension ended","Go online when ready",false,nil,"suspension_ended")
         end
     end
-    guard_tick()
     local appStart=if detailed then vise.time.clock() else 0
     App.tick()
     if detailed then sample("app",appStart,vise.time.clock()) end

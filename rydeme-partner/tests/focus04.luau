@@ -214,14 +214,14 @@ press("RB","Fuel & repair")
 local career=require("rydeme/career/career")
 local wanted=2
 require("vise_helpers").get_wanted_level=function() return true,wanted end
-check(P.dev() and not career.poll(true) and not career.status(),"Developer bypasses wanted gate")
+check(P.dev() and not career.poll(true,true) and not career.status(),"Developer bypasses wanted gate")
 -- Exercise the timed safety screen on a regular driver.
 P.select(1) career.switch(3)
-career.poll(true)
+career.poll(true,true)
 press("select","Wanted level active")
 check(lines["No countdown yet"] and not lines["TIME REMAINING"],"no premature timer")
 wanted=0
-career.poll(true)
+career.poll(true,true)
 press("LB","Safety cooldown")
 check(lines["1:00"] and lines["Wanted level cleared."],"cooldown starts after clearing")
 press(40,"Back to Home")

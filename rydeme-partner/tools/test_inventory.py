@@ -30,6 +30,8 @@ class Inventory(unittest.TestCase):
             "rydeme/media/rdyeme_labels.png",
         })
         self.assertEqual(sum(k.startswith("lib/rydeme/") for k in files), 67)
+        # dev.11 adds four vector icons to unused cells in the existing sheet.
+        previous["rydeme/media/icons/rdyeme_menu.png"] = "8828dc0675727418af82730ccef2ce8056c27eff5c317449d3a281ce123ef77e"
         for name, digest in previous.items():
             if not name.endswith(".luau"):
                 self.assertEqual(build.digest(files[name]), digest, name)

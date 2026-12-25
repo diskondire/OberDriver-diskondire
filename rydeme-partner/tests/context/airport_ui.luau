@@ -14,21 +14,24 @@ else
     for i=1,6 do move(40) end
     selectRow()
     move(40) move(40) selectRow() selectRow()
-    check(P.dev() and lines["DEVELOPER TOOLS"] and lines["Airport test"],"Developer screen")
-    move(40) move(40) selectRow()
+    check(P.dev() and lines["Developer tools"] and lines["Airport test"],"Developer screen")
+    local function nextChoice()
+        move(40) selectRow() move(40) selectRow()
+    end
+    move(40) nextChoice()
     check(P.value(3)=="Solo","solo")
-    for i=1,4 do move(40) end
-    move(40) selectRow()
+    for i=1,3 do move(40) end
+    nextChoice()
     check(P.value(8)=="Airport transfer" and lines["Purpose"],"purpose")
-    move(40) selectRow()
+    nextChoice()
     check(P.value(9)=="Outbound" and lines["Direction"],"direction")
-    move(40) selectRow()
+    move(37) nextChoice()
     check(P.value(10)=="Normal" and lines["Timing"],"normal timing")
-    selectRow()
-    move(40) selectRow()
+    selectRow() move(38) selectRow()
+    nextChoice()
     check(P.value(11)=="Detailed" and lines["Diagnostics"],"diagnostics")
-    for i=1,4 do move(38) end
-    selectRow() selectRow()
+    move(39) move(38) move(38)
+    selectRow() move(40) move(40) selectRow()
     check(P.value(7)=="From Central" and lines["From Central"],"airport selector")
     back() back() back()
 end

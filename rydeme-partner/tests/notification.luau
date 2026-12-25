@@ -326,14 +326,14 @@ message("offline","Unable to start","Check vehicle eligibility",true)
 local C=require("rydeme/career/career")
 local H=require("vise_helpers")
 H.get_wanted_level=function() return true,2 end
-C.poll(true)
+C.poll(true,true)
 message("wanted","Dispatch suspended","Lose your wanted level",true)
 H.get_wanted_level=function() return true,0 end
-C.poll(true)
+C.poll(true,true)
 message("cooldown","Dispatch suspended",C.status(),true)
 expect("1:00")
 U.clock+=61
-C.poll(true)
+C.poll(true,true)
 message("clear","Suspension ended","Go online when ready")
 C.suspend("Vehicle destroyed")
 message("destroyed","Vehicle destroyed",C.status(),true)

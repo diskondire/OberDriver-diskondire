@@ -1,5 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
-// The hashes pin all SPRITE rows from 33fc81f, including capture names, UVs and layout.
+// Pin the 33fc81f reference geometry and the optimized streams including UVs.
+// dev.11 changes only the seven version strings in the original phone set.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -8,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: '2c760e906244a7cac5bdac5e5e72288abbdd1998db38e723b9b3729c413c33c8',
+  phone: '0438ecb81bd26f3d17d87d080a71ddf4312dfa6f92da3a7ab2f21897ca33622a',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -75,7 +76,9 @@ for (const mode of Object.keys(reference)) {
   const original = capture(mode, baseline ? [] : ['--no-labels'])
   const audited = mode === 'phone' && !baseline
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
-  assert.deepEqual(audited.summary, reference[mode], mode+' drifted from 33fc81f')
+  const expected = { ...reference[mode] }
+  if (!baseline && mode==='phone') expected.hash = 'd49883aa60f92d2b089729b57a26912b580cc5760b5a15903999149f6a60e2ff'
+  assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
     // The same round texture now covers the full 36px disk in one submission.
     // Reference mode intercepts only those exact calls and draws their quadrants.
@@ -121,5 +124,30 @@ for (const mode of Object.keys(reference)) {
     const { captures, sprites, peak } = data.summary
     console.log(mode, name, captures, 'captures', sprites, 'sprites, mean', (sprites/captures).toFixed(2),
       'peak', peak, JSON.stringify(data.counts))
+  }
+}
+
+// Separate Developer captures keep the original 50 phone scenes comparable.
+if (!baseline) {
+  const plain = capture('phone', ['--developer-sprites', '--no-labels'])
+  const tools = capture('phone', ['--developer-sprites'])
+  assert.deepEqual([...tools.frames.keys()], Array.from({length:25}, (_,i)=>String(i+52)))
+  assert.deepEqual([...plain.frames.keys()], [...tools.frames.keys()])
+  assert.equal(plain.summary.hash, 'd3a9fe96b853234577d953670137d9cf2c0bc169e395b801b0855fb5313426c9')
+  assert.equal(tools.summary.hash, '50b482f23ff5fef09f1446dfd247876e6f70d1bc687380287db2ddd077ea0317')
+  const missing = capture('phone', ['--developer-sprites','--no-labels','--missing-menu'])
+  assert.equal(missing.summary.hash, '5407880d2cb26134a54587594debd8b6528da3117ba30dd5c0a234439b75df83')
+  assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label] && missing.summary.peak < 480)
+  const text = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line)
+  for (const [tag, frame] of tools.frames) {
+    const fallback = plain.frames.get(tag)
+    // Without the menu wordmark the first extra run is the live app title.
+    assert.deepEqual(text(missing.frames.get(tag)).slice(1), text(fallback), 'missing artwork text '+tag)
+    compare('developer '+tag, fallback.rows, frame.rows)
+    assert.ok(frame.total < 480 && fallback.total < 480 && frame.total < fallback.total, tag+' Developer budget')
+  }
+  for (const {summary,counts} of [missing,plain,tools]) {
+    console.log('Developer',summary.captures,'captures',summary.sprites,'sprites, mean',
+      (summary.sprites/summary.captures).toFixed(2),'peak',summary.peak,JSON.stringify(counts))
   }
 }

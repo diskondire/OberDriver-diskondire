@@ -85,13 +85,26 @@ function P.booking()
     if range and range.pickups then return "Shared" end
     return if range then "Group" else P.value(3)
 end
-function P.cycle(i)
-    if not P.dev() then return end
-    choices[i]=choices[i]%#P.tools[i][2]+1
+function P.choose(i,index)
+    if not P.dev() or not P.tools[i] or not P.tools[i][2][index] then return end
+    choices[i]=index
     if i==3 and P.dropRange() then choices[7]=1 end
     if i==7 and P.dropRange() then choices[3]=3 end
     if i==7 then choices[8],choices[9]=1,1 end
     if i==8 or i==9 then choices[7]=1 end
+    saveTools()
+end
+function P.cycle(i)
+    P.choose(i,choices[i]%#P.tools[i][2]+1)
+end
+-- Apply the entire scenario in one write, retaining driver and runtime overrides.
+local scenarios={"Solo","Group 3 drops","Pool 3P / 3D","Random"}
+function P.preset(index)
+    if not P.dev() or not scenarios[index] then return end
+    for i=3,9 do choices[i]=P.tools[i][3] end
+    choices[3]=table.find(P.tools[3][2],scenarios[index])
+    choices[5]=table.find(P.tools[5][2],"Auto")
+    if index==4 then choices[7]=table.find(P.tools[7][2],"From Central") end
     saveTools()
 end
 function P.seed(s,field)

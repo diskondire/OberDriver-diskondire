@@ -179,23 +179,35 @@ function M.pendingImpact(cab)
     return watched==cab and since~=nil and not latched
 end
 
-function M.poll(force)
+-- Sign-in is a read-only eligibility check. Unknown heat cannot authorize dispatch.
+local function stars(ped)
+    if not H.get_wanted_level or not ped then return nil end
+    local valid,level=H.get_wanted_level(ped)
+    if valid and type(level)=="number" and level>=0 and level<=6 then return level end
+    return nil
+end
+
+function M.canSignIn(ped)
+    local level=stars(ped)
+    if level==nil then return nil end
+    return level==0
+end
+
+-- A signed-out driver can finish a previously incurred hold, never start one.
+function M.poll(active,force,ped)
     if P.dev() then return end
     if not force and U.clock<nextCheck then return nil end
     nextCheck=U.clock+0.5
-    local ped=H.get_wanted_level and H.player_ped()
-    if ped then
-        local valid,level=H.get_wanted_level(ped)
-        if valid and type(level)=="number" and level>=0 then
-            if level>0 and not wanted then
-                wanted=true
-                M.flush()
-                return "wanted"
-            elseif level==0 and wanted then
-                wanted=false
-                record("Wanted level",C.cooldown)
-                return "cooldown"
-            end
+    if active or wanted then
+        local level=stars(if force then H.player_ped() else ped)
+        if level and level>0 and active and not wanted then
+            wanted=true
+            M.flush()
+            return "wanted"
+        elseif level==0 and wanted then
+            wanted=false
+            record("Wanted level",C.cooldown)
+            return "cooldown"
         end
     end
     if untilAt>0 and U.clock>=untilAt then

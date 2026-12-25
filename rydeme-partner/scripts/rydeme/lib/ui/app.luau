@@ -13,7 +13,6 @@ local M = {}
 
 export type Hooks = {
     ready: () -> boolean,
-    refusal: () -> string?,
     toggle: () -> (),
     closed: () -> (),
 }
@@ -21,9 +20,6 @@ export type Hooks = {
 local hooks: Hooks = {
     ready = function(): boolean
         return false
-    end,
-    refusal = function(): string?
-        return nil
     end,
     toggle = function() end,
     closed = function() end,
@@ -133,10 +129,6 @@ local function status_words(): string
     return Text.get(if hooks.ready() then Text.AVAILABLE else Text.SIGNED_OUT)
 end
 
-local function blocked(): boolean
-    return not hooks.ready() and hooks.refusal() ~= nil
-end
-
 local function button_words(): string
     return if hooks.ready() then Text.get(Text.QUIT) else Text.start()
 end
@@ -228,11 +220,11 @@ local function set_screen_ours(on: boolean)
         set_words(LBL_SECTION, Text.get(Text.STATUS))
         set_words(LBL_ROW2, button_words())
         avatars_ours(true)
-        Screen.show(true, hooks.ready(), blocked())
+        Screen.show(true, hooks.ready())
     elseif screen_ours then
         Prompt.pages(false, LBL_ROW0, LBL_ROW1)
         page_labels_ready, page_labels_tried = false, false
-        Screen.show(false, hooks.ready(), false)
+        Screen.show(false, hooks.ready())
         live_restore()
         local phone = gameui_phone()
         if phone ~= nil and phone.label_rows ~= nil then
