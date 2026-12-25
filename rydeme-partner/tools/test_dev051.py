@@ -22,14 +22,15 @@ def check_relocation(before, dev8):
 def main():
     dev=runpy.run_path(str(build.ROOT/'dist'/f'RydeME-Partner-{build.VERSION}.py'))
     manifests,files=dev['package']()
-    assert len(files)== 79 and all(build.source_file(k).read_bytes()==v for k,v in files.items())
+    assert files == build.runtime_data()
     previous=manifests[".rdyeme-0.5.2-dev.7.json"]
     moved={name for name in previous if name.startswith("lib/rdyeme_")}
     assert len(moved)==55 and set(previous)-set(files)==moved
-    assert len([k for k in files if k.startswith("lib/rydeme/")])==65
-    for name,data in files.items():
+    relocated=manifests[".rdyeme-0.5.2-dev.8.json"]
+    assert len([k for k in relocated if k.startswith("lib/rydeme/")])==65
+    for name,digest in relocated.items():
         if not name.endswith(".luau"):
-            assert build.digest(data)==previous[name]
+            assert digest==previous[name]
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         with zipfile.ZipFile(build.ROOT/'releases/v0.5.0/RydeME-Partner-0.5.0.zip') as z:

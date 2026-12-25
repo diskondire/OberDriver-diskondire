@@ -15,7 +15,8 @@ def package():
     build.build(installer)
     app = runpy.run_path(str(installer))
     files = app["package"]()[1]
-    assert len(files) == 79
+    if files != build.runtime_data():
+        raise ValueError("Installer payload differs from the reviewed runtime")
     assert all(((Path(k).suffix in (".luau", ".png") or k.endswith("-LICENSE.txt"))
                 and Path(k).name.startswith("rdyeme_") and Path(k).parent.as_posix() in (".", "licenses", "rydeme/media", "rydeme/media/icons", "rydeme/media/branding"))
                or (Path(k).parent.parent.as_posix()=="lib/rydeme"
@@ -27,6 +28,8 @@ def package():
                   (k.startswith("scripts/lib/") and k.endswith(".luau") and not Path(k).name.startswith("rdyeme_"))
                   or k in ("scripts/lib/ui_kit_atlas.png", "scripts/licenses/VISE.txt", "scripts/licenses/RydeME-Partner.txt")}
         assert len(shared) == 47
+        if content.keys() & shared.keys():
+            raise ValueError("Shared files overlap the managed runtime")
         content.update(shared)
     # The other 44 library files and VISE notice match the Windows 0.9.8 runner.
     comms = (root / "tools/vise-0.9.8/phone_comms.luau").read_bytes()

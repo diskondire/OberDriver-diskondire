@@ -22,6 +22,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# Historical flat-to-grouped relocation only (0.5.2-dev.7 to dev.8).
 MODULES = {
     "core": "config util",
     "career": "career profiles rating",
@@ -41,6 +42,55 @@ def source_file(name):
     if name.startswith("lib/rydeme/"):
         name = "rydeme/lib/" + name.removeprefix("lib/rydeme/")
     return ROOT/"scripts"/name
+
+
+def check_relocation(dev7, dev8):
+    names = set(dev7)
+    for group, modules in MODULES.items():
+        for module in modules.split():
+            names.remove(f"lib/rdyeme_{module}.luau")
+            names.add(f"lib/rydeme/{group}/{module}.luau")
+    if len({k.casefold() for k in names})!=79 or names != set(dev8):
+        raise ValueError("Duplicate or incomplete historical relocation")
+
+
+def runtime_data():
+    """Read only reviewed runtime files. No installer, archive or game access."""
+    names = (ROOT/"tools/runtime-files.txt").read_text(encoding="utf8").splitlines()
+    if len(names) != 82 or len({k.casefold() for k in names}) != len(names):
+        raise ValueError("Duplicate or incomplete runtime inventory")
+    folder = ROOT/"scripts"
+    # User-editable template embedded separately by the installer.
+    expected = {"rydeme/config/messages.json"}
+    for name in names:
+        if not re.fullmatch(
+            r"rdyeme_(?:partner|drivers)\.luau|lib/rydeme/(?!pilot/)[a-z]+/[a-z0-9_]+\.luau"
+            r"|rydeme/media/(?:icons/|branding/)?rdyeme_[a-z]+\.png"
+            r"|licenses/rdyeme_(?:Inter|NotoSansCJK)-LICENSE\.txt", name
+        ):
+            raise ValueError(f"Unexpected package path: {name}")
+        expected.add(source_file(name).relative_to(folder).as_posix())
+    actual = set()
+    for path in folder.rglob("*"):
+        if path.is_symlink() or not path.resolve().is_relative_to(folder):
+            raise ValueError("Unexpected runtime link")
+        if path.is_file():
+            actual.add(path.relative_to(folder).as_posix())
+    if expected != actual:
+        raise ValueError(f"Missing or unexpected source files: {sorted(expected ^ actual)}")
+    data = {name: source_file(name).read_bytes() for name in names}
+    pictures = {k for k in data if k.endswith(".png")}
+    refs = set()
+    for k,v in data.items():
+        if k.endswith(".luau"):
+            refs.update(re.findall(r'"([^"]*?\.png)"',v.decode()))
+    if refs != pictures or len(pictures)!=11:
+        raise ValueError(f"Missing or unused picture paths: {refs ^ pictures}")
+    version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rydeme/core/config.luau"])
+    lock = json.loads((ROOT/"package-lock.json").read_bytes())
+    if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:
+        raise ValueError("Runtime and package version mismatch")
+    return data
 
 
 def build(output):
@@ -75,7 +125,6 @@ def build(output):
     manifests[".rdyeme-0.5.1-dev.2.json"] = json.loads((ROOT/"tools/baselines/0.5.1-dev.2.json").read_bytes())
     manifests[".rdyeme-0.5.1.json"] = json.loads((ROOT/"tools/baselines/0.5.1.json").read_bytes())
     manifests[".rdyeme-0.5.0.json"] = json.loads((ROOT/"tools/baselines/0.5.0.json").read_bytes())
-    folder = ROOT/"scripts"
     manifests[".rdyeme-0.4.0.json"] = json.loads((ROOT/"tools/baselines/0.4.0.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.1.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.1.json").read_bytes())
     manifests[".rdyeme-0.5.2-dev.2.json"] = json.loads((ROOT/"tools/baselines/0.5.2-dev.2.json").read_bytes())
@@ -95,27 +144,8 @@ def build(output):
     manifests[".rdyeme-0.5.4-dev.5.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.5.json").read_bytes())
     manifests[".rdyeme-0.5.4-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.6.json").read_bytes())
     manifests[".rdyeme-0.5.4-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.7.json").read_bytes())
-    names = set(manifests[".rdyeme-0.5.2-dev.7.json"])
-    for group, modules in MODULES.items():
-        for module in modules.split():
-            names.remove(f"lib/rdyeme_{module}.luau")
-            names.add(f"lib/rydeme/{group}/{module}.luau")
-    if len({k.casefold() for k in names})!=79 or names != set(manifests[".rdyeme-0.5.2-dev.8.json"]):
-        raise ValueError("Duplicate or incomplete runtime")
-    data = {name:source_file(name).read_bytes() for name in sorted(names)}
-    if {source_file(k) for k in data if k.endswith(".luau")} != set(folder.rglob("*.luau")):
-        raise ValueError("Unpackaged or unexpected runtime module")
-    pictures = {k for k in data if k.endswith(".png")}
-    refs = set()
-    for k,v in data.items():
-        if k.endswith(".luau"):
-            refs.update(re.findall(r'"([^"]*?\.png)"',v.decode()))
-    if refs != pictures or len(pictures)!=10:
-        raise ValueError(f"Missing or unused picture paths: {refs ^ pictures}")
-    version = re.search(rb'(?m)^    version = "([^"]+)",', data["lib/rydeme/core/config.luau"])
-    lock = json.loads((ROOT/"package-lock.json").read_bytes())
-    if not version or version[1].decode() != VERSION or lock["version"] != VERSION or lock["packages"][""]["version"] != VERSION:
-        raise ValueError("Runtime and package version mismatch")
+    check_relocation(manifests[".rdyeme-0.5.2-dev.7.json"], manifests[".rdyeme-0.5.2-dev.8.json"])
+    data = runtime_data()
     with r1_archive() as archive:
         manifests[".rdyeme-0.5.1-R1.json"] = {
             k:digest(archive.read("scripts/"+k)) for k in manifests[".rdyeme-0.5.1.json"]}

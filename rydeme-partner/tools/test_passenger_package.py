@@ -22,10 +22,10 @@ def verify(runner, prior=None):
     installer = Path(str(base)+".py")
     candidate = runpy.run_path(str(installer))
     managed = candidate["package"]()[1]
-    assert len(managed) == 79
+    assert managed == build.runtime_data()
     with ZipFile(str(base)+".zip") as z:
         assert z.testzip() is None
-        assert len(set(n.casefold() for n in z.namelist())) == len(z.namelist()) == 126
+        assert len(set(n.casefold() for n in z.namelist())) == len(z.namelist()) == len(managed) + 47
         assert all(n.startswith("scripts/") and ".." not in n and "\\" not in n for n in z.namelist())
         files = {n[8:]: z.read(n) for n in z.namelist()}
     shared = {p.relative_to(runner/"scripts").as_posix(): p.read_bytes()
