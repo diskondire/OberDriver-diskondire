@@ -377,10 +377,10 @@ local function inspect(r)
         reject(r,"ride check / "..tostring(why))
         -- Never swap an accepted rider mid-journey. The next acquisition uses the donor path.
         recover=true
-        W.release(r)
+        W.release(r,true) -- the rider may still be seated
         return false
     end
-    return true
+    return why==true
 end
 
 local function belongs(j,ped)
@@ -466,10 +466,8 @@ function Pilot.tracked(ped)
     return Cleanup.owner(ped)~=nil
 end
 
-function Pilot.outside(ped)
-    local r=Cleanup.owner(ped)
-    if not r then return true end
-    if not W.owned(r) then return false end
+local function outside(r)
+    local ped=r.ped
     local ok,inside=U.call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",ped,false,false,false)
     if not ok or inside~=false or H.current_vehicle(ped) then return false end
     if U.exists(r.cab) then
@@ -481,6 +479,11 @@ function Pilot.outside(ped)
         end
     end
     return true
+end
+
+function Pilot.outside(ped)
+    local r=Cleanup.owner(ped)
+    return not r or (W.owned(r) and outside(r))
 end
 
 local function forget(r)
@@ -500,13 +503,17 @@ end
 -- After cancellation the booking may no longer exist. Keep the seat until the rider exits.
 local function dismiss(r)
     local ped,cab=r.ped,r.cab
-    if not W.owned(r) then
+    local state=W.identity(r)
+    if state=="unknown" then
+        r.retry=U.clock+0.25
+        return
+    elseif state=="lost" then
         W.event(r,"identity lost, forgetting")
         forget(r)
         Fare.detach(ped)
         return
     end
-    if Pilot.outside(ped) then
+    if outside(r) then
         forget(r)
         W.event(r,(if r.after then "exit confirmed" else "dismissed on foot").." heap_kib="..W.heap())
         if r.after then

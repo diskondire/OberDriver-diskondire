@@ -95,8 +95,9 @@ local function drop(r,field)
     assert(tryDrop(r,field))
 end
 
-function W.release(r)
+function W.release(r,keepRequest)
     for _,field in {"set","sample","collection","request","streaming"} do
+        if keepRequest and field=="request" then continue end
         if r[field] then tryDrop(r,field) end
     end
     return not r.pendingDrops or next(r.pendingDrops)==nil
@@ -147,17 +148,44 @@ local function same(c,expected)
     return false
 end
 
-local function owned(p,model,driver)
-    if not valid(p) or not vise.native.handle_valid(p) or call("ENTITY::DOES_ENTITY_EXIST","h->b",p)~=true then return false end
+-- M2: a failed read is not evidence that a handle has been replaced.
+local function identity(p,model,driver)
+    if not valid(p) then return "lost" end
+    if vise.native.handle_valid(p)~=true then return "unknown" end
+    local exists=call("ENTITY::DOES_ENTITY_EXIST","h->b",p)
+    if exists==false then return "lost" end
+    if exists~=true then return "unknown" end
     local player=H.player_ped()
-    return player~=nil and p~=player and (driver==nil or player==driver) and call("ENTITY::GET_ENTITY_MODEL","h->u64",p)==model
-        and call("PED::IS_PED_A_PLAYER","h->b",p)==false
-        and call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",p)==true
+    if p==player then return "lost" end
+    if not player or (driver and player~=driver) then return "unknown" end
+    local actual=call("ENTITY::GET_ENTITY_MODEL","h->u64",p)
+    if actual~=model then
+        if type(actual)~="string" or #actual~=18 or actual==ZERO or not actual:match("^0x%x+$") then return "unknown" end
+        return "lost"
+    end
+    local isPlayer=call("PED::IS_PED_A_PLAYER","h->b",p)
+    if isPlayer==true then return "lost" end
+    if isPlayer~=false then return "unknown" end
+    local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",p)
+    if mission==false then return "lost" end
+    return if mission==true then "confirmed" else "unknown"
+end
+
+local function owned(p,model)
+    return identity(p,model)=="confirmed"
+end
+
+function W.identity(r,driver)
+    -- Once lost, later reads of the same handle cannot re-establish ownership.
+    if r.identityLost then return "lost" end
+    local ok,state=pcall(identity,r.ped,r.look.model,driver)
+    if not ok then return "unknown" end
+    if state=="lost" then r.identityLost=true end
+    return state
 end
 
 function W.owned(r,driver)
-    local ok,yes=pcall(owned,r.ped,r.look.model,driver)
-    return ok and yes==true
+    return W.identity(r,driver)=="confirmed"
 end
 
 local function onFoot(p)
@@ -165,7 +193,7 @@ local function onFoot(p)
 end
 
 function W.snapshot(r)
-    assert(owned(r.ped,r.look.model),"ownership changed")
+    if not W.owned(r) then return false end
     assert(valid(r.request) and call("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",r.request)==true,
         "outfit request lost")
     local c=collection(r,"sample")
@@ -173,6 +201,7 @@ function W.snapshot(r)
     local matched=same(c,r.look.pairs)
     drop(r,"sample")
     assert(matched,"item/variant mismatch")
+    return true
 end
 
 -- Do not use a partial proximity scan to infer ownership of a queued creation.
@@ -235,7 +264,7 @@ function W.discard(r)
     if not r.ped then return true end
     if call("ENTITY::DOES_ENTITY_EXIST","h->b",r.ped)==false then return true end
     if r.deleting then return false end
-    if Cleanup.records()[r.ped] or not owned(r.ped,r.look.model) or not onFoot(r.ped) then
+    if Cleanup.records()[r.ped] or r.identityLost or not owned(r.ped,r.look.model) or not onFoot(r.ped) then
         r.ambiguous=true
         return false
     end
@@ -324,7 +353,7 @@ function W.advance(r)
         stage(r,"first",3)
     else
         assert(onFoot(p),"arrival entered vehicle")
-        W.snapshot(r)
+        assert(W.snapshot(r),"ownership changed")
         W.event(r,string.format("%s matched after_ms=%.1f",r.stage,(t-r.applied)*1000))
         if r.stage=="first" then
             r.nextAt=math.max(r.applied+0.5,t+0.25)

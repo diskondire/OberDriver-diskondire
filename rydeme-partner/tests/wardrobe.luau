@@ -616,6 +616,66 @@ pilot.reset(j)
 check(not j.fare and not pilot.tracked(p) and world[p],"reload forgets recycled handles")
 world[p]=nil clean()
 
+-- M2: read failures block commands and settlement without retiring the rider.
+do
+    local host=vise.native.call
+    local one=job()
+    local rider=acquire(one)
+    local hash=world[rider].hash
+    check(pilot.reserve(rider,cab,1),"M2 reservation")
+    seatOf[rider],occupants[1]=1,rider
+    check(pilot.confirm(one),"M2 boarding")
+    local fail,reads,commands=nil,0,0
+    vise.native.call=function(name,sig,a,...)
+        if a==rider then
+            if name=="ENTITY::GET_ENTITY_MODEL" then
+                reads+=1
+                if fail=="snapshot" and reads==2 then error("intermittent model read") end
+                if fail=="zero" then return zero end
+            end
+            if name==fail then error("unavailable identity read") end
+            if name:match("^TASK::") then commands+=1 end
+        end
+        return host(name,sig,a,...)
+    end
+    fail="snapshot"
+    check(not pilot.confirm(one,true) and reads==2 and active[hash],"failed settlement read retains outfit")
+    fail=nil
+    check(pilot.confirm(one,true),"settlement requires a fresh successful check")
+    local before=released
+    waitAtExit=true
+    for _,fault in {"ENTITY::GET_ENTITY_MODEL","zero","PED::IS_PED_A_PLAYER",
+            "ENTITY::IS_ENTITY_A_MISSION_ENTITY","ENTITY::DOES_ENTITY_EXIST"} do
+        fail=fault
+        check(pilot.dismiss(rider),"dismissal still owned")
+        advance(0.3)
+        check(pilot.tracked(rider) and cleanup.owner(rider).seat==1 and active[hash]
+            and not exits[rider] and commands==0 and released==before,"unknown identity holds seat and outfit")
+    end
+    fail=nil
+    advance(0.3)
+    check(exits[rider]==1 and active[hash],"verified rider can exit")
+    vacate(rider)
+    fail="ENTITY::GET_ENTITY_MODEL"
+    advance(3.1)
+    check(pilot.tracked(rider) and active[hash] and commands==0,"verify identity after exit")
+    fail=nil
+    advance(0.3)
+    check(released==before+1 and commands==1 and not pilot.tracked(rider),"single recovered handoff")
+    waitAtExit=false
+    rider=acquire(job())
+    hash=world[rider].hash
+    local lost=cleared
+    world[rider].hash="0x1111111111111111"
+    check(not pilot.safe(rider),"confirmed model change")
+    world[rider].hash=hash
+    check(pilot.dismiss(rider) and cleared==lost+1 and commands==1 and not exits[rider]
+        and world[rider] and not pilot.tracked(rider),"reused handle receives no commands")
+    world[rider]=nil
+    vise.native.call=host
+    clean()
+end
+
 -- An actual two-stop RydePool booking through the entry point, no early credit.
 pilot=integrated
 if not citySix then
