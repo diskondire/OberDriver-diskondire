@@ -6,7 +6,7 @@ Start with [Master Coordination](MASTER-COORDINATION.md), especially its [defaul
 
 ## Development builds
 
-Check the actual branch, commit and working tree before editing. Isolate work without resetting other agents' changes. Use the existing compatible toolchain and dependencies; install missing dependencies if needed, but do not require a clean rebuild for routine changes. Run the current regression commands and relevant targeted tests. Example from the repository root in PowerShell:
+Use `testing/v0.5.5-dev.10` as the sole active development baseline. The retired dev.5 ref must not be recreated or used as a push target. Check the actual branch, commit and working tree before editing; if a local checkout still tracks dev.5, inspect its unique commits and uncommitted work before retargeting, without resetting or deleting it. Isolate work without resetting other agents' changes. Use the existing compatible toolchain and dependencies; install missing dependencies if needed, but do not require a clean rebuild for routine changes. Run the current regression commands and relevant targeted tests. Example from the repository root in PowerShell:
 
 ```powershell
 git status -sb
