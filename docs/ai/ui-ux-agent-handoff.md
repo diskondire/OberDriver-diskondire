@@ -2,6 +2,12 @@
 
 Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specification](master-specification.md). This handoff defines the standing workflow for all Codex agents implementing approved UI.
 
+## Developer Home · dev.14
+
+The [unified workspace](../testing/0.5.5-dev14.md) supersedes the standalone Tools submenu. The earlier HTML previews document control behaviour and brand references. Reuse the shared workspace surfaces, the existing row textures and the solid fallback colours. White text masks and pre-coloured rows need different modulation. Preserve the 1024 × 512 label sheet and both strict sprite limits.
+
+Replay `-Landing` for Overview and the Runtime shortcut, then `-Developer` for configuration, Review and choices. Include default replay, `-LinearMenu`, `-LinearMenu -NoLabels` and `-NoLabels -MissingMenu`. The brightness approximation cannot establish native acceptance. Verify keyboard and controller focus, global bumpers, cancellation, modal input isolation, the locked appearance and both normal dashboards.
+
 ## v0.5.6 planning
 
 Use the [accepted Perks & Rewards integration handoff](0.5.6-perks-integration.md) for Career and Developer planning. Keep Preview Benefits in a separate read-only submenu reached from the Driver tab. The owner has approved the architecture only. Membership rules, UI design and implementation remain pending.

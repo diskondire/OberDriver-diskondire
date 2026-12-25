@@ -20,8 +20,8 @@ if ($Developer) {
 if ($Landing) {
     $out = Join-Path $root 'dist/landing'
     $null = New-Item -ItemType Directory -Force -Path $out
-    $pages = @('offline','tools-focus','activity-focus','diagnostics-focus','runtime','pending','online','stop','confirm','locked','locked-runtime',
-        'wanted','unknown','mission','seat','vehicle','accent','glyph-coverage','service','empty-rating','long','long-session','offer','ride','ending','paused','cjk','long-booking','long-booking-session','diamond-start','diamond-settings','diamond-session')
+    $pages = @('offline','scenario-focus','activity-focus','diagnostics-focus','runtime','pending','online','stop','confirm','locked','locked-runtime',
+        'wanted','unknown','mission','seat','vehicle','accent','glyph-coverage','service','empty-rating','long','long-session','offer','ride','ending','paused','cjk','long-booking','long-booking-session','diamond-start','diamond-settings','diamond-session','unavailable','long-ride')
 }
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'

@@ -1,5 +1,11 @@
 # RydeME Partner master specification
 
+## Unified Developer workspace
+
+On `testing/v0.5.5-dev.14`, Developer opens [Home → Overview](../testing/0.5.5-dev14.md). Keep the four global footer destinations. The internal tabs share a header, simulation status, resolved tier, dark palette, Review and controller navigation. Scenario retains presets, booking and route filters. Driver retains simulated membership and rating. Runtime retains timing, diagnostics, both passenger policies and a reset that defaults to Cancel. The old standalone Tools route is retired.
+
+Always use the live start gate. An unavailable reason must never imply a different specific violation. Pending sign-in still waits for phone closure. Require explicit acceptance and keep dispatch running between requests. Online work, pending offers, trips and service navigation lock edits, including an open selection sheet. Incoming work takes priority over the workspace. Keep simulated earnings, overrides, receipts and ordinary saves isolated.
+
 ## Future release planning
 
 The owner approved the revised [release families and milestone names](../../rydeme-partner/ROADMAP.md#release-families-and-naming--owner-approved-26-december-2026) on 26 December 2026. Follow current Trello lists for individual feature planning; the roadmap does not authorize implementation or change the current runtime requirements.
@@ -14,11 +20,11 @@ After a successful switch, show the selected driver's Home on the next paint. Ke
 
 ## dev.12 Developer Home
 
-[Developer Home](../testing/0.5.5-dev12.md) is the dedicated simulation dashboard. Preserve the dev.11 tools and guards, explicit booking response, continuous dispatch, simulated records, both normal dashboards and the local passenger trial. Resolve the displayed tier from current simulated progress. Keep benefits deferred.
+[Developer Home](../testing/0.5.5-dev12.md) introduced the dedicated dashboard. Dev.14 replaces its separate Tools shortcut. Preserve the dev.11 controls and guards, explicit booking response, continuous dispatch, simulated records, both normal dashboards and the local passenger trial. Resolve the displayed tier from current simulated progress. Keep benefits deferred.
 
 ## dev.11 testing scope
 
-The [dev.11 task](../testing/0.5.5-dev11.md) branches from dev.10 at `f45f4c9`. Developer tools use Scenario, Driver and Runtime tabs with direct choices, scenario-only presets, a read-only review and a confirmed reset. Keep all 521 local trial looks, both passenger policies, stored tool preferences and simulated progress isolation.
+The [dev.11 task](../testing/0.5.5-dev11.md) branched from dev.10 at `f45f4c9`. That build introduced Scenario, Driver and Runtime tabs with direct choices, scenario-only presets, a read-only review and a confirmed reset. Keep all 521 local trial looks, both passenger policies, stored tool preferences and simulated progress isolation.
 
 Only a signed-in normal driver can incur a new wanted incident, including between Go online and phone close. An unresolved incident survives sign-out and becomes a cooldown when a valid sample reaches zero. Unrelated offline stars cannot add incidents or renew timers. All profiles need a valid zero-star reading to sign in. Developer retains its existing in-shift simulation exemption. Keep shared normal holds, longer penalties, passenger cleanup, cancellation and settlement rules.
 
@@ -38,11 +44,11 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
-The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep the original 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `fd408f9` retains the accepted `0f61183` UI and is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
+The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep the original 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `fd408f9` retained the accepted `0f61183` UI and was tested on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
 
-**0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
+**0.5.5-dev.14** on `testing/v0.5.5-dev.14` inherits the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
-- The [Session 49 Group hotfix](../testing/0.5.5-dev10-wardrobe.md#session-49-group-hotfix) is installed. The owner [accepted Group spawning in Session 50](../testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance). Stuck-passenger recovery remains unverified in game. Plan rider 3 independently on approach, revalidate safe placement and keep the 1.5-second creation gap and five-second stopped placement window. Retry a confirmed no-route walk once on the same seat. Only allow partial boarding recovery from 12 stopped seconds with a confirmed rider and repeated route failure for every remaining rider. Keep the normal 25 seconds for ongoing boarding and other delays.
+- The [Session 49 Group hotfix](../testing/0.5.5-dev10-wardrobe.md#session-49-group-hotfix) remains in the current source. The owner [accepted Group spawning in Session 50](../testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance). Stuck-passenger recovery remains unverified in game. Plan rider 3 independently on approach, revalidate safe placement and keep the 1.5-second creation gap and five-second stopped placement window. Retry a confirmed no-route walk once on the same seat. Only allow partial boarding recovery from 12 stopped seconds with a confirmed rider and repeated route failure for every remaining rider. Keep the normal 25 seconds for ongoing boarding and other delays.
 - Prioritize safe direct matches, then related styles, then generic civilians. Compare available models near the pickup, driver and held donors. Ride Type influences selection within a tier. Of 417 models, 329 have style labels, 50 remain unknown and 38 are excluded. Preserve search bounds, group diversity, fallback and dispatch rules. Keep inferred outfit hints separate from live verification.
 - Prefer localized vehicle labels, then catalogue names and readable category fallbacks. Identification must not alter eligibility, seat checks or XL approval.
 - Offer opt-in mid-journey conversation through the existing speech queue. Suppress it during phone use, prompts, unsafe driving, boarding and exits. Keep the 27 existing INI keys intact. Retry temporary playback blocks every three seconds within the conversation window. Use the normal 30-55% opening threshold and 70% cutoff on eligible car trips of at least 1 km direct distance. Skip the next eligible ride after accepted playback. Keep normal passenger phone use.
@@ -65,7 +71,7 @@ The [Booking preferences page](../../rydeme-partner/README.md#booking-preference
 
 ### Installed hierarchy
 
-The historical 0.5.2-dev.8 migration moved 55 flat modules and left 65 libraries, including 18 passenger modules. The table below describes dev.10 with 67 libraries, including `pilot` and `wardrobe`. See the [82 managed paths](../../rydeme-partner/tools/runtime-files.txt). The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Apply this mapping for authorized direct deployments. No forwarding files or second library copies are needed.
+The historical 0.5.2-dev.8 migration moved 55 flat modules and left 65 libraries, including 18 passenger modules. The table below describes dev.14 with 67 libraries, including `pilot` and `wardrobe`. See the [82 managed paths](../../rydeme-partner/tools/runtime-files.txt). The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Apply this mapping for authorized direct deployments. No forwarding files or second library copies are needed.
 
 | Source group | Modules |
 | --- | ---: |
@@ -121,6 +127,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
+| dev.14 workspace | [Owner checklist](../testing/0.5.5-dev14.md#native-acceptance) covers brightness, controls, profile switches, pending offers, session isolation and earlier wanted checks. Independent review remains open. |
 | dev.10 wardrobe | [Observe repeated navigation failure and the conditional 12-second recovery](../testing/0.5.5-dev10-wardrobe.md#next-native-check) in future gameplay. Expanded pilot fit, timing, VM headroom, cleanup and settlement remain open. |
 | dev.10 Phase 4 | [Session 48](../testing/0.5.5-dev10-optimization-report.md#session-48) records acceptance and outstanding evidence limits. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |

@@ -249,6 +249,8 @@ if toolsCapture or landingCapture or not capture then
         Screen.show(true,false)
         local text=require("rydeme/ui/text")
         local cjk=text.cjk
+        local get=text.get
+        text.get=function(label) return if label==text.DRIVER_SEAT then "请坐到驾驶座上" else get(label) end
         for i,why in {"Lose your wanted level","Wanted status unavailable","Mission in progress",
             "Get in the driver seat","No accessible free seat","Véhicule non éligible","请坐到驾驶座上"} do
             reason=why
@@ -257,6 +259,9 @@ if toolsCapture or landingCapture or not capture then
             snapshot(87+i)
         end
         text.cjk=cjk
+        text.get=get
+        reason="This vehicle has no accessible seats for the selected group size"
+        U.clock+=1 snapshot(109)
         local services=require("rydeme/economy/services")
         services.active={point={name="Fuel"}}
         snapshot(95)
@@ -293,6 +298,8 @@ if toolsCapture or landingCapture or not capture then
         info.destination="市中心"
         snapshot(103)
         text.cjk=cjk
+        info.destination="Very long city boulevard"
+        snapshot(110)
         active.record.pull=true
         snapshot(101)
         ride.trip=trip
@@ -314,8 +321,8 @@ if toolsCapture or landingCapture or not capture then
         stats.now.money=0
         U.clock+=1
         snapshot(106)
-        key(38) key(38) snapshot(107)
-        key(40) key(40) down(2) snapshot(108)
+        key(38) key(38) key(38) key(38) snapshot(107)
+        key(40) key(40) key(40) key(40) down(2) snapshot(108)
         key(38) key(38)
         P.defaults()
         Screen.bindDispatch(nil,nil)
@@ -330,8 +337,8 @@ if toolsCapture or not capture then
     key("DPAD_RIGHT") snapshot(53)
     key(39) snapshot(54)
     key(38) select() snapshot(55)
-    Screen.back() key(38) key(38) select() down(1) snapshot(56)
-    Screen.back() key(39) down(1) select() snapshot(57)
+    Screen.back() down(4) select() down(1) snapshot(56)
+    Screen.back() key(39) key(39) down(1) select() snapshot(57)
     down(2) select() snapshot(58)
     down(1) select() snapshot(59)
     Screen.back() down(1) select() snapshot(60)
@@ -346,7 +353,7 @@ if toolsCapture or not capture then
     Screen.back() down(1) select() snapshot(69)
     Screen.back() down(1) select() snapshot(70)
     Screen.back() down(1) select() snapshot(71)
-    Screen.back() key(39)
+    Screen.back() key(39) key(39)
     Screen.show(true,true) snapshot(72)
     Screen.show(true,false)
     for i,value in {"Platinum","4.49","Pool 3P / 3D","Premium XL","Short","Normal","Off","Transport connection","Outbound","Instant","Detailed","Unrestricted"} do

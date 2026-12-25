@@ -1,10 +1,41 @@
 # RydeME Partner
 
+## 0.5.5-dev.14 · Unified Developer workspace
+
+**Development only.** The published Windows release remains [v0.5.4](rydeme-partner/releases/v0.5.4/) at `17a1b16`. The v0.5.5 entries below describe testing checkpoints.
+
+- Developer now opens Home with Overview, Scenario, Driver and Runtime. The compact scenario card and Diagnostics lead straight to the corresponding tab. The standalone Developer Tools submenu is retired. Career still handles profile switching. One dark palette covers the workspace, choices, Review and confirmations.
+- Preserved simulated records, saved choices, booking acceptance, ongoing dispatch, sign-in checks and edit locks. An unsupported restriction gets a neutral fallback unless it is the actual driver-seat instruction.
+- See [workspace measurements, regression coverage and outstanding native checks](docs/testing/0.5.5-dev14.md). Preview Benefits remains deferred.
+
+## 0.5.5-dev.13 · Contrast and profile switching
+
+- [`4eabd4c`](docs/testing/0.5.5-dev13.md) corrected the bright Home rows reported in native dev.12 testing. The offline replay gained a menu brightness check. Owner verification in game remains open.
+- All six confirmed switches returned to the destination Home on the first offline paint. Reset, deletion and cancelled selections kept their existing paths.
+
+## 0.5.5-dev.12 · Developer Home
+
+- [`7b89288`](docs/testing/0.5.5-dev12.md) connected the approved V2 dashboard to live restrictions, simulated progress, saved preferences, Activity and the existing controls. Native testing exposed washed-out cards and a return-to-chooser defect. The split Home and Tools layout was superseded in dev.14.
+
+## 0.5.5-dev.11 · Test controls and wanted incidents
+
+- [`ba675d8`](docs/testing/0.5.5-dev11.md) introduced Scenario, Driver and Runtime, presets, selection sheets, Review and confirmed simulation reset. Dev.14 retains those controls on Home.
+- Signed-out stars no longer create or extend a suspension. A valid zero reading is required to start. An incident incurred on a normal shift persists through sign-out. The existing Developer in-shift exemption remains. Offline lifecycle checks passed. Native mission, cooldown and reload checks remain open.
+
 ## 0.5.5-dev.10 - Development audit and Developer wardrobe trial
 
-- Expanded the [Developer-only test catalogue](docs/testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) from 270 to 521 preferred looks. Native validation is pending.
+- Expanded the [Developer-only test catalogue](docs/testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) from 270 to 521 preferred looks. Native coverage is partial.
 - Added the opt-in Developer passenger pilot and group pickup recovery. Git defaults to the ordinary provider. See [native coverage and limitations](docs/testing/0.5.5-dev10-wardrobe.md).
 - Hardened passenger ownership and cleanup, reduced repeated observations and shared fixed phone and HUD labels. See [measurements and Session 48 UI acceptance](docs/testing/0.5.5-dev10-optimization-report.md).
+- Stages A–C (`955b83f`, `d6a04c6`, `4d4d793`) added 69, 128 and 54 preferred looks. The last 54 retain purpose restrictions in both policies. The owner accepted Group spawning in [Session 50](docs/testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance) on `fd408f9`. Repeated no-route recovery and full wardrobe coverage remain unverified in game.
+- The owner closed the optimization audit after accepting Phase 3 at `33fc81f` and Phase 4 at `0f61183`. Matched phone mean fell from 323.46 to 269.54 submissions and peak from 465 to 376. Normal pickup fell from 32 to 21 and the long offer from 153 to 139, missing its sub-130 target. Phase 3 save/reload was waived.
+
+## Between dev.5 and dev.10 · Consolidated evidence for dev.6–9
+
+The available Git history and testing records establish no separate v0.5.5-dev.6 through dev.9 runtime checkpoints. The retired dev.5 tip `50f866f` still declared dev.5. Commit `e4aad3b` advanced the version directly to dev.10. No intermediate release or acceptance is inferred.
+
+- The [classification baseline](docs/testing/0.5.5-dev1-evidence.md) carried forward through `a8d2f72` included 417 civilian identifiers and 329 vehicle names. At the dev.5 checkpoint, 329 civilian models had inferred styles, 50 remained unknown and 38 were excluded. Only 57 vehicles had eligibility records. The other 272 names were display-only.
+- `fa5dc4b` mapped 523 research candidates. `9e74ea8` preserved the gated pilot, contextual selection, concurrent pickup, front-door geometry and Group boarding recovery. The [dev.10 evidence](docs/testing/0.5.5-dev10-wardrobe.md) distinguishes research candidates, eligible pairs and observed rides.
 
 ## 0.5.5-dev.5 - Passenger matching
 

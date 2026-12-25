@@ -1,6 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
 // Pin the 33fc81f reference geometry and the optimized streams including UVs.
-// dev.13 changes only the seven version strings in the original phone set.
+// dev.14 changes seven version labels and four Developer chooser captions in the original phone set.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: '1ee3ec04b180213c279586f0bbf885e0aae22546b28c2e5859e5fb53cd55c325',
+  phone: '960d472cbc30b822254082ee5110c041bf27ad294a3e76f0e300a84debb5ded3',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -77,7 +77,7 @@ for (const mode of Object.keys(reference)) {
   const audited = mode === 'phone' && !baseline
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
-  if (!baseline && mode==='phone') expected.hash = '5ee753c9a87b2cc35a0beb45946acfa6a731a864b2910d2d5418c83edcb9ad0e'
+  if (!baseline && mode==='phone') expected.hash = '59dc4aa7fd6be46af34c1497639dc9712ab4e1276439d12af47a4d8dad14176b'
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
     // The same round texture now covers the full 36px disk in one submission.
@@ -127,22 +127,29 @@ for (const mode of Object.keys(reference)) {
   }
 }
 
-// Separate Developer captures keep the original 50 phone scenes comparable.
+// Reject extra or missing text except for the three explicit header substitutes.
+function withoutHeaderArt(frame) {
+  const lines = frame.rows.filter(r=>!r.texture).map(r=>r.line)
+  const extra = line => ['RydeME Partner','News','Setup'].includes(line.split(' ').slice(12).join(' '))
+  assert.deepEqual(lines.filter(extra).map(line=>line.split(' ').slice(12).join(' ')), ['RydeME Partner','News','Setup'])
+  return lines.filter(line=>!extra(line))
+}
+
+// Separate workspace captures keep the original 50 phone scenes comparable.
 if (!baseline) {
   const plain = capture('phone', ['--developer-sprites', '--no-labels'])
   const tools = capture('phone', ['--developer-sprites'])
   assert.deepEqual([...tools.frames.keys()], Array.from({length:25}, (_,i)=>String(i+52)))
   assert.deepEqual([...plain.frames.keys()], [...tools.frames.keys()])
-  assert.equal(plain.summary.hash, 'd3a9fe96b853234577d953670137d9cf2c0bc169e395b801b0855fb5313426c9')
-  assert.equal(tools.summary.hash, '50b482f23ff5fef09f1446dfd247876e6f70d1bc687380287db2ddd077ea0317')
+  assert.equal(plain.summary.hash, 'b025b8f35b09512e531fb24dbe9d816c88e5f330fe08d12683cd94359626b6fd')
+  assert.equal(tools.summary.hash, 'd2a7d371dc53cffcea67bd851648550f2e96921e524c07e1b0f801d7c59e9116')
   const missing = capture('phone', ['--developer-sprites','--no-labels','--missing-menu'])
-  assert.equal(missing.summary.hash, '5407880d2cb26134a54587594debd8b6528da3117ba30dd5c0a234439b75df83')
+  assert.equal(missing.summary.hash, '955d95fb2f0b8d0186d0fcc7624b314c92bab55deddd54896fd9c70be273f0fb')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label] && missing.summary.peak < 480)
   const text = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line)
   for (const [tag, frame] of tools.frames) {
     const fallback = plain.frames.get(tag)
-    // Without the menu wordmark the first extra run is the live app title.
-    assert.deepEqual(text(missing.frames.get(tag)).slice(1), text(fallback), 'missing artwork text '+tag)
+    assert.deepEqual(withoutHeaderArt(missing.frames.get(tag)), text(fallback), 'missing artwork text '+tag)
     compare('developer '+tag, fallback.rows, frame.rows)
     assert.ok(frame.total < 480 && fallback.total < 480 && frame.total < fallback.total, tag+' Developer budget')
   }
@@ -152,17 +159,17 @@ if (!baseline) {
   }
 }
 
-// Keep Home and its direct Runtime destinations separate from the dev.11 tools.
+// Measure Overview separately from the two Runtime shortcut states.
 if (!baseline) {
   const home = (...options) => capture('phone', ['--landing-sprites', ...options])
   const rendered = home(), plain = home('--no-labels'), missing = home('--no-labels','--missing-menu')
-  assert.equal(rendered.summary.hash, 'ef07c63e72b41338d8cfb25419ffa634102aeabbafdf141bce12b01de49b28c5')
-  assert.equal(plain.summary.hash, '9770cf1f796e0478c6d325915b4754330ce4b35312bba8788a4b8593ddb3c81a')
-  assert.equal(missing.summary.hash, 'fdace4ff509488bbd2c62fca04ac51b360ebf7419756599b26f1ce6f550a898e')
+  assert.equal(rendered.summary.hash, 'c4199b89f362d4d59d857423a4fa2ca803142922f2844e45433f40e93c959bf2')
+  assert.equal(plain.summary.hash, '9a2877903f664b4b8fdb1a3e6d89272dc3b9f3d19a476e0ccd3c713af1a1f72e')
+  assert.equal(missing.summary.hash, 'bdbbda38ed118cba8b93d230a9c251f2d71714c7758a58445952560c93ef7d99')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label])
   const words = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line.split(' ').slice(12).join(' '))
   for (const [name, data] of [['optimized',rendered], ['fallback',plain], ['missing',missing]]) {
-    assert.equal(data.frames.size,32)
+    assert.equal(data.frames.size,34)
     // Guard RGB separately from the stream pins. The menu rows are coloured,
     // whereas the solid fallback is a white pixel. Both keep full opacity.
     function surface(id, top, height, tint, flat) {
@@ -174,14 +181,22 @@ if (!baseline) {
       })
       assert.deepEqual(rows.map(r=>r.tint), [(bare ? flat : tint)+' 255'], name+' surface '+id+' at '+top)
     }
-    surface(107,200,99,'20 22 32','2 2 4') // identity
-    surface(107,317,210,'29 22 40','3 2 5') // dispatch
-    surface(107,457,56,'49 44 64','5 4 8') // idle
-    surface(106,457,56,'29 37 34','16 7 31') // start
-    surface(88,457,56,'20 22 24','2 2 3') // blocked
+    surface(107,262,78,'20 22 32','2 2 4') // identity
+    surface(107,354,180,'29 22 40','3 2 5') // dispatch
+    surface(107,475,48,'49 44 64','5 4 8') // idle
+    surface(106,475,48,'29 37 34','16 7 31') // start
+    surface(88,475,48,'20 22 24','2 2 3') // blocked
     surface(108,819,73,'78 47 102','11 5 18') // selected shortcut
     assert.equal(data.frames.get('103').counts.rdyeme_cjk,3)
     assert.ok(words(data.frames.get('94')).includes('Get in the driver seat'))
+    assert.ok(words(data.frames.get('109')).includes('Currently unavailable'))
+    assert.ok(words(data.frames.get('110')).includes('Drive to Very long city boulevard'))
+    for (const frame of data.frames.values()) {
+      const captions = words(frame)
+      for (const tab of ['Overview','Scenario','Driver','Runtime','Home','Ride Types','Activity','Career'])
+        assert.ok(captions.includes(tab), name+' missing tab '+tab)
+      assert.ok(!captions.includes('Developer tools'))
+    }
     const pages = [...data.frames].filter(([id])=>id!=='81' && id!=='87')
     const sum = pages.reduce((n,[,frame])=>n+frame.total,0)
     const textures = {}
@@ -194,9 +209,7 @@ if (!baseline) {
     const fallback = plain.frames.get(id), bare = missing.frames.get(id)
     compare('Home '+id, fallback.rows, frame.rows)
     assert.ok(frame.total < fallback.total && fallback.total < 480 && bare.total < 480, 'Home budget '+id)
-    // Text replaces absent header art. The compact header omits its workspace subtitle.
-    const common = f => words(f).filter(w=>!['RydeME Partner','News','Setup','Testing workspace'].includes(w))
-    assert.deepEqual(common(bare),common(frame),'missing menu text '+id)
+    assert.deepEqual(withoutHeaderArt(bare),fallback.rows.filter(r=>!r.texture).map(r=>r.line),'missing menu text '+id)
     console.log('Home',id,frame.total,fallback.total,bare.total)
   }
 }

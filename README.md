@@ -2,7 +2,7 @@
 
 # RydeME Partner
 
-**Development v0.5.5-dev.10** includes the v0.5.4 UI fixes and adds contextual passenger selection, vehicle identification and optional conversation. See the [optimization results and outstanding checks](docs/testing/0.5.5-dev10-optimization-report.md).
+**Development v0.5.5-dev.14** brings Overview, Scenario, Driver and Runtime together in [Developer Home](docs/testing/0.5.5-dev14.md). The 521-look passenger trial remains local to Developer testing. See the [optimization results and outstanding checks](docs/testing/0.5.5-dev10-optimization-report.md).
 
 **Stable v0.5.4 · Windows · VISE 0.9.8**
 

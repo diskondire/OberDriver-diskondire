@@ -14,9 +14,9 @@ else
     for i=1,6 do move(40) end
     selectRow()
     move(40) move(40) selectRow() selectRow()
-    check(P.dev() and lines["Developer profile"] and lines["Start testing"] and lines["Open Developer Tools"],"Developer Home")
+    check(P.dev() and lines["Developer profile"] and lines["Start testing"] and lines["Overview"] and lines["Edit scenario"],"Developer Home")
     move(40) selectRow()
-    check(P.dev() and lines["Developer tools"] and lines["Airport test"],"Developer screen")
+    check(P.dev() and lines["Scenario"] and lines["Quick test presets"] and lines["Airport test"],"Developer screen")
     local function nextChoice()
         move(40) selectRow() move(40) selectRow()
     end
@@ -27,18 +27,19 @@ else
     check(P.value(8)=="Airport transfer" and lines["Purpose"],"purpose")
     nextChoice()
     check(P.value(9)=="Outbound" and lines["Direction"],"direction")
-    move(37) nextChoice()
+    move(37) move(37) nextChoice()
     check(P.value(10)=="Normal" and lines["Timing"],"normal timing")
     selectRow() move(38) selectRow()
     nextChoice()
     check(P.value(11)=="Detailed" and lines["Diagnostics"],"diagnostics")
-    move(39) move(38) move(38)
+    move(39) move(39)
+    for i=1,8 do move(40) end
     selectRow() move(40) move(40) selectRow()
     check(P.value(7)=="From Central" and lines["From Central"],"airport selector")
-    back() move(38) -- Back restores the Tools shortcut. Move up to Start testing.
+    back() move(38) -- Back restores the scenario summary. Move up to Start testing.
 end
 if not hotel then
-    check(lines["Saved test preferences"] and lines["Auto · From Central"] and lines["Simulation only · No payout"],"Developer reminder")
+    check(lines["Edit scenario"] and lines["Auto · From Central"] and lines["Simulation only"] and lines["No real game money"],"Developer reminder")
 end
 selectRow() close()
 for i=1,240 do frame() if Offer.peek() and Offer.peek().started then break end end

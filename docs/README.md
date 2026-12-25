@@ -1,6 +1,6 @@
 # RydeME Partner documentation
 
-Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). [Developer Home](testing/0.5.5-dev12.md) builds on [dev.11 tools and wanted-level testing](testing/0.5.5-dev11.md). The former `testing/v0.5.5-dev.5` branch is retired. `main` remains stable. Check the actual development ref and runtime version before using any build-specific evidence.
+Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). The current development build is [v0.5.5-dev.14](testing/0.5.5-dev14.md). Developer Home contains Overview, Scenario, Driver and Runtime. The former `testing/v0.5.5-dev.5` branch is retired. `main` remains stable. Check the actual development ref and runtime version before using any build-specific evidence.
 
 ## Document responsibilities
 
@@ -28,6 +28,9 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 ## Evidence and history
 
+- [Unified workspace tests and owner checklist](testing/0.5.5-dev14.md) and [development provenance](../CHANGELOG.md)
+- [dev.13 contrast and profile switching](testing/0.5.5-dev13.md), [dev.12 dashboard](testing/0.5.5-dev12.md) and [dev.11 controls and wanted incidents](testing/0.5.5-dev11.md). The separate Tools route is historical.
+- [Classification and vehicle labels](testing/0.5.5-dev1-evidence.md), [521-look trial and Session 50 acceptance](testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance)
 - [Original audit](testing/0.5.5-dev10-audit.md), [Phase 3 acceptance](testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) and [Phase 4 implementation and gameplay checklist](ai/0.5.5-dev10-phase4-handoff.md)
 - [Current verification and open checks](ai/master-specification.md#open-checks)
 - [Journey expansion and visual checks](testing/0.5.4-dev1-evidence.md)

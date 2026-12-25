@@ -1,12 +1,14 @@
 # Local testing
 
-For dev.10 start with the [521-look trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521), [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Preserve Sessions 47 and 48. The optimization audit is closed. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
+For [dev.14](../testing/0.5.5-dev14.md), verify `testing/v0.5.5-dev.14`, the exact successful CI commit, the runtime banner and the local overlay manifest. Check the [521-look trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Preserve expansion C, Test34, Pilot and the private behaviour and speech version gates. Snapshot current player data before installation. Do not restore a historical snapshot over later play.
+
+The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) remains closed. Preserve Sessions 47 and 48 and the limits of Session 50. Native acceptance of the unified workspace is pending. Check all four internal tabs and the four global destinations with the [UI replay procedure](ui-ux-agent-handoff.md#developer-home--dev14).
 
 Start with [Master Coordination](MASTER-COORDINATION.md), especially its [default development and release workflow](MASTER-COORDINATION.md#default-development-and-release-workflow). Use the [master specification](master-specification.md) for current scope and evidence. Keep generated packages, logs, stores and story data out of Git.
 
 ## Development builds
 
-For the [dev.11 assignment](../testing/0.5.5-dev11.md) use `testing/v0.5.5-dev.11` from dev.10. The retired dev.5 ref must not be recreated or used as a push target. Check the actual branch, commit and working tree before editing; if a local checkout still tracks dev.5, inspect its unique commits and uncommitted work before retargeting, without resetting or deleting it. Isolate work without resetting other agents' changes. Use the existing compatible toolchain and dependencies; install missing dependencies if needed, but do not require a clean rebuild for routine changes. Run the current regression commands and relevant targeted tests. Example from the repository root in PowerShell:
+The retired dev.5 ref must not be recreated or used as a push target. Check the actual branch, commit and working tree before editing; if a local checkout still tracks dev.5, inspect its unique commits and uncommitted work before retargeting, without resetting or deleting it. Isolate work without resetting other agents' changes. Use the existing compatible toolchain and dependencies; install missing dependencies if needed, but do not require a clean rebuild for routine changes. Run the current regression commands and relevant targeted tests. Example from the repository root in PowerShell:
 
 ```powershell
 git status -sb
