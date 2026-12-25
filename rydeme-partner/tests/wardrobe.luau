@@ -275,6 +275,62 @@ local function acquire(j)
         "one request per rider, temporary resources released")
     return j.fare
 end
+-- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
+do
+    local path="rydeme/passengers/wardrobe"
+    local saved,original,host=pilot,loaded[path],vise.native.call
+    local before,handed,reads=created,released,samples
+    pilot=loaders["rydeme/passengers/pilot"]()
+    for i=1,500 do
+        local rider=acquire(job())
+        check(pilot.dismiss(rider) and not pilot.dismiss(rider),"one handoff")
+        clean()
+    end
+    check(created-before==500 and released-handed==500 and samples-reads==1500
+        and not cleanup.hasOwners() and not original.hasReleases(),"500 clean M1 cycles")
+    for _,case in {"dismiss","cancel","snapshot","reset","unload"} do
+        local W=loaders[path]()
+        loaded[path]=W
+        pilot=loaders["rydeme/passengers/pilot"]()
+        local one=job()
+        local target=if case=="snapshot" then "MISC::_RELEASE_OUTFIT_COLLECTION" else "MISC::_RELEASE_OUTFIT_REQUEST"
+        local calls=0
+        vise.native.call=function(name,...)
+            if name==target then
+                calls+=1
+                if calls==1 then error("vise.native.call resolve failed for '"..name.."': unavailable") end
+            end
+            return host(name,...)
+        end
+        if case=="cancel" then
+            check(start(one),"start pending request")
+            for i=1,3 do advance() pilot.poll(one) end
+            pilot.cancel(one)
+        elseif case=="snapshot" then
+            check(start(one) and not poll(one),"failed temporary release interrupts acquisition")
+        else
+            local rider=acquire(one)
+            check(pilot.dismiss(rider) and not pilot.tracked(rider),"release survives detach")
+        end
+        check(W.hasReleases() and not start(job()),"suspend while unresolved")
+        local attempts=calls
+        if case=="reset" then pilot.reset(one) elseif case=="unload" then pilot.unload() end
+        for i=1,10 do advance(0.25) end
+        if case=="reset" or case=="unload" then
+            check(W.hasReleases() and calls==attempts and next(active) and not start(job()),
+                "explicit unresolved status without cross-world replay")
+            table.clear(active) -- discard this simulated host
+        else
+            check(calls==attempts+1 and not W.hasReleases() and not next(world),"one safe retry: "..case)
+            clean()
+            local another=job()
+            check(start(another),"pilot resumes after recovery")
+            pilot.cancel(another)
+        end
+        vise.native.call=host
+    end
+    pilot,loaded[path]=saved,original
+end
 do
     local saved=pilot
     pilot=loaders["rydeme/passengers/pilot"]()
@@ -344,7 +400,36 @@ if trial then
         check(count==3 and created==before,"three concurrent outfit requests before creation")
         pilot.cancel(lead)
         clean()
-        lead=job()
+    end
+    do
+        -- M1: the two warm slots and lead must each keep their own failed release.
+        local lead=job()
+        lead.info={purpose="Business",kind="Group",pax=3}
+        check(start(lead),"group release fault setup")
+        for _=1,5 do advance(0.03) pilot.poll(lead) end
+        local host,attempts=vise.native.call,{}
+        vise.native.call=function(name,sig,value,...)
+            if name=="MISC::_RELEASE_OUTFIT_REQUEST" then
+                attempts[value]=(attempts[value] or 0)+1
+                if attempts[value]==1 then error("vise.native.call resolve failed for '"..name.."': unavailable") end
+            end
+            return host(name,sig,value,...)
+        end
+        pilot.cancel(lead)
+        check(next(active) and not start(job()),"unresolved group releases block new work")
+        advance(0.3)
+        vise.native.call=host
+        local recovered=0
+        for _,calls in attempts do
+            check(calls==2,"only one retry per group resource")
+            recovered+=1
+        end
+        check(recovered==3,"all three group requests recovered")
+        clean()
+    end
+    do
+        local before=created
+        local lead=job()
         lead.info={purpose="Business",kind="Group",pax=3}
         check(start(lead),"second group")
         local passengers={assert(poll(lead))}

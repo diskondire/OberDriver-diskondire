@@ -132,18 +132,24 @@ type Watch = { ped: string, t: number, d: number, scenario: boolean?, spot: Drop
 local watched: { Watch } = {}
 local leaving: { Leaving } = {}
 
+-- A later passenger may receive the same handle, even after a normal handoff.
+local function forget_state(ped: string)
+    Walk.forget(ped)
+    unwaiting[ped] = nil
+    Mind.forget(ped)
+end
+
 local function let_go(ped: string)
     Cleanup.handoff(ped, false)
     Mind.loose(ped)
-    Mind.forget(ped)
+    forget_state(ped)
     call("ENTITY::SET_PED_AS_NO_LONGER_NEEDED", "buf->", handle_buffer(ped))
 end
 
 local function gone_in(e: Leaving)
-    Walk.forget(e.ped)
+    forget_state(e.ped)
     Nav.drop(e.ask)
     Inside.drop(e.inside)
-    Mind.forget(e.ped)
     local ok = call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(e.ped))
     if ok then Cleanup.handoff(e.ped, true) else let_go(e.ped) end
 end
@@ -332,6 +338,25 @@ local function leaving_of(fare: string): (Leaving?, number)
     return nil, 0
 end
 
+local function remove_plan(e: Leaving?, at: number)
+    if e ~= nil then
+        Nav.drop(e.ask)
+        Inside.drop(e.inside)
+        table.remove(leaving, at)
+    end
+end
+
+-- Lost ownership or disappearance. Never restore a group or task on a recycled handle.
+local function detach(ped: string, e: Leaving?, at: number)
+    remove_plan(e, at)
+    forget_state(ped)
+    Cleanup.forget(ped)
+end
+
+function M.detach(ped: string)
+    detach(ped, leaving_of(ped))
+end
+
 local function new_leaving(fare: string, cab: string?, door: Point?, yard: Drops.Yard?, fp: Point?, home: boolean?): Leaving
     local e: Leaving = { ped = fare, cab = cab, t = 0, out_at = nil, door = door,
         phase = if door ~= nil then "plan" else "no_way", cands = {}, ci = 1, ask_t = 0, hidden = 0,
@@ -364,6 +389,7 @@ end
 function M.release(fare: string, cab: string?, door: Point?, yard: Drops.Yard?, home: boolean?, no_way_in: boolean?,
     stranded: boolean?)
     if not exists(fare) then
+        M.detach(fare)
         return
     end
     if stranded then
@@ -385,9 +411,7 @@ function M.release(fare: string, cab: string?, door: Point?, yard: Drops.Yard?, 
             return
         end
         Walk.forget(fare)
-        Nav.drop(a.ask)
-        Inside.drop(a.inside)
-        table.remove(leaving, at)
+        remove_plan(a, at)
     end
     local e = new_leaving(fare, cab, door, yard, position(fare), home)
     e.no_way_in, e.stranded = no_way_in, stranded
@@ -1066,50 +1090,34 @@ function M.danger(p: Point, player: string?): string?
     return nil
 end
 
-local function unplan(ped: string)
-    local e, at = leaving_of(ped)
-    if e ~= nil then
-        Nav.drop(e.ask)
-        Inside.drop(e.inside)
-        table.remove(leaving, at)
-    end
-    Walk.forget(ped)
-    unwaiting[ped] = nil
-end
-
--- Lost ownership or save generation. Forget state without issuing an entity command.
-function M.detach(ped: string)
-    unplan(ped)
-    Mind.forget(ped)
-    Cleanup.forget(ped)
-end
-
 function M.flee(ped: string)
-    unplan(ped)
+    remove_plan(leaving_of(ped))
     call("TASK::CLEAR_PED_TASKS", "h,b->", ped, false)
     let_go(ped)
 end
 
 function M.own(ped: string)
-    unplan(ped)
+    remove_plan(leaving_of(ped))
     let_go(ped)
 end
 
 -- Kept as ours, a body lies there for good.
 function M.lost(ped: string)
-    unplan(ped)
     if exists(ped) then
-        let_go(ped)
+        M.own(ped)
     else
-        Mind.forget(ped)
+        M.detach(ped)
     end
 end
 
 function M.dragged(ped: string, cab: string?)
     if not exists(ped) then
+        M.detach(ped)
         return
     end
-    unplan(ped)
+    remove_plan(leaving_of(ped))
+    Walk.forget(ped)
+    unwaiting[ped] = nil
     local e = new_leaving(ped, cab, nil, nil, nil, false)
     e.phase, e.why, e.stranded = "dragged", nil, true
     table.insert(leaving, e)
@@ -1286,10 +1294,7 @@ function M.tick(dt: number)
         local e = leaving[i]
         e.t += dt
         if not exists(e.ped) then
-            Walk.forget(e.ped)
-            Nav.drop(e.ask)
-            Inside.drop(e.inside)
-            table.remove(leaving, i)
+            detach(e.ped, e, i)
             continue
         end
         if e.pre then

@@ -62,3 +62,80 @@ exists=true
 check(C.attach(owner),"new generation")
 C.reset()
 check(C.detach(owner) and not C.detach(owner) and not C.hasOwners(),"reset preserves outstanding release")
+
+-- M5: recycle the same handle after disappearance, including before exit planning.
+do
+    local Fare=require("rydeme/passengers/fare")
+    local Mind=require("rydeme/passengers/mind")
+    local Walk=require("rydeme/passengers/walk")
+    local ped=string.rep("a",16)
+    local restored,commands=0,0
+    vise.native.call=function(name,_,p)
+        if p==ped or typeof(p)=="buffer" then commands+=1 end
+        if name=="PED::SET_PED_RELATIONSHIP_GROUP_HASH" then restored+=1 end
+        return name=="PED::IS_PED_USING_ANY_SCENARIO"
+    end
+    for i=1,500 do
+        exists=true
+        Mind.remember(ped,42)
+        check(not Fare.unwait(ped) and Walk.start(ped,far,1,true),"seed old passenger state")
+        if i%4==0 then Fare.release(ped,nil,nil,nil,nil,nil,false) end
+        local before=commands
+        exists=false
+        if i%4==0 then Fare.tick(0.1)
+        elseif i%4==1 then Fare.release(ped,nil,nil,nil,nil,nil,false)
+        elseif i%4==2 then Fare.dragged(ped,nil)
+        else Fare.lost(ped) end
+        check(commands==before and Fare.on_foot()==0,"disappearance is bookkeeping only")
+        exists=true
+        U.clock+=7
+        Mind.itself(ped)
+        check(restored==0 and Walk.tick(ped,0)=="none","no inherited relationship or walk")
+        check(not Fare.unwait(ped),"replacement gets a fresh wait")
+        Fare.detach(ped)
+    end
+    Mind.remember(ped,42)
+    Mind.itself(ped)
+    check(restored==1,"live rider still restores its group")
+    check(not Fare.unwait(ped) and Walk.start(ped,far,1,true),"live state before handoff")
+    Fare.own(ped)
+    U.clock+=7
+    Mind.itself(ped)
+    check(restored==1 and Walk.tick(ped,0)=="none" and not Fare.unwait(ped),"normal handoff retires state")
+    Fare.detach(ped)
+end
+
+-- M1: independent void releases. A lost response may follow a successful call.
+do
+    local resources={set=1,sample=2,collection=3,request=string.rep("r",16),streaming="model"}
+    for field,target in resources do
+        for _,fault in {"once","persistent","unknown","after dispatch","unrelated"} do
+            local W=loaders["rydeme/passengers/wardrobe"]()
+            local r=table.clone(resources)
+            local calls,completed={},{}
+            vise.native.call=function(name,_,value)
+                calls[value]=(calls[value] or 0)+1
+                if value==target then
+                    if fault=="persistent" or (fault=="once" and calls[value]==1) then
+                        error("vise.native.call resolve failed for '"..name.."': unavailable")
+                    end
+                    if fault=="unknown" then error("native failed") end
+                end
+                completed[value]=(completed[value] or 0)+1
+                if value==target and fault=="after dispatch" then error("response lost") end
+                if value==target and fault=="unrelated" then error("vise.native.call resolve failed for 'OTHER': unavailable") end
+            end
+            check(not W.release(r) and W.hasReleases(),"failed field remains accountable: "..field)
+            check(not W.release(r) and calls[target]==1,"repeat cleanup cannot bypass retry schedule")
+            for i=1,20 do U.clock+=0.25 W.retryReleases() end
+            local recovered=fault=="once"
+            check(W.release(r)==recovered and W.hasReleases()~=recovered,"terminal release status: "..fault)
+            for _,value in resources do
+                local attempts=if value~=target then 1 elseif recovered then 2 elseif fault=="persistent" then 3 else 1
+                check(calls[value]==attempts,"bounded calls: "..field.." / "..fault)
+                local done=value~=target or recovered or fault=="after dispatch" or fault=="unrelated"
+                check((completed[value] or 0)==(if done then 1 else 0),"no duplicate completion")
+            end
+        end
+    end
+end

@@ -148,10 +148,7 @@ local batch
 local function dropBatch()
     if not batch then return end
     for _,r in batch.slots do
-        if not W.release(r) then
-            r.stop,r.retry=vise.time.clock()+4,U.clock
-            draining[r]=true
-        end
+        W.release(r)
     end
     batch=nil
 end
@@ -171,7 +168,7 @@ end
 local function warmTick()
     if not batch then return end
     local t=vise.time.clock()
-    if unavailable or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
+    if unavailable or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
         or H.current_vehicle(batch.player)~=batch.cab then dropBatch() return end
     for _=1,2 do
         local i=batch.cursor
@@ -211,7 +208,7 @@ function Pilot.begin(j,prepare,heading)
     if requests[j] then return true end
     local strict=Pilot.strict()
     local attempts=attempted[j] or 0
-    if attempts>=(if strict then 2 else 1) or unavailable or not enabled() or drainingUnsafe() then return false end
+    if attempts>=(if strict then 2 else 1) or unavailable or W.hasReleases() or not enabled() or drainingUnsafe() then return false end
     attempted[j]=attempts+1
     if recover then
         recover=false
@@ -222,6 +219,7 @@ function Pilot.begin(j,prepare,heading)
     if not driver or H.current_vehicle(driver)~=j.cab then dropBatch() return false end
     local ordinal=j.ordinal or (if j.third then 3 elseif j.first then 2 else 1)
     local warm=takeWarm(j,ordinal)
+    if W.hasReleases() then return false end
     local ok,look=true,nil
     if warm then look=warm.look else ok,look=pcall(choose,j) end
     if not ok then
@@ -257,6 +255,8 @@ end
 local function drain(r)
     local clean=W.release(r)
     local ok,done=pcall(W.discard,r)
+    -- A failed arrival scan can itself have acquired an item set.
+    if not ok and r.set then clean=W.release(r) end
     if clean and ok and done and not r.queued then
         draining[r]=nil
         blocked[r.look.model]=nil
@@ -491,7 +491,6 @@ local function forget(r)
     Exit.forget(r.ped)
     local held=r.request~=nil
     if not W.release(r) then
-        unavailable=true
         W.event(r,"release unconfirmed, pilot suspended")
     elseif held then
         W.event(r,"outfit request released")
@@ -548,6 +547,7 @@ function Pilot.dismiss(ped,j)
 end
 
 function Pilot.tick()
+    W.retryReleases()
     warmTick()
     -- A service overlay or a suspended placement search may prevent the normal find tick.
     for j,r in requests do
@@ -596,6 +596,7 @@ function Pilot.reset(j)
         local r=entry.owner
         if r then forget(r) Fare.detach(ped) end
     end
+    W.stopRetries()
     pendingExit=false
     table.clear(blocked)
     recover=false

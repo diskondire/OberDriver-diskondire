@@ -41,25 +41,89 @@ function W.supported()
     end
 end
 
-local function drop(r,field)
+-- M1: only the resource and its field survive detachment, never the ped or job.
+local pending,unresolved={},{}
+local releaseCalls={
+    set={"ITEMSETS::DESTROY_ITEMSET","i32->"},
+    sample={"MISC::_RELEASE_OUTFIT_COLLECTION","i32->"},
+    collection={"MISC::_RELEASE_OUTFIT_COLLECTION","i32->"},
+    request={"MISC::_RELEASE_OUTFIT_REQUEST","h->"},
+    streaming={"STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED","u64->"},
+}
+local function releaseField(field,value)
+    local spec=releaseCalls[field]
+    return pcall(call,spec[1],spec[2],value)
+end
+
+local function stopRetry(entry,reason)
+    pending[entry]=nil
+    unresolved[entry]=true
+    U.log("Wardrobe release unresolved: "..entry.field.." / "..reason.." / pilot suspended")
+end
+
+local function failed(entry,err)
+    -- These natives return void. Only failed name resolution proves that the
+    -- host did not dispatch the call. Never replay an ambiguous failure.
+    local beforeDispatch="vise.native.call resolve failed for '"..releaseCalls[entry.field][1].."': "
+    if type(err)~="string" or not string.find(err,beforeDispatch,1,true) then
+        stopRetry(entry,"unknown outcome")
+    elseif entry.attempts>=3 then
+        stopRetry(entry,"retry limit")
+    else
+        entry.retry=U.clock+0.25*entry.attempts
+        pending[entry]=true
+        U.log("Wardrobe release pending: "..entry.field)
+    end
+end
+
+local function tryDrop(r,field)
     local value=r[field]
-    if not value then return end
-    if field=="set" then call("ITEMSETS::DESTROY_ITEMSET","i32->",value)
-    elseif field=="request" then call("MISC::_RELEASE_OUTFIT_REQUEST","h->",value)
-    elseif field=="streaming" then call("STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED","u64->",value)
-    else call("MISC::_RELEASE_OUTFIT_COLLECTION","i32->",value) end
+    if not value then return true end
+    local ok,err=releaseField(field,value)
     r[field]=nil
+    if not ok then
+        local fields=r.pendingDrops or {}
+        r.pendingDrops=fields
+        fields[field]=true
+        failed({field=field,value=value,fields=fields,attempts=1},err)
+    end
+    return ok,err
+end
+
+-- Acquisition must stop on failure. Final cleanup still tries all other fields.
+local function drop(r,field)
+    assert(tryDrop(r,field))
 end
 
 function W.release(r)
-    local clean=true
     for _,field in {"set","sample","collection","request","streaming"} do
-        if r[field] and not pcall(drop,r,field) then
-            U.log("City Six release failed: "..field)
-            clean=false
+        if r[field] then tryDrop(r,field) end
+    end
+    return not r.pendingDrops or next(r.pendingDrops)==nil
+end
+
+function W.hasReleases()
+    return next(pending)~=nil or next(unresolved)~=nil
+end
+
+function W.retryReleases()
+    for entry in pending do
+        if U.clock<entry.retry then continue end
+        entry.attempts+=1
+        local ok,err=releaseField(entry.field,entry.value)
+        if ok then
+            pending[entry]=nil
+            entry.fields[entry.field]=nil
+            U.log("Wardrobe release recovered: "..entry.field)
+        else
+            failed(entry,err)
         end
     end
-    return clean
+end
+
+function W.stopRetries()
+    -- A retry must never cross a save load or unload.
+    for entry in pending do stopRetry(entry,"reset before retry") end
 end
 
 local function collection(r,field)
@@ -165,6 +229,7 @@ end
 -- Called only before handoff. Never substitute a nearby ped for an already identified handle.
 function W.discard(r)
     if r.queued and not r.ambiguous and now()<r.deadline then
+        if r.pendingDrops and r.pendingDrops.set then return false end
         if not discover(r) then return false end
     end
     if not r.ped then return true end
