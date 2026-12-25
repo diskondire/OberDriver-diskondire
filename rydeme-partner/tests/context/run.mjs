@@ -28,6 +28,7 @@ local experiment = true
     console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','lost_close','prompt_retry','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio','chains','stops','immersion','vehicle_names','conversation']
     tests.push('wardrobe')
+    const verified = new Set()
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['chains','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
@@ -102,12 +103,20 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
           const expected = test==='boarding'
             ? '25575106e6ab2500bd2b69cce310ab67dee249c9c1a24cac792b804fc063eab4'
             : JSON.parse(read('tests/context/dev1-traces.json'))[test]
-          if (process.env.RYDE_TRACE==='verify' && expected!==digest)
-            throw Error('passenger trace diverged: '+test)
+          if (process.env.RYDE_TRACE==='verify') {
+            if (expected!==digest) throw Error('passenger trace diverged: '+test)
+            verified.add(test)
+          }
         }
       } catch(err) { console.error(test, err.message); process.exitCode=1; continue }
       const used=process.cpuUsage(cpu)
       console.log(mode,test,'passed',(used.user+used.system)/1000,'CPU ms')
+    }
+    if (process.env.RYDE_TRACE==='verify' && process.argv.length===2) {
+      const names = Object.keys(JSON.parse(read('tests/context/dev1-traces.json')))
+      if (names.length!==11 || verified.size!==11 || names.some(name=>!verified.has(name)))
+        throw Error('Incomplete passenger trace verification')
+      console.log('Verified all 11 passenger traces')
     }
   }
 } finally { vm.destroy() }
