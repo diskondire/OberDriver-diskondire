@@ -15,7 +15,7 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | Testing records | Build-specific verification, performance and runtime evidence |
 | History | Superseded requirements, design decisions and prior handoffs |
 
-The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) is a public-facing entry point to Trello and the current specification, not a second feature backlog.
+The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) records the owner-approved release families and names and links to Trello and the current specification, not a second feature backlog.
 
 ## Active handoffs
 

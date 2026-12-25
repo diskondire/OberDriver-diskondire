@@ -4,7 +4,7 @@ Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specifi
 
 ## Responsibilities
 
-Use the [live board](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) as the task and acceptance-criteria tracker. Read affected cards and checklists before edits. Update individual feature cards only; do not rewrite overview, master or roadmap cards unless expressly requested by the owner. Preserve unrelated work and historical evidence.
+Use the [live board](https://trello.com/b/7eM3HZRl/gta6-rdyeme-partner) as the task and acceptance-criteria tracker. Read affected cards and checklists before edits. Update individual feature cards only; do not rewrite overview, master or roadmap cards unless expressly requested by the owner. Preserve unrelated work and historical evidence. For future version assignments follow the [revised roadmap](../../rydeme-partner/ROADMAP.md#release-families-and-naming--owner-approved-26-december-2026) and current board lists; retain old versions in dated evidence. Planning targets do not authorize implementation or completion.
 
 Distinguish planned, implemented, offline verified, native verified and published work. Close only the checks supported by exact-build evidence. Keep separate investigations open and record discrepancies between completion flags and checklist evidence. Use current board lists, not old version assignments.
 

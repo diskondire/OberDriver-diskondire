@@ -19,6 +19,10 @@ The later [521-look Developer trial](../testing/0.5.5-dev10-wardrobe.md#develope
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 
+## Future release planning
+
+Use the [owner-approved release naming and milestone map](../../rydeme-partner/ROADMAP.md#release-families-and-naming--owner-approved-26-december-2026) and the live Trello lists for future assignments. Historical versions and existing testing branches are not renamed; implementation, release and stable integration still require separate authorization.
+
 ## Start here
 
 1. Read the [master specification](master-specification.md) for current owner-approved scope, the testing baseline, evidence and open checks.

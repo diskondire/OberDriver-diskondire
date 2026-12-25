@@ -1,5 +1,9 @@
 # RydeME Partner master specification
 
+## Future release planning
+
+The owner approved the revised [release families and milestone names](../../rydeme-partner/ROADMAP.md#release-families-and-naming--owner-approved-26-december-2026) on 26 December 2026. Follow current Trello lists for individual feature planning; the roadmap does not authorize implementation or change the current runtime requirements.
+
 ## v0.5.6 integration architecture
 
 The owner accepted the [Perks & Rewards integration architecture](0.5.6-perks-integration.md). Normal Career and the read-only Developer preview will share membership rules and a benefits renderer. Developer retains direct tier selection and simulation isolation. Membership rules and UI designs still require approval before implementation. Native dev.11 acceptance and independent implementation review remain pending.
