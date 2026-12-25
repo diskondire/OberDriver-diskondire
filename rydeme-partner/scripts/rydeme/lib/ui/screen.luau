@@ -189,8 +189,8 @@ end
 -- The phone's own line with the clock shows on its home screen only: the surface is ours from edge to edge.
 local LEFT, RIGHT = 40, 650
 
-local function label(x: number, y: number, words: string, size: number, width: number, color: Phone.Colour, a: number)
-    Phone.line(x, y, words, "semibold", Phone.fit(words, "semibold", size, width), color, a)
+local function label(x: number, y: number, words: string, size: number, width: number, color: Phone.Colour, a: number, group: string?)
+    Phone.line(x, y, words, "semibold", Phone.fit(words, "semibold", size, width), color, a, nil, group)
 end
 local function right(y:number,words:string,size:number,width:number,color:Phone.Colour,a:number)
     Phone.line(RIGHT-22,y,words,"medium",Phone.fit(words,"medium",size,width),color,a,"right")
@@ -503,7 +503,7 @@ local function dashboard(a:number)
         if not Phone.menu(row.name,54,y+20,190,139,TYPE_ART,a) then
             Phone.drawing("car",105,y+48,84,84,GREY,a)
         end
-        label(261,y+47,Config.rideName(row.name),28,285,WHITE,a)
+        label(261,y+47,Config.rideName(row.name),28,285,WHITE,a,"rideType")
         local desc=rideDescription[row.name] or ""
         Phone.line(261,y+90,desc,"regular",Phone.fit(desc,"regular",23,294),GREY,a)
         local state=if row.why then (if string.find(row.why,"Rating") then "Rating required" else "Vehicle required")
@@ -706,7 +706,7 @@ local function requestCard(info,remaining,a)
     local accent=if info.rideId=="Saver" then {143,191,131} elseif info.rideId=="Economy" then {104,159,239} else LILAC
     Phone.rect(LEFT,250,5,166,accent,a)
     glyph("car",91,265,38,accent,a)
-    label(122,265,if info.rideId then Config.rideName(info.rideId) else info.title,29,252,accent,a)
+    label(122,265,if info.rideId then Config.rideName(info.rideId) else info.title,29,252,accent,a,if info.rideId then "request" else nil)
     local n=info.pax or 1
     right(265,if info.via then "RydePool, "..n.." riders" elseif n>1 then "Group of "..n else "Solo, 1 rider",23,244,GREY,a)
     local note=info.note or ""
@@ -933,7 +933,7 @@ local function overview(a:number,preview:boolean?)
         Phone.rect(LEFT+5,cy-39,5,78,accent,a)
         Phone.circle(100,cy,32,PILL,a)
         glyph(if r.service=="Moto" then "bike" else "car",100,cy,34,accent,a)
-        label(148,cy-21,serviceTitle(r),26,300,WHITE,a)
+        label(148,cy-21,serviceTitle(r),26,300,WHITE,a,"history")
         local km=if r.km then string.format("%.1f km",r.km) else "--"
         label(148,cy+25,"Trip #"..n.."  /  "..km,20,196,GREY,a)
         if (r.stars or 0)>0 then
@@ -987,7 +987,7 @@ end
 local function routeCard(r,top,compact,a)
     local paid=r.status=="Completed" and r.total~=nil
     panel(top,if compact then 226 else 301,"panel",a)
-    label(65,top+33,serviceTitle(r),26,314,WHITE,a)
+    label(65,top+33,serviceTitle(r),26,314,WHITE,a,"history")
     local pax=if r.riders then (if r.riders==1 then "1 rider" else r.riders.." riders") else "-- riders"
     local km=if r.km then string.format("%.2f km",r.km) else "--"
     right(top+33,pax.."  /  "..km,21,236,GREY,a)

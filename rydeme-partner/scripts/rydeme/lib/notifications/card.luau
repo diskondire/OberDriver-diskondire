@@ -98,7 +98,7 @@ function M.prepare(info:any): any
     if (info.distanceBonus or 0)>0 then table.insert(notes,"Dist max $"..info.distanceBonus) end
     c.note=if #notes>0 then table.concat(notes," / ") else nil
 
-    -- Native text costs one sprite per visible glyph. Reserve the fixed art,
+    -- Always budget the original heading glyphs, even with a mask. Reserve the fixed art,
     -- countdown, quote and distances before allocating the route's share.
     local remaining=153-(if c.note then 13 else 11)-ink(c.heading)-ink(c.riders)-ink(c.amount or "--")-ink(c.label)
         -ink(c.eta)-ink(c.badge or "")-ink(c.note or "")-ink(info.near)-ink(info.far)-ink("Est.")
@@ -164,7 +164,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         local x,y=anchor(sw,sh,c.height)
         Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
         Draw.menu(if c.rideId=="Moto" then "bike" else "car",x+11,y+8,24,24,colors[PURPLE],1)
-        line(x+43,y+20,c.heading,"bold",19,140,colors[PURPLE])
+        line(x+43,y+20,c.heading,"bold",19,140,colors[PURPLE],false,"offer")
         line(x+246,y+20,c.riders,"medium",13,56,LIGHT,true)
         line(x+292,y+20,math.ceil(left).."s","bold",18,42,accent,true)
         Draw.rect(x+11,y+39,282,3,TRACK)

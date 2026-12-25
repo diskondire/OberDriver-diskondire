@@ -19,6 +19,12 @@ group('heading','bold',16,'left',2,[
   'Ride cancelled','Dispatch suspended','Vehicle destroyed'
 ])
 
+const services = ['RydeBike','RydeLite','RydeGo','RydeXL','RydePlus','RydePlus XL','RydeBlack','RydePool']
+group('rideType','semibold',28,'left',1,services)
+group('request','semibold',29,'left',1,services)
+group('history','semibold',26,'left',1,services)
+group('offer','bold',19,'left',2,services)
+
 const vm = await LuauState.createAsync({ quad(index,x,y,w,h,u,v,r,b) {
   const run = runs[index]
   run.glyphs.push([((x-w/2)*690)*run.scale, ((y-h/2)*1206)*run.scale,

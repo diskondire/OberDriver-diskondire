@@ -43,7 +43,7 @@ end
 
 type LabelGroup = { face:string, size:number, align:string, scale:number, words:{[string]:{number}} }
 -- BEGIN label artwork (tools/label_art.ps1)
-local LABEL_W, LABEL_H = 512, 512
+local LABEL_W, LABEL_H = 512, 832
 local LABELS: {[string]: LabelGroup} = {
     heading = { face="bold", size=16, align="left", scale=2, words={
         ["Head to pickup"] = {3,33,224,32,-1,-13},
@@ -64,6 +64,46 @@ local LABELS: {[string]: LabelGroup} = {
         ["Ride cancelled"] = {138,338,218,26,-1,-13},
         ["Dispatch suspended"] = {3,376,305,32,-1,-13},
         ["Vehicle destroyed"] = {3,414,268,32,-1,-13},
+    }},
+    history = { face="semibold", size=26, align="left", scale=1, words={
+        ["RydeBike"] = {135,591,113,27,-1,-11},
+        ["RydeLite"] = {254,591,106,27,-1,-11},
+        ["RydeGo"] = {366,591,96,27,-1,-11},
+        ["RydeXL"] = {3,626,94,26,-1,-10},
+        ["RydePlus"] = {103,626,112,26,-1,-10},
+        ["RydePlus XL"] = {221,626,151,26,-1,-10},
+        ["RydeBlack"] = {378,626,128,26,-1,-10},
+        ["RydePool"] = {3,658,113,26,-1,-10},
+    }},
+    offer = { face="bold", size=19, align="left", scale=2, words={
+        ["RydeBike"] = {122,658,168,38,-1,-16},
+        ["RydeLite"] = {296,658,158,38,-1,-16},
+        ["RydeGo"] = {3,702,142,38,-1,-16},
+        ["RydeXL"] = {151,702,140,38,-1,-16},
+        ["RydePlus"] = {297,702,167,38,-1,-16},
+        ["RydePlus XL"] = {3,746,223,38,-1,-16},
+        ["RydeBlack"] = {232,746,190,38,-1,-16},
+        ["RydePool"] = {3,790,169,38,-1,-16},
+    }},
+    request = { face="semibold", size=29, align="left", scale=1, words={
+        ["RydeBike"] = {3,521,126,29,-1,-12},
+        ["RydeLite"] = {135,521,118,29,-1,-12},
+        ["RydeGo"] = {259,521,107,29,-1,-12},
+        ["RydeXL"] = {372,521,105,29,-1,-12},
+        ["RydePlus"] = {3,556,125,29,-1,-12},
+        ["RydePlus XL"] = {134,556,168,29,-1,-12},
+        ["RydeBlack"] = {308,556,142,29,-1,-12},
+        ["RydePool"] = {3,591,126,29,-1,-12},
+    }},
+    rideType = { face="semibold", size=28, align="left", scale=1, words={
+        ["RydeBike"] = {277,414,121,29,-1,-12},
+        ["RydeLite"] = {3,452,114,29,-1,-12},
+        ["RydeGo"] = {123,452,103,29,-1,-12},
+        ["RydeXL"] = {232,452,101,28,-1,-11},
+        ["RydePlus"] = {339,452,121,28,-1,-11},
+        ["RydePlus XL"] = {3,487,162,28,-1,-11},
+        ["RydeBlack"] = {171,487,137,28,-1,-11},
+        ["RydePool"] = {314,487,122,28,-1,-11},
     }},
     tabs = { face="semibold", size=23, align="center", scale=1, words={
         ["Home"] = {3,3,64,19,-32,-9},

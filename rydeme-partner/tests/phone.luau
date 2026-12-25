@@ -250,6 +250,18 @@ verifyLabel("Café","semibold",23,"center","tabs",4)
 phoneDraw.language("sc")
 verifyLabel("中Home","semibold",23,"center","tabs",5)
 phoneDraw.language(nil)
+local brand=require("rydeme/core/config").rideName
+for id,words in {Moto="RydeBike",Saver="RydeLite",Economy="RydeGo",Comfort="RydeGo",["Economy XL"]="RydeXL",
+    Premium="RydePlus",["Premium XL"]="RydePlus XL",Executive="RydeBlack",Shared="RydePool"} do
+    check(brand(id)==words,"service ID and display name")
+    local ink=if noLabels then #words:gsub(" ","") else 1
+    verifyLabel(words,"semibold",28,"left","rideType",ink)
+    verifyLabel(words,"semibold",29,"left","request",ink)
+    verifyLabel(words,"semibold",26,"left","history",ink)
+    verifyLabel(words,"bold",19,"left","offer",ink)
+end
+verifyLabel(brand("Custom"),"bold",19,"left","offer",6)
+verifyLabel("RydeLite  /  RydePool","semibold",26,"left","history",17)
 -- The locale atlas loads only on demand.
 local lang=next(require("rydeme/ui/cjk").languages)
 phoneDraw.language(lang)
