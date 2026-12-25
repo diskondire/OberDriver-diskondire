@@ -13,6 +13,8 @@ local M = {}
 
 export type Hooks = {
     ready: () -> boolean,
+    restriction: (() -> string?)?,
+    pending: (() -> boolean)?,
     toggle: () -> (),
     closed: () -> (),
 }
@@ -27,6 +29,7 @@ local hooks: Hooks = {
 
 function M.init(h: Hooks)
     hooks = h
+    Screen.bindDispatch(h.restriction,h.pending)
 end
 
 -- The phone app. VISE puts one tile of ours in the phone's home grid (phone.app_add). The grid shows no names; the
@@ -427,7 +430,8 @@ local function phone_tick()
         if arg == ACTION_SELECT or (our_row == ROW_STATUS and not Screen.available()) then
             local before = hooks.ready()
             if Screen.available() then
-                Screen.select(hooks.toggle)
+                -- A guard may have ended the shift before this input tick.
+                Screen.select(hooks.toggle,before)
                 if before == hooks.ready() then return end
             else
                 hooks.toggle()

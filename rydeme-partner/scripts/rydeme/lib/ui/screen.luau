@@ -124,7 +124,18 @@ local confirmPhase = ""
 local shown: any = nil
 local rendered = false
 
+local Dev={
+    tab=1,review=false,sheet=-1,choice=1,
+    homeReturn=0,stopping=false,stopYes=false,probeAt=0,
+    restriction=nil :: string?,probe=nil :: (() -> string?)?,pendingStart=nil :: (() -> boolean)?,
+}
+function M.bindDispatch(reason:(() -> string?)?,pending:(() -> boolean)?)
+    Dev.probe,Dev.pendingStart=reason,pending
+end
+
 local function switchPage(n: number)
+    Dev.homeReturn,Dev.stopping,Dev.stopYes=0,false,false
+    Dev.restriction,Dev.probeAt=nil,0
     safetyHome,safetyLog,achievementsOpen=false,false,false
     bookingRow,bookingDialog=0,""
     systemOpen=false
@@ -182,6 +193,10 @@ function M.show(open: boolean, online: boolean)
         shown, confirm, second, rendered = nil, false, false, false
         nextPress = math.max(nextPress,view.opened_at + SPLASH)
         refresh(true)
+    end
+    if not open or online~=view.online then
+        Dev.stopping,Dev.stopYes=false,false
+        Dev.restriction,Dev.probeAt=nil,0
     end
     view.open, view.online = open, online
 end
@@ -1140,7 +1155,6 @@ end
 -- Profile controls have their own focus. Changing rows never changes a driver.
 -- Developer tools use profile tool IDs, independent of their on-screen order.
 -- Focus 0 is Review, 1 is the tab strip. Sheets own all navigation until closed.
-local Dev={tab=1,review=false,sheet=-1,choice=1}
 local devRows={{0,3,4,5,6,8,9,7},{1,2},{10,11,12,13}}
 local devTabs={"Scenario","Driver","Runtime"}
 local presets={"Solo ride","Group / 3 drops","RydePool / 3 pickups / 3 drops","Airport arrival"}
@@ -1185,6 +1199,140 @@ end
 local function toolCenter(y:number,text:string,color:Phone.Colour,a:number)
     Phone.line(345,y,text,"semibold",24,color,a,"center")
 end
+-- Developer Home shares the dispatch gate and booking flow with the entry point.
+-- Two viewport positions keep the focused row above the fixed simulation strip.
+function Dev.dispatchCard(y:number,a:number)
+    local status,detail,state,action="Offline","Ready for your next test","Offline","Start testing"
+    local tone=GREY
+    local blocked=false
+    if shown then
+        state,action,tone="Online / busy","Open booking",GREEN
+        if shown==Offer.peek() then
+            state=tostring(Offer.visible(shown)).."s"
+            status,detail="Offer awaiting response","Review the request"
+        elseif shown.exiting or shown.phase=="leave" or (shown.record and shown.record.pull) then
+            status,detail="Ending ride safely","Wait for safe exit"
+        else
+            status,detail="Ride in progress",stages[shown.phase] or "Open for details"
+            local info=shown.info
+            local target=if shown.phase=="ride" then info.destination elseif shown.phase=="pickup" then
+                (if shown.third and info.via3 then info.via3 elseif shown.first and info.via then info.via else info.pickup) else nil
+            if target and #target<=24 and Phone.supports(target,"semibold") then
+                detail=(if shown.phase=="ride" then "Drive to " else "Pickup · ")..target
+            end
+        end
+    elseif Career.status() then
+        status,detail,state,action,tone="Unable to start",safetySummary(),"Blocked","View safety history",GOLD
+    elseif Services.active and not view.online then
+        status,detail,state,action="Service navigation active","Finish navigation to edit","Busy","End navigation"
+    elseif view.online then
+        action="Stop testing"
+        if Dev.pendingStart and Dev.pendingStart() then
+            status,detail,state="Sign-in pending","Close phone to begin dispatch","Pending"
+        elseif profile.reason or Services.paused() then
+            status,detail,state,tone="Dispatch paused",profile.reason or "Service navigation active","Paused",GOLD
+        else
+            status,detail,state,tone="Testing online","Waiting for an eligible request","Online",GREEN
+        end
+    elseif Dev.restriction then
+        status,detail,state,tone,blocked="Unable to start",Dev.restriction,"Blocked",GOLD,true
+    end
+    if navFocus~=BODY then detail=if navFocus==SETTINGS then "Settings" else "Driver updates"
+    elseif U.clock<messageUntil then detail=inline end
+    toolBox(LEFT,y,610,210,false,a)
+    label(63,y+30,"Dispatch status",20,300,GREY,a)
+    right(y+30,state,20,230,tone,a)
+    label(63,y+74,status,35,560,WHITE,a)
+    label(63,y+116,detail,22,560,if tone==GOLD then GOLD else GREY,a)
+    local on=cursor==1 and navFocus==BODY and not Dev.stopping
+    if on and not blocked and not view.online and not Services.active and not Career.status() then
+        if not Phone.menu("primary",62,y+140,566,56,{102,64,157},a) then
+            Phone.rect(62,y+140,566,56,SELECTED,a)
+        end
+    else toolBox(62,y+140,566,56,on and not blocked,a) end
+    if on then Phone.rect(63,y+150,5,36,if blocked then GOLD else lilac,a) end
+    toolCenter(y+168,action,if blocked then GREY elseif on then WHITE else soft,a)
+end
+
+function Dev.metric(x:number,y:number,title:string,value:string,a:number)
+    toolBox(x,y,196,112,false,a)
+    label(x+14,y+26,title,19,170,GREY,a)
+    label(x+14,y+75,value,35,170,WHITE,a)
+end
+function Dev.summary(y:number,a:number)
+    local busy=locked()
+    label(LEFT,y,"Saved test preferences",25,370,WHITE,a)
+    right(y,if busy then "Locked" else "Editable",20,191,if busy then GOLD else GREY,a)
+    toolBox(LEFT,y+28,610,261,false,a)
+    label(63,y+64,Config.rideName(Profiles.value(3)),30,561,WHITE,a)
+    label(63,y+106,"Ride type / distance",21,230,GREY,a)
+    right(y+106,toolValue(Profiles.value(4)).." · "..Profiles.value(5),22,325,WHITE,a)
+    label(63,y+144,"Purpose / airport",21,230,GREY,a)
+    right(y+144,Profiles.value(8).." · "..Profiles.value(7),22,325,WHITE,a)
+    label(63,y+182,"Timing / passengers",21,230,GREY,a)
+    right(y+182,Profiles.value(10).." · "..Profiles.value(12),22,325,WHITE,a)
+    local on=cursor==2 and navFocus==BODY
+    toolBox(62,y+211,566,60,on,a)
+    if on then Phone.rect(63,y+223,5,36,lilac,a) end
+    toolCenter(y+241,if busy then "View Developer Tools" else "Open Developer Tools",if on then WHITE else soft,a)
+    glyph("chevron",500,y+241,25,soft,a)
+end
+function Dev.session(a:number)
+    for i,name in {"Session activity","Diagnostics","Fuel & repair"} do
+        local y=819+76*(i-1)
+        local on=cursor==i+2 and navFocus==BODY
+        toolBox(LEFT,y,610,73,on,a)
+        if on then Phone.rect(43,y+17,5,39,lilac,a) end
+        glyph(if i==1 then "activity" elseif i==2 then "code" else "fuel",80,y+36,31,soft,a)
+        local sub=if i==2 then Profiles.value(11).." · Runtime" else nil
+        label(111,y+(if sub then 22 else 36),name,24,462,WHITE,a,"action")
+        if sub then label(111,y+51,sub,20,462,GREY,a) end
+        glyph("chevron",615,y+36,24,GREY,a)
+    end
+end
+function Dev.home(a:number,art:boolean)
+    local s=Stats.now
+    local lower=cursor>=3
+    local y=if lower then 103 else 317
+    if not lower then
+        -- Leave room for the text header fallback and long localized restrictions.
+        local compact=not art or s.rides>=100000 or s.money>=1000000 or (Dev.restriction and #Dev.restriction>32)
+        label(LEFT,if compact then 149 else 130,"Developer",40,317,WHITE,a)
+        if not compact then label(LEFT,171,"Testing workspace",22,410,GREY,a) end
+        toolBox(LEFT,200,610,99,false,a)
+        glyph("code",91,249,39,soft,a)
+        label(139,228,"Developer profile",25,295,WHITE,a)
+        label(139,269,"Simulation only · No payout",20,315,GREY,a)
+        local tier=Career.membership(s)
+        local tone=tierColors[tier] or GOLD
+        toolBox(468,225,164,49,false,a)
+        glyph("crown",491,249,26,tone,a)
+        label(512,249,tier,21,110,tone,a)
+    end
+    Dev.dispatchCard(y,a)
+    Dev.metric(40,y+228,"Completed rides",tostring(s.rides),a)
+    Dev.metric(247,y+228,"Rating",if s.reviews>0 then string.format("%.2f",s.stars/s.reviews) else "--",a)
+    Dev.metric(454,y+228,"Sim. earnings",Text.money(s.money),a)
+    if Dev.stopping then
+        Phone.rect(0,0,690,1206,{0,0,1},a*.81)
+        Phone.round_rect(19,874,652,308,25,{3,2,5},a)
+        label(49,922,"Stop testing?",32,590,WHITE,a)
+        label(49,970,"Stop dispatch and withdraw any pending offer.",21,590,GREY,a)
+        toolBox(46,1015,598,66,Dev.stopYes,a)
+        toolCenter(1048,"Confirm",RED,a)
+        toolBox(46,1099,598,66,not Dev.stopYes,a)
+        toolCenter(1132,"Back",if Dev.stopYes then WHITE else soft,a)
+        return
+    end
+    Dev.summary(y+376,a)
+    label(LEFT,y+690,"Session",25,350,WHITE,a)
+    if lower then Dev.session(a) else glyph("chevron",620,1007,25,soft,a) end
+    Phone.rect(0,1056,690,62,{1,1,3},a)
+    Phone.rect(0,1056,690,2,{9,7,14},a)
+    label(LEFT,1086,"Simulation only",21,255,GREEN,a)
+    right(1086,"No real game money",20,300,GREY,a)
+end
+
 local function toolSheet(a:number)
     local id,n=Dev.sheet,optionCount()
     local reset,quick=id==13,id==0
@@ -1352,9 +1500,15 @@ local function profileCount(): number
     if mode=="manage" then return if Profiles.id==2 then 4 else 3 end
     return 2
 end
+function Dev.returnHome()
+    local row=Dev.homeReturn
+    switchPage(1)
+    if row>0 and Profiles.dev() then cursor=row end
+end
 local function leaveProfiles()
     if mode=="tools" and Dev.sheet>=0 then Dev.sheet=-1
     elseif mode=="tools" and Dev.review then Dev.review=false
+    elseif mode=="tools" and Dev.homeReturn>0 then Dev.returnHome()
     elseif mode=="tools" and locked() then submenu=false
     elseif mode=="slots" then submenu=false
     elseif mode=="reset" or mode=="delete" then profilePage("manage")
@@ -1450,8 +1604,9 @@ local function activate(id:number,action:string?)
     Journal.switch(old,reset)
     Demand.reset()
     refresh(true)
-    if Profiles.dev() then devOpen() else profilePage("slots",id) end
+    if Profiles.dev() and reset then devOpen() else profilePage("slots",id) end
     if welcome then startDriver() switchPage(1) return end
+    if Profiles.dev() and not reset then switchPage(1) return end
     notice=if Profiles.dev() then "TEST MODE   /   No real payouts" else Profiles.name().." active"
 end
 local function chooseTool()
@@ -1802,7 +1957,7 @@ local function bookingPreferences(a:number)
 end
 
 local function mainPage():boolean
-    return not (welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+    return not (Dev.stopping or welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
 end
 
 local function app(a: number)
@@ -1812,14 +1967,25 @@ local function app(a: number)
     end
     local head=61
     if not Phone.menu("headerLogo",LEFT,head-31,62,62,nil,a) then Phone.drawing("mark",LEFT,head-31,62,62,WHITE,a) end
-    if not Phone.menu("wordmark",113,head-36,232,72,nil,a) then label(113,head,Text.TITLE,32,232,WHITE,a) end
+    local wordmark=Phone.menu("wordmark",113,head-36,232,72,nil,a)
+    if not wordmark then label(113,head,Text.TITLE,32,232,WHITE,a) end
     local main=mainPage()
+    local landing=page==1 and Profiles.dev() and (main or Dev.stopping)
+    -- Gate sampling is read-only. Select always rechecks the real sign-in guard.
+    if landing and not view.online and not shown and Dev.probe and U.clock>=Dev.probeAt then
+        local reason=Dev.probe()
+        -- The game can supply a driver-seat translation outside the installed glyph set.
+        if reason and (#reason>54 or not Phone.supports(reason,"semibold")) then reason=Text.DRIVER_SEAT.en end
+        Dev.restriction,Dev.probeAt=reason,U.clock+0.75
+    end
     local statusY=if main then 110 else head
-    if mode=="tools" and submenu and page==4 and cursor==3 then
+    if landing then
+        label(519,61,"TEST MODE",20,131,{200,98,160},a)
+    elseif mode=="tools" and submenu and page==4 and cursor==3 then
         Phone.round_rect(509,39,141,44,10,{6,3,8},a)
         label(522,61,"TEST MODE",19,119,{200,98,160},a)
     elseif Profiles.dev() and (not shown or bookingOpen) then label(367,statusY,"TEST MODE",19,130,PINK,a) end
-    if shown and not bookingOpen then
+    if shown and not bookingOpen and not landing then
         label(359,statusY,if shown==Offer.peek() then tostring(Offer.visible(shown)).."s" else "Active ride",22,137,PINK,a)
     end
     if firstGuide and not welcome and not shown and not settingsOpen then
@@ -1831,7 +1997,15 @@ local function app(a: number)
         else introduction(a) end
         return
     end
-    if main then
+    if landing then
+        for i,name in {"bell","settings"} do
+            local x=if i==1 then 388 else 460
+            if navFocus==i then Phone.round_rect(x-30,34,60,54,12,SELECTED,a) end
+            if not Phone.menu(name,x-18,43,36,36,if navFocus==i then WHITE else GREY,a) then
+                Phone.line(x,head,if i==1 then "News" else "Setup","medium",18,WHITE,a,"center")
+            end
+        end
+    elseif main then
         if navFocus==UPDATES then Phone.round_rect(358,head-28,234,56,15,SELECTED,a) end
         label(372,head,"Driver updates",22,160,if navFocus==UPDATES then WHITE else GREY,a,"caption")
         for i,name in {"bell","settings"} do
@@ -1876,6 +2050,7 @@ local function app(a: number)
     end
     if page==4 then report(a) return end
     if page==1 and bookingOpen and shown then booking(a) return end
+    if page==1 and Profiles.dev() then Dev.home(a,wordmark) return end
     if page~=3 then dashboard(a) return end
 
     label(LEFT,174,"Activity",45,610,WHITE,a)
@@ -2013,6 +2188,7 @@ function M.back(): boolean
     if not view.open then return false end
     if firstGuide and not welcome and not shown and not settingsOpen then
         skipGuide,confirmSkip=not skipGuide,false
+    elseif Dev.stopping then Dev.stopping,Dev.stopYes=false,false
     elseif updatesOpen then updatesOpen=false
     elseif settingsOpen then
         if systemOpen then systemOpen=false
@@ -2032,8 +2208,8 @@ function M.back(): boolean
     elseif page==4 and cursor==3 and submenu then leaveProfiles()
     elseif bookingDialog~="" then bookingDialog=""
     elseif bookingRow>0 then bookingRow=0 if cursor==6 then submenu=false end
-    elseif submenu then submenu=false if page==1 then cursor=2 end
-    elseif page~=1 then switchPage(1)
+    elseif submenu then submenu=false if page==1 then cursor=if Profiles.dev() then 5 else 2 end
+    elseif page~=1 then Dev.returnHome()
     else return false end
     nextPress=U.clock+0.2
     return true
@@ -2052,7 +2228,7 @@ local function chooseService()
 end
 
 -- Menu model shared with the phone event handler. Select is consumed once.
-function M.select(toggle: () -> ())
+function M.select(toggle: () -> (), ready:boolean?)
     if not view.open or U.clock < nextPress or U.paused() then return end
     if current() ~= shown or (shown and not rendered) then return end
     nextPress = U.clock + 0.2
@@ -2068,6 +2244,12 @@ function M.select(toggle: () -> ())
         if shown then switchPage(1) bookingOpen=true end
         return
     end
+    if Dev.stopping then
+        Dev.stopping=false
+        if Dev.stopYes and view.online and ready~=false and not shown then toggle() end
+        Dev.stopYes=false
+        return
+    end
     if navFocus~=BODY then
         updatesOpen,settingsOpen=navFocus==UPDATES,navFocus==SETTINGS
         navFocus,settingIndex=BODY,1
@@ -2080,8 +2262,19 @@ function M.select(toggle: () -> ())
     if page==1 then
         if bookingOpen and shown then bookingSelect()
         elseif submenu then chooseService()
-        elseif cursor==3 then switchPage(3)
-        elseif cursor==2 then
+        elseif Profiles.dev() and (cursor==2 or cursor==4) then
+            local origin=cursor
+            switchPage(4)
+            cursor,submenu,Dev.homeReturn=3,true,origin
+            devOpen()
+            if origin==4 then
+                Dev.tab=3
+                if not locked() then focus=3 end -- Runtime / Diagnostics
+            end
+        elseif cursor==3 then
+            switchPage(3)
+            if Profiles.dev() then Dev.homeReturn=3 end
+        elseif cursor==2 or cursor==5 then
             if shown or Offer.pending() then feedback("Finish your ride first") return end
             local cab=Ride.serviceCab()
             nearby=Services.nearest(if cab then U.position(cab) else nil)
@@ -2089,7 +2282,12 @@ function M.select(toggle: () -> ())
             checkPump()
         elseif shown then bookingOpen,second=true,false
         elseif Career.status() then switchPage(4) cursor,submenu,safetyHome=2,true,true
-        else toggle() end
+        elseif Profiles.dev() and view.online then Dev.stopping,Dev.stopYes=true,false
+        elseif Profiles.dev() and Services.active then Services.stop()
+        else
+            toggle()
+            Dev.probeAt=0
+        end
         return
     end
     if page==4 then
@@ -2119,7 +2317,7 @@ function M.select(toggle: () -> ())
         return
     end
     if page==3 then
-        if not history and cursor==1 and Journal.count==0 then switchPage(1) return end
+        if not history and cursor==1 and Journal.count==0 then Dev.returnHome() return end
         if not history then
             history,detailMode,fromList=true,cursor,false
             if cursor~=1 or index<1 then index=Journal.count end
@@ -2162,6 +2360,10 @@ local function navigate()
     end
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide and (pressed(38,"DPAD_UP") or pressed(40,"DPAD_DOWN")) then confirmSkip=not confirmSkip end
+        return
+    end
+    if Dev.stopping then
+        if pressed(38,"DPAD_UP") or pressed(40,"DPAD_DOWN") then Dev.stopYes=not Dev.stopYes end
         return
     end
     if updatesOpen then return end
@@ -2211,7 +2413,10 @@ local function navigate()
             checkPump()
             checkedAt=U.clock+1.5
         end
-    elseif page==1 or page==2 then refresh(false) end
+    elseif page==1 or page==2 then
+        -- The offline gate already inspects the cab. Avoid a second vehicle scan.
+        if page==2 or not Profiles.dev() or view.online or shown or not mainPage() then refresh(false) end
+    end
     if mainPage() then
         -- Keep shortcuts out of confirmations, bookings, receipts and setup.
         local pad=vise.input :: any
@@ -2232,11 +2437,13 @@ local function navigate()
         end
         -- Activity has a horizontal section selector and two vertical actions in Insights.
         local first=if page==3 then math.min(cursor,3) else 1
-        local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) elseif page==4 then 8 else 3
+        local last=if page==2 then #profile.rows elseif page==3 then (if first==3 then 4 else first) elseif page==4 then 8 elseif Profiles.dev() then 5 else 3
         local delta=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
         if delta~=0 then
             if navFocus==UPDATES or navFocus==SETTINGS then
                 navFocus=if delta<0 then UPDATES else SETTINGS
+            elseif page==1 and Profiles.dev() then
+                cursor=math.clamp(cursor+delta,1,5)
             elseif page==1 and cursor>=2 then
                 cursor=if delta<0 then 2 else 3
             elseif page==3 then
@@ -2294,7 +2501,9 @@ local function navigate()
     elseif page==4 and not submenu then
         local pos=table.find(careerOrder,cursor) or 1
         cursor=careerOrder[(pos-1+(if up then -1 else 1))%#careerOrder+1]
-    elseif page==1 and not bookingOpen then cursor=(cursor-1+(if up then -1 else 1))%3+1
+    elseif page==1 and not bookingOpen then
+        local count=if Profiles.dev() then 5 else 3
+        cursor=(cursor-1+(if up then -1 else 1))%count+1
     elseif page==1 and bookingOpen then
         second=not second
     elseif page==2 then

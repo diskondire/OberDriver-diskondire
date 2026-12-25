@@ -1,6 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
 // Pin the 33fc81f reference geometry and the optimized streams including UVs.
-// dev.11 changes only the seven version strings in the original phone set.
+// dev.12 changes only the seven version strings in the original phone set.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: '0438ecb81bd26f3d17d87d080a71ddf4312dfa6f92da3a7ab2f21897ca33622a',
+  phone: '4e04ad659f79669435142760dcf46ddcde24a373bb9775101693d9900049d2d6',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -77,7 +77,7 @@ for (const mode of Object.keys(reference)) {
   const audited = mode === 'phone' && !baseline
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
-  if (!baseline && mode==='phone') expected.hash = 'd49883aa60f92d2b089729b57a26912b580cc5760b5a15903999149f6a60e2ff'
+  if (!baseline && mode==='phone') expected.hash = 'd8ca6b001c083e4d1c2fe23f7a7943c6b2e135a9a79397b52fc21cddb46e264c'
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
     // The same round texture now covers the full 36px disk in one submission.
@@ -149,5 +149,37 @@ if (!baseline) {
   for (const {summary,counts} of [missing,plain,tools]) {
     console.log('Developer',summary.captures,'captures',summary.sprites,'sprites, mean',
       (summary.sprites/summary.captures).toFixed(2),'peak',summary.peak,JSON.stringify(counts))
+  }
+}
+
+// Keep Home and its direct Runtime destinations separate from the dev.11 tools.
+if (!baseline) {
+  const home = (...options) => capture('phone', ['--landing-sprites', ...options])
+  const rendered = home(), plain = home('--no-labels'), missing = home('--no-labels','--missing-menu')
+  assert.equal(rendered.summary.hash, '558c3cdcfbaf3212a0c4a4c62fac0ec55ef110474e927fc81597825387c96160')
+  assert.equal(plain.summary.hash, '2e69b351114418ac0943741ffd340407effb25fd03acd138b970f886c1018322')
+  assert.equal(missing.summary.hash, '646209aefa32598850527ecc4af4e0a7174ae9e43ff95e6e33ace3be1f5f36ba')
+  assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label])
+  const words = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line.split(' ').slice(12).join(' '))
+  for (const [name, data] of [['optimized',rendered], ['fallback',plain], ['missing',missing]]) {
+    assert.equal(data.frames.size,29)
+    assert.equal(data.frames.get('103').counts.rdyeme_cjk,3)
+    assert.ok(words(data.frames.get('94')).includes('Get in the driver seat'))
+    const pages = [...data.frames].filter(([id])=>id!=='81' && id!=='87')
+    const sum = pages.reduce((n,[,frame])=>n+frame.total,0)
+    const textures = {}
+    for (const [,page] of pages) for (const [key,n] of Object.entries(page.counts))
+      textures[key] = (textures[key] ?? 0) + n
+    console.log('Landing',name,pages.length,'captures',sum,'sprites, mean',(sum/pages.length).toFixed(2),
+      'peak',Math.max(...pages.map(([,frame])=>frame.total)),JSON.stringify(textures))
+  }
+  for (const [id, frame] of rendered.frames) {
+    const fallback = plain.frames.get(id), bare = missing.frames.get(id)
+    compare('Home '+id, fallback.rows, frame.rows)
+    assert.ok(frame.total < fallback.total && fallback.total < 480 && bare.total < 480, 'Home budget '+id)
+    // Text replaces absent header art. The compact header omits its workspace subtitle.
+    const common = f => words(f).filter(w=>!['RydeME Partner','News','Setup','Testing workspace'].includes(w))
+    assert.deepEqual(common(bare),common(frame),'missing menu text '+id)
+    console.log('Home',id,frame.total,fallback.total,bare.total)
   }
 }

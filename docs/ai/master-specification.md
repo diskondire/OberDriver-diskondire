@@ -8,6 +8,10 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 The owner accepted the [Perks & Rewards integration architecture](0.5.6-perks-integration.md). Normal Career and the read-only Developer preview will share membership rules and a benefits renderer. Developer retains direct tier selection and simulation isolation. Membership rules and UI designs still require approval before implementation. Native dev.11 acceptance and independent implementation review remain pending.
 
+## dev.12 Developer Home
+
+[Developer Home](../testing/0.5.5-dev12.md) is the dedicated simulation dashboard. Preserve the dev.11 tools and guards, explicit booking response, continuous dispatch, simulated records, both normal dashboards and the local passenger trial. Resolve the displayed tier from current simulated progress. Keep benefits deferred.
+
 ## dev.11 testing scope
 
 The [dev.11 task](../testing/0.5.5-dev11.md) branches from dev.10 at `f45f4c9`. Developer tools use Scenario, Driver and Runtime tabs with direct choices, scenario-only presets, a read-only review and a confirmed reset. Keep all 521 local trial looks, both passenger policies, stored tool preferences and simulated progress isolation.

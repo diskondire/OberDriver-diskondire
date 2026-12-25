@@ -3,7 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
-param([switch]$Hud, [string]$Only, [switch]$NoLabels, [switch]$Developer)
+param([switch]$Hud, [string]$Only, [switch]$NoLabels, [switch]$Developer, [switch]$Landing, [switch]$MissingMenu)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -17,6 +17,12 @@ if ($Developer) {
     $null = New-Item -ItemType Directory -Force -Path $out
     $pages = @('scenario','driver','runtime','review','passengers','presets','pool','booking','service','distance','demand','purpose','direction','airport','membership','rating','timing','diagnostics','policy','reset','locked','long','long-review','locked-review','locked-driver')
 }
+if ($Landing) {
+    $out = Join-Path $root 'dist/landing'
+    $null = New-Item -ItemType Directory -Force -Path $out
+    $pages = @('offline','tools-focus','activity-focus','diagnostics-focus','runtime','pending','online','stop','confirm','locked','locked-runtime',
+        'wanted','unknown','mission','seat','vehicle','accent','glyph-coverage','service','empty-rating','long','long-session','offer','ride','ending','paused','cjk','long-booking','long-booking-session')
+}
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'
     $null = New-Item -ItemType Directory -Force -Path $out
@@ -28,13 +34,14 @@ $textures = @{}
 Push-Location -LiteralPath $root
 try {
     $flag = if ($Hud) { '--hud-sprites' } else { '--phone-sprites' }
-    $options = @(if ($Developer) { "--developer-sprites" } if ($NoLabels) { "--no-labels" })
+    $options = @(if ($Developer) { "--developer-sprites" } if ($NoLabels) { "--no-labels" } if ($Landing) { "--landing-sprites" } if ($MissingMenu) { "--missing-menu" })
     $stream = node tests/run.mjs $flag @options
     if ($LASTEXITCODE -ne 0) { throw 'Phone checks failed' }
     for ($i=0; $i -lt $pages.Length; $i++) {
         if ($Only -and $pages[$i] -notlike $Only) { continue }
         $width,$height,$ox,$oy,$gamma,$tag = 690,1206,0,0,(1/2.2),$i
         if ($Developer) { $tag = 52+$i }
+        if ($Landing) { $tag = 77+$i }
         if ($Hud) {
             $tag = $pages[$i]
             $crop = if ($i -lt 3 -or $tag -in "short","long","stress") { 332 } else { 84 }

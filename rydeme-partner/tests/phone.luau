@@ -92,7 +92,7 @@ local function snapshot(n)
     page=n
     count=0
     sprites.brand,sprites.vehicles,sprites.lettering=false,0,false
-    recordScreens=capture and (not toolsCapture or n>=52)
+    recordScreens=capture and (if landingCapture then n>=77 elseif toolsCapture then n>=52 and n<77 else n<52)
     Screen.tick()
     recordScreens=false
     check(count>10 and (if n==1 or n==14 or n==15 or n==33 then sprites.portrait else sprites.brand),"approved art on page "..n)
@@ -211,9 +211,9 @@ Screen.back() down(1) select()
 snapshot(33)
 key(40) key(40) select() select()
 check(require("rydeme/career/profiles").dev(),"developer screen rendered")
-if toolsCapture or not capture then
+local menu=phoneDraw.menu
+if toolsCapture or landingCapture or not capture then
     local P=require("rydeme/career/profiles")
-    local menu=phoneDraw.menu
     if missingMenu then
         -- Reject both optional atlases, retaining the base glyphs and brand.
         local load=vise.gameui.picture_load
@@ -227,6 +227,94 @@ if toolsCapture or not capture then
         phoneDraw.menu=missing.menu
         vise.gameui.picture_load=load
     end
+    if landingCapture or not capture then
+        local pending,reason=false,nil
+        Screen.bindDispatch(function() return reason end,function() return pending end)
+        snapshot(77)
+        down(1) snapshot(78)
+        key("DPAD_DOWN") snapshot(79)
+        down(1) snapshot(80)
+        select() snapshot(81)
+        Screen.back() key(38) key(38) key(38)
+        pending=true
+        Screen.show(true,true) snapshot(82)
+        pending=false
+        snapshot(83)
+        select() snapshot(84)
+        key(38) snapshot(85)
+        Screen.back()
+        down(3) snapshot(86)
+        select() snapshot(87)
+        Screen.back() key(38) key(38) key(38)
+        Screen.show(true,false)
+        local text=require("rydeme/ui/text")
+        local cjk=text.cjk
+        for i,why in {"Lose your wanted level","Wanted status unavailable","Mission in progress",
+            "Get in the driver seat","No accessible free seat","Véhicule non éligible","请坐到驾驶座上"} do
+            reason=why
+            if i==7 then text.cjk=function() return "sc" end end
+            U.clock+=1
+            snapshot(87+i)
+        end
+        text.cjk=cjk
+        local services=require("rydeme/economy/services")
+        services.active={point={name="Fuel"}}
+        snapshot(95)
+        services.active=nil
+        reason=nil
+        local old=stats.now
+        stats.now=table.clone(old)
+        stats.now.reviews=0
+        U.clock+=1 snapshot(96)
+        for i,value in {"Silver","4.49","Pool 3P / 3D","Premium XL","Short","Normal","Off","Transport connection","Outbound","Instant","Detailed","Unrestricted"} do
+            P.choose(i,assert(table.find(P.tools[i][2],value)))
+        end
+        P.choose(3,11)
+        P.seed(stats.now)
+        stats.now.money,stats.now.rides=123456789,999999
+        reason="Enable RydeLite in Ride Types"
+        U.clock+=1 snapshot(97)
+        down(3) snapshot(98)
+        key(38) key(38) key(38)
+        local ride=require("rydeme/rides/ride")
+        local offers=require("rydeme/dispatch/offer")
+        local peek,visible,trip=offers.peek,offers.visible,ride.trip
+        local info={rideId="Saver",amount="$135",pax=1,title="Test request",pickup="Avery Pawn",near="0.7 km",destination="Ambrosia",far="4.3 km"}
+        local offer={info=info}
+        local active={phase="ride",ticket={name="Economy"},info=info,record={row={riders=1},arrived=true,comfort=100,damage=0,late=0}}
+        Screen.show(true,true)
+        offers.peek=function() return offer end
+        offers.visible=function() return 23 end
+        Screen.tick() Screen.back() snapshot(99)
+        offers.peek,offers.visible=peek,visible
+        ride.trip=function() return active end
+        Screen.tick() Screen.back() snapshot(100)
+        text.cjk=function() return "sc" end
+        info.destination="市中心"
+        snapshot(103)
+        text.cjk=cjk
+        active.record.pull=true
+        snapshot(101)
+        ride.trip=trip
+        Screen.tick()
+        local paused=services.paused
+        services.paused=yes snapshot(102)
+        services.paused=paused
+        Screen.show(true,false)
+        stats.now.money,stats.now.rides=999999,99999
+        P.choose(3,8)
+        U.clock+=1 snapshot(104)
+        down(2) snapshot(105)
+        key(38) key(38)
+        Screen.bindDispatch(nil,nil)
+        P.defaults()
+        stats.now=old
+        phoneDraw.menu=menu
+    end
+end
+if toolsCapture or not capture then
+    local P=require("rydeme/career/profiles")
+    down(1) select()
     snapshot(52)
     key("DPAD_RIGHT") snapshot(53)
     key(39) snapshot(54)

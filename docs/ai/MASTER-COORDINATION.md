@@ -1,5 +1,7 @@
 # RydeME Partner — Master Coordination
 
+The [dev.12 dashboard](../testing/0.5.5-dev12.md) uses `testing/v0.5.5-dev.12` from dev.11 checkpoint `0a17a56` (same runtime as `8d7a006`). Native acceptance and independent review remain open.
+
 The [dev.11 assignment](../testing/0.5.5-dev11.md) uses the independent testing branch `testing/v0.5.5-dev.11` from dev.10. Retain dev.10 as the source checkpoint. The audit and installation references below describe earlier work.
 
 ## Optimization audit · 25 December 2026

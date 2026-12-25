@@ -14,6 +14,8 @@ else
     for i=1,6 do move(40) end
     selectRow()
     move(40) move(40) selectRow() selectRow()
+    check(P.dev() and lines["Developer profile"] and lines["Start testing"] and lines["Open Developer Tools"],"Developer Home")
+    move(40) selectRow()
     check(P.dev() and lines["Developer tools"] and lines["Airport test"],"Developer screen")
     local function nextChoice()
         move(40) selectRow() move(40) selectRow()
@@ -33,9 +35,11 @@ else
     move(39) move(38) move(38)
     selectRow() move(40) move(40) selectRow()
     check(P.value(7)=="From Central" and lines["From Central"],"airport selector")
-    back() back() back()
+    back() move(38) -- Back restores the Tools shortcut. Move up to Start testing.
 end
-if not hotel then check(lines["Airport / From Central / No payout"],"Developer reminder") end
+if not hotel then
+    check(lines["Saved test preferences"] and lines["Auto · From Central"] and lines["Simulation only · No payout"],"Developer reminder")
+end
 selectRow() close()
 for i=1,240 do frame() if Offer.peek() and Offer.peek().started then break end end
 local o=Offer.peek()

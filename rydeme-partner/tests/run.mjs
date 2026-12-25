@@ -29,7 +29,7 @@ try {
   log('Compiled',files.size,'Luau scripts')
   const host = fs.readFileSync('tests/mock.luau','utf8')
   const name = hud ? 'notification' : 'phone'
-  const geometry = 'local missingMenu='+process.argv.includes('--missing-menu')+'\nlocal toolsCapture='+process.argv.includes('--developer-sprites')+'\nlocal referenceGeometry='+process.argv.includes('--reference-geometry')+'\n'
+  const geometry = 'local landingCapture='+process.argv.includes('--landing-sprites')+'\n'+'local missingMenu='+process.argv.includes('--missing-menu')+'\nlocal toolsCapture='+process.argv.includes('--developer-sprites')+'\nlocal referenceGeometry='+process.argv.includes('--reference-geometry')+'\n'
   const test = geometry+'local noLabels='+process.argv.includes('--no-labels')+'\nlocal recordScreens=true\n'+fs.readFileSync('tests/'+name+'.luau','utf8')
   await vm.loadstring(bundle+'local freshProfile='+(!hud)+'\n'+host+'\n'+test,name,true)()
   log(name,'passed')

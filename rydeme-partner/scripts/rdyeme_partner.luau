@@ -51,13 +51,13 @@ local function on_mission(): boolean
     return ok and on == true
 end
 
-local function refusal(): string?
+local function refusal(preview:boolean?): string?
     local hold=Career.status()
     if hold then return hold end
-    if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
+    if on_mission() then return if preview then "Mission in progress" else Text.get(Text.UNAVAILABLE_NOW) end
     local ped = H.player_ped()
     local clear=Career.canSignIn(ped)
-    if clear==nil then return Text.get(Text.UNAVAILABLE_NOW) end
+    if clear==nil then return if preview then "Wanted status unavailable" else Text.get(Text.UNAVAILABLE_NOW) end
     if not clear then return "Lose your wanted level" end
     -- Developer presets need an eligible cab at sign-in.
     if not Profiles.dev() then return nil end
@@ -65,7 +65,7 @@ local function refusal(): string?
     if veh == nil or not Ride.at_wheel() then
         return Text.get(Text.DRIVER_SEAT)
     end
-    return Tiers.check(veh).reason
+    return Tiers.check(veh,preview).reason
 end
 
 -- Always allow inspection. Only the shift button starts work.
@@ -234,6 +234,8 @@ App.init({
     ready = function(): boolean
         return ready
     end,
+    restriction = function() return refusal(true) end,
+    pending = function() return ready and start_at==nil and not Ride.on_shift() end,
     toggle = toggle_ready,
     closed = phone_closed,
 })

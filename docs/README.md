@@ -1,6 +1,6 @@
 # RydeME Partner documentation
 
-Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). [Developer tools and wanted-level testing](testing/0.5.5-dev11.md) use dev.11. The source baseline is `testing/v0.5.5-dev.10`; the former `testing/v0.5.5-dev.5` branch is retired. `main` remains stable. Check the actual development ref and runtime version before using any build-specific evidence.
+Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). [Developer Home](testing/0.5.5-dev12.md) builds on [dev.11 tools and wanted-level testing](testing/0.5.5-dev11.md). The former `testing/v0.5.5-dev.5` branch is retired. `main` remains stable. Check the actual development ref and runtime version before using any build-specific evidence.
 
 ## Document responsibilities
 
