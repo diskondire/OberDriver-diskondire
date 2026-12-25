@@ -12,6 +12,7 @@ local M = {}
 
 type Point = { x: number, y: number, z: number }
 export type Settling = { pickup: Pick.Place, spot: Point?, spotReached: boolean?, spotWalk: { Point }?, spot_cand: Point?, spot_ask: number?, spot_said: boolean?,
+    deferSurvey: boolean?, surveyWalk: Nav.Walk?,
     spot_cleared: string?, spotOwner: string?, door_cand: Point?, door_ask: number?, door_done: boolean?, door_cleared: string?,
     door_at: Point?, variant: string?, timer: number }
 
@@ -76,7 +77,7 @@ function M.settle(j: Settling, d: number, companion: boolean?): string
     local owner = if companion then (j.spotOwner or "pickup companion") else "pickup spot"
     local kerb: Point = { x = p.x, y = p.y, z = p.z }
     if j.spot == nil then
-        if j.spot_ask == nil then
+        if j.spot_ask == nil and not j.surveyWalk then
             if j.spot_cand == nil then
                 local last = d <= SPOT_LAST
                 local cand = p.wait or Pick.fare_spot(p, last)
@@ -98,11 +99,20 @@ function M.settle(j: Settling, d: number, companion: boolean?): string
             j.spot_ask = Nav.ask(kerb, j.spot_cand :: Point)
             return "busy"
         end
-        local state, walk = Nav.read(j.spot_ask :: number)
-        if state == "pending" then
-            return "busy"
+        local state, walk = "found", j.surveyWalk
+        if walk then
+            j.surveyWalk = nil
+        else
+            state, walk = Nav.read(j.spot_ask :: number)
+            if state == "pending" then return "busy" end
+            j.spot_ask = nil
+            -- Wider searches can cross more prop samples. Finish the query
+            -- now and survey on the next step. No native slot stays held.
+            if companion and j.deferSurvey and state == "found" and walk then
+                j.surveyWalk = walk
+                return "busy"
+            end
         end
-        j.spot_ask = nil
         local cand = j.spot_cand :: Point
         if j.spot_cleared == "blocked" and (state ~= "found" or walk == nil) then
             log("walk from the kerb: closed by the objects in the way, their blocks removed")

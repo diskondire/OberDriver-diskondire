@@ -242,6 +242,19 @@ local function warmGroup(j,lead)
     end
 end
 
+local function failureStage(r)
+    if r.stage=="model" or r.stage=="request" then return "model preparation" end
+    if r.stage=="create" then return "creation" end
+    if r.stage=="find" then return if r.ped then "arrival or outfit application" else "arrival unconfirmed" end
+    if r.ped then return "outfit verification" end
+    return "outfit preparation"
+end
+
+function Pilot.failureStage(j)
+    local r=requests[j]
+    return if r then failureStage(r) else nil
+end
+
 local function warmTick()
     if not batch then return end
     local t=vise.time.clock()
@@ -254,11 +267,11 @@ local function warmTick()
         batch.cursor=5-i
         local r=batch.slots[i]
         if not r then continue end
-        if t>=r.deadline then W.event(r,"preparation expired") dropBatch() return end
+        if t>=r.deadline then W.event(r,if r.stage=="create" then "preparation expired / unused prepared look" else "preparation expired / "..failureStage(r)) dropBatch() return end
         if r.stage=="create" then continue end
         local ok,err=pcall(W.advance,r)
         if not ok then
-            W.event(r,"preparation stopped: "..tostring(err))
+            W.event(r,"preparation stopped: "..failureStage(r).." / "..tostring(err))
             dropBatch()
         elseif r.stage=="create" then
             r.deadline=r.started+(r.suspended or 0)+20
@@ -375,6 +388,9 @@ function Pilot.cancel(j)
         end
         return
     end
+    if j.ordinal then
+        j.acquisitionFailure=if j.placementFailure then "position invalidated" else failureStage(r)
+    end
     requests[j]=nil
     if j.ticket==r.ticket then j.phase,j.timer="pickup",0 end
     blocked[r.look.model]=true
@@ -406,10 +422,23 @@ function Pilot.poll(j)
             interruption=distanceInterruption(j,r)
             assert(interruption~=nil,"cab position unavailable")
             if interruption then return nil end
+            if j.checkPlacement then
+                local valid,reason=pcall(j.checkPlacement,r.point)
+                if not valid or reason then
+                    j.placementFailure=if valid then reason else "placement check unavailable"
+                    interruption="placement changed / "..j.placementFailure
+                    return nil
+                end
+            end
         end
         advanced=true
         local result=W.advance(r)
-        if r.queued and not r.groupQueuedAt and j.info.kind=="Group" then r.groupQueuedAt=U.clock end
+        if r.queued and not r.groupQueuedAt and j.info.kind=="Group" then
+            r.groupQueuedAt=U.clock
+            -- A slow preparation can outlast the retry delay. Even a rider
+            -- rejected after submission must respect the physical queue gap.
+            if j.ordinal then j.createAt=math.max(j.createAt or 0,U.clock+Config.groups.spawnGap) end
+        end
         return result
     end)
     local fallback=if pickPurpose then " context retry" else " donor fallback"
@@ -419,7 +448,7 @@ function Pilot.poll(j)
         return true,nil,true
     elseif not ok then
         if advanced then reject(r,r.stage.." / "..tostring(ped)) end
-        W.event(r,r.stage.." failed,"..fallback..": "..tostring(ped))
+        W.event(r,r.stage.." failed,"..fallback..": "..failureStage(r).." / "..tostring(ped))
         Pilot.cancel(j)
         return true,nil,true
     elseif ped then
@@ -688,7 +717,7 @@ function Pilot.tick()
             else
                 r.isolated=r.queued and r.stage=="find" and r.late and not r.ambiguous
                     and not r.incomplete and (r.emptyScans or 0)>=3
-                reject(r,"timeout "..r.stage)
+                reject(r,"timeout "..r.stage.." / "..failureStage(r))
             end
             Pilot.cancel(j)
         end

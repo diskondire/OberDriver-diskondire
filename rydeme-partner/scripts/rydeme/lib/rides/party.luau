@@ -283,22 +283,29 @@ local function beginParty(j)
     return p
 end
 
--- Rider 2 has priority. If its reservation moves, discard the speculative
--- opposite-side walk before another candidate can claim the same ground.
+-- Keep searching during recovery. While rider 2 has no new destination,
+-- protect the lead's waiting point as its possible final fallback.
 local function previewThird(j,p,at,ready)
-    local anchor=p.spot or p.aim or p.seed
+    local recovering=p.stage>2
+    local anchor=p.spot or (if recovering then j.spot else p.aim or p.seed)
     local third=p.previewThird
-    if third and (not anchor or (third.siblingSpot~=anchor and U.distance(third.siblingSpot,anchor)>0.05)) then
+    -- Only horizontal separation affects the sibling reservation. A ground
+    -- height correction on the same XY must not discard a completed walk.
+    if third and (not anchor or U.distance(third.siblingSpot,anchor)>0.05) then
         discardPreview(p)
         third=nil
     end
-    if not anchor or p.stage>2 then return end
+    if not anchor then return end
     if not third then
         third=companion(j,3)
+        third.recovery=recovering
         p.previewThird=third
     end
     third.siblingSpot=anchor
-    Spawn.preview(j,third,at,ready and (p.spot~=nil or (p.plan and p.plan.spot_ask~=nil)))
+    -- Only use spare navigation slots. Active rider 2 has first refusal.
+    local available=p.spot or (p.plan and p.plan.spot_ask~=nil)
+        or (recovering and (not p.aim or p.query~=nil))
+    Spawn.preview(j,third,at,ready and available)
 end
 
 -- The lead's candidate can move when its walk resolves. Until then, only
@@ -326,11 +333,12 @@ local function acquire(j,p,at,parked,dt,make,find)
         r.waited+=dt
         if r.waited>=SPAWN_WAIT-1e-6 then r.waited=SPAWN_WAIT end
     end
+    local surveying=Spawn.surveying(r)
     Spawn.tick(j,r,dt,make,find,at,parked)
     if r==p and j.info and j.info.pax==3 then
         if p.failed or p.started then discardPreview(p) return end
         if not p.fare then
-            previewThird(j,p,at,true)
+            if not surveying then previewThird(j,p,at,true) end
             return
         end
         if #order(j)<3 then
@@ -339,6 +347,7 @@ local function acquire(j,p,at,parked,dt,make,find)
             return
         end
         local third=p.previewThird or companion(j,3)
+        if not p.previewThird then third.recovery=p.stage>2 end
         p.previewThird=nil
         activate(j,third,p)
         third.sibling,third.siblingSpot,third.otherModel=p.fare,p.spot,p.model
@@ -368,6 +377,10 @@ function Party.finish(j)
         if i==2 then j.first,j.firstSeat=r.fare,r.confirmed else j.third=r.fare end
         U.call("PED::SET_PED_CAN_RAGDOLL","h,b->",r.fare,false)
         r.fare=nil
+    end
+    if j.info.pax and #seated<j.info.pax then
+        U.log(string.format("group #%d partial pickup / %d of %d confirmed, original fare kept / %s",
+            j.ticket.id,#seated,j.info.pax,p.issue or p.failed or "boarding incomplete"))
     end
     return #seated
 end

@@ -15,15 +15,25 @@ local SIDE_GAP, SNAP, CLEARANCE = 1.5, 0.35, 1.25
 local RANGE, MAX_OBJECTS = 7, 12
 local LABEL={"pavement A","pavement B","lead path","activity point","environmental object","original waiting point"}
 local ORIGINAL=#LABEL
+-- Alternate positions cost a walk each. Try new ground first if rider 2
+-- has already exhausted both sides. No extra work on two-rider pickups.
+local standard={"side","wide","diagonal","outer"}
+local recovery={"diagonal","wide","outer","side"}
+local function pattern(p)
+    return (if p.recovery then recovery else standard)[p.band or 1]
+end
 -- Standing actions only, from rydeme/passengers/scenarios POSTURES[1]. We read the point,
 -- never start the scenario or recruit a pedestrian who might be using it.
 local STAND={0xA98783F1,0xC6315488,0x219B88D6,0x53C5566F,0x68AA60CB,0xF65E45FB,0xA399EA23}
 
 local function log(j,p,msg)
-    U.log(string.format("group #%d rider %d %s: %s",j.ticket.id,p.ordinal or 2,LABEL[p.stage]..(if p.wide then " wide" else ""),msg))
+    local name=LABEL[p.stage]
+    if p.stage<=2 and pattern(p)~="side" then name..=" "..pattern(p) end
+    U.log(string.format("group #%d rider %d %s: %s",j.ticket.id,p.ordinal or 2,name,msg))
 end
 
 function Spawn.close(p)
+    p.checkPlacement=nil
     Pilot.cancel(p)
     if p.plan then
         if p.plan.spot_ask~=nil then Nav.drop(p.plan.spot_ask) end
@@ -35,22 +45,53 @@ function Spawn.close(p)
 end
 
 local function single(j,p,reason)
+    local stage=Pilot.failureStage(p) or p.acquisitionFailure or (if p.before or p.spawnQueuedAt then "arrival unconfirmed"
+        elseif p.requests==0 then "no safe position" else "creation unavailable")
     Spawn.close(p)
     if p.ordinal==3 then reason=reason:gsub("Rider 2","Rider 3"):gsub("second","third") end
     p.failed=reason
+    U.log(string.format("group #%d rider %d acquisition stopped / %s, attempts=%d",
+        j.ticket.id,p.ordinal or 2,stage,p.requests))
     U.log(string.format("group #%d rider %d unavailable after %.1fs stopped: %s",j.ticket.id,p.ordinal or 2,p.waited,reason))
+end
+
+-- A short, ticket-local history covers both companions. A fresh position
+-- or a later visit after a car moves can still qualify. Never cache success.
+local function recent(j,q)
+    if not j.party or not j.party.refused then return false end
+    for _,item in j.party.refused do
+        if U.clock<item.untilAt and U.distance(q,item.q)<SNAP
+            and math.abs(q.z-item.q.z)<0.5 then return true end
+    end
+    return false
+end
+
+-- Extra walks use the approach or one short walk budget in recovery. Leave
+-- the rest of a parked search to the original path and point fallbacks.
+local function canExtend(j,p)
+    return p.waited<1.25 and U.distance(j.spot,j.pickup)>=0.5
 end
 
 local function reject(j,p,why)
     log(j,p,"rejected / "..why)
+    if j.party and j.info and j.info.pax==3 and p.aim and not recent(j,p.aim)
+        and p.requests==0 and p.stage<ORIGINAL then
+        local list=j.party.refused or {}
+        if #list==8 then table.remove(list,1) end
+        table.insert(list,{q=p.aim,untilAt=U.clock+1.1})
+        j.party.refused=list
+    end
     Spawn.close(p)
     p.aim,p.spot,p.index,p.method=nil,nil,nil,nil
-    if p.requests>=2 or p.stage==#LABEL then
+    if p.requests>=2 or p.stage==ORIGINAL then
         single(j,p,if p.requests>0 then "Rider 2 unavailable" else "No safe second spot")
-    elseif p.ordinal==3 and p.stage==2 and not p.wide and p.requests==0 then
-        -- One extra pair, in separate ticks. Never extend the stopped deadline,
-        -- queue overlapping requests or disturb the normal two-rider path.
-        p.stage,p.wide=1,true
+    elseif p.ordinal==3 and p.stage==2 and p.requests==0
+        and (p.band or 1)<#standard and ((p.band or 1)==1 or canExtend(j,p)) then
+        p.band=(p.band or 1)+1
+        p.stage,p.wide=1,pattern(p)=="wide"
+    elseif p.ordinal==3 and p.stage==3 and p.requests==0 and (p.pathStep or 1)<3
+        and j.spotReached and j.spotWalk and why~="lead path too short or near kerb" then
+        p.pathStep=(p.pathStep or 1)+1
     else
         p.stage+=1
     end
@@ -179,6 +220,11 @@ local function propPoint(a,ent)
     return q,{ent=ent,center=center,cx=cx,cy=cy,z=s[3],model=model}
 end
 
+-- Do not overlap object enumeration and a speculative path survey.
+function Spawn.surveying(p)
+    return p.stage==5 and not p.objects and not p.spot and U.clock>=p.nextAt
+end
+
 local function environment(j,p)
     if not p.objects then
         p.objects=Doors.objects(j.spot,RANGE,MAX_OBJECTS) or {}
@@ -228,15 +274,20 @@ local function pavementAim(j,p)
         -- Prefer the side opposite the actual sibling, even if rider 2 used B.
         local b=p.siblingSpot
         if not b or (b.x-a.x)*tx+(b.y-a.y)*ty>=0 then side=-side end
-        if p.wide then side*=2.2 end
+        if pattern(p)=="wide" then side*=2.2
+        elseif pattern(p)=="outer" then side*=3.2 end
     end
     local aim={x=a.x+tx*side,y=a.y+ty*side,z=a.z,name=b.name,front=b.front}
+    if pattern(p)=="diagonal" and d>=0.5 then
+        aim.x+=(a.x-b.x)/d*SIDE_GAP
+        aim.y+=(a.y-b.y)/d*SIDE_GAP
+    end
     -- The pickup's precomputed wait point belongs to rider 1. Give
     -- the pavement / entrance search a new origin and no fixed wait.
     -- Do not spend a walk query on a point already reserved by rider 2.
     if p.siblingSpot and U.distance(aim,p.siblingSpot)<CLEARANCE then return nil end
     local q=Pick.fare_spot(aim,false)
-    if not q or not nearby(a,q) or U.distance(q,aim)>(if p.wide then SNAP else 2) or
+    if not q or not nearby(a,q) or U.distance(q,aim)>(if pattern(p)~="side" then SNAP else 2) or
         ((q.x-a.x)*tx+(q.y-a.y)*ty)*side<=0 then
         -- A snap back to the lead is common. Request a walk to the aim
         -- itself. Only the verified walk endpoint can become a spawn.
@@ -248,13 +299,14 @@ end
 
 -- Reuse a short section of the actual walk, including its bends and Z.
 -- Never extrapolate past its endpoints or reuse an unverified wait.
-local function alongWalk(j)
+local function alongWalk(j,p)
     local points=j.spotWalk
     if not j.spotReached or not points or #points<2 or U.distance(points[#points],j.spot)>0.1 then
         return nil,"no verified lead path"
     end
-    local left=SIDE_GAP
-    for i=#points,2,-1 do
+    local left=SIDE_GAP*(p.pathStep or 1)
+    local first=if p.pathStep then math.max(2,#points-31) else 2
+    for i=#points,first,-1 do
         local a,b=points[i],points[i-1]
         local d=U.distance(a,b)
         if d>=left then
@@ -277,7 +329,7 @@ function Spawn.noSeat(j,p)
 end
 
 local function candidate(j,p)
-    if p.stage==3 then return alongWalk(j) end
+    if p.stage==3 then return alongWalk(j,p) end
     if p.stage==4 then return activity(j,p) end
     if p.stage==5 then return environment(j,p) end
     if not j.spotReached or j.spawn_at then return nil,"no verified original spawn" end
@@ -298,7 +350,8 @@ local function separateWalk(j,p,at)
         p.aim=p.seed or pavementAim(j,p)
         p.seed=nil
         if not p.aim then return nil,"reserved by rider 2" end
-        p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0,
+        if recent(j,p.aim) then return nil,"recently rejected" end
+        p.plan={pickup=j.pickup,spot_cand=p.aim,timer=0,deferSurvey=j.info and j.info.pax==3,
             spotOwner=if p.ordinal==3 then "pickup companion 3" else "pickup companion"}
         p.untilAt=U.clock+1.35
         p.method="pavement walk"
@@ -319,6 +372,7 @@ local function separateWalk(j,p,at)
     if not q or not nearby(j.spot,q) then return nil,"walk ends outside separation limits" end
     if p.siblingSpot and U.distance(q,p.siblingSpot)<CLEARANCE then return nil,"reserved by rider 2" end
     p.aim=q
+    if recent(j,q) then return nil,"recently rejected" end
     return ground(j,p,q)
 end
 
@@ -328,6 +382,10 @@ local function search(j,p,at)
         local aim,why=candidate(j,p)
         if not aim then return nil,why end
         p.aim=aim
+        if p.stage~=ORIGINAL and recent(j,aim) then return nil,"recently rejected" end
+        if p.siblingSpot and U.distance(aim,p.siblingSpot)<CLEARANCE then
+            return nil,"reserved by rider 2"
+        end
         if p.stage==3 or p.stage==ORIGINAL then
             p.method="previous walk"
             return ground(j,p,aim)
@@ -365,13 +423,27 @@ end
 -- Only preview the walk and ground. Final prop, traffic and pedestrian
 -- checks stay with the active rider, as do creation and the stopped timer.
 function Spawn.preview(j,p,at,allowPath)
-    if p.spot or p.failed or p.stage>2 or U.clock<p.nextAt or U.distance(at,j.pickup)>approach then return end
+    local lastStage=if p.ordinal==3 then 3 else 2
+    if p.spot or p.failed or p.stage>lastStage or U.clock<p.nextAt or U.distance(at,j.pickup)>approach then return end
     p.nextAt=U.clock+0.05
     if not allowPath then
-        if not p.seed and not p.plan then p.seed=pavementAim(j,p) end
+        if p.stage<=2 and not p.seed and not p.plan then p.seed=pavementAim(j,p) end
         return
     end
     planStep(j,p,at,true)
+end
+
+-- The Developer provider can spend several ticks preparing the outfit
+-- after make(). Recheck the exact point before it submits the native call.
+local function verifyPoint(j,p,q)
+    if p.waited>=Spawn.wait then return "placement deadline" end
+    if q~=p.spot or not p.aim then return "reservation changed" end
+    local live,why=ground(j,p,q)
+    if not live then return why end
+    if math.abs(live.z-q.z)>0.1 then return "ground changed" end
+    if not U.exists(j.fare) or (p.sibling and not U.exists(p.sibling)) then return "rider lost" end
+    if Clear.stands_on(q) then return "prop" end
+    return stillValid(p) or occupied(j,p,q)
 end
 
 function Spawn.tick(j,p,dt,make,find,at,parked)
@@ -386,6 +458,10 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         if p.fare then
             log(j,p,"spawn confirmed")
             Spawn.close(p)
+        elseif p.placementFailure then
+            local why=p.placementFailure
+            p.placementFailure=nil
+            if expired then single(j,p,"Rider 2 spawn timeout") else reject(j,p,why) end
         elseif fallback and not expired and p.requests<2 then
             -- Revalidate this spot before a donor retry, within the same deadline.
             p.cleared=false
@@ -396,13 +472,16 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         return
     end
     if expired then
-        single(j,p,if p.stage==ORIGINAL and p.requests==0 then "No safe second spot" else "Rider 2 spawn timeout")
+        single(j,p,if p.requests==0 then "No safe second spot" else "Rider 2 spawn timeout")
         return
     end
     if U.clock<p.nextAt or (p.started and not parked) then return end
     if not p.aim and U.distance(at,j.pickup)>approach then p.nextAt=U.clock+0.2 return end
     p.nextAt=U.clock+0.05
     if not p.spot then
+        if p.stage<=2 and (p.band or 1)>2 and not p.plan and not canExtend(j,p) then
+            p.stage,p.seed=3,nil
+        end
         planStep(j,p,at)
         return
     end
@@ -422,9 +501,10 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         end
         return
     end
-    -- Keep the loose-prop scan separate from both the walking query and
-    -- VISE creation. Run it just before the creation gap ends.
-    if not p.cleared then
+    -- A trio may be using an early reservation. Check the full point at
+    -- handoff, separate from walk planning. Keep the original pair cadence.
+    local trio=j.info and j.info.pax==3
+    if not trio and not p.cleared then
         if U.clock+0.1<p.createAt then return end
         if U.clock-p.checkedAt>0.3 then
             local spot,reason=ground(j,p,p.spot)
@@ -437,7 +517,7 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         return
     end
     if U.clock<p.createAt then return end
-    local why=stillValid(p) or occupied(j,p,p.spot)
+    local why=if trio then verifyPoint(j,p,p.spot) else stillValid(p) or occupied(j,p,p.spot)
     if why then
         if p.stage==ORIGINAL then
             log(j,p,"blocked / "..why)
@@ -450,9 +530,14 @@ function Spawn.tick(j,p,dt,make,find,at,parked)
         return
     end
     log(j,p,string.format("accepted (%s) at %.1f %.1f %.1f",p.method,p.spot.x,p.spot.y,p.spot.z))
+    p.acquisitionFailure=nil
     p.requests+=1
     p.createAt=U.clock+2
-    if not make(p) then reject(j,p,"creation refused") end
+    if not make(p) then
+        reject(j,p,"creation refused")
+    elseif p.phase=="find" then
+        p.checkPlacement=function(q) return verifyPoint(j,p,q) end
+    end
 end
 
 return Spawn

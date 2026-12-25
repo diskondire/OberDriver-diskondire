@@ -232,6 +232,63 @@ for i=1,3 do advance() pilot.poll(j) end
 pilot.cancel(j)
 check(not pilot.poll(j),"stale callback ignored")
 clean()
+-- Session 49. A valid reservation can change while a companion outfit
+-- streams. Revalidate in the actual Pilot.poll submission path.
+do
+    pilot=loaders["rydeme/passengers/pilot"]()
+    loaded["rydeme/passengers/pilot"]=pilot
+    local spawn=loaders["rydeme/passengers/spawn"]()
+    loaded["rydeme/passengers/pilot"]=integrated
+    local peds=loaded["rydeme/passengers/peds"]
+    local scan=peds.scan
+    local host=vise.native.call
+    local submitted
+    vise.native.call=function(name,...)
+        if name=="VISE::_CREATE_PED" then submitted=U.clock end
+        return host(name,...)
+    end
+    for _,case in {"car","deadline","apply"} do
+        local lead=job()
+        lead.fare,lead.info="A",{purpose="Business",kind="Group",pax=3}
+        local point={x=pickup.x+3,y=0,z=0}
+        local r={ticket=lead.ticket,info=lead.info,cab=cab,pickup=pickup,spot=point,aim=point,
+            phase="pickup",timer=0,tries=0,ordinal=3,stage=1,requests=0,waited=0,nextAt=0,
+            createAt=U.clock,method="pavement walk",before={}}
+        local createdBefore=created
+        local function find(member)
+            local handled,ped,fallback=pilot.poll(member)
+            check(handled and not ped,"no unsafe handoff")
+            return fallback
+        end
+        spawn.tick(lead,r,.03,start,find,pickup,true)
+        check(r.phase=="find" and r.checkPlacement,"guard installed even after prior donor scan")
+        local retryAt=r.createAt
+        peds.scan=function(_,_,_,_,kind)
+            return {size=if case=="car" and kind==2 then 1 else 0}
+        end
+        submitted=nil
+        mode=if case=="apply" then "apply" else nil
+        for _=1,60 do
+            if case=="deadline" and pilot.failureStage(r)=="creation" then r.waited=5 end
+            advance(.15)
+            spawn.tick(lead,r,.15,start,find,pickup,true)
+            if r.phase~="find" then break end
+        end
+        if case=="apply" then
+            check(submitted and created==createdBefore+1 and r.createAt>=submitted+1.5
+                and r.createAt>retryAt,"actual submission bounds failed verification retry")
+        else
+            check(not submitted and created==createdBefore and r.acquisitionFailure=="position invalidated",
+                "no creation after "..case)
+        end
+        spawn.close(r)
+        peds.scan=scan
+        mode=nil
+        clean()
+    end
+    vise.native.call=host
+    pilot=integrated
+end
 -- Exercise fallback through the actual passenger manager, including the original donor dress.
 -- Isolate the injected rejection so it cannot consume one of the Pool test's two riders.
 do

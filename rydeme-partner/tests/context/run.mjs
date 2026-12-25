@@ -27,13 +27,13 @@ local experiment = true
     }
     console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','lost_close','prompt_retry','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio','chains','stops','immersion','vehicle_names','conversation']
-    tests.push('wardrobe')
+    tests.push('wardrobe','placement49')
     const verified = new Set()
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['chains','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
-      const pair=['group','party','boarding','spawn','trio','stops','wardrobe'].includes(test)
+      const pair=['group','party','boarding','spawn','trio','stops','wardrobe','placement49'].includes(test)
       if(test==='wardrobe') {
         const stage = process.env.RYDE_EXPANSION
         const local = process.env.RYDE_CITY_SIX === '1'
