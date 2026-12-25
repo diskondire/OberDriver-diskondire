@@ -19,6 +19,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 ## Active handoffs
 
+- [v0.5.6 Perks & Rewards and Developer preservation](ai/0.5.6-perks-integration.md) — architecture accepted, membership rules and UI design pending
 - [dev.10 closed optimization audit and remaining evidence limits](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
 - [Local development and testing](ai/local-codex-handoff.md)
 - [UI/UX and approved HTML-to-native workflow](ai/ui-ux-agent-handoff.md#html-to-native-workflow)

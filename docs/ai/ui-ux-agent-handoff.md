@@ -2,6 +2,10 @@
 
 Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specification](master-specification.md). This handoff defines the standing workflow for all Codex agents implementing approved UI.
 
+## v0.5.6 planning
+
+Use the [accepted Perks & Rewards integration handoff](0.5.6-perks-integration.md) for Career and Developer planning. Keep Preview Benefits in a separate read-only submenu reached from the Driver tab. The owner has approved the architecture only. Membership rules, UI design and implementation remain pending.
+
 ## Responsibilities
 
 - Use the latest approved HTML, styles, assets and interactions for the affected screens. The [v0.4 reference](../ui-preview/v0.4/README.md) and [original approval record](../history/v0.4-ui-approval.md) remain useful for unchanged areas and provenance. Preserve branding, stable identifiers and gameplay rules unless the owner changes them.
