@@ -21,7 +21,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 - [dev.10 closed optimization audit and remaining evidence limits](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
 - [Local development and testing](ai/local-codex-handoff.md)
-- [UI/UX](ai/ui-ux-agent-handoff.md)
+- [UI/UX and approved HTML-to-native workflow](ai/ui-ux-agent-handoff.md#html-to-native-workflow)
 - [VISE compatibility](ai/vise-compatibility-handoff.md)
 - [Trello](ai/trello-agent-handoff.md)
 

@@ -23,7 +23,7 @@ This is the shared entry point for all agents. It defines working responsibiliti
 
 ## Authority and ownership
 
-The latest explicit owner decision takes precedence. Record approved changes in the master specification; do not duplicate product requirements here. Preserve current behaviour unless the owner authorizes a change. Trello tracks work but does not independently redefine scope. Approved visual references establish presentation, not gameplay rules.
+The latest explicit owner decision takes precedence. Record approved changes in the master specification; do not duplicate product requirements here. Preserve current behaviour unless the owner authorizes a change. Trello tracks work but does not independently redefine scope. Approved HTML previews define presentation and interaction for the affected UI. The Master Specification and current owner decisions govern gameplay.
 
 | Role | Responsibility |
 |---|---|
@@ -35,6 +35,12 @@ The latest explicit owner decision takes precedence. Record approved changes in 
 | Trello | Individual feature cards, acceptance checklists and execution status |
 
 Assign one active implementation owner per affected file or tightly coupled change. Check actual working branches before editing; do not reset or overwrite unrelated work. Record the exact branch, commit and runtime version, rather than inferring the build from the branch name. Use a separate branch for isolated experiments. Generate distribution packages only for release builds by default. The approved stable ZIP includes both the Python installer and manual files. No new release, tag or gameplay scope is authorized by this document.
+
+## Approved HTML previews
+
+For every future Codex agent implementing an approved HTML preview, follow the [HTML-to-native workflow](ui-ux-agent-handoff.md#html-to-native-workflow). This standing instruction applies to phone screens, HUD elements and notifications after Phase 4. Record the approved revision and use it as the visual and interaction reference. Implement the approved behavior in the existing Luau renderer and input paths.
+
+Development owns element classification, sprite reuse, artwork conversion, mask generation, atlas and lookup regeneration, verification and safe delivery. Never assign these production steps to the owner. Preserve live text, localization, fallback rendering and the existing memory and sprite limits. Require independent review of the visual, functional and performance evidence before integration. Follow the standard testing, backup and deployment workflow below within the requested scope. A preview supplied for review or documentation alone does not authorize implementation.
 
 ## Default development and release workflow
 
