@@ -268,6 +268,12 @@ do
     check(lines["Waiting for rider 2, 5s left"] and lines["Waiting for rider 2, 1s left"],"visible countdown")
     loaded["rydeme/passengers/peds"].of_model=ofModel
     singleReceipt(j)
+    -- The synthetic world has just one donor model. A late creation must
+    -- remain quarantined until the next independent world starts.
+    local pilot=require("rydeme/passengers/pilot")
+    check(pilot.blocked("human"),"M6 timeout quarantine")
+    pilot.reset(nil)
+    check(not pilot.blocked("human"),"world change retires quarantine")
 end
 -- Run each fallback through the real request, discovery, boarding, trip,
 -- settlement, duplicate rejection and release handlers, including a moving

@@ -255,6 +255,14 @@ function Pilot.blocked(model)
     return next(draining)~=nil or blocked[model]==true
 end
 
+-- Ordinary creation also returns no token. Do not let a subsequent provider
+-- claim an ambiguous or late arrival of this model in the same world.
+function Pilot.quarantine(model)
+    if not model or blocked[model] then return end
+    blocked[model]=true
+    U.log("Ordinary passenger arrival unresolved / model quarantined until load")
+end
+
 local function drain(r)
     local clean=W.release(r)
     local ok,done=pcall(W.discard,r)
@@ -282,7 +290,13 @@ end
 function Pilot.cancel(j)
     local r=requests[j]
     if batch and batch.ticket==j.ticket and (r or not j.ordinal) then dropBatch() end
-    if not r then return end
+    if not r then
+        if j.phase=="find" and j.before and j.spawnQueuedAt then
+            Pilot.quarantine(j.model)
+            j.before,j.phase=nil,"pickup"
+        end
+        return
+    end
     requests[j]=nil
     if j.ticket==r.ticket then j.phase,j.timer="pickup",0 end
     blocked[r.look.model]=true

@@ -61,6 +61,13 @@ function M.get(exclude: string?, other: string?, info:any?): (string?,number)
     return best,rank
 end
 
+function M.holds(ped: string): boolean
+    for _, h in held do
+        if h.ped==ped then return true end
+    end
+    return false
+end
+
 function M.release(ped: string?)
     for i=#held,1,-1 do
         if not ped or held[i].ped==ped then

@@ -37,9 +37,24 @@ local SEAT_LEFT, SEAT_RIGHT = { 1, 2, 0 }, { 2, 1, 0 }
 local PCF_DISABLE_PANIC_IN_VEHICLE = 69
 local PCF_DONT_CLOSE_VEHICLE_DOOR = 546
 
--- A spawned ped is invisible and unclothed until it takes the outfit of a ped of its model.
-local function dress(fare: string, model: string?, source: string?, near: Point): boolean
-    local src = source
+local function candidate(j: Job, ped: string, born: Point): boolean
+    return ped~=j.source and ped~=j.first and ped~=j.third and ped~=j.sibling and not Donor.holds(ped)
+        and Peds.ours(ped,j.model :: string,born)
+end
+
+-- nil means ownership became uncertain, so even failed dressing cannot authorize deletion.
+local function apply(j: Job, fare: string, born: Point, coll: number): boolean?
+    if not candidate(j,fare,born) then return nil end
+    local ok, done = call("MISC::_FORCE_APPLY_OUTFIT_AND_OVERRIDES_FROM_COLLECTION_TO_PED",
+        "u32,u64,h,u64,u64,u32->b", coll, 0, fare, 0, 0, 0)
+    if ok and done==true then return true end
+    if not candidate(j,fare,born) then return nil end
+    local fallback, applied = call("MISC::_FORCE_APPLY_OUTFIT_FROM_COLLECTION_TO_PED", "u32,u64,h,u32->b", coll, 0, fare, 0)
+    return fallback and applied==true
+end
+
+local function dress(j: Job, fare: string, born: Point, near: Point): boolean?
+    local src,model = j.source,j.model
     if src == nil or not exists(src) or model_of(src) ~= model then
         src = nil
         for _, p in Peds.walkers(near.x, near.y, near.z, M.SPAWN_RANGE) do
@@ -54,7 +69,7 @@ local function dress(fare: string, model: string?, source: string?, near: Point)
         return false
     end
     local okr, coll = call("MISC::_REQUEST_OUTFIT_COLLECTION", "->u32")
-    if not okr or bit32.band(coll :: number, 0xFFFF) == 0xFFFF then
+    if not okr or type(coll)~="number" or bit32.band(coll :: number, 0xFFFF) == 0xFFFF then
         log("no outfit collection")
         return false
     end
@@ -62,19 +77,8 @@ local function dress(fare: string, model: string?, source: string?, near: Point)
     if not okc or not copied then
         okc, copied = call("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,u32->b", src, coll)
     end
-    local applied = false
-    if okc and copied then
-        local oka, a = call("MISC::_FORCE_APPLY_OUTFIT_AND_OVERRIDES_FROM_COLLECTION_TO_PED",
-            "u32,u64,h,u64,u64,u32->b", coll, 0, fare, 0, 0, 0)
-        applied = oka and a == true
-        if not applied then
-            local okb, b = call("MISC::_FORCE_APPLY_OUTFIT_FROM_COLLECTION_TO_PED", "u32,u64,h,u32->b", coll, 0, fare, 0)
-            applied = okb and b == true
-        end
-    end
+    local applied = if okc and copied then apply(j,fare,born,coll) else false
     call("MISC::_RELEASE_OUTFIT_COLLECTION", "u32->", coll)
-    call("ENTITY::RESET_ENTITY_ALPHA", "h->", fare)
-    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", fare, true)
     log(string.format("outfit copied=%s applied=%s", tostring(copied), tostring(applied)))
     return applied
 end
@@ -191,7 +195,9 @@ function M.make_fare(j: Job): boolean
         j.source = source
         local born = prepare_spawn(j)
         local before: { [string]: boolean } = {}
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, model) do
+        local initial=Peds.of_model(born.x,born.y,born.z,8,model)
+        if not initial then return false end
+        for _, p in initial do
             before[p] = true
         end
         j.before = before
@@ -216,6 +222,7 @@ function M.make_fare(j: Job): boolean
                 j.tries))
             return true
         end
+        if not okc or queued~=0 then Pilot.quarantine(model) end
         log("spawn refused, model " .. model)
     end
     if not j.nobody_said then
@@ -225,6 +232,11 @@ function M.make_fare(j: Job): boolean
     end
     j.tries = 0
     return false
+end
+
+local function unresolved(j: Job)
+    Pilot.quarantine(j.model)
+    j.before,j.phase,j.timer=nil,"pickup",-M.RETRY_EVERY
 end
 
 function M.find_spawn(j: Job): boolean?
@@ -245,37 +257,41 @@ function M.find_spawn(j: Job): boolean?
         local spot = j.spot :: Point
         local born = j.spawn_at or spot
         local ped_found: string? = nil
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, j.model :: string) do
-            if p~=j.first and p~=j.sibling and not (j.before :: { [string]: boolean })[p] and Peds.ours(p) then
-                ped_found = p
-                break
-            end
+        if j.timer>FIND_LIMIT then unresolved(j) return nil end
+        local arrivals=Peds.of_model(born.x,born.y,born.z,8,j.model :: string)
+        if not arrivals then unresolved(j) return nil end
+        for _, p in arrivals do
+            if (j.before :: { [string]: boolean })[p] then continue end
+            if ped_found then unresolved(j) return nil end
+            ped_found=p
         end
         if ped_found ~= nil then
+            if not candidate(j,ped_found,born) then unresolved(j) return nil end
             local found=vise.time.clock()
             log("spawn found: " .. Peds.describe(ped_found))
             local beforeDress=vise.time.clock()
-            local dressed=dress(ped_found :: string, j.model, j.source, spot)
+            local dressed=dress(j,ped_found,born,spot)
             local afterDress=vise.time.clock()
             -- The gap includes intervening frames. Only lookup and outfit
             -- are synchronous samples, separate from the submission above.
             log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s checks=%d first_check=%.2fms",
                 j.ticket.id, j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
                 (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed),checks,j.firstCheckMs or 0))
+            if dressed==nil or not candidate(j,ped_found,born) then unresolved(j) return nil end
+            j.before=nil
             if dressed then
+                call("ENTITY::RESET_ENTITY_ALPHA", "h->", ped_found)
+                call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", ped_found, true)
                 Donor.release(j.source)
                 take_fare(j, ped_found :: string, "spawned")
                 return nil
             end
-            call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string))
+            if not call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string)) then
+                Pilot.quarantine(j.model)
+            end
             j.phase = "pickup"
             j.timer = -M.RETRY_EVERY
             return nil
-        end
-        if j.timer > FIND_LIMIT then
-            log("spawned fare not found near the spot")
-            j.phase = "pickup"
-            j.timer = 0
         end
     end
     return nil

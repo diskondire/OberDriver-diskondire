@@ -74,4 +74,89 @@ local d=new()
 for i=1,12 do step("D",d) if d.ask then break end end
 Inside.drop(d) Inside.drop(d)
 check(drops==1,"pending path 0 released once")
+-- M6: ordinary arrival scans, host errors and late creations.
+do
+    local P=loaders["rydeme/passengers/peds"]()
+    loaded["rydeme/passengers/peds"]=P
+    local D=loaders["rydeme/passengers/donor"]()
+    loaded["rydeme/passengers/donor"]=D
+    local Pilot=require("rydeme/passengers/pilot")
+    local Cleanup=require("rydeme/passengers/cleanup")
+    loaded["rydeme/passengers/behaviour"]=stub({start=function() return "waiting" end})
+    local Manager=loaders["rydeme/passengers/manager"]()
+    local hash="0x1000000000000010"
+    local first,other,source=string.rep("a",16),string.rep("b",16),string.rep("s",16)
+    local spot={x=20,y=0,z=0}
+    local people,mode,created,applied,deleted,touched,sets,selected
+    local function request()
+        return {ticket={id=17},info={kind="Group"},ordinal=2,spot=spot,pickup=spot,
+            phase="pickup",cab="cab",tries=0,timer=0}
+    end
+    P.passer_by=function() return selected,1 end
+    loaded.vise_helpers.entity_coords=function() return true,if mode=="far" then 25 else 20,0,0 end
+    vise.native.handle_valid=function(h) return type(h)=="string" and #h==16 end
+    vise.native.call=function(name,sig,a)
+        if name=="ITEMSETS::CREATE_ITEMSET" then sets+=1 return 0 end
+        if name=="ITEMSETS::DESTROY_ITEMSET" then sets-=1 return end
+        if name=="ENTITY::_GET_ENTITIES_NEAR_POINT" then return #people end
+        if name=="ITEMSETS::GET_ITEMSET_SIZE" then return if mode=="partial" then #people+1 else #people end
+        if name=="ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET" then return a+1 end
+        if name=="MISC::_GET_PED_FROM_INDEXED_ITEM" then return people[a] end
+        if name=="ENTITY::GET_ENTITY_MODEL" then
+            if mode=="model" and a==other then error("unreadable") end
+            return hash
+        end
+        if name=="VISE::_CREATE_PED" then created+=1 return 1 end
+        if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" then return true end
+        if name=="ENTITY::IS_ENTITY_VISIBLE" then return mode=="visible" end
+        if name=="PED::IS_PED_A_PLAYER" then return mode=="player" end
+        if name=="PED::IS_PED_IN_ANY_VEHICLE" then
+            if mode=="unreadable" then error("vehicle unknown") end
+            return mode=="aboard" or (mode=="moved" and applied>0)
+        end
+        if name=="MISC::_REQUEST_OUTFIT_COLLECTION" then return 1 end
+        if name=="MISC::_COPY_APPEARANCE_OF_PED_TO_OUTFIT_COLLECTION" then return true end
+        if name:find("_FORCE_APPLY",1,true) then applied+=1 return mode=="success" end
+        if name=="ENTITY::DELETE_ENTITY" then deleted+=1 end
+        if name=="ENTITY::SET_ENTITY_VISIBLE" or name=="ENTITY::SET_ENTITY_AS_MISSION_ENTITY" then touched+=1 end
+        if name=="PED::GET_PED_RELATIONSHIP_GROUP_HASH" then return 1 end
+        return false
+    end
+    for _,case in {"before","partial","crowd","duplicate","model","invalid","visible","player","unreadable",
+            "aboard","far","owned","held","source","sibling","cancel","late","moved","failed dress","success"} do
+        Pilot.reset(nil)
+        local j=request()
+        people,mode,created,applied,deleted,touched,sets,selected={},nil,0,0,0,0,0,source
+        if case=="before" then
+            mode="partial"
+            check(not Manager.make_fare(j) and created==0 and sets==0,"incomplete baseline prevents creation")
+            continue
+        end
+        if case=="held" then selected=first D.tick(cab,4) selected=source touched=0 end
+        if case=="success" then people={other} end
+        check(Manager.make_fare(j) and created==1,"queued "..case)
+        people,mode={first},case
+        if case=="crowd" or case=="model" or case=="success" then people={other,first} end
+        if case=="duplicate" then people={first,first} end
+        if case=="invalid" then people={first,"?"} end
+        if case=="source" then people={source} end
+        if case=="sibling" then j.sibling=first end
+        if case=="owned" then check(Cleanup.attach({ped=first}),"existing owner") end
+        if case=="cancel" then Pilot.cancel(j) end
+        if case=="late" then j.timer=5.1 end
+        Manager.find_spawn(j)
+        check(sets==0,"item sets released "..case)
+        if case=="success" then
+            check(j.fare==first and applied==1 and deleted==0,"unique arrival with existing bystander")
+        elseif case=="failed dress" then
+            check(not j.fare and applied==2 and deleted==1 and touched==0,"only verified arrival can be deleted")
+        else
+            check(not j.fare and deleted==0 and touched==0 and applied==(if case=="moved" then 1 else 0),
+                "protected ambiguous arrival "..case)
+            check(Pilot.blocked(hash) and not Manager.make_fare(request()) and created==1,"no late adoption "..case)
+        end
+        if case=="owned" then Cleanup.detach(Cleanup.owner(first)) end
+        D.forget_world()
+    end
+end
 print("Appearance and interior checks",checks)

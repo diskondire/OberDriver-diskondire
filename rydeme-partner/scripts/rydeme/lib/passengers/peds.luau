@@ -3,6 +3,7 @@
 
 local H = require("vise_helpers")
 local Passers = require("rydeme/passengers/passers")
+local Cleanup = require("rydeme/passengers/cleanup")
 
 local M = {}
 
@@ -19,23 +20,24 @@ export type Scan = { handles: { string }, count: number, size: number, err: stri
 function M.scan(x: number, y: number, z: number, radius: number, kind: number, convert: string?): Scan
     local scan: Scan = { handles = {}, count = -1, size = -1, err = nil }
     local okc, set = pcall(vise.native.call, "ITEMSETS::CREATE_ITEMSET", "b->i32", true)
-    if not okc then
+    if not okc or type(set)~="number" or set<0 then
         scan.err = "create: " .. tostring(set)
         return scan
     end
     local okn, n = pcall(vise.native.call, "ENTITY::_GET_ENTITIES_NEAR_POINT", "v3,f32,i32,i32->i32", x, y, z, radius,
         set, kind)
-    if okn then
+    if okn and type(n)=="number" and n>=0 then
         scan.count = n
         local oks, size = pcall(vise.native.call, "ITEMSETS::GET_ITEMSET_SIZE", "i32->i32", set)
-        if oks then
+        if oks and type(size)=="number" and size>=0 then
             scan.size = size
             for i = 0, math.min(size, 64) - 1 do
                 local oki, item = pcall(vise.native.call, "ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET", "i32,i32->i32", i,
                     set)
                 if oki then
                     local okp, ped = pcall(vise.native.call, convert or "MISC::_GET_PED_FROM_INDEXED_ITEM", "i32->h", item)
-                    if okp and vise.native.handle_valid(ped) then
+                    local checked,valid=pcall(vise.native.handle_valid,ped)
+                    if okp and checked and valid==true then
                         table.insert(scan.handles, ped)
                     end
                 end
@@ -46,13 +48,18 @@ function M.scan(x: number, y: number, z: number, radius: number, kind: number, c
     else
         scan.err = "near: " .. tostring(n)
     end
-    pcall(vise.native.call, "ITEMSETS::DESTROY_ITEMSET", "i32->", set)
+    if not pcall(vise.native.call, "ITEMSETS::DESTROY_ITEMSET", "i32->", set) then scan.err="destroy" end
     return scan
 end
 
 local function flag(name: string, sig: string, ...: any): boolean
     local ok, yes = pcall(vise.native.call, name, sig, ...)
     return ok and yes == true
+end
+
+local function negative(name: string, sig: string, ...: any): boolean
+    local ok, value = pcall(vise.native.call, name, sig, ...)
+    return ok and value == false
 end
 
 -- Up to nine calls: asked of as few as can be.
@@ -62,10 +69,10 @@ function M.ordinary(ped: string, cars: boolean?): boolean
         and flag("ENTITY::IS_ENTITY_A_PED", "h->b", ped)
         and flag("PED::IS_PED_HUMAN", "h->b", ped)
         and flag("ENTITY::IS_ENTITY_VISIBLE", "h->b", ped)
-        and not flag("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", ped)
-        and not flag("PED::IS_PED_A_PLAYER", "h->b", ped)
-        and (cars == true or not flag("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, false, false, false))
-        and not flag("PED::IS_PED_DEAD_OR_DYING", "h,b->b", ped, true)
+        and negative("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", ped)
+        and negative("PED::IS_PED_A_PLAYER", "h->b", ped)
+        and (cars == true or negative("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, false, false, false))
+        and negative("PED::IS_PED_DEAD_OR_DYING", "h,b->b", ped, true)
 end
 
 local function nearest(x: number, y: number, z: number, radius: number): { string }
@@ -98,21 +105,35 @@ function M.walkers(x: number, y: number, z: number, radius: number, cars: boolea
 end
 
 -- Unfiltered: a fresh spawn has no clothes yet and may fail the walker tests.
-function M.of_model(x: number, y: number, z: number, radius: number, model: string): { string }
+function M.of_model(x: number, y: number, z: number, radius: number, model: string): { string }?
+    local scan = M.scan(x, y, z, radius, M.PED_TYPE)
+    if scan.err or scan.count~=scan.size or scan.size~=#scan.handles then return nil end
     local out = {}
-    for _, ped in M.scan(x, y, z, radius, M.PED_TYPE).handles do
+    local seen: {[string]: boolean} = {}
+    for _, ped in scan.handles do
+        if seen[ped] then return nil end
+        seen[ped]=true
         local okm, m = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
-        if okm and m == model then
+        if not okm or type(m)~="string" or #m~=18 or m=="0x0000000000000000" or not m:match("^0x%x+$") then return nil end
+        if m == model then
             table.insert(out, ped)
         end
     end
     return out
 end
 
--- Our spawn: a mission entity on foot. A passer-by of the same model is neither.
-function M.ours(ped: string): boolean
-    return flag("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", ped) == true
-        and not flag("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", ped, false, false, false)
+-- M6: require the same hidden, on-foot arrival evidence as the wardrobe pilot.
+function M.ours(ped: string, model: string, born: {x:number,y:number,z:number}): boolean
+    local player=H.player_ped()
+    if not player or ped==player or Cleanup.records()[ped] or M.PLAYER_MODELS[model] then return false end
+    local ok,actual=pcall(vise.native.call,"ENTITY::GET_ENTITY_MODEL","h->u64",ped)
+    if not ok or actual~=model or not flag("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",ped)
+        or not negative("PED::IS_PED_A_PLAYER","h->b",ped)
+        or not negative("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",ped,false,false,false)
+        or not negative("ENTITY::IS_ENTITY_VISIBLE","h->b",ped) then return false end
+    local located,x,y,z=H.entity_coords(ped)
+    return located and type(x)=="number" and type(y)=="number" and type(z)=="number"
+        and (x-born.x)^2+(y-born.y)^2+(z-born.z)^2<1.1^2
 end
 
 function M.describe(ped: string): string
