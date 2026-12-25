@@ -737,7 +737,7 @@ local function requestCard(info,remaining,a)
     Phone.rect(84,515+step/2,3,step*(total-1),PILL,a)
     local function point(i,kind,name,km)
         local y=515+(i-0.5)*step
-        Phone.round_rect(67,y-18,36,36,18,if i<=pickups then LILAC else accent,a)
+        Phone.circle(85,y,18,if i<=pickups then LILAC else accent,a)
         label(78,y,tostring(i),22,22,{17,17,28},a)
         if total>=5 then
             label(119,y,kind,19,112,GREY,a)

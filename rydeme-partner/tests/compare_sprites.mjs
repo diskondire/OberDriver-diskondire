@@ -68,14 +68,30 @@ function compare(tag, before, after) {
 
 for (const mode of Object.keys(reference)) {
   const original = capture(mode, baseline ? [] : ['--no-labels'])
-  assert.deepEqual(original.summary, reference[mode], mode+' drifted from 33fc81f')
+  const audited = mode === 'phone' && !baseline
+    ? capture(mode, ['--no-labels','--reference-geometry']) : original
+  assert.deepEqual(audited.summary, reference[mode], mode+' drifted from 33fc81f')
+  if (audited !== original) {
+    // The same round texture now covers the full 36px disk in one submission.
+    // Reference mode intercepts only those exact calls and draws their quadrants.
+    for (const [id, frame] of original.frames) {
+      const points = id === '48' ? 4 : id === '49' ? 6 : 0
+      const circles = frame.rows.filter(({line}) => {
+        const [, , key, x, , w, h, , , , , ...uv] = line.split(' ')
+        return key === 'rdyeme_round' && +x === 85/690 && +w === 36/690 && +h === 36/1206
+          && uv.join(' ') === '0 0 1 1'
+      })
+      assert.equal(circles.length, points, 'route markers on '+id)
+      assert.equal(audited.frames.get(id).total-frame.total, 3*points)
+    }
+  }
   const current = baseline ? original : capture(mode)
   assert.deepEqual([...current.frames.keys()], [...original.frames.keys()], mode+' capture order')
   let bars = 0
   console.log(mode, 'capture before after saved | per-texture before/after')
-  for (const [tag, a] of original.frames) {
+  for (const [tag, a] of audited.frames) {
     const b = current.frames.get(tag)
-    if (!baseline) compare(mode+' '+tag, a.rows, b.rows)
+    if (!baseline) compare(mode+' '+tag, original.frames.get(tag).rows, b.rows)
     if (mode === 'phone') {
       const tabs = []
       b.rows.forEach(({ line }, i) => {
@@ -95,7 +111,7 @@ for (const mode of Object.keys(reference)) {
     console.log(mode, tag, a.total, b.total, a.total-b.total, '|', ...byTexture)
   }
   if (mode === 'phone') assert.equal(bars, 39, 'navigation bar coverage')
-  for (const [name, data] of baseline ? [['baseline', original]] : [['fallback', original], ['optimized', current]]) {
+  for (const [name, data] of baseline ? [['baseline', original]] : [['audit', audited], ['fallback', original], ['optimized', current]]) {
     const { captures, sprites, peak } = data.summary
     console.log(mode, name, captures, 'captures', sprites, 'sprites, mean', (sprites/captures).toFixed(2),
       'peak', peak, JSON.stringify(data.counts))

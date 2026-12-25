@@ -47,6 +47,15 @@ loaded["rydeme/ui/phone"]=nil
 loaded["rydeme/notifications/card"]=nil
 local phoneDraw=require("rydeme/ui/phone")
 phoneDraw.frame=function(_,paint) paint() return true end
+-- Replay the four old quadrants only for the two audited request captures.
+if referenceGeometry then
+    local circle=phoneDraw.circle
+    phoneDraw.circle=function(x,y,r,c,a)
+        if (page==48 or page==49) and x==85 and r==18 then
+            phoneDraw.round_rect(x-r,y-r,r*2,r*2,r,c,a)
+        else circle(x,y,r,c,a) end
+    end
+end
 phoneDraw.game_image=noop
 phoneDraw.game_ready=noop
 -- Use the reference vehicle and a saved opt-out only in the visual fixture.
