@@ -1,4 +1,57 @@
 -- Real candidate selection against a bounded synthetic crowd.
+-- S4: an unranked fallback expands from 40 to 250 m. Match by handle,
+-- not enumeration order. All decisions still go through the real filters.
+do
+    local H=loaded.vise_helpers
+    local coords,host,valid=H.entity_coords,vise.native.call,vise.native.handle_valid
+    local styles={}
+    for id,style in require("rydeme/passengers/passers") do styles[style]=id end
+    local function search(case)
+        local P=loaders["rydeme/passengers/peds"]()
+        local calls,reads,sets,scans,size,radius=0,0,0,0,0,0
+        local function handle(i) return string.format("%016d",i) end
+        H.entity_coords=function(p)
+            reads+=1
+            if case=="retry" and p==handle(1) and scans==1 then return false end
+            return true,tonumber(p),0,0
+        end
+        vise.native.handle_valid=yes
+        vise.native.call=function(name,sig,a,b,c,d,...)
+            calls+=1
+            if name=="ITEMSETS::CREATE_ITEMSET" then sets+=1 return 1 end
+            if name=="ENTITY::_GET_ENTITIES_NEAR_POINT" then
+                scans+=1
+                radius=d
+                size=if radius==40 then 32 else 64
+                return size
+            end
+            if name=="ITEMSETS::GET_ITEMSET_SIZE" then return size end
+            if name=="ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET" then return a+1 end
+            if name=="MISC::_GET_PED_FROM_INDEXED_ITEM" then return handle(if size==64 then 65-a else a) end
+            if name=="ITEMSETS::DESTROY_ITEMSET" then sets-=1 return end
+            if name=="ENTITY::GET_ENTITY_MODEL" then
+                if case=="ranked" then return if tonumber(a)==64 then styles.formal else styles.unknown end
+                if case=="retry" and a==handle(1) then return styles.formal end
+                if case=="empty" or tonumber(a)<=32 then return styles.excluded end
+                return styles.casual
+            end
+            if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" and a==handle(33) then return true end
+            return name=="ENTITY::IS_ENTITY_A_PED" or name=="PED::IS_PED_HUMAN" or name=="ENTITY::IS_ENTITY_VISIBLE"
+        end
+        local info=if case=="ranked" then {purpose="Business",rideId="Economy"} else nil
+        local ped,rank=P.passer_by(0,0,0,250,true,nil,info)
+        check(sets==0 and radius==250 and scans==(if info then 1 else 2),"search bounds "..case)
+        if case=="empty" then check(not ped,"no eligible donor")
+        elseif info then check(ped==handle(64) and rank==1,"last direct match")
+        elseif case=="retry" then check(ped==handle(1),"failed coordinate retried in outer scan")
+        else check(ped==handle(34) and rank==3,"nearest safe fallback after mission ped") end
+        check(reads==(if case=="retry" then 65 else 64),"only successful positions reused")
+        check(calls==({expand=246,empty=264,retry=239,ranked=252})[case],"unchanged native filters")
+        print("3F control donor native/coords",case,calls,reads)
+    end
+    for _,case in {"expand","empty","retry","ranked"} do search(case) end
+    H.entity_coords,vise.native.call,vise.native.handle_valid=coords,host,valid
+end
 local ids={}
 for id,style in require("rydeme/passengers/passers") do if style~="excluded" then table.insert(ids,id) end end
 local peds=loaders["rydeme/passengers/peds"]()

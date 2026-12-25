@@ -40,6 +40,95 @@ do
     Fare.detach(ped)
     H.player_ped,H.entity_coords,vise.native.call=player,coords,host
 end
+-- T2: three adjacent exit positions. Keep each real 40 m item-set search
+-- and count explosion, enumeration and crowd checks separately from player checks.
+do
+    local H=loaded.vise_helpers
+    local coords,host,valid=H.entity_coords,vise.native.call,vise.native.handle_valid
+    local riders={string.rep("a",16),string.rep("b",16),string.rep("c",16)}
+    local nobody=string.rep("\0",16)
+    local function run(case)
+        local Fare=loaders["rydeme/passengers/fare"]()
+        local searches,sets,calls,shots,fights,playerChecks,explosions=0,0,0,0,0,0,0
+        local centre,changed=0,false
+        H.entity_coords=function(p)
+            local n=table.find(riders,p)
+            return true,if n then n+10 else 0,0,if case=="distant" and n then n*90 else 0
+        end
+        vise.native.handle_valid=function(p) return type(p)=="string" and #p==16 end
+        vise.native.call=function(name,sig,a,b,c,d,...)
+            if name=="FIRE::IS_EXPLOSION_IN_SPHERE" then
+                explosions+=1
+                calls+=1
+                return case=="explosion" and b==12
+            elseif name=="PED::IS_PED_SHOOTING" and a=="player" then
+                playerChecks+=1
+                return case=="player" and playerChecks==2
+            elseif name=="PED::IS_PED_IN_MELEE_COMBAT" and a=="player" then
+                return case=="melee" and playerChecks==2
+            elseif name=="PED::IS_PED_SHOOTING" then
+                shots+=1
+                calls+=1
+                if case=="failed" and tonumber(a)==1 and searches==1 then return nil end
+                return (case=="failed" and tonumber(a)==1 and searches==2)
+                    or (case=="edge" and tonumber(a)==65) or (changed and tonumber(a)==1)
+            elseif name=="PED::IS_PED_IN_COMBAT" and b==nobody then
+                fights+=1
+                calls+=1
+                return case=="combat" and tonumber(a)==1
+            elseif name=="ENTITY::IS_ENTITY_A_PED" or name=="PED::IS_PED_HUMAN" or name=="ENTITY::IS_ENTITY_VISIBLE" then
+                return true
+            elseif name=="ITEMSETS::CREATE_ITEMSET" then
+                calls+=1 sets+=1 return 23
+            elseif name=="ENTITY::_GET_ENTITIES_NEAR_POINT" then
+                assert(d==40 and sets==1)
+                centre=a
+                calls+=1 searches+=1
+                return if (case=="partial" or case=="truncated") and searches==2 then 65 else 64
+            elseif name=="ITEMSETS::GET_ITEMSET_SIZE" then
+                calls+=1 return if case=="truncated" and searches==2 then 65 else 64
+            elseif name=="ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET" then
+                calls+=1 return a+1
+            elseif name=="MISC::_GET_PED_FROM_INDEXED_ITEM" then
+                calls+=1
+                local offset=if case=="disjoint" then 64*(centre-11)
+                    elseif case=="half" then 32*(centre-11)
+                    elseif case=="edge" and centre==12 then 1 else 0
+                if case=="duplicate" and searches==2 and a==64 then a=1 end
+                return string.format("%016d",a+offset)
+            elseif name=="ITEMSETS::DESTROY_ITEMSET" then
+                calls+=1 sets-=1 return
+            elseif name=="TASK::CLEAR_PED_TASKS" and case=="explosion" then
+                changed=true
+            end
+            return host(name,sig,a,b,c,d,...)
+        end
+        for _,p in riders do Fare.release(p,nil,nil,nil,nil,nil,true) end
+        Fare.tick(0.01)
+        Fare.tick(0.5)
+        check(sets==0 and explosions==3 and shots==fights,"independent coverage and item-set cleanup")
+        local remaining,measured=Fare.on_foot(),calls
+        if case=="dense" then
+            check(playerChecks==3 and searches==3 and remaining==3,"all origins and player checks")
+            changed=true
+            check(Fare.danger({x=12,y=0,z=0},"player")=="someone shooting","waiting fare gets fresh observations")
+            Fare.tick(0.5)
+            check(Fare.on_foot()==0,"new threat detected on next scheduled batch")
+        end
+        for _,p in riders do Fare.detach(p) end
+        print("3F control",case,measured,remaining)
+        return measured,remaining
+    end
+    for case,expected in {dense=527,half=655,disjoint=783,distant=783,partial=783,truncated=783,duplicate=783} do
+        local calls,left=run(case)
+        check(calls==expected and left==3,"coverage and call budget: "..case)
+    end
+    for case,expected in {failed=2,edge=2,combat=0,player=2,melee=2,explosion=1} do
+        local _,left=run(case)
+        check(left==expected,"immediate threat response: "..case)
+    end
+    H.entity_coords,vise.native.call,vise.native.handle_valid=coords,host,valid
+end
 local far={x=310,y=0,z=0}
 local guard=nil
 local exists=true

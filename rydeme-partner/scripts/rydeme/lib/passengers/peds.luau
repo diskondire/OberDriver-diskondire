@@ -75,28 +75,31 @@ function M.ordinary(ped: string, cars: boolean?): boolean
         and negative("PED::IS_PED_DEAD_OR_DYING", "h,b->b", ped, true)
 end
 
-local function nearest(x: number, y: number, z: number, radius: number): { string }
-    local list: { { ped: string, d: number } } = {}
+type Nearby = { ped: string, d: number }
+local function nearest(x: number, y: number, z: number, radius: number, seen: {[string]: number}?): { Nearby }
+    local list: { Nearby } = {}
     for _, ped in M.scan(x, y, z, radius, M.PED_TYPE).handles do
-        local ok, px, py = H.entity_coords(ped)
-        if ok then
+        -- The wider pass has the same origin and already skips these
+        -- handles. Preserve sort inputs (including ties), retry failed reads.
+        local d=if seen then seen[ped] else nil
+        if d==nil then
+            local ok, px, py = H.entity_coords(ped)
+            if not ok then continue end
             local dx, dy = px - x, py - y
-            table.insert(list, { ped = ped, d = dx * dx + dy * dy })
+            d=dx * dx + dy * dy
         end
+        table.insert(list, { ped = ped, d = d })
     end
     table.sort(list, function(a, b)
         return a.d < b.d
     end)
-    local out = {}
-    for _, e in list do
-        table.insert(out, e.ped)
-    end
-    return out
+    return list
 end
 
 function M.walkers(x: number, y: number, z: number, radius: number, cars: boolean?): { string }
     local out = {}
-    for _, ped in nearest(x, y, z, radius) do
+    for _, entry in nearest(x, y, z, radius,nil) do
+        local ped=entry.ped
         if M.ordinary(ped, cars) then
             table.insert(out, ped)
         end
@@ -219,12 +222,13 @@ function M.passer_by(x: number, y: number, z: number, radius: number, cars: bool
     local best:string?=nil
     local rank,score=99,math.huge
     local remaining=4
-    local seen:{[string]:boolean}={}
+    local seen:{[string]:number}={}
     local first=if ranked then radius else math.min(radius,40)
     for _,r in {first,radius} do
-        for _,ped in nearest(x,y,z,r) do
-            if seen[ped] or table.find(recent,ped) then continue end
-            seen[ped]=true
+        for _,entry in nearest(x,y,z,r,seen) do
+            local ped=entry.ped
+            if seen[ped]~=nil or table.find(recent,ped) then continue end
+            seen[ped]=entry.d
             if rank==1 then remaining-=1 end
             local ok,model=pcall(vise.native.call,"ENTITY::GET_ENTITY_MODEL","h->u64",ped)
             if ok and type(model)=="string" then

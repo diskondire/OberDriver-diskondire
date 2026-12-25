@@ -1066,31 +1066,56 @@ M.DANGER_EVERY = 0.5
 -- IS_PED_IN_COMBAT with an empty handle: in combat with anyone.
 local NOBODY = string.rep("\0", 16)
 local danger_t = 0
-function M.danger(p: Point, player: string?): string?
+type Crowd = { at: Point, quiet: {[string]: boolean} }
+local function danger(p: Point, player: string?, prior: Crowd?, retain: boolean): (string?, Crowd?)
     local okx, boom = call("FIRE::IS_EXPLOSION_IN_SPHERE", "i32,v3,f32->b", -1, p.x, p.y, p.z, DANGER_RANGE)
     if okx and boom == true then
-        return "an explosion"
+        return "an explosion",nil
     end
     local pp = if player ~= nil then position(player :: string) else nil
     if pp ~= nil and distance(pp :: Point, p) <= DANGER_RANGE then
         local oks, shooting = call("PED::IS_PED_SHOOTING", "h->b", player)
         if oks and shooting == true then
-            return "the player shooting"
+            return "the player shooting",nil
         end
         local okm, melee = call("PED::IS_PED_IN_MELEE_COMBAT", "h->b", player)
         if okm and melee == true then
-            return "the player fighting"
+            return "the player fighting",nil
         end
     end
-    -- asked twice a second: two calls a person, who it is only of the few who shoot or fight
-    for _, ped in Peds.scan(p.x, p.y, p.z, DANGER_RANGE, Peds.PED_TYPE).handles do
+    -- Every origin gets its own search. Only share explicit negative pairs
+    -- for handles returned by both complete, unique, overlapping searches.
+    local scan = Peds.scan(p.x, p.y, p.z, DANGER_RANGE, Peds.PED_TYPE)
+    if prior and distance(p,prior.at)^2+(p.z-prior.at.z)^2 >= (2*DANGER_RANGE)^2 then prior=nil end
+    local quiet: {[string]: boolean}? = nil
+    if (prior or retain) and not scan.err and scan.size>0 and scan.count==scan.size and #scan.handles==scan.size then
+        local unique: {[string]: boolean} = {}
+        quiet=unique
+        for _,ped in scan.handles do
+            if unique[ped]~=nil then quiet=nil break end
+            unique[ped]=false
+        end
+    end
+    for _, ped in scan.handles do
+        if quiet and prior and prior.quiet[ped] and ped~=player then
+            quiet[ped]=true
+            continue
+        end
         local oks, shooting = call("PED::IS_PED_SHOOTING", "h->b", ped)
         local okc, fighting = call("PED::IS_PED_IN_COMBAT", "h,h->b", ped, NOBODY)
+        if quiet and oks and shooting==false and okc and fighting==false and ped~=player then
+            quiet[ped]=true
+        end
         if ((oks and shooting == true) or (okc and fighting == true)) and Peds.ordinary(ped, true) then
-            return if oks and shooting == true then "someone shooting" else "someone fighting"
+            return if oks and shooting == true then "someone shooting" else "someone fighting",nil
         end
     end
-    return nil
+    return nil,if retain and quiet then {at=p,quiet=quiet} else nil
+end
+
+function M.danger(p: Point, player: string?): string?
+    -- Waiting riders never inherit exit or earlier booking observations.
+    return (danger(p,player,nil,false))
 end
 
 function M.flee(ped: string)
@@ -1293,8 +1318,14 @@ function M.tick(dt: number)
     if look then
         danger_t = 0
     end
+    local previous: Crowd? = nil
     for i = #leaving, 1, -1 do
         local e = leaving[i]
+        -- Default to invalidation on every branch. Only uninterrupted
+        -- phone waits and wandering may carry evidence to the next exit.
+        local prior = if e.out_at~=nil then previous else nil
+        previous=nil
+        local current: Crowd? = nil
         e.t += dt
         if not exists(e.ped) then
             detach(e.ped, e, i)
@@ -1355,6 +1386,7 @@ function M.tick(dt: number)
             local how = if observed then Mind.pressed(e.ped, observed, dt, e.home == true) else nil
             if how ~= nil then
                 observed = nil
+                prior = nil
                 if pressed(e, how :: string) then
                     table.remove(leaving, i)
                     continue
@@ -1375,7 +1407,10 @@ function M.tick(dt: number)
                 continue
             end
             observed = observed or position(e.ped)
-            local why = if observed then M.danger(observed, player) else nil
+            local why: string? = nil
+            if observed then
+                why,current=danger(observed,player,prior,i>1 and (e.phase=="strand" or e.phase=="wander"))
+            end
             if why ~= nil then
                 log(string.format("danger near the fare (%s, %s after %.0f s): let go, reacts as any passer-by", why,
                     e.phase, e.t))
@@ -1411,6 +1446,7 @@ function M.tick(dt: number)
         end
         if e.phase == "strand" then
             strand_tick(e, dt)
+            if e.phase=="strand" then previous=current end
             continue
         end
         if e.phase == "spot_start" then
@@ -1559,6 +1595,8 @@ function M.tick(dt: number)
             log(string.format("fare let go after %.0f s (in combat with the player: %s)", e.t, tostring(okc and fighting)))
             let_go(e.ped)
             table.remove(leaving, i)
+        elseif e.phase=="wander" then
+            previous=current
         end
     end
     Clear.prune(function(owner: string): boolean
