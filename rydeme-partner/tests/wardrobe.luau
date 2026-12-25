@@ -312,6 +312,60 @@ do
     print("3A probe acquisition ticks, calls, extra clock reads",ticks,calls,clocks-reads)
     pilot=saved
 end
+-- S1: compare scheduling through the same manager, car, pickup and 60 Hz
+-- polling loop. First/repeat are script state only, never a host cache model.
+do
+    local path="rydeme/passengers/pilot"
+    local saved,host=loaded[path],vise.native.call
+    if trial then profiles.cycle(12) end
+    for _,usePilot in {false,true} do
+        config.wardrobePilot=usePilot
+        local provider=loaders[path]()
+        loaded[path]=provider
+        local manager=loaders["rydeme/passengers/manager"]()
+        local label=if usePilot then "pilot" else "donor"
+        for pass=1,(if trial then 3 else 2) do
+            local one=job()
+            one.info.kind,one.info.purpose=if pass==3 then "Group" else "Solo","Hospitality"
+            if pass==3 then one.info.pax=3 end
+            local peak,creation,submitted,ready,reported=0,nil,nil,nil,0
+            local calls,creates=0,0
+            vise.native.call=function(name,...)
+                calls+=1
+                if name=="VISE::_CREATE_PED" then creates+=1 end
+                return host(name,...)
+            end
+            U.perf=function(name)
+                if name==label.."_create" then reported+=1 end
+            end
+            for i=0,180 do
+                calls=0
+                U.clock+=1/60
+                provider.tick()
+                if i==0 then check(manager.make_fare(one),"S1 matched pickup")
+                else manager.find_spawn(one) end
+                peak=math.max(peak,calls)
+                if creates>0 and not submitted then submitted,creation=i,calls end
+                if one.phase=="wait" then ready=i break end
+            end
+            U.perf,vise.native.call=nil,host
+            check(creates==1 and reported==1 and ready and ready>submitted and one.fare,
+                "one measured creation, separate discovery and handoff")
+            if usePilot then
+                check(world[one.fare].checks==3 and submitted>0,"staged pilot readbacks")
+                provider.cancel(one) -- discard any unclaimed warm slots
+                provider.dismiss(one.fare)
+            else
+                check(submitted==0 and one.source=="donor","ordinary creation preserved")
+                table.clear(roster)
+            end
+            clean()
+            print("3B control provider, kind, pass, submit/ready ticks, create/peak calls",label,one.info.kind,pass,submitted,ready,creation,peak)
+        end
+    end
+    loaded[path]=saved
+    if trial then profiles.cycle(12) end
+end
 -- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
 do
     local path="rydeme/passengers/wardrobe"
