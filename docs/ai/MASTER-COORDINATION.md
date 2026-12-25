@@ -1,10 +1,12 @@
 # RydeME Partner — Master Coordination
 
+The [dev.11 assignment](../testing/0.5.5-dev11.md) uses the independent testing branch `testing/v0.5.5-dev.11` from dev.10. Retain dev.10 as the source checkpoint. The audit and installation references below describe earlier work.
+
 ## Optimization audit · 25 December 2026
 
 Read the [consolidated findings and decisions](../testing/0.5.5-dev10-optimization-report.md) before using a dated handoff. The optimization audit on `testing/v0.5.5-dev.10` is closed. The owner accepted Phase 4 at `0f61183` in Session 48. Preserve both native captures and all unverified checks as future regression coverage. Phase 3 was accepted at `33fc81f` with a separate save/reload waiver.
 
-The later [521-look Developer trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) is installed with the [Session 49 Group hotfix](../testing/0.5.5-dev10-wardrobe.md#session-49-group-hotfix) at `fd408f9`. The owner [accepted Group spawning in Session 50](../testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance). Keep stuck-passenger recovery outstanding for future native testing. Continue development on `testing/v0.5.5-dev.10`, the sole active development baseline. The former `testing/v0.5.5-dev.5` remote branch has been retired; its historical tip `50f866f` is an ancestor of dev.10. Do not recreate or target the retired ref. `main` remains the stable/publication branch; integration and release require separate owner approval. It retains the original 270 and excludes two incompatible or unresolved pairs. Keep the optimization audit closed.
+The later [521-look Developer trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) is installed with the [Session 49 Group hotfix](../testing/0.5.5-dev10-wardrobe.md#session-49-group-hotfix) at `fd408f9`. The owner [accepted Group spawning in Session 50](../testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance). Keep stuck-passenger recovery outstanding for future native testing. The source baseline for dev.11 is `testing/v0.5.5-dev.10`. The former `testing/v0.5.5-dev.5` remote branch has been retired; its historical tip `50f866f` is an ancestor of dev.10. Do not recreate or target the retired ref. `main` remains the stable/publication branch; integration and release require separate owner approval. It retains the original 270 and excludes two incompatible or unresolved pairs. Keep the optimization audit closed.
 
 ### Resume automatically
 
