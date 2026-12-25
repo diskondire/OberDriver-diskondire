@@ -2,6 +2,7 @@
 
 ## 0.5.5-dev.10 - Development audit and Developer wardrobe trial
 
+- Expanded the [Developer-only test catalogue](docs/testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) from 270 to 521 preferred looks. Native validation is pending.
 - Added the opt-in Developer passenger pilot and group pickup recovery. Git defaults to the ordinary provider. See [native coverage and limitations](docs/testing/0.5.5-dev10-wardrobe.md).
 - Hardened passenger ownership and cleanup, reduced repeated observations and shared fixed phone and HUD labels. See [measurements and Session 48 UI acceptance](docs/testing/0.5.5-dev10-optimization-report.md).
 

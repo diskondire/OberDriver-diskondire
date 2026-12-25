@@ -2,7 +2,7 @@
 
 ## NPC-Wardrobe development scope
 
-The [original dev.10 wardrobe plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. The owner resolved Hotel Transfer placement and Shuttle boarding. Reopen only with regression evidence. See the [Session D handoff](../testing/0.5.5-dev10-wardrobe.md) and [technical audit](../testing/0.5.5-dev10-audit.md).
+The [original dev.10 wardrobe plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner subsequently authorized the [521-look Developer trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521) for native testing. The 54 additional contextual pairs retain their purpose restrictions in both modes. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. The owner resolved Hotel Transfer placement and Shuttle boarding. Reopen only with regression evidence. See the [Session D handoff](../testing/0.5.5-dev10-wardrobe.md) and [technical audit](../testing/0.5.5-dev10-audit.md).
 
 Use this file for current decisions across development, UI, planning, compatibility and release work. Update it in the same change as any agreed behaviour change. Keep the filename stable. When work ships, replace the task with one line of context and a link to evidence. Keep any unverified behaviour under open checks.
 
@@ -16,7 +16,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
-The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `0f61183` is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
+The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep the original 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `4d4d793` retains the accepted `0f61183` UI and is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
 
 **0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
@@ -98,6 +98,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
+| dev.10 wardrobe | [Test the expanded Developer pilot](../testing/0.5.5-dev10-wardrobe.md#next-native-check) for fit, timing, VM headroom, boarding, cleanup and settlement. |
 | dev.10 Phase 4 | [Session 48](../testing/0.5.5-dev10-optimization-report.md#session-48) records acceptance and outstanding evidence limits. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |

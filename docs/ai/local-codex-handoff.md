@@ -1,6 +1,6 @@
 # Local testing
 
-For dev.10 read the [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Preserve Sessions 47 and 48. The optimization audit is closed. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
+For dev.10 start with the [521-look trial](../testing/0.5.5-dev10-wardrobe.md#developer-expansion-to-521), [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Preserve Sessions 47 and 48. The optimization audit is closed. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
 
 Start with [Master Coordination](MASTER-COORDINATION.md), especially its [default development and release workflow](MASTER-COORDINATION.md#default-development-and-release-workflow). Use the [master specification](master-specification.md) for current scope and evidence. Keep generated packages, logs, stores and story data out of Git.
 
@@ -24,7 +24,7 @@ node tools/test_wardrobe.mjs
 python -B tools/test_driver_report.py
 ```
 
-Start in a fresh shell without local selector flags. For local coverage rerun the suite separately with `RYDE_TEST34=1` and trace verification. Do not combine private selectors. The full `test_foundation.py` and `test_update.py` generate installer fixtures. Reserve them for authorized packaging work. On Windows, use the existing phone preview tool for relevant visual changes. Skip installer/ZIP generation and package-dependent test suites for routine development; retain targeted installer-source tests when changing installation logic and use disposable fixtures as necessary. Record what was actually run and skipped.
+Start in a fresh shell without local selector flags. For the installed trial rerun the suite with `RYDE_EXPANSION=C` and trace verification. Use `RYDE_TEST34=1` separately for the original 270. Do not combine private selectors. The full `test_foundation.py` and `test_update.py` generate installer fixtures. Reserve them for authorized packaging work. On Windows, use the existing phone preview tool for relevant visual changes. Skip installer/ZIP generation and package-dependent test suites for routine development; retain targeted installer-source tests when changing installation logic and use disposable fixtures as necessary. Record what was actually run and skipped.
 
 ## Direct development deployment
 
