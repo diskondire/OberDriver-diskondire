@@ -12,6 +12,13 @@ function group(id, face, size, align, scale, words) {
 }
 group('tabs','semibold',23,'center',1,['Home','Ride Types','Activity','Career'])
 
+group('heading','bold',16,'left',2,[
+  'Head to pickup','Pickup due soon','Pickup grace period','Late pickup',
+  'First pickup','Second pickup','Third pickup','Passenger boarding','Passengers boarding',
+  'At pickup','Passenger comfort','Booking accepted','Booking declined','Fuel stop','Drop-off',
+  'Ride cancelled','Dispatch suspended','Vehicle destroyed'
+])
+
 const vm = await LuauState.createAsync({ quad(index,x,y,w,h,u,v,r,b) {
   const run = runs[index]
   run.glyphs.push([((x-w/2)*690)*run.scale, ((y-h/2)*1206)*run.scale,

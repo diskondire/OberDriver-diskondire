@@ -67,7 +67,18 @@ try {
         $lines += '    }},'
     }
     $lines += '}','-- END label artwork'
-    $g.Flush()
+    $g.Dispose()
+    $g=$null
+    # Straight-alpha tint masks must be white even outside the ink. Otherwise
+    # linear sampling at fractional HUD scales can mix in black transparent texels.
+    $area = [Rectangle]::new(0,0,$width,$height)
+    $data = $atlas.LockBits($area,[Imaging.ImageLockMode]::ReadWrite,[Imaging.PixelFormat]::Format32bppArgb)
+    try {
+        $pixels = [byte[]]::new($data.Stride*$height)
+        [Runtime.InteropServices.Marshal]::Copy($data.Scan0,$pixels,0,$pixels.Length)
+        for ($i=0; $i -lt $pixels.Length; $i+=4) { $pixels[$i]=$pixels[$i+1]=$pixels[$i+2]=255 }
+        [Runtime.InteropServices.Marshal]::Copy($pixels,0,$data.Scan0,$pixels.Length)
+    } finally { $atlas.UnlockBits($data) }
     $atlas.Save((Join-Path $PWD "$media/rdyeme_labels.png"),[Imaging.ImageFormat]::Png)
     $replacement = $lines -join "`r`n"
     Set-Content $phone ([regex]::Replace($source,$region,$replacement)) -Encoding utf8 -NoNewline

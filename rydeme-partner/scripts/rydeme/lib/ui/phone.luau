@@ -43,8 +43,28 @@ end
 
 type LabelGroup = { face:string, size:number, align:string, scale:number, words:{[string]:{number}} }
 -- BEGIN label artwork (tools/label_art.ps1)
-local LABEL_W, LABEL_H = 512, 64
+local LABEL_W, LABEL_H = 512, 512
 local LABELS: {[string]: LabelGroup} = {
+    heading = { face="bold", size=16, align="left", scale=2, words={
+        ["Head to pickup"] = {3,33,224,32,-1,-13},
+        ["Pickup due soon"] = {233,33,246,32,-1,-13},
+        ["Pickup grace period"] = {3,71,296,32,-1,-13},
+        ["Late pickup"] = {305,71,174,32,-1,-13},
+        ["First pickup"] = {3,109,176,32,-1,-13},
+        ["Second pickup"] = {185,109,222,33,-1,-14},
+        ["Third pickup"] = {3,148,187,32,-1,-13},
+        ["Passenger boarding"] = {196,148,297,32,-1,-13},
+        ["Passengers boarding"] = {3,186,314,32,-1,-13},
+        ["At pickup"] = {323,186,142,32,-1,-13},
+        ["Passenger comfort"] = {3,224,284,32,-1,-13},
+        ["Booking accepted"] = {3,262,269,32,-1,-13},
+        ["Booking declined"] = {3,300,257,32,-1,-13},
+        ["Fuel stop"] = {266,300,138,32,-1,-13},
+        ["Drop-off"] = {3,338,129,32,-1,-13},
+        ["Ride cancelled"] = {138,338,218,26,-1,-13},
+        ["Dispatch suspended"] = {3,376,305,32,-1,-13},
+        ["Vehicle destroyed"] = {3,414,268,32,-1,-13},
+    }},
     tabs = { face="semibold", size=23, align="center", scale=1, words={
         ["Home"] = {3,3,64,19,-32,-9},
         ["Ride Types"] = {73,3,118,24,-59,-10},

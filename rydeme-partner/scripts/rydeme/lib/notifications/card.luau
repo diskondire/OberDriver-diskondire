@@ -32,8 +32,8 @@ local function scale(ratio:number):number
     return math.min(math.clamp(Config.cardScale,0.7,1.6),1080*ratio/(W+24))
 end
 
-local function line(x:number,y:number,text:string,face:string,size:number,room:number,color:Draw.Colour,right:boolean?)
-    Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left")
+local function line(x:number,y:number,text:string,face:string,size:number,room:number,color:Draw.Colour,right:boolean?,group:string?)
+    Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left",group)
 end
 
 -- Measure once per offer. UTF-8 boundaries keep accented and CJK names intact.
@@ -206,7 +206,7 @@ local function panel(x:number,y:number,title:string,detail:string,icon:number,to
         room-=math.min(92,Draw.width(value,"bold",size))+9
         line(x+292,y+34,value,"bold",size,92,accent,true)
     end
-    line(x+57,y+(if progress then 18 elseif detail=="" then 34 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE)
+    line(x+57,y+(if progress then 18 elseif detail=="" then 34 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE,false,"heading")
     line(x+57,y+(if progress then 38 else 45),detail,"medium",13,room,LIGHT)
     if progress then
         Draw.rect(x+57,y+54,room,3,TRACK)

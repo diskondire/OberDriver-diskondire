@@ -1,6 +1,10 @@
 -- Repeatable workloads. Counts are deterministic, elapsed host time is informational.
 local sprites=0
-vise.gameui.picture_load=function(_,name) return name end
+local missing=false
+vise.gameui.picture_load=function(_,name)
+    if missing and name=="rdyeme_labels" then return nil end
+    return name
+end
 vise.native.call=function(name,sig,...)
     if name=="GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then sprites+=1 return end
     return native(name,sig,...)
@@ -15,14 +19,27 @@ local trip={record=s,phase="pickup"}
 local formatCount=0
 local formatTime=J.time
 J.time=function(t) formatCount+=1 return formatTime(t) end
-local start=os.clock()
-for i=0,3599 do
-    U.clock=i/60
-    s.left=96-U.clock
-    Notice.events(trip)
+local function replay(renderer,expected)
+    local start=os.clock()
+    sprites,formatCount=0,0
+    for i=0,3599 do
+        U.clock=i/60
+        s.left=96-U.clock
+        local before=sprites
+        renderer.events(trip)
+        check(sprites-before==expected,"pickup frame budget")
+    end
+    print(string.format("Pickup HUD 3600 frames: %d sprites, %d timer formats, %.2f ms",sprites,formatCount,(os.clock()-start)*1000))
+    check(sprites==expected*3600 and formatCount==60,"timer formatted once per second")
 end
-print(string.format("Pickup HUD 3600 frames: %d sprites, %d timer formats, %.2f ms",sprites,formatCount,(os.clock()-start)*1000))
-check(sprites==115200 and formatCount==60,"32 sprites per frame, timer formatted once per second")
+replay(Notice,21)
+missing=true
+local fallback=loaders["rydeme/ui/phone"]()
+loaded["rydeme/ui/phone"]=fallback
+fallback.load()
+replay(loaders["rydeme/notifications/card"](),32)
+loaded["rydeme/ui/phone"]=Draw
+missing=false
 J.time=formatTime
 s.left=0
 check(J.timer(s)=="Pickup in 00:00","deadline boundary")

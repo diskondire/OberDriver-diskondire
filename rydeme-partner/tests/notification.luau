@@ -226,6 +226,15 @@ local function stage(tag,title,value)
     if value then expect(value) end
 end
 stage("pickup","Head to pickup","1:42")
+for i,name in {"First pickup","Second pickup","Third pickup"} do
+    s.row.via,s.row.via3="Stop B","Stop C"
+    s.pickupStart,s.thirdPickup=if i>1 then 1 else nil,i==3
+    calls=0
+    table.clear(seen)
+    N.events(trip)
+    expect(name)
+end
+s.row.via,s.row.via3,s.pickupStart,s.thirdPickup=nil,nil,nil,nil
 local services=require("rydeme/economy/services")
 services.active={waiting=true}
 stage("repair","Awaiting repair","1:42")
