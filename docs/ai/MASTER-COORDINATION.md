@@ -2,7 +2,7 @@
 
 ## Optimization audit · 25 December 2026
 
-Read the [consolidated findings and decisions](../testing/0.5.5-dev10-optimization-report.md) before using a dated handoff. The owner authorized Phase 5 housekeeping on `testing/v0.5.5-dev.10`. The installed runtime stays at `0f61183` with provisional Phase 4 acceptance. Session 47 ended early. Preserve its evidence and leave remaining native tests deferred until requested. Phase 3 was accepted at `33fc81f` with a separate save/reload waiver.
+Read the [consolidated findings and decisions](../testing/0.5.5-dev10-optimization-report.md) before using a dated handoff. The optimization audit on `testing/v0.5.5-dev.10` is closed. The owner accepted Phase 4 at `0f61183` in Session 48. Preserve both native captures and all unverified checks as future regression coverage. Phase 3 was accepted at `33fc81f` with a separate save/reload waiver.
 
 ### Resume automatically
 

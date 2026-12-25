@@ -1,6 +1,6 @@
 # Local testing
 
-For dev.10 read the [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Keep Session 47 intact. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
+For dev.10 read the [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Preserve Sessions 47 and 48. The optimization audit is closed. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
 
 Start with [Master Coordination](MASTER-COORDINATION.md), especially its [default development and release workflow](MASTER-COORDINATION.md#default-development-and-release-workflow). Use the [master specification](master-specification.md) for current scope and evidence. Keep generated packages, logs, stores and story data out of Git.
 

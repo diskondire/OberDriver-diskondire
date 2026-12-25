@@ -16,7 +16,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
-The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `0f61183` is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner retained provisional acceptance after Session 47 and authorized Phase 5 housekeeping. See the [consolidated audit](../testing/0.5.5-dev10-optimization-report.md) before resuming. The Session D wardrobe trial uses separate phase numbers.
+The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `0f61183` is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
 
 **0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
@@ -98,7 +98,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
-| dev.10 Phase 4 | [Session 47](../testing/0.5.5-dev10-optimization-report.md#session-47) left native UI and matched frame checks deferred. Long offer still exceeds the proposed target. |
+| dev.10 Phase 4 | [Session 48](../testing/0.5.5-dev10-optimization-report.md#session-48) records acceptance and outstanding evidence limits. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |

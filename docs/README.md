@@ -19,7 +19,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 ## Active handoffs
 
-- [dev.10 consolidated optimization report and deferred checks](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
+- [dev.10 closed optimization audit and remaining evidence limits](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
 - [Local development and testing](ai/local-codex-handoff.md)
 - [UI/UX](ai/ui-ux-agent-handoff.md)
 - [VISE compatibility](ai/vise-compatibility-handoff.md)
