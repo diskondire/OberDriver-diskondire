@@ -135,15 +135,21 @@ local function collection(r,field)
     return c
 end
 
--- Compare complete 64-bit pack/item multisets. Require the terminator even on a full match.
-local function same(c,expected)
-    local counts={}
-    for _,key in ipairs(expected) do counts[key]=(counts[key] or 0)+1 end
-    for i=0,#expected do
+-- Reuse storage, never a match result. Start each comparison from an empty
+-- rider-local scratch table, including after a short or failed host read.
+local function same(r,c)
+    local expected,seen=r.expectedItems,r.seenItems
+    table.clear(seen)
+    local size=r.insert-1
+    if size~=#r.look.pairs then return false end
+    for i=0,size do
         local pair=call("VISE::_GET_OUTFIT_COLLECTION_ITEM","i32,i32->u64",c,i)
-        if pair==ZERO then return i==#expected end
-        if not counts[pair] or counts[pair]==0 then return false end
-        counts[pair]-=1
+        if pair==ZERO then return i==size end
+        local limit=expected[pair]
+        if not limit then return false end
+        local count=(seen[pair] or 0)+1
+        if count>limit then return false end
+        seen[pair]=count
     end
     return false
 end
@@ -199,7 +205,7 @@ function W.snapshot(r)
         "outfit request lost")
     local c=collection(r,"sample")
     assert(call("MISC::_COPY_PED_OUTFIT_TO_COLLECTION","h,i32->b",r.ped,c)==true,"copy refused")
-    local matched=same(c,r.look.pairs)
+    local matched=same(r,c)
     drop(r,"sample")
     if started then U.perf("readback",started,now()) end
     assert(matched,"item/variant mismatch")
@@ -310,15 +316,20 @@ local function advance(r)
     elseif r.stage=="stream" then
         if not loaded(r.request) then return end
         collection(r,"collection")
+        r.expectedItems={}
         r.insert=1
         stage(r,"build",5)
     elseif r.stage=="build" then
         for i=r.insert,math.min(r.insert+11,#look.pairs) do
-            assert(call("MISC::_INSERT_OUTFIT_COLLECTION_ITEM","i32,u64->b",r.collection,look.pairs[i])==true,"insert refused")
+            local pair=look.pairs[i]
+            assert(call("MISC::_INSERT_OUTFIT_COLLECTION_ITEM","i32,u64->b",r.collection,pair)==true,"insert refused")
+            r.expectedItems[pair]=(r.expectedItems[pair] or 0)+1
             r.insert+=1
         end
         if r.insert<=#look.pairs then return end
-        assert(same(r.collection,look.pairs),"collection mismatch")
+        table.freeze(r.expectedItems)
+        r.seenItems={}
+        assert(same(r,r.collection),"collection mismatch")
         assert(call("VISE::_LOAD_OUTFIT_COLLECTION","i32->b",r.collection)==true,"load refused")
         stage(r,"load",5)
     elseif r.stage=="load" then

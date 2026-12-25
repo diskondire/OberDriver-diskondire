@@ -108,8 +108,16 @@ vise.native.call=function(name,sig,a,b,c,d,...)
         if mode=="mismatch"..w.checks then result[1]="0xABCDEF1234567890" end
         if mode=="short" then table.remove(result) end
         if mode=="extra" then table.insert(result,result[1]) end
+        if mode=="duplicate" then
+            -- Same length and all keys known, but the multiplicities differ.
+            for i=2,#result do
+                if result[i]~=result[1] then result[i]=result[1] break end
+            end
+        end
         return true
-    elseif name=="VISE::_GET_OUTFIT_COLLECTION_ITEM" then return collections[a][b+1] or zero
+    elseif name=="VISE::_GET_OUTFIT_COLLECTION_ITEM" then
+        if mode=="unterminated" and b==#collections[a] then return nil end
+        return collections[a][b+1] or zero
     elseif name=="ITEMSETS::CREATE_ITEMSET" then assert(not items.open) items.open=true return 123
     elseif name=="ITEMSETS::IS_ITEMSET_VALID" then return true
     elseif name=="ITEMSETS::DESTROY_ITEMSET" then assert(items.open) table.clear(items)
@@ -189,7 +197,7 @@ if trial then profiles.cycle(12) end
 mission=true check(not start(job()),"mission guard") mission=false
 x=100
 local integrated=pilot
-for _,failure in {"model timeout","stream timeout","insert","load","refused","apply","short","extra",
+for _,failure in {"model timeout","stream timeout","insert","load","refused","apply","short","extra","duplicate",
     "mismatch1","mismatch2","mismatch3"} do
     -- Each case starts a new VM-equivalent provider. Failed models stay out for that session.
     pilot=loaders["rydeme/passengers/pilot"]()
@@ -505,6 +513,59 @@ do
     end
     print("3C offline recovered stages",recovered)
     W.advance,vise.time.clock,pilot=advanceStage,clock,saved
+end
+-- S2: interleave three independent owners through boarding, post-jump
+-- verification and settlement. Count every read including the terminator.
+do
+    local saved,host=pilot,vise.native.call
+    pilot=loaders["rydeme/passengers/pilot"]()
+    local comparisons,reads,expectedReads=0,0,0
+    local maps={}
+    vise.native.call=function(name,sig,a,b,...)
+        if name=="VISE::_GET_OUTFIT_COLLECTION_ITEM" then
+            reads+=1
+            if b==0 then comparisons+=1 end
+        end
+        return host(name,sig,a,b,...)
+    end
+    local trip=job()
+    local riders={}
+    for i=1,3 do
+        local member=if i==1 then trip else job()
+        member.ticket=trip.ticket
+        local ped=acquire(member)
+        expectedReads+=7*(#world[ped].pairs+1)
+        local owner=cleanup.owner(ped)
+        check(table.isfrozen(owner.expectedItems) and owner.seenItems~=owner.expectedItems
+            and not maps[owner.expectedItems] and not maps[owner.seenItems],"rider-local comparison maps")
+        maps[owner.expectedItems],maps[owner.seenItems]=ped,ped
+        riders[i]=ped
+        check(pilot.reserve(ped,cab,i-1),"three independent reservations")
+        seatOf[ped],occupants[i-1]=i-1,ped
+    end
+    trip.first,trip.third=riders[2],riders[3]
+    check(pilot.confirm(trip),"three boarding readbacks")
+    pilot.recheck()
+    check(pilot.watch(trip) and pilot.confirm(trip,true),"fresh recheck and settlement")
+    check(comparisons==21 and reads==expectedReads,"all pairs plus seven terminators per rider")
+    for _,ped in riders do
+        local owner=cleanup.owner(ped)
+        check(maps[owner.expectedItems]==ped and maps[owner.seenItems]==ped,"same two maps through settlement")
+    end
+    print("3D control comparisons and component reads",comparisons,reads)
+    vise.native.call=host
+    local W=require("rydeme/passengers/wardrobe")
+    for _,fault in {"short","extra","duplicate","altered","unterminated"} do
+        local owner=cleanup.owner(riders[1])
+        mode=if fault=="altered" then "mismatch"..(world[riders[1]].checks+1) else fault
+        local ok,err=pcall(W.snapshot,owner)
+        mode=nil
+        check(not ok and tostring(err):find("item/variant mismatch",1,true),"reject "..fault)
+        check(W.snapshot(cleanup.owner(riders[2])) and W.snapshot(owner),"fresh reads after "..fault)
+    end
+    for _,ped in riders do vacate(ped) pilot.dismiss(ped) end
+    clean()
+    pilot=saved
 end
 -- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
 do

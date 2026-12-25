@@ -1,10 +1,10 @@
 # RydeME Partner — Master Coordination
 
-## Next work · Phase 3 performance planning · 25 December 2026
+## Performance checkpoints 3A–3D · 25 December 2026
 
 Resume in `immersion055` on `testing/v0.5.5-dev.10`. Optimization Phases 1 and 2 are approved through `17f668e`. Check the actual HEAD and working tree. Read the [master specification](master-specification.md), [action plan](../testing/0.5.5-dev10-action-plan.md) and [Phase 3 handoff](../testing/0.5.5-dev10-wardrobe.md#optimization-phase-3-handoff). Keep the original S1–S5 and T1–T5 IDs. The [Session D wardrobe trial](v0.5.5dev10-masterspec.txt) has its own phase numbering.
 
-Phase 3 has not started. This handoff authorizes no implementation, deployment, native testing, game launch or packaging. The offline-only restriction overrides the default deployment workflow below. Preserve the installed overrides and private recovery evidence. Coordinate one live operator only if native work is separately authorized.
+The owner approved [offline checkpoints 3A–3D](../testing/0.5.5-dev10-wardrobe.md#offline-checkpoints-after-planning-approval) only. Stop before 3E and 3F. Native creation scheduling and timing remain open. No deployment, game launch, packaging or catalogue expansion. This overrides the default deployment workflow below. Preserve installed overrides and private recovery evidence. Coordinate one live operator only if native work is separately authorized.
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 
