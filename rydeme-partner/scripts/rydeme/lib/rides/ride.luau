@@ -996,7 +996,6 @@ local function step(j: Job, dt: number)
         if lost then group_abort(j,lost) return end
         if not j.both then Pay.tick(dt,0) end
     end
-    local ped = H.player_ped()
     local in_cab = Seat.sits
     updateMarks(cab, dt)
     if j.fare ~= nil then
@@ -1015,6 +1014,7 @@ local function step(j: Job, dt: number)
         local okj, pulled = call("PED::IS_PED_BEING_JACKED", "h->b", fare)
         if okj and pulled == true then
             local okw, who = call("PED::GET_PEDS_JACKER", "h->h", fare)
+            local ped = H.player_ped()
             local by_driver = okw and ped ~= nil and who == ped
             log(string.format("the fare is dragged out of the cab by %s (%s): the ride is over", if by_driver then "the driver"
                 else "someone else", j.phase))
@@ -1032,7 +1032,7 @@ local function step(j: Job, dt: number)
                 j.danger_t = 0
                 local okv, riding = call("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", fare, false, false, false)
                 local fp = position(fare)
-                local why = if fp ~= nil and not (okv and riding) then Fare.danger(fp :: Point, ped) else nil
+                local why = if fp ~= nil and not (okv and riding) then Fare.danger(fp :: Point, H.player_ped()) else nil
                 if why ~= nil then
                     log(string.format("danger near the waiting fare (%s, %s): they flee, ride cancelled", why, j.phase))
                     end_job(Text.get(Text.TRIP_CANCELED), true, true)

@@ -567,6 +567,89 @@ do
     clean()
     pilot=saved
 end
+-- T1: three seated riders over ten seconds. Count native and game UI
+-- boundaries separately, then inject changes even without advancing time.
+do
+    local saved,host,flag=pilot,vise.native.call,vise.gameui.mission_flag
+    pilot=loaders["rydeme/passengers/pilot"]()
+    local trip,riders=job(),{}
+    trip.phase="ride"
+    for i=1,3 do
+        local member=job()
+        member.ticket=trip.ticket
+        local ped=acquire(member)
+        riders[i]=ped
+        check(pilot.reserve(ped,cab,i-1),"T1 reservation")
+        seatOf[ped],occupants[i-1]=i-1,ped
+    end
+    trip.fare,trip.first,trip.third=riders[1],riders[2],riders[3]
+    check(pilot.confirm(trip),"T1 boarding")
+    local calls,missions,seats,probes,ownership,peak,reads=0,0,0,0,0,0,0
+    local pendingSeat,direct=nil,0
+    vise.gameui.mission_flag=function() missions+=1 return flag() end
+    vise.native.call=function(name,...)
+        calls+=1
+        if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then
+            seats+=1
+            local _,_,index=...
+            if index==pendingSeat then direct+=1 pendingSeat=nil end
+        end
+        if name=="PED::IS_PED_IN_VEHICLE" then
+            probes+=1
+            local _,ped=...
+            pendingSeat=seatOf[ped]
+        end
+        if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" then ownership+=1 end
+        if name=="VISE::_GET_OUTFIT_COLLECTION_ITEM" then reads+=1 end
+        return host(name,...)
+    end
+    for i=1,600 do
+        U.clock+=1/60
+        local n=calls
+        assert(pilot.watch(trip))
+        peak=math.max(peak,calls-n)
+    end
+    print("3E control native/peak/mission/seat/probes/ownership/items",calls,peak,missions,seats,probes,ownership,reads)
+    check(ownership==1803 and direct==probes and probes>=138 and probes<=150,
+        "all identities and scheduled reserved seats checked directly")
+    check(missions==602 and seats>=probes and seats<2*probes,"only redundant observations removed")
+    vise.native.call,vise.gameui.mission_flag=host,flag
+    local W=require("rydeme/passengers/wardrobe")
+    local snapshot=W.snapshot
+    W.snapshot=function(r)
+        local ok=snapshot(r)
+        mission=true
+        return ok
+    end
+    pilot.recheck()
+    check(not pilot.watch(trip),"revalidate mission after a snapshot")
+    W.snapshot=snapshot
+    mission=true
+    check(not pilot.watch(trip),"mission detected on next watch even at same timestamp")
+    mission=false
+    check(pilot.watch(trip),"mission recovery")
+    occupants[1]="stranger"
+    check(not pilot.confirm(trip,true),"fresh settlement rejects stolen seat")
+    local latency=0
+    repeat
+        U.clock+=1/60
+        latency+=1
+    until not pilot.watch(trip) or latency>13
+    check(latency<=13,"theft detected by scheduled seat probe")
+    print("3E control theft detection ticks",latency)
+    occupants[1]=riders[2]
+    pilot.recheck()
+    check(pilot.watch(trip),"fresh reservations restored")
+    local lost=riders[3]
+    world[lost].ours=false
+    check(not pilot.watch(trip) and not pilot.confirm(trip,true),"ownership lost on next watch and settlement")
+    world[lost].ours=true
+    check(not pilot.watch(trip),"lost identity cannot revive")
+    for _,ped in riders do vacate(ped) pilot.dismiss(ped) end
+    world[lost]=nil
+    clean()
+    pilot=saved
+end
 -- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
 do
     local path="rydeme/passengers/wardrobe"

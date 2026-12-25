@@ -1018,7 +1018,7 @@ local function spot_tick(e: Leaving, dt: number, gone: boolean): boolean
 end
 
 local watch_t = 0
-local function watch_tick(dt: number)
+local function watch_tick(dt: number, here: Point?)
     if #watched == 0 then
         watch_t = 0
         return
@@ -1029,8 +1029,11 @@ local function watch_tick(dt: number)
     end
     local step = watch_t
     watch_t = 0
-    local player = H.player_ped()
-    local pp = if player ~= nil then position(player) else nil
+    local pp = here
+    if not pp then
+        local player = H.player_ped()
+        if player then pp = position(player) end
+    end
     for i = #watched, 1, -1 do
         local w = watched[i]
         w.t += step
@@ -1280,10 +1283,10 @@ local function confront_tick(e: Leaving, fp: Point?, here: Point?, dt: number): 
 end
 
 function M.tick(dt: number)
-    local player = H.player_ped()
+    local player = if #leaving>0 then H.player_ped() else nil
     local here = if player ~= nil then position(player) else nil
     Cleanup.tick()
-    watch_tick(dt)
+    watch_tick(dt,here)
     Scen.tick()
     danger_t += dt
     local look = danger_t >= M.DANGER_EVERY
@@ -1344,12 +1347,18 @@ function M.tick(dt: number)
             call("TASK::TASK_LEAVE_VEHICLE", "h,h,i32,u64,u64,u64,i32->", e.ped, e.cab :: string, 0, 0, 0, 0, 0)
         end
         local theirs = e.phase == "dragged" or e.phase == "car"
+        -- Only share a successful position within this rider's read-only
+        -- work. A response can start a task or change the exit plan.
+        local observed: Point? = nil
         if e.out_at ~= nil and not theirs and e.phase ~= "enter" and e.phase ~= "confront" and e.phase ~= "wander" then
-            local pp = position(e.ped)
-            local how = if pp ~= nil then Mind.pressed(e.ped, pp :: Point, dt, e.home == true) else nil
-            if how ~= nil and pressed(e, how :: string) then
-                table.remove(leaving, i)
-                continue
+            observed = position(e.ped)
+            local how = if observed then Mind.pressed(e.ped, observed, dt, e.home == true) else nil
+            if how ~= nil then
+                observed = nil
+                if pressed(e, how :: string) then
+                    table.remove(leaving, i)
+                    continue
+                end
             end
         end
         if look and e.out_at ~= nil and not theirs then
@@ -1365,8 +1374,8 @@ function M.tick(dt: number)
                 table.remove(leaving, i)
                 continue
             end
-            local dp = position(e.ped)
-            local why = if dp ~= nil then M.danger(dp :: Point, player) else nil
+            observed = observed or position(e.ped)
+            local why = if observed then M.danger(observed, player) else nil
             if why ~= nil then
                 log(string.format("danger near the fare (%s, %s after %.0f s): let go, reacts as any passer-by", why,
                     e.phase, e.t))
@@ -1385,7 +1394,7 @@ function M.tick(dt: number)
         if e.out_at == nil then
             continue
         end
-        local fp = position(e.ped)
+        local fp = observed or position(e.ped)
         -- Far from the player is not out of the picture: beyond SIGHT a fare still counts as seen while the game shows them.
         local seen = here ~= nil and fp ~= nil and (distance(here, fp) <= SIGHT or not off_screen(e, fp))
         if e.phase == "confront" then

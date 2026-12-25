@@ -1,4 +1,45 @@
 local C=require("rydeme/passengers/cleanup")
+-- T3: count helper boundaries separately from direct native calls. Keep
+-- the exit worker running even while the driver has no riders on foot.
+do
+    local H=loaded.vise_helpers
+    local player,coords,host=H.player_ped,H.entity_coords,vise.native.call
+    local players,positions,calls=0,0,0
+    local ped=string.rep("x",16)
+    local Fare=loaders["rydeme/passengers/fare"]()
+    H.player_ped=function() players+=1 return player() end
+    H.entity_coords=function(p)
+        positions+=1
+        return true,if p==ped then 12 else 0,0,0
+    end
+    vise.native.call=function(...) calls+=1 return host(...) end
+    for _=1,600 do Fare.tick(1/60) end
+    print("3E control empty exit worker player/coords/native",players,positions,calls)
+    check(players==0 and positions==0,"empty exit worker requires no location")
+    Fare.release(ped,nil,nil,nil,nil,nil,true)
+    Fare.tick(0.01)
+    players,positions,calls=0,0,0
+    for _=1,60 do Fare.tick(1/60) end
+    print("3E control active exit worker player/coords/native",players,positions,calls)
+    check(positions==182 and calls==138,"reuse position without dropping danger checks")
+    check(Fare.on_foot()==1,"active exit retained")
+    local mind=require("rydeme/passengers/mind")
+    local original,answer,enough,confront=mind.pressed,mind.answer,mind.enough,mind.confront
+    local moved,refreshed=false,false
+    mind.pressed=function() return "pushed" end
+    mind.enough=yes
+    mind.answer=function() return "confront" end
+    mind.confront=function() moved=true return true end
+    H.entity_coords=function(p)
+        if p==ped and moved then refreshed=true end
+        return true,if p==ped then (if moved then 15 else 12) else 0,0,0
+    end
+    Fare.tick(1/60)
+    check(moved and refreshed,"reread after confrontation starts")
+    mind.pressed,mind.answer,mind.enough,mind.confront=original,answer,enough,confront
+    Fare.detach(ped)
+    H.player_ped,H.entity_coords,vise.native.call=player,coords,host
+end
 local far={x=310,y=0,z=0}
 local guard=nil
 local exists=true

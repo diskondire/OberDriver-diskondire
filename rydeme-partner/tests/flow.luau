@@ -67,9 +67,19 @@ local function board()
         if Ride.doing()~="ride: "..phase then print(table.concat(logs," | ",#logs-7)) end check(Ride.doing()=="ride: "..phase,"wanted "..phase.." got "..Ride.doing())
     end
 end
-accept() board()
+accept()
+local helper=loaded.vise_helpers
+local playerRead=helper.player_ped
+local playerReads=0
+helper.player_ped=function() playerReads+=1 return playerRead() end
+board()
+local pickupReads=playerReads
+playerReads=0
 check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
+helper.player_ped=playerRead
+print("3E control player helpers pickup/driving",pickupReads,playerReads)
+check(pickupReads<=18 and playerReads<=62,"avoid eager player lookup outside danger and jacking checks")
 local paid=require("rydeme/notifications/journal").messages[1]
 check(paid.title=="Ride complete" and paid.body=="+$"..money.." / Payment confirmed","actual payment wording")
 check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rydeme/notifications/journal").read(1).tip and not seated,"paid and exit")

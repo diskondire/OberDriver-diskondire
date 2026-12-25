@@ -434,11 +434,11 @@ function Pilot.reserve(ped,cab,index)
     return true
 end
 
-local function seated(r)
+local function seated(r,observed)
     local cab,ped=r.cab,r.ped
     if not r.seat or H.current_vehicle(ped)~=cab then return false end
     local ok,inside=U.call("PED::IS_PED_IN_VEHICLE","h,h,b,b,b->b",ped,cab,false,false,false)
-    return ok and inside==true and Group.confirmed(cab,ped)==r.seat
+    return ok and inside==true and Group.confirmed(cab,ped,observed,r.seat)==r.seat
 end
 
 local function inspect(r)
@@ -494,6 +494,9 @@ end
 
 function Pilot.watch(j)
     if not Cleanup.hasOwners() then return true end
+    -- One read-only observation pass, never shared with actions, settlement
+    -- or a second watch (even with the same U.clock). Identity stays per ped.
+    local eligible,observed=false,nil
     for ped,entry in Cleanup.records() do
         local r=entry.owner
         if not r then continue end
@@ -503,13 +506,19 @@ function Pilot.watch(j)
         end
         if r.cab~=j.cab or not W.owned(r,r.player) then return false end
         if j.phase=="leave" or j.exiting==ped then continue end
-        if not enabled() then return false end
+        if not eligible then
+            if not enabled() then return false end
+            eligible=true
+        end
         if r.boarded then
             if r.recheck or U.clock>=(r.probe or 0) then
                 r.probe=U.clock+0.2
-                if not seated(r) then return false end
+                if j.first and not observed then observed={} end
+                if not seated(r,observed) then return false end
             end
             if r.recheck or (r.nextCheck and U.clock>=r.nextCheck) then
+                -- Snapshot acquires, copies and releases an outfit collection.
+                eligible,observed=false,nil
                 if not inspect(r) then return false end
                 W.event(r,if r.recheck then "post-jump match" else "in-ride match")
                 r.recheck=nil
