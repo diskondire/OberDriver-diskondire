@@ -297,6 +297,7 @@ vise.on_tick(function(dt)
     end
     -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
     local held = U.paused()
+    if held then Pilot.pause() end
     local detailed=not held and Profiles.value(11)=="Detailed"
     U.perf=if detailed then sample else nil
     if not detailed then

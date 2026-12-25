@@ -366,6 +366,146 @@ do
     loaded[path]=saved
     if trial then profiles.cycle(12) end
 end
+-- T4: suspend at each real stage. Move only the wall clock, never game time.
+do
+    local saved,clock=pilot,vise.time.clock
+    local W=require("rydeme/passengers/wardrobe")
+    local advanceStage=W.advance
+    local wall,current=0,nil
+    vise.time.clock=function() return clock()+wall end
+    W.advance=function(r)
+        current=r
+        return advanceStage(r)
+    end
+    local function beginAt(stage)
+        pilot=loaders["rydeme/passengers/pilot"]()
+        current=nil
+        local one=job()
+        check(start(one),"begin "..stage)
+        for _=1,90 do
+            if (current and current.stage or "model")==stage then return one end
+            advance()
+            pilot.poll(one)
+        end
+        error("unreached "..stage)
+    end
+    local recovered,failures=0,{}
+    for _,stage in {"model","request","stream","build","load","create","find","first","second","retained"} do
+        local before=created
+        local one=beginAt(stage)
+        for _=1,3 do
+            wall+=10
+            pilot.tick()
+        end
+        local rider=poll(one)
+        if rider then
+            check(created==before+1 and world[rider].checks==3,"one arrival and complete readback after "..stage)
+            pilot.dismiss(rider)
+            recovered+=1
+        else
+            table.insert(failures,stage)
+        end
+        clean()
+    end
+    check(recovered==10,"pause rejected stages: "..table.concat(failures,","))
+    -- Short held callbacks and a missed-callback interval followed by one
+    -- active frame must neither consume the readback wait nor restart it.
+    local one=beginAt("first")
+    local before=samples
+    for _=1,5 do
+        pilot.pause()
+        wall+=0.8
+        advance(0.01)
+        pilot.poll(one)
+    end
+    U.real_tick()
+    wall+=10
+    U.clock+=0.1
+    U.real_tick()
+    pilot.tick()
+    pilot.poll(one)
+    check(samples==before and one.phase=="find","suspension cannot skip the initial delay")
+    advance(0.11)
+    pilot.poll(one)
+    check(samples==before+1,"active readback progress retained")
+    pilot.dismiss(assert(poll(one)))
+    clean()
+    U.real_tick()
+
+    one=beginAt("request")
+    advance(3.8)
+    wall+=10
+    pilot.tick()
+    check(one.phase=="find","suspended near deadline")
+    advance(0.21)
+    check(one.phase=="pickup" and not start(one),"active expiry still rejects after pause")
+    clean()
+    one=beginAt("stream")
+    for _=1,82 do wall+=0.1 pilot.tick() end
+    check(one.phase=="pickup","ordinary stalled polls expire on wall time")
+    clean()
+    one=beginAt("model")
+    for _,dt in {3.9,3.9,7.9,4.9} do
+        advance(dt)
+        pilot.poll(one)
+    end
+    wall+=10
+    pilot.tick()
+    check(one.phase=="find","under overall budget")
+    advance(3.5)
+    check(one.phase=="pickup","24 active second limit survives suspension")
+    clean()
+    one=beginAt("create")
+    before=created
+    wall+=10
+    pilot.tick()
+    mission=true
+    pilot.poll(one)
+    mission=false
+    check(created==before and one.phase=="pickup","mission still interrupts before creation")
+    clean()
+    one=beginAt("find")
+    wall+=10
+    pilot.tick()
+    pilot.cancel(one)
+    check(not pilot.poll(one) and not next(world),"cancelled queue cannot resume")
+    clean()
+    one=beginAt("build")
+    pilot.pause()
+    wall+=10
+    pilot.reset(one)
+    pilot.tick()
+    check(not pilot.poll(one),"reset during pause invalidates work")
+    clean()
+    if trial then
+        pilot=loaders["rydeme/passengers/pilot"]()
+        one=job()
+        one.info={kind="Group",pax=3,purpose="Business"}
+        check(start(one),"warm group")
+        for _=1,5 do advance(0.03) pilot.poll(one) end
+        wall+=30
+        pilot.tick()
+        local lead=assert(poll(one))
+        for _=1,20 do advance(0.03) end
+        wall+=30
+        pilot.tick()
+        local hashes={world[lead].hash}
+        for i=2,3 do
+            local member=job()
+            member.ticket,member.info,member.ordinal=one.ticket,one.info,i
+            member.excludeModel,member.otherModel=hashes[1],hashes[2]
+            check(start(member) and logs[#logs-1]:find("prepared handoff stage=create",1,true),
+                "warm slot retained after suspension")
+            local ped=assert(poll(member))
+            hashes[i]=world[ped].hash
+            pilot.dismiss(ped)
+        end
+        pilot.dismiss(lead)
+        clean()
+    end
+    print("3C offline recovered stages",recovered)
+    W.advance,vise.time.clock,pilot=advanceStage,clock,saved
+end
 -- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
 do
     local path="rydeme/passengers/wardrobe"

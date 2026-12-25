@@ -148,6 +148,25 @@ end
 -- One active booking. These slots hold streaming resources only, never peds.
 -- Alternate companion work so a tick runs at most one extra wardrobe stage.
 local batch
+-- A held callback skips Pilot.tick. Menu/map suspension may instead skip all
+-- callbacks. Only discount wall time not accounted for by active progress.
+local held=false
+function Pilot.pause()
+    held=batch~=nil or next(requests)~=nil
+end
+
+local function resume(r,t)
+    local elapsed=t-(r.checkedAt or r.started)
+    local progress=math.max(0,U.clock-r.progress)
+    r.checkedAt,r.progress=t,U.clock
+    local gap=elapsed-progress
+    if gap<=0 or (not held and (gap<U.STOOD_MIN or (progress>0 and U.stood==0))) then return end
+    r.suspended=(r.suspended or 0)+gap
+    r.deadline+=gap
+    if r.nextAt then r.nextAt+=gap end
+    if r.queued then r.lateAt+=gap end
+end
+
 local function dropBatch()
     if not batch then return end
     for _,r in batch.slots do
@@ -164,7 +183,7 @@ local function warmGroup(j,lead)
     batch={ticket=j.ticket,cab=j.cab,player=lead.player,purpose=pickPurpose,slots={},cursor=2}
     for i,look in {second,third} do
         batch.slots[i+1]={look=look,ticket=j.ticket,ordinal=i+1,stage="model",
-            started=lead.started,deadline=lead.started+4}
+            started=lead.started,progress=U.clock,deadline=lead.started+4}
     end
 end
 
@@ -173,6 +192,8 @@ local function warmTick()
     local t=vise.time.clock()
     if unavailable or pendingExit>=EXIT_LIMIT or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
         or H.current_vehicle(batch.player)~=batch.cab then dropBatch() return end
+    -- Both companions age even though only one advances per tick.
+    for _,slot in batch.slots do resume(slot,t) end
     for _=1,2 do
         local i=batch.cursor
         batch.cursor=5-i
@@ -185,7 +206,7 @@ local function warmTick()
             W.event(r,"preparation stopped: "..tostring(err))
             dropBatch()
         elseif r.stage=="create" then
-            r.deadline=r.started+20
+            r.deadline=r.started+(r.suspended or 0)+20
             W.event(r,string.format("prepared_ms=%.1f",(t-r.started)*1000))
         end
         return
@@ -234,7 +255,7 @@ function Pilot.begin(j,prepare,heading)
     if not look or blocked[look.model] then return false end
     local point=prepare(j)
     local t=vise.time.clock()
-    local r=warm or {look=look,ticket=j.ticket,ordinal=ordinal,started=t,deadline=t+4,stage="model"}
+    local r=warm or {look=look,ticket=j.ticket,ordinal=ordinal,started=t,progress=U.clock,deadline=t+4,stage="model"}
     r.player,r.cab,r.point,r.heading=driver,j.cab,point,heading(j,point)
     requests[j]=r
     if warm then
@@ -594,7 +615,9 @@ function Pilot.tick()
     warmTick()
     -- A service overlay or a suspended placement search may prevent the normal find tick.
     for j,r in requests do
-        if vise.time.clock()>=r.deadline or vise.time.clock()-r.started>=24 then
+        local t=vise.time.clock()
+        resume(r,t)
+        if W.expired(r,t) then
             local interruption=not r.queued and U.exists(r.cab) and distanceInterruption(j,r)
             if interruption then W.event(r,interruption)
             else
@@ -605,6 +628,7 @@ function Pilot.tick()
             Pilot.cancel(j)
         end
     end
+    held=false
     local start=if U.perf then vise.time.clock() else nil
     for r in draining do if U.clock>=r.retry then drain(r) end end
     if pendingExit>0 and U.clock>=nextExit then
@@ -622,6 +646,7 @@ end
 
 -- A save load invalidates all old world handles. Drop bookkeeping, never touch a recycled ped.
 function Pilot.reset(j)
+    held=false
     dropBatch()
     for job,r in requests do
         W.release(r)

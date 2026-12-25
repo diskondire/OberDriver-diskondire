@@ -283,12 +283,18 @@ local function loaded(handle)
     return call("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",handle)==true
 end
 
+-- Keep raw wall timestamps for diagnostics. Only the live acquisition
+-- deadlines and polling intervals receive suspension credit.
+function W.expired(r,t)
+    return t>=r.deadline or t-r.started-(r.suspended or 0)>=24
+end
+
 local function advance(r)
     local t=now()
     r.maxGap=math.max(r.maxGap or 0,t-(r.lastPoll or r.started))
     r.lastPoll=t
     local look,p=r.look,r.ped
-    assert(t<r.deadline and t-r.started<24,"timeout "..r.stage)
+    assert(not W.expired(r,t),"timeout "..r.stage)
     if r.nextAt and t<r.nextAt then return end
     if r.stage=="model" then
         assert(call("STREAMING::IS_MODEL_A_PED","u64->b",look.model)==true,"invalid model")
@@ -332,9 +338,10 @@ local function advance(r)
         stage(r,"find",6)
         r.nextAt=now()+0.025
         r.submitted=now()
+        r.lateAt=r.submitted+4
         W.event(r,string.format("queued create_ms=%.2f",(r.submitted-start)*1000))
     elseif r.stage=="find" then
-        local late=t-r.submitted>=4
+        local late=t>=r.lateAt
         if late and not r.late then
             r.late=true
             W.event(r,"arrival delayed / extended search")
