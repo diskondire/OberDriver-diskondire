@@ -1,5 +1,7 @@
 """Build-time boundaries with synthetic model/outfit identities only."""
 import unittest
+from hashlib import sha256
+from unittest.mock import patch
 
 from export_wardrobe import approved_looks, modules, requests, resolve
 from test_validate_wardrobe import Catalogue, KEY, OTHER, OUTFIT, SECOND, PAIRS
@@ -38,6 +40,16 @@ class Export(unittest.TestCase):
                        [["first", "preferred", "0x00000003"]], [["first", "preferred", "0x00000004"]]):
             with self.subTest(models=models), self.assertRaises(ValueError):
                 self.select(models, phases=[1])
+
+    def test_native_exclusion_is_pair_specific(self):
+        digest = sha256(f"{KEY}/{SECOND}".encode("ascii")).hexdigest()
+        with patch("native_wardrobe.S45_PAIR", digest):
+            with self.assertRaisesRegex(ValueError, "native outfit mismatch"):
+                self.select([["first", "preferred", SECOND]])
+            first, other = self.select([["first", "preferred"], ["second", "preferred", SECOND]])
+            self.assertEqual(first["looks"][0]["outfit"], OUTFIT)
+            self.assertEqual(other["looks"][1]["outfit"], SECOND)
+            self.assertIn(SECOND, self.approved[KEY])
 
     def test_wrong_model_or_missing_outfit(self):
         del self.approved[KEY][SECOND]

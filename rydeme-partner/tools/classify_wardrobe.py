@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 from validate_wardrobe import rows, phase, check
 from catalogues import style
+from native_wardrobe import incompatible
 
 # Eligibility is per preferred outfit. Role and model hints disambiguate uniforms
 # and otherwise ambiguous looks, never qualify a passenger for Business alone.
@@ -131,6 +132,8 @@ def build(root, out):
         if not row or look["outfit"]!=row["preferred_id"]:
             continue
         check(look["screen"] in ("everyday","sport") and look["evidence"]!="differs",row["key"],"unsafe outfit")
+        if incompatible(row["key"], look["outfit"]):
+            continue
         old,tag,jobs=classify(row,look)
         counts.update(jobs)
         audit.append(dict(model=row["model"],key=row["key"],phase=selected[row["key"]],outfit=look["outfit"],
@@ -138,7 +141,7 @@ def build(root, out):
                           classification=tag,purposes=" | ".join(jobs)))
         allowed=",".join("["+json.dumps(job)+"]=true" for job in jobs)
         lines.append('["'+row["key"]+'"]={outfit='+look["outfit"]+',tag='+json.dumps(tag)+',jobs={'+allowed+'}}, -- vise-validate: model-hash')
-    check(len(audit)==len({r["key"] for r in audit})==271 and sum(r["previous"]=="unknown" for r in audit)==183,
+    check(len(audit)==len({r["key"] for r in audit})==270 and sum(r["previous"]=="unknown" for r in audit)==183,
           folder,"unexpected candidate counts")
     check(all("Business" not in row["purposes"] for row in audit
               if "uniform" in row["classification"] or row["classification"]=="marine gear"),

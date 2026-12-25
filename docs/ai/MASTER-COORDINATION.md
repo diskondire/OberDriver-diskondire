@@ -1,10 +1,10 @@
 # RydeME Partner — Master Coordination
 
-## Phase 3 performance · 25 December 2026
+## Phase 3 native validation · 25 December 2026
 
 Resume in `immersion055` on `testing/v0.5.5-dev.10`. Optimization Phases 1 and 2 are approved through `17f668e`. Check the actual HEAD and working tree. Read the [master specification](master-specification.md), [action plan](../testing/0.5.5-dev10-action-plan.md) and [Phase 3 handoff](../testing/0.5.5-dev10-wardrobe.md#optimization-phase-3-handoff). Keep the original S1–S5 and T1–T5 IDs. The [Session D wardrobe trial](v0.5.5dev10-masterspec.txt) has its own phase numbering.
 
-The owner approved 3A–3D through `3aa820c` and authorized [3E and 3F offline](../testing/0.5.5-dev10-wardrobe.md#offline-checkpoints-after-planning-approval). Stop after Phase 3. Checkpoint 3B remains pending native investigation. No deployment, game launch, packaging, catalogue expansion or Phase 4 implementation. This overrides the default deployment workflow below. Preserve installed overrides and private recovery evidence. Coordinate one live operator only if native work is separately authorized.
+Phases 1–3 reached native testing at `948e00c`. **3B / S1 is deferred pending [VISE #483](https://github.com/letilav0/VISE/issues/483).** Keep VISE and scheduling unchanged. The owner approved the [Session 45 hotfix](../testing/0.5.5-dev10-session45.md), incremental deployment and continued Developer tests with one operator. Preserve Strict selection, exact verification, ownership, installed overrides and player data. Keep all 271 source looks and admit 270. No expansion, packaging or release. Hold Phase 4 until validation and review.
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 

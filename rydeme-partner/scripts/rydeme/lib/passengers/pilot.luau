@@ -14,7 +14,7 @@ local Walk = require("rydeme/passengers/walk")
 local Cleanup = require("rydeme/passengers/cleanup")
 local Pilot = {}
 if Config.wardrobePilot and Config.wardrobeTest34 then
-    U.log("Developer default Strict / appearance rules / Phase 3 + 4 / 198 + 73 preferred looks")
+    U.log("Developer default Strict / appearance rules / Phase 3 + 4 / 198 + 72 preferred looks")
 elseif Config.wardrobePilot and Config.wardrobePhaseOne then
     U.log("Phase 1 enabled for Developer rides only / 69 preferred looks")
 end
@@ -74,7 +74,7 @@ local function catalogue(trial,full)
     end
     if trial then
         add(require("rydeme/pilot/phase3_01"),3,198)
-        add(require("rydeme/pilot/phase4_02"),4,73)
+        add(require("rydeme/pilot/phase4_02"),4,72)
     elseif full then
         add(require("rydeme/pilot/phase_one_69"),1,69)
     else

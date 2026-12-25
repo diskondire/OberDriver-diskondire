@@ -928,13 +928,22 @@ if trial then
 end
 if full or trial then
     local seen={}
+    if trial then
+        local rules=require("rydeme/pilot/context")
+        local count=0
+        for key,rule in rules do
+            check(expected[key] and expected[key].outfit==rule.outfit,"exact contextual eligibility")
+            count+=1
+        end
+        check(count==270,"eligible preferred combinations")
+    end
     local previousPhase=nil
-    for i=1,(if trial then 271 else 69) do
+    for i=1,(if trial then 270 else 69) do
         local one=job()
         local rider=acquire(one)
         local hash=world[rider].hash
         check(not seen[hash] and expected[hash],"unique pilot draw")
-        if trial and i<=146 then
+        if trial and i<=144 then
             check(previousPhase~=phases[hash],"rotate phase while both have unused candidates")
             previousPhase=phases[hash]
         end

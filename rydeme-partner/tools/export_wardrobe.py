@@ -12,6 +12,7 @@ import re
 import subprocess
 
 from catalogues import style
+from native_wardrobe import incompatible
 from validate_wardrobe import check, eligible, load_catalogue
 
 TOOLS = Path(__file__).resolve().parent
@@ -46,6 +47,7 @@ def requests(config, shortlist, phases, approved):
         check(ids[0] == row["preferred_id"], name, "preferred look must be first")
         check(len(set(ids)) == len(ids), name, "duplicate outfit")
         for oid in ids:
+            check(not incompatible(key, oid), name, "native outfit mismatch")
             check(oid in approved[key], (key, oid), "excluded, missing or wrong-model outfit")
         yield row, ids
 
@@ -108,9 +110,12 @@ def build(root, config, verify_all):
     counts, phases, shortlist, outfits, db, make_records = load_catalogue(root)
     approved = approved_looks(outfits, phases)
     if config == "test34":
-        config = {"name":"developer34", "phases":[3,4], "models":[
-            [r["model"],"preferred"] for r in shortlist if phases[r["key"]] in (3,4)]}
-        check(len(config["models"]) == 271, "test34", "expected 271 preferred outfits")
+        candidates = [r for r in shortlist if phases[r["key"]] in (3, 4)]
+        check(len(candidates) == 271, "test34", "unexpected source cohort")
+        config = {"name": "developer34", "phases": [3, 4], "models": [
+            [r["model"], "preferred"] for r in candidates
+            if not incompatible(r["key"], r["preferred_id"])]}
+        check(len(config["models"]) == 270, "test34", "expected 270 eligible preferred outfits")
     if config is None:
         config = {"name":"phase_one_69", "phases":[1], "models":[
             [r["model"], "preferred"] for r in shortlist if phases[r["key"]] == 1]}
@@ -120,6 +125,7 @@ def build(root, config, verify_all):
     pilot = requests(config, shortlist, phases, approved)
     batches = list(modules(resolve(pilot, phases, approved, db, make_records)))
     if verify_all:
+        # Round-trip the original SDK data, including any locally incompatible looks.
         selections = ((r, [r["preferred_id"], *sorted(approved[r["key"]].keys() - {r["preferred_id"]})])
                       for r in shortlist)
         full = list(modules(resolve(selections, phases, approved, db, make_records)))
