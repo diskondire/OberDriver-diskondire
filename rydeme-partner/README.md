@@ -1,6 +1,6 @@
 # RydeME Partner v0.5.5-dev.10
 
-This development build adds contextual passenger selection, vehicle names and optional conversation. To enable conversation, go offline and open **Settings → Configuration → Passenger conversation**. It starts off. See [offline results and integration status](../docs/testing/0.5.5-dev1-evidence.md).
+This development build adds contextual passenger selection, vehicle names and optional conversation. To enable conversation, go offline and open **Settings → Configuration → Passenger conversation**. It starts off. See [dev.10 optimization results](../docs/testing/0.5.5-dev10-optimization-report.md) and [earlier dev.1 integration checks](../docs/testing/0.5.5-dev1-evidence.md).
 
 ## Integrated v0.5.4 changes
 
@@ -183,7 +183,7 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.4 · Windows · GTA VI 1.0.2.1 · VISE 0.9.8**. The source tree uses `scripts/rydeme/lib/` for all 65 Partner modules. For routine development deployment, follow the [local testing handoff](../docs/ai/local-codex-handoff.md#direct-development-deployment). The installer and ZIP procedures below apply to release builds. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
+**0.5.4 · Windows · GTA VI 1.0.2.1 · VISE 0.9.8**. Stable v0.5.4 has 65 Partner modules under `scripts/rydeme/lib/`. The dev.10 source has 67. For routine development deployment, follow the [local testing handoff](../docs/ai/local-codex-handoff.md#direct-development-deployment). The installer and ZIP procedures below apply to release builds. VISE requires those modules under `scripts/lib/rydeme/`. Artwork stays in `scripts/rydeme/media/` and the font licenses in `scripts/licenses/`. A manual overlay cannot restore the previous receipt.
 
 **Developer shifts** continue between bookings. Select Developer, set your test options and choose **Home > Go online** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Go offline** on Home. Test earnings remain simulated.
 

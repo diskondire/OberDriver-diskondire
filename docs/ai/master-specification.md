@@ -2,7 +2,7 @@
 
 ## NPC-Wardrobe development scope
 
-The [dev.10 work plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. The owner resolved Hotel Transfer placement and Shuttle boarding. Reopen only with regression evidence. See the [Session D handoff](../testing/0.5.5-dev10-wardrobe.md) and [technical audit](../testing/0.5.5-dev10-audit.md).
+The [original dev.10 wardrobe plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. The owner resolved Hotel Transfer placement and Shuttle boarding. Reopen only with regression evidence. See the [Session D handoff](../testing/0.5.5-dev10-wardrobe.md) and [technical audit](../testing/0.5.5-dev10-audit.md).
 
 Use this file for current decisions across development, UI, planning, compatibility and release work. Update it in the same change as any agreed behaviour change. Keep the filename stable. When work ships, replace the task with one line of context and a link to evidence. Keep any unverified behaviour under open checks.
 
@@ -16,7 +16,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
-The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 handoff](0.5.5-dev10-phase4-handoff.md) records authorized implementation of navigation, persistent HUD headings and service masks, then only proven fixed geometry and necessary static captions. Investigate startup dependencies without changing them. Keep new RGBA8 atlas space within 2 MiB. Phase 4 runtime `0f61183` is installed on the development machine. Resume at the [single gameplay session](0.5.5-dev10-phase4-handoff.md#one-native-acceptance-session). Phase 5 requires owner acceptance. The Session D wardrobe trial uses separate phase numbers.
+The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `0f61183` is installed on GTA VI 1.0.2.1 with VISE 0.9.10. The owner retained provisional acceptance after Session 47 and authorized Phase 5 housekeeping. See the [consolidated audit](../testing/0.5.5-dev10-optimization-report.md) before resuming. The Session D wardrobe trial uses separate phase numbers.
 
 **0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
@@ -42,7 +42,7 @@ The [Booking preferences page](../../rydeme-partner/README.md#booking-preference
 
 ### Installed hierarchy
 
-Dev.8 completes the move of the 55 remaining flat modules. The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Deploy a build to obtain the VISE layout. No forwarding files or second library copies are needed.
+The historical 0.5.2-dev.8 migration moved 55 flat modules and left 65 libraries, including 18 passenger modules. The table below describes dev.10 with 67 libraries, including `pilot` and `wardrobe`. See the [82 managed paths](../../rydeme-partner/tools/runtime-files.txt). The [build](../../rydeme-partner/tools/build.py) maps `scripts/rydeme/lib/<group>/<name>.luau` in Git to `scripts/lib/rydeme/<group>/<name>.luau` in the game. Imports use `rydeme/<group>/<name>`. Apply this mapping for authorized direct deployments. No forwarding files or second library copies are needed.
 
 | Source group | Modules |
 | --- | ---: |
@@ -53,7 +53,7 @@ Dev.8 completes the move of the 55 remaining flat modules. The [build](../../ryd
 | [economy](../../rydeme-partner/scripts/rydeme/lib/economy/) | 3 |
 | [locations](../../rydeme-partner/scripts/rydeme/lib/locations/) | 14 |
 | [notifications](../../rydeme-partner/scripts/rydeme/lib/notifications/) | 2 |
-| [passengers](../../rydeme-partner/scripts/rydeme/lib/passengers/) | 18 |
+| [passengers](../../rydeme-partner/scripts/rydeme/lib/passengers/) | 20 |
 | [rides](../../rydeme-partner/scripts/rydeme/lib/rides/) | 2 |
 | [storage](../../rydeme-partner/scripts/rydeme/lib/storage/) | 2 |
 | [ui](../../rydeme-partner/scripts/rydeme/lib/ui/) | 9 |
@@ -61,7 +61,7 @@ Dev.8 completes the move of the 55 remaining flat modules. The [build](../../ryd
 
 - The root entries are `rdyeme_partner.luau` and `rdyeme_drivers.luau`. The optional watcher manages `rdyeme_sync.luau`. The installer leaves VISE shared libraries in `scripts/lib/` and notices in `scripts/licenses/`.
 - The entry scripts, generated companion and their `.data/rdyeme_partner.json`, `.data/rdyeme_drivers.json` and `.data/rdyeme_sync.json` identities are unchanged. Lucia follows the story, Jason uses the Partner store and Developer remains session-only.
-- [Artwork](../../rydeme-partner/scripts/rydeme/media/) uses `rydeme/media/icons/` for the icon, menu, timer and UI atlases and `rydeme/media/branding/` for the mark. General glyph, mask, pixel and shape textures use the media root. Vehicle pictures remain in the menu atlas. No separate vehicle directory is needed. Both font notices moved to `scripts/licenses/`.
+- [Artwork](../../rydeme-partner/scripts/rydeme/media/) uses `rydeme/media/icons/` for the icon, menu, timer and UI atlases and `rydeme/media/branding/` for the mark. General glyph, label, mask, pixel and shape textures use the media root. Vehicle pictures remain in the menu atlas. No separate vehicle directory is needed. Both font notices moved to `scripts/licenses/`.
 
 - [Passenger modules](../../rydeme-partner/scripts/rydeme/lib/passengers/) use `manager` for acquisition, seat tasks and release, `behaviour` for waiting choices, `scenarios` for the existing scenario helper, `speech` for conversation turns, `boarding` for vehicle access and `cleanup` for recovery. Voice playback, movement and spawn helpers now share this folder with the other passenger modules. The ride coordinator retains job state and clocks.
 - [Storage modules](../../rydeme-partner/scripts/rydeme/lib/storage/) contain `stats` for story and snapshot totals and `preferences` for settings and companion validation. The driver listener is still a distinct entry. The migration adds no tick handlers, executables, forwarding modules or alternate storage keys.
@@ -70,13 +70,13 @@ Dev.8 completes the move of the 55 remaining flat modules. The [build](../../ryd
 
 ### Compatibility evidence and limitations
 
-The installed Windows core, Luau plugin and validator matched the 0.9.7 runner bundle byte for byte. The installed validator accepted `require("rydeme/passengers/manager")` under `scripts/lib/` and rejected `require("rydeme/lib/passengers/manager")` when the file was directly under `scripts/rydeme/lib/`. [VISE resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/luau_config.cpp) requires forward slashes, no extension, up to four segments and 128 bytes. Short filenames are scoped by their full import path. The build checks case-folded uniqueness and the exact module set. The alternative package-local import syntax depends on a package entry and changes how storage is addressed. The packaging map avoids that change. The source-only refactor reproduced both dev.5 artifacts byte for byte.
+In the historical 0.9.7 comparison, the installed Windows core, Luau plugin and validator matched the 0.9.7 runner bundle byte for byte. The installed validator accepted `require("rydeme/passengers/manager")` under `scripts/lib/` and rejected `require("rydeme/lib/passengers/manager")` when the file was directly under `scripts/rydeme/lib/`. [VISE resolution](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/src/luau_config.cpp) requires forward slashes, no extension, up to four segments and 128 bytes. Short filenames are scoped by their full import path. The build checks case-folded uniqueness and the exact module set. The alternative package-local import syntax depends on a package entry and changes how storage is addressed. The packaging map avoids that change. The source-only refactor reproduced both dev.5 artifacts byte for byte.
 
 [VISE discovery](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/plugins/luau/README.md) runs direct regular Luau entries. The VM caches imports by name and file. It tracks only the first 64 distinct requests per VM and requires two matching polls at least 250 ms apart. A change to a later dependency can require an entry refresh. Avoid moving modules during live play. [The image loader](https://github.com/letilav0/VISE/blob/55d46f99bba3b9fd47bdf99e0f54cf17b2fecd41/core/src/game_ui.cpp#L1157-L1216) accepts regular images contained under the scripts root, up to 8 MiB. Retain explicit picture names and dimensions across path changes. There is no direct JSON or INI read from the VM. The Python companion publishes validated values to the existing event bridge.
 
 ### Current verification
 
-Incoming phone requests list all stops with horizontal response buttons. Career groups benefits, tools and account support. See [stable verification](../testing/0.5.4-evidence.md) for the current build. See [v0.5.3-dev.1 offline evidence](../testing/0.5.3-dev1-evidence.md) for VISE 0.9.8, passenger checks, packaging and remaining gameplay risks.
+Incoming phone requests list all stops with horizontal response buttons. Career groups benefits, tools and account support. See [stable verification](../testing/0.5.4-evidence.md) for v0.5.4. See [v0.5.3-dev.1 offline evidence](../testing/0.5.3-dev1-evidence.md) for VISE 0.9.8, passenger checks, packaging and remaining gameplay risks.
 
 See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offline reproductions, package hashes, rollback and owner UAT sign-off. Retain the [dev.8 baseline](../testing/0.5.2-dev8-evidence.md) for comparison. Use the [owner checklist](../../rydeme-partner/README.md#owner-checklist) for live acceptance.
 
@@ -98,13 +98,14 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
+| dev.10 Phase 4 | [Session 47](../testing/0.5.5-dev10-optimization-report.md#session-47) left native UI and matched frame checks deferred. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
-| Compatibility | Check VISE 0.9.8 startup, version labels, compass distance, waypoint coexistence and mission handoff in game. |
+| Compatibility | For stable v0.5.4, check VISE 0.9.8 startup, version labels, compass distance, waypoint coexistence and mission handoff in game. |
 | Performance | Measure CPU load on matched routes and compare the first passenger spawn with later spawns. See the [measurement plan](../../rydeme-partner/ROADMAP.md#open-performance-and-seat-investigations). Track [VISE Menu warnings](../testing/performance-vise-0.9.5.md#session-45) separately. The reported cinematic jump crash still needs a reproducible case. |
 | Vehicles | Test entry, blocked doors, seat assignment and exits across bike and car layouts. Verify RydeBike fallback in game before widening eligibility. |
-| Packaging | R1 and dev.1 rollback passed in Windows fixtures. Retain the actual receipt, INI pair and matching saves. |
+| Packaging | R1 and dev.1 rollback passed in Windows fixtures. The dev.10 inventory check does not certify upgrades or rollback. Retain the actual receipt, INI pair and matching saves. |
 
 ## Scope and evidence
 

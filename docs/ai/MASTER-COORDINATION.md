@@ -1,10 +1,16 @@
 # RydeME Partner — Master Coordination
 
-## Phase 4 development · 25 December 2026
+## Optimization audit · 25 December 2026
 
-On `testing/v0.5.5-dev.10` the owner formally accepted optimization Phase 3 against development baseline `33fc81fc82c16e73c5f19af371ad1bdf0f27896f` subject to the **save/reload waiver**. Recovery remains unverified. See [Session 46](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) for native evidence and limits. Phases 1 and 2 were approved through `17f668e`. Keep 3B / S1 deferred upstream. The owner closed [VISE #483](https://github.com/letilav0/VISE/issues/483). No upstream investigation is active.
+Read the [consolidated findings and decisions](../testing/0.5.5-dev10-optimization-report.md) before using a dated handoff. The owner authorized Phase 5 housekeeping on `testing/v0.5.5-dev.10`. The installed runtime stays at `0f61183` with provisional Phase 4 acceptance. Session 47 ended early. Preserve its evidence and leave remaining native tests deferred until requested. Phase 3 was accepted at `33fc81f` with a separate save/reload waiver.
 
-For ChatGPT Work, read the [master specification](master-specification.md), [action plan](../testing/0.5.5-dev10-action-plan.md) and [Phase 4 technical handoff](0.5.5-dev10-phase4-handoff.md). Phase 4 is installed. Resume at [native acceptance](0.5.5-dev10-phase4-handoff.md#one-native-acceptance-session) without repeating implementation or deployment. Keep [passenger readiness and RydePool pace](../testing/0.5.5-dev10-action-plan.md#passenger-backlog) separate from UI work. Preserve the 270-look Developer pilot, Strict selection, exact verification, ownership, local overrides and player data. Only the verified incremental development overlay is authorized. No main integration, catalogue expansion, packaging or release.
+### Resume automatically
+
+- Check the actual branch, worktree, HEAD, CI and [action plan](../testing/0.5.5-dev10-action-plan.md). Compare runtime paths with `0f61183` and check the private overlay manifest if local installation is relevant. Verify remote tips explicitly when fetch configuration is narrow. Preserve unrelated changes and divergent history.
+- Continue the first unfinished **authorized** checkpoint without replanning or asking between routine successes. A completed audit or a backlog entry grants no additional implementation authority. Do not repeat deployment or restart monitoring. Keep the 270 eligible combinations, Strict rules, exact checks, local overrides, research and recovery files intact.
+- The primary Codex orchestrator owns verification, owner communication and integration decisions. Delegate independent tests and performance analysis where useful. Require separate review of changes. Parallelize independent tasks only, using isolated worktrees and disjoint file assignments for concurrent edits. Consolidate results before integrating.
+- Validate documentation, inventories and full offline regressions. Push verified checkpoints only to the designated testing branch and confirm Actions on the exact SHA. Stop on unexplained drift, visual or fallback issues, architectural decisions, failed backup, unsafe deployment or failed verification. Never loosen thresholds.
+- Phase 5 authorizes no runtime changes, game launch, installation, branch removal, merge to main, package generation or publication. The usual development deployment workflow applies only to later authorized runtime changes.
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 

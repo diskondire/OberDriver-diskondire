@@ -1,6 +1,6 @@
 # Local testing
 
-For the active dev.10 trial use the [Session D checkpoint](../testing/0.5.5-dev10-wardrobe.md). Verify the dev.10 startup banner and local pilot flags before testing.
+For dev.10 read the [audit decisions](../testing/0.5.5-dev10-optimization-report.md) and [installed differences](../testing/0.5.5-dev10-wardrobe.md#installed-state-and-architecture). Keep Session 47 intact. No runtime deployment for housekeeping. Verify the dev.10 startup banner and local pilot flags before testing.
 
 Start with [Master Coordination](MASTER-COORDINATION.md), especially its [default development and release workflow](MASTER-COORDINATION.md#default-development-and-release-workflow). Use the [master specification](master-specification.md) for current scope and evidence. Keep generated packages, logs, stores and story data out of Git.
 
@@ -11,15 +11,20 @@ Check the actual branch, commit and working tree before editing. Isolate work wi
 ```powershell
 git status -sb
 Set-Location .\rydeme-partner
+python -B ../docs/check_links.py
+node tests/inventory.mjs
+python -B tools/test_inventory.py
 $env:RYDE_TRACE = "verify"
 npm test
 node tests/run.mjs --phone-sprites
 node tests/run.mjs --hud-sprites
-python tools/test_foundation.py
-python tools/test_driver_report.py
+node tests/compare_sprites.mjs
+python -B -m unittest discover -s tools -p "test_*wardrobe.py"
+node tools/test_wardrobe.mjs
+python -B tools/test_driver_report.py
 ```
 
-Verify commands against the current checkout. On Windows, use the existing phone preview tool for relevant visual changes. Skip installer/ZIP generation and package-dependent test suites for routine development; retain targeted installer-source tests when changing installation logic and use disposable fixtures as necessary. Record what was actually run and skipped.
+Start in a fresh shell without local selector flags. For local coverage rerun the suite separately with `RYDE_TEST34=1` and trace verification. Do not combine private selectors. The full `test_foundation.py` and `test_update.py` generate installer fixtures. Reserve them for authorized packaging work. On Windows, use the existing phone preview tool for relevant visual changes. Skip installer/ZIP generation and package-dependent test suites for routine development; retain targeted installer-source tests when changing installation logic and use disposable fixtures as necessary. Record what was actually run and skipped.
 
 ## Direct development deployment
 

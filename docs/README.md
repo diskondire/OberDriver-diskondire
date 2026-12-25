@@ -19,8 +19,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 ## Active handoffs
 
-- [ChatGPT Work · dev.10 Phase 4 UI results and native acceptance](ai/0.5.5-dev10-phase4-handoff.md) and [Phase 3 acceptance evidence](testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46)
-
+- [dev.10 consolidated optimization report and deferred checks](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
 - [Local development and testing](ai/local-codex-handoff.md)
 - [UI/UX](ai/ui-ux-agent-handoff.md)
 - [VISE compatibility](ai/vise-compatibility-handoff.md)
@@ -28,6 +27,7 @@ The [driver guide](../rydeme-partner/README.md) explains player and owner testin
 
 ## Evidence and history
 
+- [Original audit](testing/0.5.5-dev10-audit.md), [Phase 3 acceptance](testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) and [Phase 4 implementation and gameplay checklist](ai/0.5.5-dev10-phase4-handoff.md)
 - [Current verification and open checks](ai/master-specification.md#open-checks)
 - [Journey expansion and visual checks](testing/0.5.4-dev1-evidence.md)
 - [Passenger expansion and VISE 0.9.8 verification](testing/0.5.3-dev1-evidence.md)

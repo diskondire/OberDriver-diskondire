@@ -1,8 +1,9 @@
 # RydeME Partner
 
-## 0.5.5-dev.10 - Developer wardrobe trial
+## 0.5.5-dev.10 - Development audit and Developer wardrobe trial
 
 - Added the opt-in Developer passenger pilot and group pickup recovery. Git defaults to the ordinary provider. See [native coverage and limitations](docs/testing/0.5.5-dev10-wardrobe.md).
+- Hardened passenger ownership and cleanup, reduced repeated observations and shared fixed phone and HUD labels. See [measurements and provisional UI acceptance](docs/testing/0.5.5-dev10-optimization-report.md).
 
 ## 0.5.5-dev.5 - Passenger matching
 
