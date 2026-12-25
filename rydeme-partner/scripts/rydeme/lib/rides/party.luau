@@ -11,6 +11,7 @@ local Journal=require("rydeme/notifications/journal")
 local Spawn=require("rydeme/passengers/spawn")
 local Pilot=require("rydeme/passengers/pilot")
 local SPAWN_WAIT=Spawn.wait
+local NO_ROUTE_WAIT=12
 local Profiles=require("rydeme/career/profiles")
 local Party={}
 
@@ -150,6 +151,7 @@ local function enter(r,walkingNow)
 end
 
 local function assign(r,index)
+    r.routeBlocked=nil
     if not Pilot.reserve(r.fare,r.cab,index) then delayed(r,"seat lost") return end
     r.delayed=nil
     r.seat=index
@@ -176,7 +178,22 @@ local function approach(r,dt)
     -- The ordinary 0.95 m walk radius can leave a rider beside the
     -- pillar. Use a 0.50 m radius on the last leg for every door.
     local final=r.legIndex==#r.path
-    local state=Walk.tick(r.fare,dt,if final then 0.35 else nil)
+    local state,_,noRoute=Walk.tick(r.fare,dt,if final then 0.35 else nil)
+    if state=="stuck" and noRoute then
+        -- A real route failure is distinct from a slow walk or an entry
+        -- in progress. Replan once, from live geometry, to the same seat.
+        if Board.on_seat(r.fare,r.cab) then r.path=nil return end
+        if not Group.available(r.cab,r.seat,nil) then delayed(r,"reserved seat unavailable") return end
+        if r.routeRetried then
+            r.routeBlocked=true
+            delayed(r,"no route after retry")
+        else
+            r.routeRetried=true
+            U.log(string.format("group #%d rider %d no route / retry seat=%d",r.ticket.id,r.ordinal or 1,r.seat))
+            assign(r,r.seat)
+        end
+        return
+    end
     if state=="walking" then return end
     if state~="there" then delayed(r,"walk "..tostring(state)) return end
     if r.legIndex<#r.path then
@@ -566,7 +583,24 @@ function Party.tick(j,at,inCab,dt,make,find,keep)
         j.tracker=string.format("%d of 3 seated / %s",count,if j.delayed or p.delayed or third.delayed then "Delayed" else "Boarding")
     elseif p.failed then j.tracker="One rider "..string.lower(first)
     elseif not p.fare then j.tracker=waiting(p) end
+    if parked and count>0 and elapsed>=NO_ROUTE_WAIT and elapsed<C.recover then
+        -- Keep the full window if any rider is progressing, entering, still
+        -- awaiting acquisition, or delayed for any reason other than no route.
+        for _,r in p.members do
+            if r.confirmed==nil and not r.routeBlocked then return nil end
+        end
+        for _,r in p.members do
+            if r.confirmed==nil and (Board.on_seat(r.fare,j.cab) or not Group.available(j.cab,r.seat,nil)) then
+                r.routeBlocked=nil
+                return nil
+            end
+        end
+        U.log(string.format("group #%d boarding recovery / repeated no route, %.1fs stopped, %d seated",
+            j.ticket.id,elapsed,count))
+        return "ready"
+    end
     if parked and elapsed>=C.recover then
+        U.log(string.format("group #%d boarding timeout / %.1fs stopped, %d seated",j.ticket.id,elapsed,count))
         if count>0 then return "ready" end
         return "blocked"
     end
