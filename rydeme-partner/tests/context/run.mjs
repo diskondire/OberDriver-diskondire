@@ -95,10 +95,12 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
           const rows = result[0]
           const digest = createHash('sha256').update(rows).digest('hex')
           console.log('trace',test,rows.split('\n').length,digest)
-          // Seating now reads each door side once. The 25 boarding cases
-          // each lose one redundant GET_NUMBER_OF_VEHICLE_DOORS call.
+          // R1 historical boarding trace at a8d2f72 (97,988 rows, 38 entries):
+          // e2b93fc399bdc16ce897b9876f85f5ccf13a29380a8a5492e55cc83d27415e3d
+          // 9e74ea8 changed door scoring and recovered four moved riders.
+          // Reviewed at 19d16ee across all 25 pickups (82,890 rows, 42 entries).
           const expected = test==='boarding'
-            ? 'e2b93fc399bdc16ce897b9876f85f5ccf13a29380a8a5492e55cc83d27415e3d'
+            ? '25575106e6ab2500bd2b69cce310ab67dee249c9c1a24cac792b804fc063eab4'
             : JSON.parse(read('tests/context/dev1-traces.json'))[test]
           if (process.env.RYDE_TRACE==='verify' && expected!==digest)
             throw Error('passenger trace diverged: '+test)
