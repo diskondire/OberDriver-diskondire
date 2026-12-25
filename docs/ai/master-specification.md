@@ -16,6 +16,8 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
+The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 handoff](0.5.5-dev10-phase4-handoff.md) covers UI planning only. The Session D wardrobe trial uses separate phase numbers.
+
 **0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
 - Prioritize safe direct matches, then related styles, then generic civilians. Compare available models near the pickup, driver and held donors. Ride Type influences selection within a tier. Of 417 models, 329 have style labels, 50 remain unknown and 38 are excluded. Preserve search bounds, group diversity, fallback and dispatch rules. Keep inferred outfit hints separate from live verification.
@@ -96,6 +98,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
+| dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |
 | Profiles | Confirm both driver totals before and after normal play and a story switch. Check bank deltas once, then verify no replay on reload. |
 | Phone | Check passenger banner visibility in game. Keep new offers out of native banners. |
 | Compatibility | Check VISE 0.9.8 startup, version labels, compass distance, waypoint coexistence and mission handoff in game. |
