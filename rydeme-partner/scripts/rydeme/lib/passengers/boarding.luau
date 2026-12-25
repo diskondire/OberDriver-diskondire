@@ -301,11 +301,15 @@ function M.tick(fare: string, dt: number): string
     return "walking"
 end
 
-function M.forget(fare: string)
+function M.forget(fare: string, silent: boolean?)
     if walks[fare] ~= nil then
         walks[fare] = nil
-        clear(fare)
+        if not silent then clear(fare) end
     end
+end
+
+function M.forget_world()
+    table.clear(walks)
 end
 
 return M

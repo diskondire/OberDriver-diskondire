@@ -70,4 +70,9 @@ function M.release(ped: string?)
     end
 end
 
+function M.forget_world()
+    table.clear(held)
+    wait = 0
+end
+
 return M

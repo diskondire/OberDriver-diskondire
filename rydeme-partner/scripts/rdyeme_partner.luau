@@ -280,6 +280,7 @@ vise.on_tick(function(dt)
     if Stats.tick() then
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
+        Pick.forget_world()
         if survey.started then survey.stop() end
         jump_until = nil
         last_at = nil
@@ -290,9 +291,8 @@ vise.on_tick(function(dt)
         Journal.clearMessages()
         Prompt.forget()
         Voice.clear()
-        Pilot.reset(Ride.trip())
+        Ride.forget_world()
         go_offline("a save was loaded", nil)
-        require("rydeme/passengers/cleanup").reset()
         Pick.forget_marks()
     end
     if not survey.finished then survey.tick(dt,held,ready or Ride.busy() or on_mission()) end

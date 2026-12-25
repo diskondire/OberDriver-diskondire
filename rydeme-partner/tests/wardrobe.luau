@@ -746,6 +746,65 @@ do
     pilot=saved
 end
 
+-- M4: reset at different stages of the same Group ticket. Recycled handles are off limits.
+do
+    local saved,host=pilot,vise.native.call
+    for _,stage in {"preparation","queued","boarding","ride","paid","closing","unload"} do
+        pilot=loaders["rydeme/passengers/pilot"]()
+        local lead=job()
+        lead.info={purpose="Business",kind="Group",pax=3}
+        local member=job()
+        member.ticket,member.info,member.ordinal=lead.ticket,lead.info,2
+        lead.party={members={lead,member}}
+        local rider
+        if stage=="preparation" or stage=="queued" then
+            local before=created
+            check(start(lead),"Group generation setup")
+            for i=1,40 do
+                advance(0.04)
+                pilot.poll(lead)
+                if (stage=="preparation" and i==4) or created>before then break end
+            end
+            check(next(active) and created==before+(if stage=="queued" then 1 else 0),"correct acquisition stage")
+        else
+            check(start(lead),"begin Group with concurrent preparation")
+            rider=assert(poll(lead))
+            lead.fare=rider
+            check(pilot.reserve(rider,cab,1),"pending Group seat")
+            if stage~="boarding" then
+                seatOf[rider],occupants[1]=1,rider
+                check(pilot.confirm(lead),"active Group seat")
+                if stage=="paid" then cleanup.paid(rider,lead.ticket.id,1) end
+                if stage=="closing" then waitAtExit=true pilot.dismiss(rider) end
+            end
+        end
+        local touched=0
+        vise.native.call=function(name,...)
+            if name:match("^TASK::") or name:match("^ENTITY::") or name:match("^PED::") then touched+=1 end
+            return host(name,...)
+        end
+        if stage=="unload" then
+            waitAtExit=true
+            pilot.unload()
+            check(exits[rider]==1 and pilot.tracked(rider) and active[world[rider].hash]
+                and logs[#logs]:find("unresolved",1,true),"blocked teardown has explicit outstanding ownership")
+            -- End this simulated host. No callback into the old world.
+            touched=0
+        end
+        pilot.reset(lead)
+        cleanup.reset()
+        advance(10)
+        check(not pilot.poll(lead) and not pilot.poll(member) and not cleanup.hasOwners()
+            and not lead.fare and touched==0,"no old Group commands at "..stage)
+        clean()
+        vise.native.call=host
+        waitAtExit=false
+        if rider then vacate(rider) end
+        table.clear(world)
+    end
+    pilot=saved
+end
+
 -- An actual two-stop RydePool booking through the entry point, no early credit.
 pilot=integrated
 if not citySix then

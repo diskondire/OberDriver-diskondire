@@ -216,14 +216,30 @@ local function death_of(fare: string): string
     return string.format("by %s, cause %08X", who, if okc and type(cause) == "number" then cause else 0)
 end
 
+-- Stats.tick is the generation boundary. Ordinary cancellation still owns a live cab.
+function M.forget_world()
+    Board.forget_world()
+    Exit.forget_world()
+    Cabs.forget_world()
+    Donor.forget_world()
+    Doors.forget_world()
+    Fare.forget_world()
+    Pilot.reset(job)
+    Cleanup.reset()
+    dismissed = nil
+end
+
 local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?)
     local j = job
     if j == nil then
         return
     end
     Voice.stopAmbient()
-    if Pilot.safe(j.fare) then Behaviour.phone_off(j) end
-    Party.close(j)
+    local currentWorld = j.ticket.generation == Stats.generation()
+    if currentWorld then
+        if Pilot.safe(j.fare) then Behaviour.phone_off(j) end
+        Party.close(j)
+    end
     Services.stop(true)
     Marks.clear_all()
     Line.off("leg")
@@ -236,12 +252,14 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
         local reason = if failed then "Ride interrupted" else "Shift interrupted"
         Journal.finish(j.record,"Interrupted",j.record.reason or dismissed or reason,nil,review,Stats.rating())
     end
-    Nav.drop(j.spot_ask)
-    Nav.drop(j.door_ask)
-    Spot.release()
-    Passenger.release(j, failed, fled, dragged, angry, own)
-    if exists(j.cab) then
-        cab_light(j.cab, true)
+    if currentWorld then
+        Nav.drop(j.spot_ask)
+        Nav.drop(j.door_ask)
+        Spot.release()
+        Passenger.release(j, failed, fled, dragged, angry, own)
+        if exists(j.cab) then
+            cab_light(j.cab, true)
+        end
     end
     job = nil
     if text ~= nil then

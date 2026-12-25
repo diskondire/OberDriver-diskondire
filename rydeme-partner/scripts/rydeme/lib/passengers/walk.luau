@@ -199,4 +199,8 @@ function M.door_spot(door: Point, outside: Point?): (Point?, string)
     return nil, table.concat(missed, ", ")
 end
 
+function M.forget_world()
+    table.clear(walks)
+end
+
 return M

@@ -272,6 +272,12 @@ function M.tick(dt: number)
     end
 end
 
+function M.forget_world()
+    table.clear(sets)
+    scan = nil
+    table.clear(queue)
+end
+
 function M.release()
     for _, set in sets do
         call("ITEMSETS::DESTROY_ITEMSET", "u64->", set)

@@ -176,4 +176,8 @@ function M.has_task(ped: string): boolean
     return ok and yes == true
 end
 
+function M.forget_world()
+    table.clear(requests)
+end
+
 return M

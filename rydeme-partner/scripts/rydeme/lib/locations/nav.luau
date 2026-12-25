@@ -107,4 +107,9 @@ function M.visible(p: Point, radius: number): boolean
     return not ok or yes == true
 end
 
+function M.forget_world()
+    table.clear(queries)
+    last_at = -math.huge
+end
+
 return M

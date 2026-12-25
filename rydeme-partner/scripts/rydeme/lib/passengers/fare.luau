@@ -1561,6 +1561,20 @@ function M.on_foot(): number
     return #leaving
 end
 
+-- Save load invalidates world identifiers. Do not send release commands into the new world.
+function M.forget_world()
+    Nav.forget_world()
+    for _, e in leaving do Inside.drop(e.inside) end
+    table.clear(leaving)
+    table.clear(watched)
+    table.clear(unwaiting)
+    watch_t, danger_t = 0, 0
+    Mind.forget_world()
+    Walk.forget_world()
+    Clear.forget_world()
+    Scen.forget_world()
+end
+
 function M.let_all_go()
     for _, e in leaving do
         Walk.forget(e.ped)

@@ -289,4 +289,9 @@ function M.seated(veh: string)
     end
 end
 
+function M.forget_world()
+    table.clear(entering)
+    cache = nil
+end
+
 return M

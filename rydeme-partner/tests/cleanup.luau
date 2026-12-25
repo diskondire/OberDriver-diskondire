@@ -105,6 +105,42 @@ do
     Fare.detach(ped)
 end
 
+-- M4: new world, same numeric ids. No old-world navigation, donor or scenario calls.
+do
+    local Fare=require("rydeme/passengers/fare")
+    local Nav=require("rydeme/locations/nav")
+    local Scen=require("rydeme/passengers/scenarios")
+    local Donor=require("rydeme/passengers/donor")
+    local Peds=require("rydeme/passengers/peds")
+    local Walk=require("rydeme/passengers/walk")
+    local ped=string.rep("p",16)
+    local prior=Peds.passer_by
+    Peds.passer_by=function() return ped end
+    local calls=0
+    vise.native.call=function(name)
+        calls+=1
+        if name=="PATH::NAVMESH_REQUEST_PATH" or name=="STREAMING::_REQUEST_SCENARIO_TYPE_FOR_PED" then return 41 end
+        if name=="ENTITY::GET_ENTITY_MODEL" then return "model" end
+        return false
+    end
+    Donor.tick("cab",4)
+    check(Donor.get()==ped,"held donor")
+    Fare.release(ped,nil,nil,nil,nil,nil,true)
+    check(Fare.on_foot()==1 and Scen.state(ped,Scen.PHONE)~="not loaded ahead","queued exit and scenario")
+    check(Nav.ask(far,far)==41 and Walk.start(ped,far,1,true),"queued navigation")
+    local before=calls
+    Donor.forget_world()
+    Fare.forget_world()
+    Donor.release()
+    Scen.tick()
+    Nav.drop(41)
+    check(calls==before and not Donor.get() and Fare.on_foot()==0 and Walk.tick(ped,0)=="none"
+        and Scen.state(ped,Scen.PHONE)=="not loaded ahead" and Nav.read(41)=="none","old queues retired silently")
+    check(Nav.ask(far,far)==41,"new world can reuse path id")
+    Nav.drop(41)
+    Peds.passer_by=prior
+end
+
 -- M1: independent void releases. A lost response may follow a successful call.
 do
     local resources={set=1,sample=2,collection=3,request=string.rep("r",16),streaming="model"}

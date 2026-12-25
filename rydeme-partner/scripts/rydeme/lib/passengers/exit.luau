@@ -85,4 +85,8 @@ function M.forget(fare: string)
     slides[fare] = nil
 end
 
+function M.forget_world()
+    table.clear(slides)
+end
+
 return M

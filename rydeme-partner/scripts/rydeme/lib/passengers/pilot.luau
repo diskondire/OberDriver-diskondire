@@ -497,11 +497,11 @@ function Pilot.outside(ped)
     return not r or (W.owned(r) and exitState(r)=="outside")
 end
 
-local function forget(r)
+local function forget(r,silent)
     if not Cleanup.detach(r) then return end
     if r.closing then pendingExit-=1 end
     r.seat=nil
-    Board.forget(r.ped)
+    Board.forget(r.ped,silent)
     Walk.forget(r.ped)
     Exit.forget(r.ped)
     local held=r.request~=nil
@@ -527,7 +527,7 @@ local function dismiss(r)
         return
     elseif state=="lost" then
         W.event(r,"identity lost, forgetting")
-        forget(r)
+        forget(r,true)
         Fare.detach(ped)
         return
     end
@@ -612,9 +612,9 @@ function Pilot.reset(j)
     end
     for r in draining do W.release(r) draining[r]=nil end
     local function clear(job)
-        for _,field in {"fare","first","third","sibling","exiting"} do
-            if Cleanup.owner(job[field]) then job[field]=nil end
-        end
+        job.fare,job.first,job.third,job.sibling,job.exiting=nil,nil,nil,nil,nil
+        job.before,job.source,job.spawnQueuedAt=nil,nil,nil
+        if job.phase=="find" then job.phase="pickup" end
     end
     if j then
         clear(j)
@@ -622,7 +622,7 @@ function Pilot.reset(j)
     end
     for ped,entry in Cleanup.records() do
         local r=entry.owner
-        if r then forget(r) Fare.detach(ped) end
+        if r then forget(r,true) Fare.detach(ped) end
     end
     W.stopRetries()
     pendingExit,nextExit=0,math.huge
@@ -631,6 +631,7 @@ function Pilot.reset(j)
 end
 
 function Pilot.unload()
+    dropBatch()
     for j in requests do Pilot.cancel(j) end
     for r in draining do drain(r) end
     for ped,entry in Cleanup.records() do
@@ -638,9 +639,13 @@ function Pilot.unload()
         if not r then continue end
         if not r.closing then Pilot.dismiss(ped) end
         if Cleanup.owner(ped) and Pilot.outside(ped) then dismiss(r) end
-        if Cleanup.owner(ped) then W.event(r,"unload before confirmed exit") end
+        if Cleanup.owner(ped) then
+            -- No future tick is guaranteed. Keep the seat and request protected until VM teardown.
+            Fare.detach(ped)
+            W.event(r,"unload before confirmed exit / ownership unresolved at host teardown")
+        end
     end
-    Pilot.reset(nil)
+    W.stopRetries()
 end
 
 return Pilot
