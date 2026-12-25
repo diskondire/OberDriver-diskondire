@@ -9,8 +9,8 @@ local previous=vise.native.call
 local trial=loaders["rydeme/pilot/phase3_01"]~=nil
 config.wardrobeTest34=trial
 local stage=config.wardrobeExpansion
-local extra=({[""]=0,A=1})[stage]
-local total=({270,339})[extra+1]
+local extra=({[""]=0,A=1,B=2})[stage]
+local total=({270,339,467})[extra+1]
 local full=not trial and loaders["rydeme/pilot/phase_one_69"]~=nil
 config.wardrobePhaseOne=full
 local key=if full then "rydeme/pilot/phase_one_69" else "rydeme/pilot/phase1_01"
@@ -32,7 +32,7 @@ local data=require(key)
 local phases={}
 if trial then
     data={models={}}
-    local ids={"phase3_01","phase4_02","phase_one_69"}
+    local ids={"phase3_01","phase4_02","phase_one_69","phase_two"}
     for i=1,2+extra do
         local id=ids[i]
         for _,m in require("rydeme/pilot/"..id).models do
@@ -784,7 +784,7 @@ if trial then
                 assert(models[i].model==m.model and models[i].style==m.style
                     and (allowed[m.model]~=nil)==(permissions[m.model]~=nil),"ordered eligibility and rejection")
             end
-            local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1},permissions,
+            local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1,[2]=extra>=2},permissions,
                 521+Pick.session%1000000,false,coverage,true)
             local actual=selector.new(models,enabled,allowed,seed,context,live,across)
             return function(info,a,b)

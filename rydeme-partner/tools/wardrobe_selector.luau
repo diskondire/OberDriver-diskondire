@@ -83,7 +83,7 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
             if model.model == exclude or model.model == other then continue end
             -- Rotate all enabled Developer cohorts equally. Context constraints
             -- remain independent of the coverage penalty.
-            local trial = acrossJobs and (model.phase==3 or model.phase==4 or model.phase==1)
+            local trial = acrossJobs and (model.phase==3 or model.phase==4 or model.phase==1 or model.phase==2)
             if not trial and entry.cursor == 0 and not fits(model, entry.looks[1], info) then continue end
             local nextIndex = nil
             for offset = 1, #entry.looks do

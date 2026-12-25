@@ -9,6 +9,7 @@ S45_PAIR = "00ac277ccb151b160447e93ee04ee6a876714ce860356f64445b8671a8904244"
 
 # Cumulative stages. Never infer eligibility from a catalogue row count alone.
 STAGES = {"A": {3:198, 4:72, 1:69}}
+STAGES["B"] = {**STAGES["A"], 2:128}
 
 
 def expansion(shortlist, phases, stage):
@@ -19,6 +20,9 @@ def expansion(shortlist, phases, stage):
         p = phases[key]
         if p not in expected or incompatible(key, row["preferred_id"]):
             continue
+        if p in (1, 2) and (row["preferred_evidence"] != "match" or
+                            row["all_looks_pass_screen"] != ("True" if p == 1 else "False")):
+            raise ValueError("unexpected general preferred evidence or filtering")
         if key in selected:
             raise ValueError("duplicate expansion model")
         selected[key] = p

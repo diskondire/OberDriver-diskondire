@@ -13,8 +13,8 @@ local Board = require("rydeme/passengers/boarding")
 local Walk = require("rydeme/passengers/walk")
 local Cleanup = require("rydeme/passengers/cleanup")
 local Pilot = {}
-local stages={[""]=0,A=1}
-local totals={270,339}
+local stages={[""]=0,A=1,B=2}
+local totals={270,339,467}
 local function expansion()
     return assert(stages[Config.wardrobeExpansion or ""],"unknown wardrobe expansion")
 end
@@ -81,6 +81,7 @@ local function catalogue(trial,full)
         add(require("rydeme/pilot/phase3_01"),3,198)
         add(require("rydeme/pilot/phase4_02"),4,72)
         if expansion()>=1 then add(require("rydeme/pilot/phase_one_69"),1,69) end
+        if expansion()>=2 then add(require("rydeme/pilot/phase_two"),2,128) end
     elseif full then
         add(require("rydeme/pilot/phase_one_69"),1,69)
     else
@@ -139,6 +140,7 @@ end
 -- Only compile one catalogue module per tick. Never draw a passenger here.
 local warmModules={"rydeme/pilot/selector","rydeme/pilot/context","rydeme/pilot/phase3_01","rydeme/pilot/phase4_02"}
 if Config.wardrobeTest34 and expansion()>=1 then table.insert(warmModules,"rydeme/pilot/phase_one_69") end
+if Config.wardrobeTest34 and expansion()>=2 then table.insert(warmModules,"rydeme/pilot/phase_two") end
 local warmIndex=1
 function Pilot.preload(offer)
     if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 or not Profiles.dev() then return end

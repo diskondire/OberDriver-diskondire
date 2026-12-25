@@ -56,7 +56,8 @@ class Export(unittest.TestCase):
     def test_cumulative_stages(self):
         phases = {str(p)+"-"+str(n):p for p,count in enumerate((0,69,128,198,72,54))
                   for n in range(count)}
-        rows = [dict(key=k, preferred_id=OUTFIT, preferred_evidence="table only" if p in (4,5) else "match")
+        rows = [dict(key=k, preferred_id=OUTFIT, all_looks_pass_screen=str(p==1),
+                     preferred_evidence="table only" if p in (4,5) else "match")
                 for k,p in phases.items()]
         selected = expansion(rows, phases, "A")
         self.assertEqual(Counter(selected.values()), {1:69,3:198,4:72})
@@ -64,6 +65,10 @@ class Export(unittest.TestCase):
             expansion(rows[1:], phases, "A")
         with self.assertRaises(ValueError):
             expansion(rows + [rows[0]], phases, "A")
+        self.assertEqual(Counter(expansion(rows, phases, "B").values()), {1:69,2:128,3:198,4:72})
+        mixed = next(r for r in rows if phases[r["key"]] == 2)
+        with self.assertRaisesRegex(ValueError,"filtering"):
+            expansion([{**mixed,"all_looks_pass_screen":"True"}], phases, "B")
 
     def test_wrong_model_or_missing_outfit(self):
         del self.approved[KEY][SECOND]

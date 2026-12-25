@@ -142,6 +142,8 @@ def build(root, config, verify_all):
              for i, (group, source) in enumerate(batches, 1)}
     if expanded:
         names = {1:"phase_one_69", 3:"phase3_01", 4:"phase4_02"}
+        if 2 in config["phases"]:
+            names[2]="phase_two"
         check(len(files) == len(names), name, "unexpected shard count")
         files = {names[group[0]["phase"]] + ".luau": source.encode() for group, source in batches}
     files["selector.luau"] = (TOOLS / "wardrobe_selector.luau").read_bytes()
