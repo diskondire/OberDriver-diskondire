@@ -111,7 +111,7 @@ function H.draw(a,label,glyph)
             glyph("chevron",x+w-32,y+(if wide then 52 else 42),27,muted,a)
             local tx,ty=x+(if wide then 90 else 17),y+(if wide then 36 else 98)
             label(tx,ty,t.title,24,if wide then 435 else 264,white,a)
-            Phone.line(tx,ty+35,"2 questions","regular",21,muted,a)
+            Phone.line(tx,ty+35,"2 questions","regular",21,muted,a,nil,"topics")
         end
         return
     end

@@ -6,7 +6,8 @@ const runs = []
 function group(id, face, size, align, scale, words) {
   for (const text of words) {
     // Match preview_phone.ps1's phone grid and 2x HUD grid (default card anchor).
-    const [x,y] = scale === 2 ? [89.4, 100.36] : [300, 100]
+    // Use the fixed safety heading's exact origin for half-pixel rounding.
+    const [x,y] = scale === 2 ? [89.4, 100.36] : id === 'safety' ? [40,709] : [300,100]
     runs.push({ id, face, size, align, scale, text, x, y, glyphs: [] })
   }
 }
@@ -24,6 +25,22 @@ group('rideType','semibold',28,'left',1,services)
 group('request','semibold',29,'left',1,services)
 group('history','semibold',26,'left',1,services)
 group('offer','bold',19,'left',2,services)
+
+group('topics','regular',21,'left',1,['2 questions'])
+group('intro','regular',24,'left',1,['Choose a driver profile to continue.',
+  'Choose the types of rides you want to accept.','Your rides, earnings and progress.'])
+group('durations','medium',19,'center',1,['Pickup','Boarding','Total'])
+group('result','semibold',19,'left',1,['Passenger rating','Comfort'])
+group('section','semibold',20,'left',1,['PARTNER PROGRAMME','Go online when eligible.'])
+group('metric','semibold',21,'left',1,['Passenger rating'])
+group('caption','semibold',22,'left',1,['Driver updates','View ride performance','Dispatch & protection'])
+group('detail','semibold',23,'left',1,['Restrictions and recent incidents.','Your progress and driving goals.',
+  'Move up or down to view each benefit.','Current vehicle','Go online to receive rides','Vehicle condition'])
+group('action','semibold',24,'left',1,['Total paid','Fuel & repair','Ride activity','Return to normal dispatch'])
+group('fare','semibold',26,'left',1,['Fare breakdown'])
+group('preferences','semibold',29,'left',1,['Booking preferences'])
+group('safety','semibold',30,'left',1,['How to return to driving'])
+group('simulation','semibold',13,'left',2,['No payout'])
 
 const vm = await LuauState.createAsync({ quad(index,x,y,w,h,u,v,r,b) {
   const run = runs[index]

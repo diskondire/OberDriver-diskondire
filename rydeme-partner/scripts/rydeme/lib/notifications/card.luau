@@ -189,7 +189,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         if c.note then
             Draw.rect(x+11,y+c.height-38,282,1,TRACK)
             Draw.menu("money",x+12,y+c.height-28,18,18,colors[AMBER],1)
-            line(x+38,y+c.height-19,c.note,"semibold",13,253,colors[AMBER])
+            line(x+38,y+c.height-19,c.note,"semibold",13,253,colors[AMBER],false,"simulation")
         end
     end)
     if not ok then U.log("booking card failed, using objective: "..tostring(why)) end

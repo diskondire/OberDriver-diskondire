@@ -1,6 +1,7 @@
 // Current source only. Installer receipts and local pilot exports are separate.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import { modules } from './modules.mjs'
 
 const files = fs.readdirSync('scripts', { recursive: true })
@@ -24,6 +25,8 @@ const references = new Set(Array.from(source.matchAll(/["'](rydeme\/media\/[^"']
 assert.equal(pictures.size, 11, 'Unexpected picture count')
 assert.deepEqual(pictures, references, 'Picture and reference inventory differ')
 const atlas = fs.readFileSync('scripts/rydeme/media/rdyeme_labels.png')
+assert.equal(createHash('sha256').update(atlas).digest('hex'),
+  '3af454ebb5f2aa7fc01b2cdadb9854a218292f6fde1dc1ee0d906c6edc3fd364', 'Unexpected static artwork')
 const width = atlas.readUInt32BE(16), height = atlas.readUInt32BE(20)
 assert.ok(width * height * 4 <= 2 * 1024 * 1024 && width && height)
 assert.ok(source.includes('local LABEL_W, LABEL_H = '+width+', '+height))

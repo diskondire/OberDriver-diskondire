@@ -6,6 +6,11 @@ import { createHash } from 'node:crypto'
 
 const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
+// Verified against label-local glyph replay. Pin UVs as well as submission counts.
+const optimized = {
+  phone: '2c760e906244a7cac5bdac5e5e72288abbdd1998db38e723b9b3729c413c33c8',
+  hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
+}
 const reference = {
   phone: { captures: 50, sprites: 16173, glyphs: 13101, peak: 465,
     hash: '14a1b3066fab13a58303b3594714be9bb8c6f200017c9404ed48b2a2273f77b3' },
@@ -87,6 +92,7 @@ for (const mode of Object.keys(reference)) {
   }
   const current = baseline ? original : capture(mode)
   assert.deepEqual([...current.frames.keys()], [...original.frames.keys()], mode+' capture order')
+  if (!baseline) assert.equal(current.summary.hash, optimized[mode], mode+' optimized sprite stream')
   let bars = 0
   console.log(mode, 'capture before after saved | per-texture before/after')
   for (const [tag, a] of audited.frames) {

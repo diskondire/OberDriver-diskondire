@@ -14,9 +14,7 @@ try {
     if ($source -notmatch $region) { throw 'Missing generated region' }
     $media = 'scripts/rydeme/media'
     $sheet = [Bitmap]::FromFile((Resolve-Path "$media/rdyeme_glyphs.png"))
-    $width = 512
-    $px = $py = 3
-    $row = 0
+    $width = 1024
     # Shelf pack with a transparent gutter at every edge.
     foreach ($run in $runs) {
         $boxes = foreach ($quad in $run.glyphs) {
@@ -25,15 +23,24 @@ try {
         }
         $bounds = $boxes[0]
         foreach ($box in $boxes) { $bounds = [Rectangle]::Union($bounds,$box) }
-        $w,$h = $bounds.Width,$bounds.Height
-        if ($w + 6 -gt $width) { throw "Oversize label $($run.text)" }
-        if ($px+$w+3 -gt $width) { $px=3; $py+=$row+6; $row=0 }
-        $run | Add-Member -NotePropertyMembers @{px=$px;py=$py;bounds=$bounds;boxes=$boxes}
-        $px+=$w+6
-        $row=[Math]::Max($row,$h)
+        $run | Add-Member -NotePropertyMembers @{bounds=$bounds;boxes=$boxes}
     }
-    $height = [int]([Math]::Ceiling(($py+$row+3)/64)*64)
-    if ($width*$height*4 -gt 2MB) { throw 'Atlas exceeds 2 MiB' }
+    $rows = @()
+    $bottom = 0
+    foreach ($run in ($runs | Sort-Object -Stable -Descending { $_.bounds.Height },{ $_.bounds.Width })) {
+        $w,$h = ($run.bounds.Width+4), ($run.bounds.Height+4)
+        if ($w -gt $width) { throw "Oversize label $($run.text)" }
+        $row = $rows | Where-Object { $_.x+$w -le $width } | Sort-Object x -Descending | Select-Object -First 1
+        if (!$row) {
+            $row = @{x=0;y=$bottom}
+            $rows += $row
+            $bottom += $h
+        }
+        $run | Add-Member -NotePropertyMembers @{px=($row.x+2);py=($row.y+2)}
+        $row.x += $w
+    }
+    $height = [int]([Math]::Ceiling($bottom/16)*16)
+    if ($width*$height*4 -gt 2MB) { throw "Atlas exceeds 2 MiB at $width x $height" }
     $atlas = [Bitmap]::new($width,$height)
     $g = [Graphics]::FromImage($atlas)
     $g.CompositingMode = [CompositingMode]::SourceCopy

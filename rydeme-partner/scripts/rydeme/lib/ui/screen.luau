@@ -334,7 +334,7 @@ end
 
 local function button(y: number, words: string, focus: boolean, danger: boolean, a: number)
     panel(y-42,84,if focus then (if danger then "selected" else "primary") else "panel",a)
-    label(70,y,words,29,500,if danger then RED else WHITE,a)
+    label(70,y,words,29,500,if danger then RED else WHITE,a,"preferences")
     glyph("chevron",607,y,30,if focus then WHITE else GREY,a)
 end
 
@@ -402,7 +402,7 @@ local function availability(a:number)
     Phone.circle(109,331,39,if view.online then WHITE else {47,34,62},a)
     glyph(if shown then "route" elseif hold then "shield" else "power",109,331,46,if view.online then {4,77,50} else WHITE,a)
     label(175,293,status,31,442,if hold then RED else WHITE,a)
-    label(175,336,detail,23,442,WHITE,a)
+    label(175,336,detail,23,442,WHITE,a,if not shown and not view.online and not hold then "detail" else nil)
     local size=Phone.fit(action,"medium",22,395)
     local w=Phone.line(175,376,action,"medium",size,WHITE,a)
     glyph("chevron",192+w,376,22,WHITE,a)
@@ -446,7 +446,7 @@ local function dashboard(a:number)
         metric(2,611,"star","Rating",if Stats.now.reviews>0 then string.format("%.2f",Stats.now.stars/Stats.now.reviews) else "New driver",a)
         metric(3,611,"clock","Trip time",if seconds then math.floor(seconds/60).."m" else "--",a)
         panel(720,165,"panel",a)
-        label(65,758,"Current vehicle",23,300,GREY,a)
+        label(65,758,"Current vehicle",23,300,GREY,a,"detail")
         right(758,health,23,252,tint,a)
         label(65,801,profile.name,31,556,WHITE,a)
         label(65,842,serviceStatus(),23,562,if profile.reason then GREY else GREEN,a)
@@ -462,7 +462,7 @@ local function dashboard(a:number)
             local active=cursor==i+1 and navFocus==BODY
             Phone.round_rect(x,979,297,78,20,if active then PURPLE else CARD,a)
             glyph(if i==1 then "fuel" else "receipt",x+41,1018,35,if active then WHITE else PURPLE,a)
-            label(x+74,1018,title,24,209,WHITE,a)
+            label(x+74,1018,title,24,209,WHITE,a,"action")
         end
         local hint=if U.clock<messageUntil then inline elseif navFocus==SETTINGS then "Settings"
             elseif Services.active and Services.active.waiting then "Awaiting repair"
@@ -479,7 +479,7 @@ local function dashboard(a:number)
     -- Match the 410px approved catalogue at the phone's native width.
     -- Retain the summary and tabs while the D-pad moves the three-card window.
     label(LEFT,174,"Ride Types",45,610,WHITE,a)
-    Phone.line(LEFT,229,"Choose the types of rides you want to accept.","regular",24,GREY,a)
+    Phone.line(LEFT,229,"Choose the types of rides you want to accept.","regular",24,GREY,a,nil,"intro")
     local count=0
     for _,row in profile.rows do if not row.why then count+=1 end end
     glyph("car",58,324,36,GREY,a)
@@ -544,7 +544,7 @@ local perks={
 }
 local function compare(a:number)
     label(LEFT,175,"Compare memberships",41,610,WHITE,a)
-    label(LEFT,233,"PARTNER PROGRAMME",20,610,GREY,a)
+    label(LEFT,233,"PARTNER PROGRAMME",20,610,GREY,a,"section")
     local s=Stats.now
     local member=Career.membership(s)
     for i,rule in Config.career.levels do
@@ -600,7 +600,7 @@ local function benefitDetails(a:number)
         y+=h+20
     end
     glyph("info",62,985,30,LILAC,a)
-    label(98,985,"Move up or down to view each benefit.",23,532,GREY,a)
+    label(98,985,"Move up or down to view each benefit.",23,532,GREY,a,"detail")
 end
 
 local function introduction(a:number)
@@ -753,13 +753,13 @@ local function requestCard(info,remaining,a)
     if info.via3 then point(3,"Pickup 3",info.via3,info.leg3) end
     for i,d in drops do point(pickups+i,if #drops==1 then "Destination" else "Drop-off "..i,d.name,d.km) end
     panel(824,168,"panel",a)
-    label(64,856,"Vehicle condition",23,235,GREY,a)
+    label(64,856,"Vehicle condition",23,235,GREY,a,"detail")
     right(856,"Body "..(if profile.body then profile.body.."%" else "--").." / Engine "..(if profile.engine then profile.engine.."%" else "--"),22,316,WHITE,a)
     label(64,907,"Driver rating",23,228,GREY,a)
     glyph("star",508,907,26,GOLD,a)
     right(907,Stats.rating(),24,94,WHITE,a)
     local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
-    label(64,958,"Dispatch & protection",22,255,GREY,a)
+    label(64,958,"Dispatch & protection",22,255,GREY,a,"caption")
     right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s grace" else " / No protection"),22,298,if grace>0 then GREEN else WHITE,a)
     Phone.menu(if second then "selected" else "panel",40,1009,251,82,nil,a)
     Phone.menu(if second then "panel" else "primary",305,1009,345,82,nil,a)
@@ -1023,7 +1023,7 @@ local function performance(r,a)
     local function metricCard(x,icon,title,value,tone)
         Phone.menu("panel",x,489,298,93,nil,a)
         glyph(icon,x+30,515,27,LILAC,a)
-        label(x+55,515,title,21,229,GREY,a)
+        label(x+55,515,title,21,229,GREY,a,"metric")
         label(x+21,555,value,29,256,tone,a)
     end
     metricCard(LEFT,"star","Passenger rating",if (r.stars or 0)>0 then r.stars.." / 5" else "--",WHITE)
@@ -1091,14 +1091,14 @@ local function historyPage(a: number)
     Phone.rect(66,600,557,2,PILL,a)
     local function mini(x,title,value)
         Phone.line(x,624,value,"semibold",24,WHITE,a,"center")
-        Phone.line(x,653,title,"medium",19,GREY,a,"center")
+        Phone.line(x,653,title,"medium",19,GREY,a,"center","durations")
     end
     mini(147,"Pickup",if r.wait then Journal.time(r.wait) else "--")
     mini(345,"Boarding",if r.boardSeconds then r.boardSeconds.."s" else "--")
     mini(543,"Total",if r.duration then Journal.time(r.duration) else "--")
 
     panel(689,263,"panel",a)
-    label(65,720,"Fare breakdown",26,289,WHITE,a)
+    label(65,720,"Fare breakdown",26,289,WHITE,a,"fare")
     local rate=if r.rate then string.format("%.2fx rate",r.rate) else "--"
     if (r.surge or 1)>1 then rate..=string.format(" / %.2fx surge",r.surge)..(if r.bonus then " (+$"..r.bonus..")" else "") end
     right(720,rate,19,287,GREY,a)
@@ -1121,18 +1121,18 @@ local function historyPage(a: number)
     end
     if r.distanceBonus then amount("Long distance","+$"..r.distanceBonus,GREEN) end
     Phone.rect(65,901,558,2,PILL,a)
-    label(65,926,if Profiles.dev() then "Simulated" elseif paid then "Total paid" else "Payment",24,352,tone,a)
+    label(65,926,if Profiles.dev() then "Simulated" elseif paid then "Total paid" else "Payment",24,352,tone,a,"action")
     right(926,payment(r),26,201,tone,a)
     local function result(x,art,value,title)
         Phone.menu("panel",x,965,298,82,nil,a)
         glyph(art,x+39,1006,33,if art=="star" then GOLD else LILAC,a)
         label(x+73,991,value,24,202,WHITE,a)
-        label(x+73,1022,title,19,214,GREY,a)
+        label(x+73,1022,title,19,214,GREY,a,"result")
     end
     result(LEFT,"star",if (r.stars or 0)>0 then r.stars.." / 5" else "--","Passenger rating")
     result(352,"comfort",if r.comfort then r.comfort.."%" else "--","Comfort")
     Phone.menu("selected",LEFT,1057,610,47,nil,a)
-    label(62,1080,"View ride performance",22,255,WHITE,a)
+    label(62,1080,"View ride performance",22,255,WHITE,a,"caption")
     if r.boardIssue or not paid then right(1080,r.boardIssue or r.reason or r.status,19,286,GREY,a)
     else glyph("chevron",614,1080,24,LILAC,a) end
 end
@@ -1158,7 +1158,7 @@ end
 local function driverCards(a:number)
     label(LEFT,94,"Select Driver",45,390,WHITE,a)
     right(94,"v"..Config.version,21,210,GREY,a)
-    Phone.line(LEFT,152,"Choose a driver profile to continue.","regular",24,GREY,a)
+    Phone.line(LEFT,152,"Choose a driver profile to continue.","regular",24,GREY,a,nil,"intro")
     for i=1,3 do
         if i==3 and not Pref.values.developer then break end
         local y=216+(i-1)*229
@@ -1285,7 +1285,7 @@ local function detailHeader(title:string,subtitle:string,a:number)
     Phone.round_rect(LEFT,157,62,62,17,CARD,a)
     glyph("back",71,188,38,WHITE,a)
     label(122,169,title,40,520,WHITE,a)
-    label(122,222,subtitle,23,520,GREY,a)
+    label(122,222,subtitle,23,520,GREY,a,"detail")
 end
 
 local function safetyPage(a:number)
@@ -1328,7 +1328,7 @@ local function safetyPage(a:number)
             label(68,591,if wanted then "NEXT STEP" else "TIME REMAINING",19,331,WHITE,a)
             label(68,623,if wanted then "Lose wanted level first" else "Active game time",21,353,GREY,a)
             right(603,if wanted then "--" else timerText(left),44,180,tone,a)
-            label(LEFT,709,"How to return to driving",30,609,WHITE,a)
+            label(LEFT,709,"How to return to driving",30,609,WHITE,a,"safety")
             panel(748,if wanted or cool then 269 else 181,"panel",a)
             local function step(n:number,title:string,detail:string,done:boolean)
                 local y=793+(n-1)*89
@@ -1336,8 +1336,8 @@ local function safetyPage(a:number)
                 Phone.round_rect(65,y-21,42,42,12,if done then {5,16,11} else SELECTED,a)
                 if done then glyph("check",86,y,28,GREEN,a)
                 else Phone.line(86,y,tostring(n),"semibold",23,WHITE,a,"center") end
-                label(125,y-15,title,24,487,WHITE,a)
-                label(125,y+17,detail,20,495,GREY,a)
+                label(125,y-15,title,24,487,WHITE,a,"action")
+                label(125,y+17,detail,20,495,GREY,a,"section")
             end
             if wanted or cool then
                 step(1,"Clear wanted level",if cool then "Wanted level cleared." else "Starts the cooldown.",cool)
@@ -1606,7 +1606,7 @@ local function app(a: number)
     end
     if main then
         if navFocus==UPDATES then Phone.round_rect(358,head-28,234,56,15,SELECTED,a) end
-        label(372,head,"Driver updates",22,160,if navFocus==UPDATES then WHITE else GREY,a)
+        label(372,head,"Driver updates",22,160,if navFocus==UPDATES then WHITE else GREY,a,"caption")
         for i,name in {"bell","settings"} do
             local x=if i==1 then 564 else 632
             if navFocus==SETTINGS and i==SETTINGS then Phone.round_rect(x-28,head-28,56,56,15,SELECTED,a) end
@@ -1652,7 +1652,7 @@ local function app(a: number)
     if page~=3 then dashboard(a) return end
 
     label(LEFT,174,"Activity",45,610,WHITE,a)
-    Phone.line(LEFT,229,"Your rides, earnings and progress.","regular",24,GREY,a)
+    Phone.line(LEFT,229,"Your rides, earnings and progress.","regular",24,GREY,a,nil,"intro")
     local sectionId=math.min(cursor,3)
     Phone.round_rect(LEFT,278,610,80,19,CARD,a)
     for i,name in {"Rides","Earnings","Insights"} do
