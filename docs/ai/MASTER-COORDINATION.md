@@ -2,7 +2,7 @@
 
 ## Active passenger testing · 25 December 2026
 
-Resume in `immersion055` on `testing/v0.5.5-dev.5`. The [dev.10 task](v0.5.5dev10-masterspec.txt) is in Session D. Read the [native handoff](../testing/0.5.5-dev10-wardrobe.md) before touching the installation. Coordinate one live operator. Preserve Developer settings and avoid reloading during a shift. Keep private data outside Git.
+Resume in `immersion055` on `testing/v0.5.5-dev.10`. The [dev.10 task](v0.5.5dev10-masterspec.txt) is in Session D. Read the [native handoff](../testing/0.5.5-dev10-wardrobe.md) before touching the installation. Coordinate one live operator. Preserve Developer settings and avoid reloading during a shift. Keep private data outside Git.
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 

@@ -1,6 +1,6 @@
 # Local testing
 
-For the active dev.10 trial use the [Session D checkpoint](../testing/0.5.5-dev10-wardrobe.md). The installed dev.5 version string alone cannot identify the patched runtime.
+For the active dev.10 trial use the [Session D checkpoint](../testing/0.5.5-dev10-wardrobe.md). Verify the dev.10 startup banner and local pilot flags before testing.
 
 Start with [Master Coordination](MASTER-COORDINATION.md), especially its [default development and release workflow](MASTER-COORDINATION.md#default-development-and-release-workflow). Use the [master specification](master-specification.md) for current scope and evidence. Keep generated packages, logs, stores and story data out of Git.
 

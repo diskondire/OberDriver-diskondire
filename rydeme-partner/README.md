@@ -1,4 +1,4 @@
-# RydeME Partner v0.5.5-dev.5
+# RydeME Partner v0.5.5-dev.10
 
 This development build adds contextual passenger selection, vehicle names and optional conversation. To enable conversation, go offline and open **Settings → Configuration → Passenger conversation**. It starts off. See [offline results and integration status](../docs/testing/0.5.5-dev1-evidence.md).
 

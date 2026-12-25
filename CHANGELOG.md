@@ -1,5 +1,9 @@
 # RydeME Partner
 
+## 0.5.5-dev.10 - Developer wardrobe trial
+
+- Added the opt-in Developer passenger pilot and group pickup recovery. Git defaults to the ordinary provider. See [native coverage and limitations](docs/testing/0.5.5-dev10-wardrobe.md).
+
 ## 0.5.5-dev.5 - Passenger matching
 
 - Jobs now prefer a matching passenger, then a related style, then a generic civilian. Thirty more model labels have activity or clothing classifications. Passenger selection logs include the purpose, style and match.

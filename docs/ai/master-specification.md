@@ -2,7 +2,7 @@
 
 ## NPC-Wardrobe development scope
 
-The [dev.10 work plan](v0.5.5dev10-masterspec.txt) runs on the dev.5 testing baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. Follow the [evidence and recovery notes](../testing/0.5.5-dev10-wardrobe.md) for the two pending pickup checks.
+The [dev.10 work plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. Follow the [evidence and recovery notes](../testing/0.5.5-dev10-wardrobe.md) for the two pending pickup checks.
 
 Use this file for current decisions across development, UI, planning, compatibility and release work. Update it in the same change as any agreed behaviour change. Keep the filename stable. When work ships, replace the task with one line of context and a link to evidence. Keep any unverified behaviour under open checks.
 
@@ -16,7 +16,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 ## Current development build
 
-**0.5.5-dev.5** on `feature/v0.5.5-passenger-immersion` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
+**0.5.5-dev.10** on `testing/v0.5.5-dev.10` integrates the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
 - Prioritize safe direct matches, then related styles, then generic civilians. Compare available models near the pickup, driver and held donors. Ride Type influences selection within a tier. Of 417 models, 329 have style labels, 50 remain unknown and 38 are excluded. Preserve search bounds, group diversity, fallback and dispatch rules. Keep inferred outfit hints separate from live verification.
 - Prefer localized vehicle labels, then catalogue names and readable category fallbacks. Identification must not alter eligibility, seat checks or XL approval.

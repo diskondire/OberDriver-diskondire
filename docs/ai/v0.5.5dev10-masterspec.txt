@@ -1,7 +1,7 @@
 RydeME Partner v0.5.5-dev.10 | NPC-Wardrobe integration
 
 CURRENT HANDOFF · 25 December 2026
-Resume D on testing/v0.5.5-dev.5 at implementation 9e74ea8.
+Resume D on testing/v0.5.5-dev.10 at implementation 9e74ea8.
 A–C complete. The owner authorized testing phases 3 and 4 together across
 Developer jobs only, superseding the original sequence for this trial.
 Phase 1 is parked. Phases 2 and 5 remain closed. No promotion is implied.
