@@ -1,5 +1,5 @@
 import unittest
-from classify_wardrobe import appearance, JOBS
+from classify_wardrobe import appearance, JOBS, pending_jobs
 
 
 def classify(garments, role="Retail staff", name="shopkeeper"):
@@ -19,6 +19,17 @@ class OutfitRules(unittest.TestCase):
             self.assertNotIn("Nightlife",JOBS[tag])
         flight=classify("Suit Jacket 1 | Tie 2 | Dress Shirt 1",name="airlineattendant")
         self.assertEqual(JOBS[flight],["Airport transfer","Transport connection"])
+
+    def test_pending_roles(self):
+        for role,tag,purpose in [("Retail staff","work uniform","Residential commute"),
+                                 ("Ambient civilian","sport","Leisure"),
+                                 ("Cafe staff","relaxed","Leisure"),
+                                 ("Bar staff","evening","Nightlife"),
+                                 ("Salon or spa staff","dressy","Shopping")]:
+            self.assertEqual(pending_jobs(role,tag),[purpose])
+            self.assertIn(purpose,JOBS[tag])
+        with self.assertRaises(ValueError):
+            pending_jobs("Unknown","evening")
 
     def test_specific_clothing(self):
         self.assertEqual(classify("Cocktail Dress 1 | Courts Shoes 2"),"evening")

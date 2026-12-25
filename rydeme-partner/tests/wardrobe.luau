@@ -9,8 +9,8 @@ local previous=vise.native.call
 local trial=loaders["rydeme/pilot/phase3_01"]~=nil
 config.wardrobeTest34=trial
 local stage=config.wardrobeExpansion
-local extra=({[""]=0,A=1,B=2})[stage]
-local total=({270,339,467})[extra+1]
+local extra=({[""]=0,A=1,B=2,C=3})[stage]
+local total=({270,339,467,521})[extra+1]
 local full=not trial and loaders["rydeme/pilot/phase_one_69"]~=nil
 config.wardrobePhaseOne=full
 local key=if full then "rydeme/pilot/phase_one_69" else "rydeme/pilot/phase1_01"
@@ -32,7 +32,7 @@ local data=require(key)
 local phases={}
 if trial then
     data={models={}}
-    local ids={"phase3_01","phase4_02","phase_one_69","phase_two"}
+    local ids={"phase3_01","phase4_02","phase_one_69","phase_two","phase_five"}
     for i=1,2+extra do
         local id=ids[i]
         for _,m in require("rydeme/pilot/"..id).models do
@@ -749,6 +749,10 @@ if trial then
     check(not pilot.strict(),"unrestricted opt in")
     profiles.cycle(12)
     check(pilot.strict(),"strict default")
+    config.wardrobeExpansion="invalid"
+    local invalid=loaders["rydeme/passengers/pilot"]()
+    check(invalid.strict() and not invalid.begin(job(),nil,nil),"bad stage fails closed without losing Strict")
+    config.wardrobeExpansion=stage
     -- S3: rebuild the pre-index selector independently at each boundary.
     -- Observe table identities rather than noisy GC timings or model names.
     do
@@ -759,7 +763,7 @@ if trial then
         local builds,copies,distinctLists,distinctRows,draws=0,0,0,0,0
         local coverage,disabled={},{}
         local purpose
-        loaded[key]={new=function(models,enabled,allowed,seed,context,live,across)
+        loaded[key]={new=function(models,enabled,allowed,seed,context,live,across,pending)
             builds+=1
             if not lists[models] then lists[models]=true distinctLists+=1 end
             if purpose then
@@ -784,9 +788,11 @@ if trial then
                 assert(models[i].model==m.model and models[i].style==m.style
                     and (allowed[m.model]~=nil)==(permissions[m.model]~=nil),"ordered eligibility and rejection")
             end
-            local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1,[2]=extra>=2},permissions,
-                521+Pick.session%1000000,false,coverage,true)
-            local actual=selector.new(models,enabled,allowed,seed,context,live,across)
+            local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1,[2]=extra>=2,[5]=extra>=3},permissions,
+                521+Pick.session%1000000,false,coverage,true,function(m,info)
+                    return rules[m.model].jobs[info.purpose]
+                end)
+            local actual=selector.new(models,enabled,allowed,seed,context,live,across,pending)
             return function(info,a,b)
                 local control=assert(reference(info,a,b))
                 local choice=assert(actual(info,a,b))
@@ -943,10 +949,27 @@ if full or trial then
         check(count==total,"eligible preferred combinations")
     end
     local previousPhase=nil
+    -- Standard in Unrestricted covers the original 270 plus A and B.
+    -- Stage C stays on its named jobs, including after a cached purpose switch.
+    local pendingJobs={}
+    if stage=="C" then
+        for purpose,n in {["Residential commute"]=46,Leisure=4,Nightlife=3,Shopping=1} do
+            for _=1,n do table.insert(pendingJobs,purpose) end
+        end
+    end
     for i=1,(if trial then total else 69) do
         local one=job()
+        local purpose=pendingJobs[i-467]
+        if purpose then one.info.purpose=purpose end
         local rider=acquire(one)
         local hash=world[rider].hash
+        if stage=="C" then
+            check((phases[hash]==5)==(purpose~=nil),"pending trial purpose boundary")
+            if purpose then
+                local jobs=require("rydeme/pilot/context")[hash].jobs
+                check(jobs[purpose] and not jobs.Business and not jobs.Standard,"pending trial context")
+            end
+        end
         check(not seen[hash] and expected[hash],"unique pilot draw")
         if trial and i<=144 then
             check(previousPhase~=phases[hash],"rotate phase while both have unused candidates")

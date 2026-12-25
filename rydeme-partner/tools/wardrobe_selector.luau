@@ -49,7 +49,7 @@ local function validKey(value)
 end
 
 -- One entry per model, regardless of the number of approved alternatives.
-function Selector.new(models, enabled, allow, seed, requireContextMatch, coverage, acrossJobs)
+function Selector.new(models, enabled, allow, seed, requireContextMatch, coverage, acrossJobs, pending)
     seed = seed or 521
     assert(seed % 1 == 0 and seed > 0 and seed < 2147483647, "invalid selector seed")
     local pool, seen = {}, {}
@@ -83,12 +83,18 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
             if model.model == exclude or model.model == other then continue end
             -- Rotate all enabled Developer cohorts equally. Context constraints
             -- remain independent of the coverage penalty.
-            local trial = acrossJobs and (model.phase==3 or model.phase==4 or model.phase==1 or model.phase==2)
+            local trial = acrossJobs
+            if trial then
+                local screen=entry.looks[1].screen
+                if screen~="everyday" and not ((model.phase==3 or model.phase==5) and screen=="sport") then continue end
+                if model.phase==5 and (not pending or not pending(model,info)) then continue end
+            end
             if not trial and entry.cursor == 0 and not fits(model, entry.looks[1], info) then continue end
             local nextIndex = nil
             for offset = 1, #entry.looks do
                 local i = (entry.cursor + offset - 1) % #entry.looks + 1
-                if trial or fits(model, entry.looks[i], info) then nextIndex = i break end
+                if (trial and entry.looks[i].outfit==model.preferred) or
+                    (not trial and fits(model, entry.looks[i], info)) then nextIndex = i break end
             end
             if not nextIndex then continue end
             local tier, weight, fitsContext = priority(model.style, info)

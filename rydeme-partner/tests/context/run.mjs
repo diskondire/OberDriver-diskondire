@@ -38,13 +38,14 @@ local experiment = true
         const stage = process.env.RYDE_EXPANSION
         const local = process.env.RYDE_CITY_SIX === '1'
         if (stage) {
-          if (!/^[AB]$/.test(stage) || local || process.env.RYDE_TEST34==='1' || process.env.RYDE_PHASE_ONE==='1')
+          if (!/^[ABC]$/.test(stage) || local || process.env.RYDE_TEST34==='1' || process.env.RYDE_PHASE_ONE==='1')
             throw Error('Use a single supported expansion stage')
           const dir = 'dist/wardrobe/expansion_'+stage.toLowerCase()+'/'
           fixture+='require("rydeme/core/config").wardrobeExpansion="'+stage+'"\nrequire("rydeme/core/config").wardrobeTest34=true\n'
           fixture+=module('context','dist/wardrobe/context_'+stage.toLowerCase()+'/context.luau')
           const ids = ['phase3_01','phase4_02','phase_one_69']
           if (stage !== 'A') ids.push('phase_two')
+          if (stage === 'C') ids.push('phase_five')
           for(const id of ids)
             fixture+=module(id,dir+id+'.luau')
         }

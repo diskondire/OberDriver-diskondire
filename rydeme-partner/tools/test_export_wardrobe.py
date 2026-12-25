@@ -66,6 +66,12 @@ class Export(unittest.TestCase):
         with self.assertRaises(ValueError):
             expansion(rows + [rows[0]], phases, "A")
         self.assertEqual(Counter(expansion(rows, phases, "B").values()), {1:69,2:128,3:198,4:72})
+        hold = dict(key="hair",preferred_id=OUTFIT,preferred_evidence="hair color only")
+        selected = expansion(rows+[hold], {**phases,"hair":5}, "C")
+        self.assertNotIn("hair", selected)
+        self.assertEqual(Counter(selected.values()), {1:69,2:128,3:198,4:72,5:54})
+        with self.assertRaisesRegex(ValueError,"contextual evidence"):
+            expansion([{**hold,"preferred_evidence":"differs"}], {"hair":5}, "C")
         mixed = next(r for r in rows if phases[r["key"]] == 2)
         with self.assertRaisesRegex(ValueError,"filtering"):
             expansion([{**mixed,"all_looks_pass_screen":"True"}], phases, "B")

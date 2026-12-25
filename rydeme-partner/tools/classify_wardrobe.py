@@ -118,6 +118,23 @@ def classify(row, look):
     return ("unknown" if old=="excluded" else old),tag,JOBS[tag]
 
 
+def pending_jobs(role, tag):
+    """Only narrow existing attire permissions for the table-only contextual trial."""
+    if tag == "sport":
+        purpose = "Leisure"
+    elif COMMUTE in JOBS[tag]:
+        purpose = COMMUTE
+    else:
+        purpose = {
+            ("Bar staff", "evening"): "Nightlife",
+            ("Salon or spa staff", "dressy"): "Shopping",
+            ("Cafe staff", "relaxed"): "Leisure",
+            ("Vehicle services", "relaxed"): "Leisure",
+        }.get((role, tag))
+    check(purpose in JOBS[tag], tag, "unmapped contextual role")
+    return [purpose]
+
+
 def build(root, out, stage=None):
     folder=root/"local/passenger-review"
     selected={r["key"]:phase(r["stage"],boolean(r["all_outfits_pass"],"all_outfits_pass"))
@@ -134,15 +151,20 @@ def build(root, out, stage=None):
         if not row or look["outfit"]!=row["preferred_id"]:
             continue
         check(look["screen"] in ("everyday","sport") and look["evidence"]!="differs",row["key"],"unsafe outfit")
+        check(look["evidence"]==row["preferred_evidence"],row["key"],"preferred evidence mismatch")
         if incompatible(row["key"], look["outfit"]):
             continue
         old,tag,jobs=classify(row,look)
+        if selected[row["key"]] == 5:
+            check(look["evidence"] == "table only",row["key"],"unverified context evidence")
+            jobs=pending_jobs(row["role"],tag)
         counts.update(jobs)
         audit.append(dict(model=row["model"],key=row["key"],phase=selected[row["key"]],outfit=look["outfit"],
                           previous=old,role=row["role"],cues=look["cues"],garments=look["garments"],
                           classification=tag,purposes=" | ".join(jobs)))
         allowed=",".join("["+json.dumps(job)+"]=true" for job in jobs)
         lines.append('["'+row["key"]+'"]={outfit='+look["outfit"]+',tag='+json.dumps(tag)+',jobs={'+allowed+'}}, -- vise-validate: model-hash')
+    check(len(audit)==len({r["key"] for r in audit}),folder,"duplicate preferred outfit")
     if stage:
         check(len(audit)==len(selected) and {r["key"] for r in audit}==set(selected),folder,"incomplete rules")
     check(sum(1 for r in audit if r["phase"] in (3,4))==270 and

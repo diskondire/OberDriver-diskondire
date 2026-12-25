@@ -13,13 +13,14 @@ local Board = require("rydeme/passengers/boarding")
 local Walk = require("rydeme/passengers/walk")
 local Cleanup = require("rydeme/passengers/cleanup")
 local Pilot = {}
-local stages={[""]=0,A=1,B=2}
-local totals={270,339,467}
-local function expansion()
-    return assert(stages[Config.wardrobeExpansion or ""],"unknown wardrobe expansion")
-end
-if Config.wardrobePilot and Config.wardrobeTest34 then
-    U.log("Developer default Strict / appearance rules / "..totals[expansion()+1].." preferred looks")
+local stages={[""]=0,A=1,B=2,C=3}
+local totals={270,339,467,521}
+local stage=stages[Config.wardrobeExpansion or ""]
+local unavailable=Config.wardrobeTest34 and stage==nil
+if unavailable then
+    U.log("Wardrobe unavailable: unknown expansion stage")
+elseif Config.wardrobePilot and Config.wardrobeTest34 then
+    U.log("Developer default Strict / appearance rules / "..totals[stage+1].." preferred looks")
 elseif Config.wardrobePilot and Config.wardrobePhaseOne then
     U.log("Phase 1 enabled for Developer rides only / 69 preferred looks")
 end
@@ -28,7 +29,7 @@ end
 local requests, draining, blocked = {}, {}, {}
 local attempted = setmetatable({}, {__mode="k"})
 local pickPurpose,classification
-local pick, unavailable, recover
+local pick, recover
 local pendingExit,nextExit=0,math.huge
 local EXIT_LIMIT=3 -- one full Group awaiting handoff
 -- One allowlisted outfit per model. Keep a failure out of subsequent draws
@@ -71,7 +72,7 @@ local function catalogue(trial,full)
         for _,m in ipairs(data.models) do
             local look=m.looks[1]
             assert(not permissions[m.model] and m.phase==phase and #m.looks==1 and m.preferred==look.outfit
-                and (look.screen=="everyday" or (phase==3 and look.screen=="sport"))
+                and (look.screen=="everyday" or ((phase==3 or phase==5) and look.screen=="sport"))
                 and data.allow[m.model][m.preferred]==true,"invalid pilot")
             permissions[m.model]=data.allow[m.model]
             table.insert(models,m)
@@ -80,8 +81,9 @@ local function catalogue(trial,full)
     if trial then
         add(require("rydeme/pilot/phase3_01"),3,198)
         add(require("rydeme/pilot/phase4_02"),4,72)
-        if expansion()>=1 then add(require("rydeme/pilot/phase_one_69"),1,69) end
-        if expansion()>=2 then add(require("rydeme/pilot/phase_two"),2,128) end
+        if stage>=1 then add(require("rydeme/pilot/phase_one_69"),1,69) end
+        if stage>=2 then add(require("rydeme/pilot/phase_two"),2,128) end
+        if stage>=3 then add(require("rydeme/pilot/phase_five"),5,54) end
     elseif full then
         add(require("rydeme/pilot/phase_one_69"),1,69)
     else
@@ -131,16 +133,29 @@ local function prepareSelector(j)
             if not rejected[m.model] then allowed[m.model]=index.permissions[m.model] end
         end
         local session=if full or trial then require("rydeme/locations/pick").session or 0 else 0
+        -- Stage C has no native appearance evidence. Apply its context gate
+        -- on every draw, even when Unrestricted reuses a selector across jobs.
+        local pending
+        if trial and stage==3 then
+            local contexts=require("rydeme/pilot/context")
+            pending=function(model,info)
+                local rule=contexts[model.model]
+                local purpose=bookingPurpose(info)
+                if model.looks[1].screen=="sport" and purpose~="Leisure" then return false end
+                return rule and rule.outfit==model.preferred and rule.jobs[purpose]==true
+            end
+        end
         pick=selector.new(models,index.phases,allowed,521+session%1000000,not trial,
-            if full or trial then coverage else nil,trial)
+            if full or trial then coverage else nil,trial,pending)
         pickPurpose,classification=purpose,rules
     end
 end
 
 -- Only compile one catalogue module per tick. Never draw a passenger here.
 local warmModules={"rydeme/pilot/selector","rydeme/pilot/context","rydeme/pilot/phase3_01","rydeme/pilot/phase4_02"}
-if Config.wardrobeTest34 and expansion()>=1 then table.insert(warmModules,"rydeme/pilot/phase_one_69") end
-if Config.wardrobeTest34 and expansion()>=2 then table.insert(warmModules,"rydeme/pilot/phase_two") end
+if Config.wardrobeTest34 and stage and stage>=1 then table.insert(warmModules,"rydeme/pilot/phase_one_69") end
+if Config.wardrobeTest34 and stage and stage>=2 then table.insert(warmModules,"rydeme/pilot/phase_two") end
+if Config.wardrobeTest34 and stage and stage>=3 then table.insert(warmModules,"rydeme/pilot/phase_five") end
 local warmIndex=1
 function Pilot.preload(offer)
     if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 or not Profiles.dev() then return end
@@ -220,7 +235,7 @@ local function warmGroup(j,lead)
     if not second or blocked[second.model] then return end
     local third=pick(j.info,lead.look.model,second.model)
     if not third or blocked[third.model] then return end
-    batch={ticket=j.ticket,cab=j.cab,player=lead.player,purpose=pickPurpose,slots={},cursor=2}
+    batch={ticket=j.ticket,cab=j.cab,player=lead.player,purpose=pickPurpose,jobPurpose=bookingPurpose(j.info),slots={},cursor=2}
     for i,look in {second,third} do
         batch.slots[i+1]={look=look,ticket=j.ticket,ordinal=i+1,stage="model",
             started=lead.started,progress=U.clock,deadline=lead.started+4}
@@ -258,6 +273,7 @@ local function takeWarm(j,ordinal)
     local r=batch.slots[ordinal]
     local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
     if not r or j.ticket~=batch.ticket or j.cab~=batch.cab or purpose~=batch.purpose
+        or (r.look.phase==5 and bookingPurpose(j.info)~=batch.jobPurpose)
         or vise.time.clock()>=r.deadline or rejected[r.look.model] or blocked[r.look.model]
         or r.look.model==j.excludeModel or r.look.model==j.otherModel then
         dropBatch()

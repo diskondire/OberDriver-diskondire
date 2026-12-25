@@ -55,6 +55,16 @@ for _,screen in {"gear review","work review","beach review","coverage review","r
     assert(not pick({e})({purpose="Leisure",context={passengerRole=e.role}}))
 end
 
+-- A cached Developer selector still enforces the pending trial's job gate.
+assert(not Selector.new({e}, enabled, allow, 42, false, {}, true)(leisure))
+local gated = Selector.new({e}, enabled, allow, 42, false, {}, true, function(m,info)
+    return m==e and info.purpose=="Leisure"
+end)
+assert(not gated(leisure),"pending trial rejects invalid clothing")
+e.looks[1].screen = "sport"
+assert(gated(leisure).outfit==e.preferred and gated(leisure).outfit==e.preferred)
+assert(not gated(work) and gated(leisure).model==e.model and not gated(standard))
+
 -- The job wins over service. Only equivalent ranks avoid the previous model.
 local direct = pick({a,c})
 for i=1,10 do assert(direct(work).model == a.model) end

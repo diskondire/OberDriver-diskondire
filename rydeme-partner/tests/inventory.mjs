@@ -14,8 +14,8 @@ assert.deepEqual(new Set(scripts), expected, 'Unexpected Luau source layout')
 
 const source = scripts.map(name => fs.readFileSync('scripts/' + name, 'utf8')).join('\n')
 const imports = new Set(Array.from(source.matchAll(/\brequire\(\s*["'](rydeme\/[^"']+)["']\s*\)/g), m => m[1]))
-// Only these seven imports are supplied by the private Developer installation.
-for (const id of ['context', 'selector', 'phase1_01', 'phase_one_69', 'phase_two', 'phase3_01', 'phase4_02']) {
+// Only these eight imports are supplied by the private Developer installation.
+for (const id of ['context', 'selector', 'phase1_01', 'phase_one_69', 'phase_two', 'phase_five', 'phase3_01', 'phase4_02']) {
   imports.delete('rydeme/pilot/' + id)
 }
 assert.deepEqual(imports, new Set(libraries.keys()), 'Library and import inventory differ')
