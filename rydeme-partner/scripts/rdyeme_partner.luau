@@ -236,6 +236,45 @@ App.init({
     closed = phone_closed,
 })
 
+-- Detailed Developer diagnostics. Fixed stage names, eight bins per doubling
+-- from 1 us to ~65 s. Quantiles are bin ceilings, maximum is measured.
+local histograms: {[string]: {bins: {number}, n: number, peak: number}} = {}
+local frames = 0
+local lastFinish: number? = nil
+local function sample(name: string, start: number, finish: number)
+    local ms = math.max(0, (finish-start)*1000)
+    local h = histograms[name]
+    if not h then
+        h = {bins=table.create(209,0), n=0, peak=0}
+        histograms[name] = h
+    end
+    local i = math.clamp(1+math.ceil(8*math.log(math.max(1,ms*1000),2)),1,209)
+    h.bins[i] += 1
+    h.peak = math.max(h.peak,ms)
+    h.n += 1
+end
+
+local function percentile(bins: {number}, rank: number, peak: number): number
+    for i,n in ipairs(bins) do
+        rank -= n
+        if rank <= 0 then return math.min(peak,if i==209 then peak else 2^((i-1)/8)/1000) end
+    end
+    return peak
+end
+
+local function flushStages()
+    if frames==0 then return end
+    for name,h in histograms do
+        if h.n==0 then continue end
+        log(string.format("stage %s n=%d ms p50<=%.4f p95<=%.4f p99<=%.4f max=%.4f",
+            name,h.n,percentile(h.bins,h.n*.5,h.peak),percentile(h.bins,h.n*.95,h.peak),
+            percentile(h.bins,h.n*.99,h.peak),h.peak))
+        for i=1,#h.bins do h.bins[i]=0 end
+        h.n,h.peak = 0,0
+    end
+    frames = 0
+end
+
 -- Developer driving only. Aggregate elapsed callback time, without logging every frame.
 local samples,elapsed,peak,slow,gap=0,0,0,0,0
 local peakSetup,peakPassengers,peakVoice,peakRide,peakTail=0,0,0,0,0
@@ -252,16 +291,23 @@ end
 
 vise.on_tick(function(dt)
     if not vise.native.available() then
+        U.perf,lastFinish=nil,nil
         previousTicket=-1
         return
     end
     -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
     local held = U.paused()
+    local detailed=not held and Profiles.value(11)=="Detailed"
+    U.perf=if detailed then sample else nil
+    if not detailed then
+        lastFinish=nil
+        if not held then flushStages() end
+    end
     local observed=if not held then Ride.trip() else nil
     if observed and not Profiles.dev() then observed=nil end
     local measure=observed~=nil
     local driving=measure and Ride.fare_aboard()
-    local beginTick=if measure then vise.time.clock() else 0
+    local beginTick=if measure or detailed then vise.time.clock() else 0
     local ticket=if observed and observed.ticket then observed.ticket.id else -1
     local phase=if observed then observed.phase or "unknown" else "none"
     local continuous=measure and ticket~=-1 and ticket==previousTicket
@@ -305,6 +351,7 @@ vise.on_tick(function(dt)
     end
     if jump_until ~= nil then
         if U.clock < jump_until and ours then
+            U.perf,lastFinish=nil,nil
             App.tick()
             return
         end
@@ -343,7 +390,9 @@ vise.on_tick(function(dt)
         end
     end
     guard_tick()
+    local appStart=if detailed then vise.time.clock() else 0
     App.tick()
+    if detailed then sample("app",appStart,vise.time.clock()) end
     seat_tick(if held then 0 else dt)
     sat = Seat.inside and Ride.cab() ~= nil
     ready_tick()
@@ -354,7 +403,9 @@ vise.on_tick(function(dt)
     local setup=if measure then vise.time.clock() else 0
     if Ride.on_shift() and not Ride.on_ride() then Pilot.preload(Offer.peek()) end
     Pilot.tick()
+    local fareStart=if detailed then vise.time.clock() else 0
     Fare.tick(dt)
+    if detailed then sample("fare",fareStart,vise.time.clock()) end
     local passengers=if measure then vise.time.clock() else 0
     Voice.tick()
     local voice=if measure then vise.time.clock() else 0
@@ -372,8 +423,16 @@ vise.on_tick(function(dt)
         noticeFault = true
         log("Notification error: " .. tostring(err))
     end
+    local finish=if measure or detailed then vise.time.clock() else 0
+    if detailed then
+        U.perf=nil
+        if lastFinish then sample("between_ticks",lastFinish,beginTick) end
+        lastFinish=finish
+        sample(if driving then "driving" elseif observed then "trip" else "idle",beginTick,finish)
+        frames+=1
+        if frames>=600 then flushStages() end
+    end
     if measure then
-        local finish=vise.time.clock()
         local ms=(finish-beginTick)*1000
         local wall=if continuous then (beginTick-previousStart)*1000 else 0
         local prior=if continuous then (previousEnd-previousStart)*1000 else 0
@@ -404,6 +463,7 @@ vise.on_tick(function(dt)
 end)
 
 vise.on_unload(function(_reason)
+    flushStages()
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)

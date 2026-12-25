@@ -115,6 +115,7 @@ function Pilot.preload(offer)
         if pick and pickPurpose==(if Pilot.strict() then bookingPurpose(offer.info) else nil) then return end
         ok,err=pcall(prepareSelector,offer)
     end
+    if U.perf then U.perf(if name then "preload" else "eligibility",start,vise.time.clock()) end
     if not ok then
         unavailable=true
         U.log("Wardrobe preload failed: "..tostring(err))
@@ -604,16 +605,19 @@ function Pilot.tick()
             Pilot.cancel(j)
         end
     end
+    local start=if U.perf then vise.time.clock() else nil
     for r in draining do if U.clock>=r.retry then drain(r) end end
-    if pendingExit==0 or U.clock<nextExit then return end
-    nextExit=math.huge
-    for _,entry in Cleanup.records() do
-        local r=entry.owner
-        if r and r.closing then
-            if U.clock>=r.retry then dismiss(r) end
-            if entry.owner then nextExit=math.min(nextExit,r.retry) end
+    if pendingExit>0 and U.clock>=nextExit then
+        nextExit=math.huge
+        for _,entry in Cleanup.records() do
+            local r=entry.owner
+            if r and r.closing then
+                if U.clock>=r.retry then dismiss(r) end
+                if entry.owner then nextExit=math.min(nextExit,r.retry) end
+            end
         end
     end
+    if start then U.perf("cleanup",start,vise.time.clock()) end
 end
 
 -- A save load invalidates all old world handles. Drop bookkeeping, never touch a recycled ped.

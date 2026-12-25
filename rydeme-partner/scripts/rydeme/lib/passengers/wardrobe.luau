@@ -193,6 +193,7 @@ local function onFoot(p)
 end
 
 function W.snapshot(r)
+    local started=if U.perf then now() else nil
     if not W.owned(r) then return false end
     assert(valid(r.request) and call("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",r.request)==true,
         "outfit request lost")
@@ -200,6 +201,7 @@ function W.snapshot(r)
     assert(call("MISC::_COPY_PED_OUTFIT_TO_COLLECTION","h,i32->b",r.ped,c)==true,"copy refused")
     local matched=same(c,r.look.pairs)
     drop(r,"sample")
+    if started then U.perf("readback",started,now()) end
     assert(matched,"item/variant mismatch")
     return true
 end
@@ -281,7 +283,7 @@ local function loaded(handle)
     return call("MISC::_HAS_OUTFIT_REQUEST_LOADED","h->b",handle)==true
 end
 
-function W.advance(r)
+local function advance(r)
     local t=now()
     r.maxGap=math.max(r.maxGap or 0,t-(r.lastPoll or r.started))
     r.lastPoll=t
@@ -324,6 +326,7 @@ function W.advance(r)
         assert(loaded(r.request) and loaded(r.appearance),"lost request")
         local start=now()
         local result=call("VISE::_CREATE_PED","u64,v3,f32->i32",look.model,q.x,q.y,q.z,r.heading)
+        if U.perf then U.perf("pilot_create",start,now()) end
         assert(result==1,"creation refused")
         r.queued=true
         stage(r,"find",6)
@@ -337,7 +340,9 @@ function W.advance(r)
             W.event(r,"arrival delayed / extended search")
         end
         r.nextAt=t+(if late then 0.1 else 0.05)
+        local lookup=if U.perf then now() else nil
         p=discover(r)
+        if lookup then U.perf("discovery",lookup,now()) end
         if not p then return end
         assert(owned(p,look.model) and onFoot(p),"lost arrival")
         W.event(r,string.format("created arrival_ms=%.2f",(now()-r.submitted)*1000))
@@ -346,8 +351,11 @@ function W.advance(r)
         local start=now()
         assert(call("INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED","h,h,b->b",p,r.appearance,false)==true,"apply refused")
         r.applied=now()
+        if U.perf then U.perf("application",start,r.applied) end
         W.event(r,string.format("applied apply_ms=%.2f",(r.applied-start)*1000))
+        local grounding=if U.perf then now() else nil
         assert(call("ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY","h,b->b",p,false)==true,"ground refused")
+        if grounding then U.perf("grounding",grounding,now()) end
         call("TASK::TASK_STAND_STILL","h,i32->",p,4000)
         r.nextAt=r.applied+0.25
         stage(r,"first",3)
@@ -373,6 +381,17 @@ function W.advance(r)
             return p
         end
     end
+end
+
+-- Per-poll work only. The existing arrival and ready logs include waits.
+local stages={model="model",request="request",stream="stream",build="collection_build",load="collection_load"}
+function W.advance(r)
+    local name=U.perf and stages[r.stage]
+    if not name then return advance(r) end
+    local start=now()
+    local result=advance(r)
+    U.perf(name,start,now())
+    return result
 end
 
 return W

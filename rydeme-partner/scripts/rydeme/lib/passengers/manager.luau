@@ -205,6 +205,10 @@ function M.make_fare(j: Job): boolean
         local submitted=vise.time.clock()
         local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
         local returned=vise.time.clock()
+        if U.perf then
+            U.perf("donor_prep",began,submitted)
+            U.perf("donor_create",submitted,returned)
+        end
         log(string.format("spawn #%d %s rider=%d attempt=%d prep=%.2fms create_ped=%.2fms queued=%s",
             j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), j.tries+1,
             (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
@@ -272,6 +276,10 @@ function M.find_spawn(j: Job): boolean?
             local beforeDress=vise.time.clock()
             local dressed=dress(j,ped_found,born,spot)
             local afterDress=vise.time.clock()
+            if U.perf then
+                U.perf("donor_lookup",lookup,found)
+                U.perf("donor_dress",beforeDress,afterDress)
+            end
             -- The gap includes intervening frames. Only lookup and outfit
             -- are synchronous samples, separate from the submission above.
             log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s checks=%d first_check=%.2fms",

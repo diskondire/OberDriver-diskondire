@@ -5,6 +5,8 @@ local H = require("vise_helpers")
 
 local M = {}
 M.clock = 0
+-- Installed by the entry script only during Detailed Developer ticks.
+M.perf = nil :: ((string, number, number) -> ())?
 
 type Point = { x: number, y: number, z: number }
 

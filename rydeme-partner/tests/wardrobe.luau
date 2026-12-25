@@ -277,6 +277,41 @@ local function acquire(j)
         "one request per rider, temporary resources released")
     return j.fare
 end
+-- Matched acquisition with the entry's optional timing hook off and on.
+do
+    local saved,host,clock=pilot,vise.native.call,vise.time.clock
+    local function run(detailed)
+        pilot=loaders["rydeme/passengers/pilot"]()
+        local stages,calls,reads={},0,0
+        vise.time.clock=function() reads+=1 return clock() end
+        vise.native.call=function(...) calls+=1 return host(...) end
+        if detailed then
+            U.perf=function(name,a,b)
+                assert(b>=a)
+                stages[name]=(stages[name] or 0)+1
+            end
+        end
+        local first=U.clock
+        local rider=acquire(job())
+        local model=world[rider].hash
+        local ticks=math.round((U.clock-first)*10)
+        U.perf=nil
+        vise.native.call,vise.time.clock=host,clock
+        pilot.dismiss(rider)
+        clean()
+        return model,ticks,calls,reads,stages
+    end
+    local model,ticks,calls,reads=run(false)
+    local other,elapsed,count,clocks,stages=run(true)
+    check(model==other and ticks==elapsed and count==calls,"timing leaves acquisition unchanged")
+    for _,name in {"model","request","stream","collection_build","collection_load","pilot_create",
+        "discovery","grounding","application","cleanup","readback"} do
+        check(stages[name],"measured "..name)
+    end
+    check(stages.readback==3,"three measured acquisition checks")
+    print("3A probe acquisition ticks, calls, extra clock reads",ticks,calls,clocks-reads)
+    pilot=saved
+end
 -- M1: real pilot transitions, simulated host. Isolate terminal faults by VM.
 do
     local path="rydeme/passengers/wardrobe"
