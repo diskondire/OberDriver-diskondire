@@ -135,7 +135,9 @@ vise.native.call=function(name,sig,a,b,c,d,...)
             if mode=="occupied" then world[p].vehicle="other" end
         end
         return 1
-    elseif name=="ENTITY::DOES_ENTITY_EXIST" then return world[a]~=nil
+    elseif name=="ENTITY::DOES_ENTITY_EXIST" then return a==cab or world[a]~=nil
+    elseif name=="PED::GET_VEHICLE_PED_IS_USING" then return helpers.current_vehicle(a) or string.rep("\0",16)
+    elseif name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return previous(name,sig,a,b,c,d,...) or string.rep("\0",16)
     elseif name=="ENTITY::GET_ENTITY_MODEL" and world[a] then return world[a].hash
     elseif name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" then return world[a] and world[a].ours
     elseif name=="ENTITY::IS_ENTITY_VISIBLE" then return world[a].visible==true
@@ -674,6 +676,74 @@ do
     world[rider]=nil
     vise.native.call=host
     clean()
+end
+
+-- M3: stalled exits retain their own seats, then recover independently.
+do
+    local saved,host=pilot,vise.native.call
+    pilot=loaders["rydeme/passengers/pilot"]()
+    local riders,hashes={},{}
+    for i=1,3 do
+        local one=job()
+        one.excludeModel,one.otherModel=hashes[1],hashes[2]
+        local rider=acquire(one)
+        riders[i],hashes[i]=rider,world[rider].hash
+        check(pilot.reserve(rider,cab,i-1),"M3 reserve")
+        seatOf[rider],occupants[i-1]=i-1,rider
+    end
+    local before,from=released,#logs+1
+    local probes,early,late=0,0,0
+    local missing,fault=false,nil
+    vise.native.call=function(name,sig,a,...)
+        if name==fault then error("unavailable vehicle read") end
+        if name=="ENTITY::DOES_ENTITY_EXIST" and a==cab and missing then return false end
+        if name=="ENTITY::GET_ENTITY_MODEL" and a==riders[1] then probes+=1 end
+        return host(name,sig,a,...)
+    end
+    velocity,waitAtExit=8,true
+    for _,rider in riders do pilot.dismiss(rider) end
+    check(not start(job()),"full exit backlog blocks new pilot work")
+    advance(1)
+    velocity=0
+    fault="PED::IS_PED_IN_ANY_VEHICLE"
+    advance(1)
+    fault=nil
+    for _,rider in riders do check(not exits[rider],"no command while moving or unreadable") end
+    for i=1,2400 do
+        advance(0.25)
+        if i==80 then early=probes elseif i==2320 then late=probes end
+    end
+    check(probes-late<=6 and early>probes-late and probes<300,"600s backoff")
+    local warnings=0
+    for i=from,#logs do
+        if logs[i]:find("exit pending age=",1,true) and logs[i]:find("attempts=3 pending=3",1,true) then warnings+=1 end
+    end
+    check(warnings>0 and warnings<=30,"bounded backlog reports")
+    for i,rider in riders do
+        check(exits[rider]==3 and active[hashes[i]] and cleanup.owner(rider).seat==i-1,"stalled rider protected")
+    end
+    for _,rider in riders do vacate(rider) end
+    for _,name in {"PED::GET_VEHICLE_PED_IS_USING","ENTITY::DOES_ENTITY_EXIST","VEHICLE::GET_PED_IN_VEHICLE_SEAT"} do
+        fault=name
+        advance(4.1)
+        check(released==before,"unreadable exit remains protected")
+    end
+    fault=nil
+    occupants[0]=riders[1]
+    advance(4.1)
+    check(released==before+2 and active[hashes[1]],"remaining seat blocks only its rider")
+    missing=true
+    advance(4.1)
+    occupants[0]=nil
+    advance(4.1)
+    check(released==before+3 and not cleanup.hasOwners(),"destroyed vehicle and verified on-foot handoff once")
+    waitAtExit=false
+    vise.native.call=host
+    clean()
+    local nextJob=job()
+    check(start(nextJob),"acquisition resumes after handoff")
+    pilot.cancel(nextJob)
+    pilot=saved
 end
 
 -- An actual two-stop RydePool booking through the entry point, no early credit.

@@ -23,7 +23,9 @@ end
 local requests, draining, blocked = {}, {}, {}
 local attempted = setmetatable({}, {__mode="k"})
 local pickPurpose,classification
-local pick, unavailable, recover, pendingExit
+local pick, unavailable, recover
+local pendingExit,nextExit=0,math.huge
+local EXIT_LIMIT=3 -- one full Group awaiting handoff
 -- One allowlisted outfit per model. Keep a failure out of subsequent draws
 -- for this script session, including across save loads. Never change the donor pool.
 local coverage={}
@@ -168,7 +170,7 @@ end
 local function warmTick()
     if not batch then return end
     local t=vise.time.clock()
-    if unavailable or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
+    if unavailable or pendingExit>=EXIT_LIMIT or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
         or H.current_vehicle(batch.player)~=batch.cab then dropBatch() return end
     for _=1,2 do
         local i=batch.cursor
@@ -206,6 +208,7 @@ end
 
 function Pilot.begin(j,prepare,heading)
     if requests[j] then return true end
+    if pendingExit>=EXIT_LIMIT then return false end
     local strict=Pilot.strict()
     local attempts=attempted[j] or 0
     if attempts>=(if strict then 2 else 1) or unavailable or W.hasReleases() or not enabled() or drainingUnsafe() then return false end
@@ -466,28 +469,37 @@ function Pilot.tracked(ped)
     return Cleanup.owner(ped)~=nil
 end
 
-local function outside(r)
+local NO_VEHICLE=string.rep("\0",16)
+-- A missing vehicle and a failed query must not authorize the same action.
+local function exitState(r)
     local ped=r.ped
     local ok,inside=U.call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",ped,false,false,false)
-    if not ok or inside~=false or H.current_vehicle(ped) then return false end
-    if U.exists(r.cab) then
+    if not ok then return "unknown" end
+    if inside==true then return "inside" end
+    if inside~=false then return "unknown" end
+    local read,vehicle=U.call("PED::GET_VEHICLE_PED_IS_USING","h,b->h",ped,false)
+    if not read or vehicle~=NO_VEHICLE then return "unknown" end
+    local known,exists=U.call("ENTITY::DOES_ENTITY_EXIST","h->b",r.cab)
+    if not known or type(exists)~="boolean" then return "unknown" end
+    if exists then
         local read,aboard=U.call("PED::IS_PED_IN_VEHICLE","h,h,b,b,b->b",ped,r.cab,false,false,false)
-        if not read or aboard~=false then return false end
+        if not read or aboard~=false then return "unknown" end
         for _,index in Cabs.indices(r.cab) do
             local read,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",r.cab,index)
-            if not read or who==ped then return false end
+            if not read or type(who)~="string" or who==ped then return "unknown" end
         end
     end
-    return true
+    return "outside"
 end
 
 function Pilot.outside(ped)
     local r=Cleanup.owner(ped)
-    return not r or (W.owned(r) and outside(r))
+    return not r or (W.owned(r) and exitState(r)=="outside")
 end
 
 local function forget(r)
     if not Cleanup.detach(r) then return end
+    if r.closing then pendingExit-=1 end
     r.seat=nil
     Board.forget(r.ped)
     Walk.forget(r.ped)
@@ -503,9 +515,15 @@ end
 -- After cancellation the booking may no longer exist. Keep the seat until the rider exits.
 local function dismiss(r)
     local ped,cab=r.ped,r.cab
+    local age=U.clock-r.closingAt
+    local interval=if age<20 then 0.25 elseif age<30 then 0.5 elseif age<45 then 1 elseif age<60 then 2 else 4
+    r.retry=U.clock+interval
+    if age>=r.reportAt then
+        W.event(r,string.format("exit pending age=%.1fs attempts=%d pending=%d",age,r.exits,pendingExit))
+        r.reportAt=age+60
+    end
     local state=W.identity(r)
     if state=="unknown" then
-        r.retry=U.clock+0.25
         return
     elseif state=="lost" then
         W.event(r,"identity lost, forgetting")
@@ -513,7 +531,8 @@ local function dismiss(r)
         Fare.detach(ped)
         return
     end
-    if outside(r) then
+    local location=exitState(r)
+    if location=="outside" then
         forget(r)
         W.event(r,(if r.after then "exit confirmed" else "dismissed on foot").." heap_kib="..W.heap())
         if r.after then
@@ -525,7 +544,7 @@ local function dismiss(r)
         end
         return
     end
-    r.retry=U.clock+0.25
+    if location~="inside" then return end
     if r.exits>=3 then
         if not r.warned then reject(r,"exit unconfirmed, observing only") r.warned=true end
         return
@@ -537,7 +556,7 @@ local function dismiss(r)
     if ok and inside==true then
         Exit.start(ped,cab,nil,nil)
         r.exits+=1
-        r.retry=U.clock+3
+        r.retry=U.clock+math.max(3,interval)
     end
 end
 
@@ -545,10 +564,12 @@ function Pilot.dismiss(ped,j)
     local r=Cleanup.owner(ped)
     if not r then return false end
     if not r.closing then
-        pendingExit=true
+        pendingExit+=1
+        r.closingAt,r.reportAt=U.clock,20
         r.closing,r.exits=true,0
         if j and j.phase=="leave" then r.after=j end
         dismiss(r)
+        if Cleanup.owner(ped)==r then nextExit=math.min(nextExit,r.retry) end
     end
     return true
 end
@@ -570,13 +591,13 @@ function Pilot.tick()
         end
     end
     for r in draining do if U.clock>=r.retry then drain(r) end end
-    if not pendingExit then return end
-    pendingExit=false
+    if pendingExit==0 or U.clock<nextExit then return end
+    nextExit=math.huge
     for _,entry in Cleanup.records() do
         local r=entry.owner
         if r and r.closing then
             if U.clock>=r.retry then dismiss(r) end
-            if entry.owner then pendingExit=true end
+            if entry.owner then nextExit=math.min(nextExit,r.retry) end
         end
     end
 end
@@ -604,7 +625,7 @@ function Pilot.reset(j)
         if r then forget(r) Fare.detach(ped) end
     end
     W.stopRetries()
-    pendingExit=false
+    pendingExit,nextExit=0,math.huge
     table.clear(blocked)
     recover=false
 end
