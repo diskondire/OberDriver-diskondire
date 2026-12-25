@@ -1,10 +1,10 @@
 # RydeME Partner — Master Coordination
 
-## Phase 3 accepted · 25 December 2026
+## Phase 4 development · 25 December 2026
 
 On `testing/v0.5.5-dev.10` the owner formally accepted optimization Phase 3 against development baseline `33fc81fc82c16e73c5f19af371ad1bdf0f27896f` subject to the **save/reload waiver**. Recovery remains unverified. See [Session 46](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) for native evidence and limits. Phases 1 and 2 were approved through `17f668e`. Keep 3B / S1 deferred upstream. The owner closed [VISE #483](https://github.com/letilav0/VISE/issues/483). No upstream investigation is active.
 
-For ChatGPT Work, read the [master specification](master-specification.md), [action plan](../testing/0.5.5-dev10-action-plan.md) and [Phase 4 technical handoff](0.5.5-dev10-phase4-handoff.md). This checkpoint authorizes documentation only. UI implementation awaits a separate owner decision. Keep [passenger readiness and RydePool pace](../testing/0.5.5-dev10-action-plan.md#passenger-backlog) separate from UI work. Preserve the 270-look Developer pilot, Strict selection, exact verification, ownership, local overrides and player data. No deployment, main integration, catalogue expansion, packaging or release.
+For ChatGPT Work, read the [master specification](master-specification.md), [action plan](../testing/0.5.5-dev10-action-plan.md) and [Phase 4 technical handoff](0.5.5-dev10-phase4-handoff.md). Resume Phase 4 automatically from the handoff ledger. Keep [passenger readiness and RydePool pace](../testing/0.5.5-dev10-action-plan.md#passenger-backlog) separate from UI work. Preserve the 270-look Developer pilot, Strict selection, exact verification, ownership, local overrides and player data. Only the verified incremental development overlay is authorized. No main integration, catalogue expansion, packaging or release.
 
 This is the shared entry point for all agents. It defines working responsibilities and evidence standards, not release-specific requirements.
 
