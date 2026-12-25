@@ -87,8 +87,37 @@ refresh("Service stop / edits locked")
 back() move(38) selectRow()
 check(not services.active and not Ride.busy(),"end navigation only")
 check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==storyWrites and main.money==saved and J.count==0,"no real payment, receipt or story change")
-chooser() move(38) selectRow() selectRow()
-back() back()
-refresh("Jason")
-check(P.id==2 and lines["Go online"] and not lines["Developer profile"] and Stats.now.money==0 and main.money==saved,"normal Home restored")
+-- Exercise every directed pair via the actual Career cards and Continue events.
+-- The very first paint after Select must already be the destination dashboard.
+local simulated=Stats.now
+local seen={}
+for _,target in {2,1,3,1,2,3} do
+    local old=P.id
+    local pair=P.names[old].." to "..P.names[target]
+    chooser()
+    for i=1,math.abs(target-old) do
+        move(if target>old then "DPAD_DOWN" else 38)
+    end
+    selectRow()
+    check(P.id==old and lines["Continue as "..P.names[target]],pair.." awaits confirmation")
+    table.clear(lines)
+    selectRow()
+    check(P.id==target and not lines["Select Driver"] and not lines["Continue"] and not lines["Developer tools"],pair.." leaves chooser")
+    check(lines["Home"] and lines["Ride Types"] and lines["Activity"] and lines["Career"],pair.." main tabs")
+    if target==3 then
+        check(lines["Developer profile"] and lines["Start testing"] and not lines["Go online"],pair.." testing dashboard")
+        check(Stats.now==simulated and Stats.now.money==872 and P.value(11)=="Off",pair.." retains simulated state")
+        -- Leave a Runtime choice sheet and restore its shortcut before switching away.
+        move(40) move(40) move(40) selectRow() selectRow()
+        check(lines["Select a value for the Developer profile."],pair.." diagnostics focus")
+        back() back()
+    else
+        check(lines[P.name()] and lines["Go online"] and not lines["TEST MODE"] and not lines["Developer profile"],pair.." normal Home")
+        check(if target==1 then Stats.now==main else Stats.now.money==0,pair.." normal record")
+    end
+    print("Immediate Home",pair)
+    seen[old*10+target]=true
+end
+for _,id in {12,13,21,23,31,32} do check(seen[id],"directed profile switch "..id) end
+check(main.money==saved and credits==0,"normal totals and payment isolation")
 print("Developer Home checks",checks)

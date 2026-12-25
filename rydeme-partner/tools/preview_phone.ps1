@@ -3,7 +3,7 @@
 using namespace System.Drawing
 using namespace System.Drawing.Imaging
 using namespace System.Drawing.Drawing2D
-param([switch]$Hud, [string]$Only, [switch]$NoLabels, [switch]$Developer, [switch]$Landing, [switch]$MissingMenu)
+param([switch]$Hud, [string]$Only, [switch]$NoLabels, [switch]$Developer, [switch]$Landing, [switch]$MissingMenu, [switch]$LinearMenu)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -21,7 +21,7 @@ if ($Landing) {
     $out = Join-Path $root 'dist/landing'
     $null = New-Item -ItemType Directory -Force -Path $out
     $pages = @('offline','tools-focus','activity-focus','diagnostics-focus','runtime','pending','online','stop','confirm','locked','locked-runtime',
-        'wanted','unknown','mission','seat','vehicle','accent','glyph-coverage','service','empty-rating','long','long-session','offer','ride','ending','paused','cjk','long-booking','long-booking-session')
+        'wanted','unknown','mission','seat','vehicle','accent','glyph-coverage','service','empty-rating','long','long-session','offer','ride','ending','paused','cjk','long-booking','long-booking-session','diamond-start','diamond-settings','diamond-session')
 }
 if ($Hud) {
     $out = Join-Path $root 'dist/hud'
@@ -63,6 +63,26 @@ try {
                               # Includes optional rdyeme_labels and original glyphs.
                               else { '.' }
                     $textures[$name] = [Bitmap]::FromFile((Join-Path $root "scripts/rydeme/media/$folder/$name.png"))
+                    # Sensitivity check for the bright phone target. Apply the display
+                    # transfer to both menu RGB and tint, leaving coverage unchanged.
+                    # This does not simulate exposure, bloom or the game's tone mapper.
+                    if ($LinearMenu -and !$Hud -and $name -eq 'rdyeme_menu') {
+                        $source = $textures[$name]
+                        $mapped = [Bitmap]::new($source.Width, $source.Height)
+                        $gfx = [Graphics]::FromImage($mapped)
+                        $transfer = [ImageAttributes]::new()
+                        try {
+                            $transfer.SetGamma($gamma)
+                            $gfx.CompositingMode = [CompositingMode]::SourceCopy
+                            $bounds = [Rectangle]::new(0,0,$source.Width,$source.Height)
+                            $gfx.DrawImage($source,$bounds,0,0,$source.Width,$source.Height,[GraphicsUnit]::Pixel,$transfer)
+                            $textures[$name] = $mapped
+                        } finally {
+                            $transfer.Dispose()
+                            $gfx.Dispose()
+                            $source.Dispose()
+                        }
+                    }
                 }
                 $texture = $textures[$name]
                 $x,$y,$w,$h,$r,$g,$b,$a,$u,$v,$u2,$v2 = [double[]]$fields[3..14]

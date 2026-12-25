@@ -1,6 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
 // Pin the 33fc81f reference geometry and the optimized streams including UVs.
-// dev.12 changes only the seven version strings in the original phone set.
+// dev.13 changes only the seven version strings in the original phone set.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: '4e04ad659f79669435142760dcf46ddcde24a373bb9775101693d9900049d2d6',
+  phone: '1ee3ec04b180213c279586f0bbf885e0aae22546b28c2e5859e5fb53cd55c325',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -77,7 +77,7 @@ for (const mode of Object.keys(reference)) {
   const audited = mode === 'phone' && !baseline
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
-  if (!baseline && mode==='phone') expected.hash = 'd8ca6b001c083e4d1c2fe23f7a7943c6b2e135a9a79397b52fc21cddb46e264c'
+  if (!baseline && mode==='phone') expected.hash = '5ee753c9a87b2cc35a0beb45946acfa6a731a864b2910d2d5418c83edcb9ad0e'
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
     // The same round texture now covers the full 36px disk in one submission.
@@ -156,13 +156,30 @@ if (!baseline) {
 if (!baseline) {
   const home = (...options) => capture('phone', ['--landing-sprites', ...options])
   const rendered = home(), plain = home('--no-labels'), missing = home('--no-labels','--missing-menu')
-  assert.equal(rendered.summary.hash, '558c3cdcfbaf3212a0c4a4c62fac0ec55ef110474e927fc81597825387c96160')
-  assert.equal(plain.summary.hash, '2e69b351114418ac0943741ffd340407effb25fd03acd138b970f886c1018322')
-  assert.equal(missing.summary.hash, '646209aefa32598850527ecc4af4e0a7174ae9e43ff95e6e33ace3be1f5f36ba')
+  assert.equal(rendered.summary.hash, 'ef07c63e72b41338d8cfb25419ffa634102aeabbafdf141bce12b01de49b28c5')
+  assert.equal(plain.summary.hash, '9770cf1f796e0478c6d325915b4754330ce4b35312bba8788a4b8593ddb3c81a')
+  assert.equal(missing.summary.hash, 'fdace4ff509488bbd2c62fca04ac51b360ebf7419756599b26f1ce6f550a898e')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label])
   const words = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line.split(' ').slice(12).join(' '))
   for (const [name, data] of [['optimized',rendered], ['fallback',plain], ['missing',missing]]) {
-    assert.equal(data.frames.size,29)
+    assert.equal(data.frames.size,32)
+    // Guard RGB separately from the stream pins. The menu rows are coloured,
+    // whereas the solid fallback is a white pixel. Both keep full opacity.
+    function surface(id, top, height, tint, flat) {
+      const bare = data === missing
+      const rows = data.frames.get(String(id)).rows.filter(({texture,line}) => {
+        if (texture !== (bare ? 'rdyeme_px' : 'rdyeme_menu')) return false
+        const [, , , x, y, , h] = line.split(' ')
+        return +x === 0.5 && +y === (top+height/2)/1206 && +h === height/1206
+      })
+      assert.deepEqual(rows.map(r=>r.tint), [(bare ? flat : tint)+' 255'], name+' surface '+id+' at '+top)
+    }
+    surface(107,200,99,'20 22 32','2 2 4') // identity
+    surface(107,317,210,'29 22 40','3 2 5') // dispatch
+    surface(107,457,56,'49 44 64','5 4 8') // idle
+    surface(106,457,56,'29 37 34','16 7 31') // start
+    surface(88,457,56,'20 22 24','2 2 3') // blocked
+    surface(108,819,73,'78 47 102','11 5 18') // selected shortcut
     assert.equal(data.frames.get('103').counts.rdyeme_cjk,3)
     assert.ok(words(data.frames.get('94')).includes('Get in the driver seat'))
     const pages = [...data.frames].filter(([id])=>id!=='81' && id!=='87')

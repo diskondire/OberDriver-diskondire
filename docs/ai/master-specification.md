@@ -8,6 +8,10 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 The owner accepted the [Perks & Rewards integration architecture](0.5.6-perks-integration.md). Normal Career and the read-only Developer preview will share membership rules and a benefits renderer. Developer retains direct tier selection and simulation isolation. Membership rules and UI designs still require approval before implementation. Native dev.11 acceptance and independent implementation review remain pending.
 
+## dev.13 Home and profile switching
+
+After a successful switch, show the selected driver's Home on the next paint. Keep reset, deletion and cancellation on their existing paths. Developer Home uses its own [surface tints](../testing/0.5.5-dev13.md) with the existing menu art and solid fallback. Native brightness still requires owner verification.
+
 ## dev.12 Developer Home
 
 [Developer Home](../testing/0.5.5-dev12.md) is the dedicated simulation dashboard. Preserve the dev.11 tools and guards, explicit booking response, continuous dispatch, simulated records, both normal dashboards and the local passenger trial. Resolve the displayed tier from current simulated progress. Keep benefits deferred.

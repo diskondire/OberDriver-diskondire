@@ -306,8 +306,19 @@ if toolsCapture or landingCapture or not capture then
         U.clock+=1 snapshot(104)
         down(2) snapshot(105)
         key(38) key(38)
-        Screen.bindDispatch(nil,nil)
+        reason=nil
         P.defaults()
+        -- Reproduce the owner's two native views and the same setup with Start focused.
+        P.choose(1,5) P.choose(3,2) P.choose(8,7) P.choose(11,2)
+        P.seed(stats.now)
+        stats.now.money=0
+        U.clock+=1
+        snapshot(106)
+        key(38) key(38) snapshot(107)
+        key(40) key(40) down(2) snapshot(108)
+        key(38) key(38)
+        P.defaults()
+        Screen.bindDispatch(nil,nil)
         stats.now=old
         phoneDraw.menu=menu
     end
