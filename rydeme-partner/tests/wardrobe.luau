@@ -600,6 +600,89 @@ if trial then
     check(not pilot.strict(),"unrestricted opt in")
     profiles.cycle(12)
     check(pilot.strict(),"strict default")
+    -- S3: rebuild the pre-index selector independently at each boundary.
+    -- Observe table identities rather than noisy GC timings or model names.
+    do
+        local key="rydeme/pilot/selector"
+        local selector=require(key)
+        local saved=pilot
+        local lists,rows={},{}
+        local builds,copies,distinctLists,distinctRows,draws=0,0,0,0,0
+        local coverage,disabled={},{}
+        local purpose
+        loaded[key]={new=function(models,enabled,allowed,seed,context,live,across)
+            builds+=1
+            if not lists[models] then lists[models]=true distinctLists+=1 end
+            if purpose then
+                for _,m in models do
+                    copies+=1
+                    if not rows[m] then rows[m]=true distinctRows+=1 end
+                end
+            end
+            local expectedModels,permissions={},{}
+            for _,m in data.models do
+                if purpose then
+                    local rule=rules[m.model]
+                    if not rule.jobs[purpose] then continue end
+                    m=table.clone(m)
+                    m.style=rule.tag
+                end
+                table.insert(expectedModels,m)
+                if not disabled[m.model] then permissions[m.model]={[m.preferred]=true} end
+            end
+            check(#models==#expectedModels,"purpose index size")
+            for i,m in expectedModels do
+                assert(models[i].model==m.model and models[i].style==m.style
+                    and (allowed[m.model]~=nil)==(permissions[m.model]~=nil),"ordered eligibility and rejection")
+            end
+            local reference=selector.new(expectedModels,{[3]=true,[4]=true},permissions,
+                521+Pick.session%1000000,false,coverage,true)
+            local actual=selector.new(models,enabled,allowed,seed,context,live,across)
+            return function(info,a,b)
+                local control=assert(reference(info,a,b))
+                local choice=assert(actual(info,a,b))
+                check(control.model==choice.model and control.outfit==choice.outfit and control.phase==choice.phase
+                    and table.concat(control.pairs)==table.concat(choice.pairs),"exact seeded selection")
+                draws+=1
+                return choice
+            end
+        end}
+        pilot=loaders["rydeme/passengers/pilot"]()
+        local session=Pick.session
+        for round=1,3 do
+            Pick.session=round*237
+            for _,category in {"Business","Hospitality","Resort","Airport transfer","Leisure","Shopping",
+                "Standard","Nightlife","Residential commute","Transport connection","Unrestricted"} do
+                local unrestricted=category=="Unrestricted"
+                if unrestricted then profiles.cycle(12) end
+                purpose=if unrestricted then nil else category
+                local ids={}
+                for i=1,3 do
+                    local one=job()
+                    one.info.purpose=purpose or "Business"
+                    one.info.rideId=({"Saver","Executive","Premium"})[i]
+                    one.excludeModel,one.otherModel=ids[1],ids[2]
+                    check(start(one),"seeded purpose change")
+                    local hash=assert(logs[#logs]:match("model=(0x%x+)"))
+                    table.insert(ids,hash)
+                    if round==2 and category=="Hospitality" and i==1 then
+                        mode="refused"
+                        check(not poll(one),"fresh rejection after index reuse")
+                        mode=nil
+                        disabled[hash]=true
+                    else
+                        pilot.cancel(one)
+                    end
+                    clean()
+                end
+                if unrestricted then profiles.cycle(12) end
+            end
+        end
+        Pick.session,loaded[key],pilot=session,selector,saved
+        check(draws==99 and builds==34,"selector reseeded on each boundary only")
+        check(distinctLists==11 and distinctRows<=#data.models,"bounded purpose lists and contextual copies")
+        print("3D control draws, lists before/actual, styled rows before/actual",draws,builds,distinctLists,copies,distinctRows)
+    end
     local pre=created
     for i=1,5 do pilot.preload({info={purpose="Business"}}) end
     check(created==pre and not next(active) and logs[#logs]:find("Wardrobe preload Business",1,true),

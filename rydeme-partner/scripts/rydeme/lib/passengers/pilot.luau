@@ -54,6 +54,61 @@ local function bookingPurpose(info)
     return purpose
 end
 
+-- Only the Developer trial reuses catalogue data. Its modules are fixed for
+-- the life of the script. Never cache a draw, selector cursor or rejection.
+local trialIndex
+local function catalogue(trial,full)
+    if trial and trialIndex then return trialIndex end
+    local models,phases,permissions={},{},{}
+    local function add(data,phase,count)
+        assert(#data.models==count,"incorrect pilot size")
+        phases[phase]=true
+        for _,m in ipairs(data.models) do
+            local look=m.looks[1]
+            assert(not permissions[m.model] and m.phase==phase and #m.looks==1 and m.preferred==look.outfit
+                and (look.screen=="everyday" or (phase==3 and look.screen=="sport"))
+                and data.allow[m.model][m.preferred]==true,"invalid pilot")
+            permissions[m.model]=data.allow[m.model]
+            table.insert(models,m)
+        end
+    end
+    if trial then
+        add(require("rydeme/pilot/phase3_01"),3,198)
+        add(require("rydeme/pilot/phase4_02"),4,73)
+    elseif full then
+        add(require("rydeme/pilot/phase_one_69"),1,69)
+    else
+        add(require("rydeme/pilot/phase1_01"),1,6)
+    end
+    local index={models=table.freeze(models),phases=table.freeze(phases),permissions=table.freeze(permissions)}
+    if trial then
+        index.jobs,index.styled={},{}
+        trialIndex=index
+    end
+    return index
+end
+
+local function eligible(index,purpose,rules)
+    if not rules then return index.models end
+    if index.jobs[purpose] then return index.jobs[purpose] end
+    local models={}
+    for _,m in ipairs(index.models) do
+        local rule=rules[m.model]
+        assert(rule and rule.outfit==m.preferred,"missing preferred outfit classification")
+        if not rule.jobs[purpose] then continue end
+        -- Share one immutable contextual row across purposes. Keep the
+        -- original style for Unrestricted and the original catalogue order.
+        if not index.styled[m.model] then
+            local row=table.clone(m)
+            row.style=rule.tag
+            index.styled[m.model]=table.freeze(row)
+        end
+        table.insert(models,index.styled[m.model])
+    end
+    if #models>0 then index.jobs[purpose]=table.freeze(models) end
+    return models
+end
+
 local function prepareSelector(j)
     local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
     if not pick or pickPurpose~=purpose then
@@ -62,38 +117,14 @@ local function prepareSelector(j)
         local trial=Config.wardrobeTest34==true
         local full=Config.wardrobePhaseOne==true
         local selector=require("rydeme/pilot/selector")
-        local allowed,models,enabledPhases,seen={},{},{},{}
-        local function add(data,phase,count)
-            assert(#data.models==count,"incorrect pilot size")
-            enabledPhases[phase]=true
-            for _,m in ipairs(data.models) do
-                local look=m.looks[1]
-                assert(not seen[m.model] and m.phase==phase and #m.looks==1 and m.preferred==look.outfit
-                    and (look.screen=="everyday" or (phase==3 and look.screen=="sport"))
-                    and data.allow[m.model][m.preferred]==true,"invalid pilot")
-                seen[m.model]=true
-                if rules then
-                    local rule=rules[m.model]
-                    assert(rule and rule.outfit==look.outfit,"missing preferred outfit classification")
-                    if not rule.jobs[purpose] then continue end
-                    -- Weight the approved outfit, leaving the unrestricted catalogue intact.
-                    m=table.clone(m)
-                    m.style=rule.tag
-                end
-                table.insert(models,m)
-                if not rejected[m.model] then allowed[m.model]=data.allow[m.model] end
-            end
-        end
-        if trial then
-            add(require("rydeme/pilot/phase3_01"),3,198)
-            add(require("rydeme/pilot/phase4_02"),4,73)
-        elseif full then
-            add(require("rydeme/pilot/phase_one_69"),1,69)
-        else
-            add(require("rydeme/pilot/phase1_01"),1,6)
+        local index=catalogue(trial,full)
+        local models=eligible(index,purpose,rules)
+        local allowed={}
+        for _,m in ipairs(models) do
+            if not rejected[m.model] then allowed[m.model]=index.permissions[m.model] end
         end
         local session=if full or trial then require("rydeme/locations/pick").session or 0 else 0
-        pick=selector.new(models,enabledPhases,allowed,521+session%1000000,not trial,
+        pick=selector.new(models,index.phases,allowed,521+session%1000000,not trial,
             if full or trial then coverage else nil,trial)
         pickPurpose,classification=purpose,rules
     end
