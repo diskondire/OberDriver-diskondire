@@ -1,5 +1,5 @@
 --!nonstrict
--- RydeME 0.5.5-dev.10 Phase 1. Only a normal booking on the Developer profile can opt in.
+-- RydeME 0.5.5-dev.10 wardrobe. Only a normal booking on the Developer profile can opt in.
 local Config = require("rydeme/core/config")
 local Profiles = require("rydeme/career/profiles")
 local H = require("vise_helpers")
@@ -13,8 +13,13 @@ local Board = require("rydeme/passengers/boarding")
 local Walk = require("rydeme/passengers/walk")
 local Cleanup = require("rydeme/passengers/cleanup")
 local Pilot = {}
+local stages={[""]=0,A=1}
+local totals={270,339}
+local function expansion()
+    return assert(stages[Config.wardrobeExpansion or ""],"unknown wardrobe expansion")
+end
 if Config.wardrobePilot and Config.wardrobeTest34 then
-    U.log("Developer default Strict / appearance rules / Phase 3 + 4 / 198 + 72 preferred looks")
+    U.log("Developer default Strict / appearance rules / "..totals[expansion()+1].." preferred looks")
 elseif Config.wardrobePilot and Config.wardrobePhaseOne then
     U.log("Phase 1 enabled for Developer rides only / 69 preferred looks")
 end
@@ -75,6 +80,7 @@ local function catalogue(trial,full)
     if trial then
         add(require("rydeme/pilot/phase3_01"),3,198)
         add(require("rydeme/pilot/phase4_02"),4,72)
+        if expansion()>=1 then add(require("rydeme/pilot/phase_one_69"),1,69) end
     elseif full then
         add(require("rydeme/pilot/phase_one_69"),1,69)
     else
@@ -132,6 +138,7 @@ end
 
 -- Only compile one catalogue module per tick. Never draw a passenger here.
 local warmModules={"rydeme/pilot/selector","rydeme/pilot/context","rydeme/pilot/phase3_01","rydeme/pilot/phase4_02"}
+if Config.wardrobeTest34 and expansion()>=1 then table.insert(warmModules,"rydeme/pilot/phase_one_69") end
 local warmIndex=1
 function Pilot.preload(offer)
     if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 or not Profiles.dev() then return end

@@ -8,7 +8,10 @@ local fare=loaded["rydeme/passengers/fare"]
 local previous=vise.native.call
 local trial=loaders["rydeme/pilot/phase3_01"]~=nil
 config.wardrobeTest34=trial
-local full=loaders["rydeme/pilot/phase_one_69"]~=nil
+local stage=config.wardrobeExpansion
+local extra=({[""]=0,A=1})[stage]
+local total=({270,339})[extra+1]
+local full=not trial and loaders["rydeme/pilot/phase_one_69"]~=nil
 config.wardrobePhaseOne=full
 local key=if full then "rydeme/pilot/phase_one_69" else "rydeme/pilot/phase1_01"
 local citySix=not full and loaders[key]~=nil
@@ -29,7 +32,9 @@ local data=require(key)
 local phases={}
 if trial then
     data={models={}}
-    for _,id in {"phase3_01","phase4_02"} do
+    local ids={"phase3_01","phase4_02","phase_one_69"}
+    for i=1,2+extra do
+        local id=ids[i]
         for _,m in require("rydeme/pilot/"..id).models do
             table.insert(data.models,m)
             phases[m.model]=m.phase
@@ -779,7 +784,7 @@ if trial then
                 assert(models[i].model==m.model and models[i].style==m.style
                     and (allowed[m.model]~=nil)==(permissions[m.model]~=nil),"ordered eligibility and rejection")
             end
-            local reference=selector.new(expectedModels,{[3]=true,[4]=true},permissions,
+            local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1},permissions,
                 521+Pick.session%1000000,false,coverage,true)
             local actual=selector.new(models,enabled,allowed,seed,context,live,across)
             return function(info,a,b)
@@ -828,7 +833,7 @@ if trial then
         print("3D control draws, lists before/actual, styled rows before/actual",draws,builds,distinctLists,copies,distinctRows)
     end
     local pre=created
-    for i=1,5 do pilot.preload({info={purpose="Business"}}) end
+    for i=1,5+extra do pilot.preload({info={purpose="Business"}}) end
     check(created==pre and not next(active) and logs[#logs]:find("Wardrobe preload Business",1,true),
         "prepare Business before pickup without streaming or selecting")
     for _,purpose in {"Standard","Business","Nightlife","Shopping","Resort","Airport transfer","Leisure","Hospitality","Residential commute","Transport connection"} do
@@ -935,10 +940,10 @@ if full or trial then
             check(expected[key] and expected[key].outfit==rule.outfit,"exact contextual eligibility")
             count+=1
         end
-        check(count==270,"eligible preferred combinations")
+        check(count==total,"eligible preferred combinations")
     end
     local previousPhase=nil
-    for i=1,(if trial then 270 else 69) do
+    for i=1,(if trial then total else 69) do
         local one=job()
         local rider=acquire(one)
         local hash=world[rider].hash
@@ -1411,4 +1416,4 @@ check(not poll(j) and deleted==prior and next(world),"ambiguous arrival untouche
 clean()
 check(not start(job()),"unconfirmed cleanup blocks another pilot")
 unload("test")
-print(if trial then "Phase 3/4 checks" elseif full then "Phase 1 checks" else "City Six checks",checks,"readbacks",samples)
+print(if trial then "Developer wardrobe "..total.." checks" elseif full then "Phase 1 checks" else "City Six checks",checks,"readbacks",samples)

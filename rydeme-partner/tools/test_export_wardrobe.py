@@ -1,8 +1,10 @@
 """Build-time boundaries with synthetic model/outfit identities only."""
 import unittest
+from collections import Counter
 from hashlib import sha256
 from unittest.mock import patch
 
+from native_wardrobe import expansion
 from export_wardrobe import approved_looks, modules, requests, resolve
 from test_validate_wardrobe import Catalogue, KEY, OTHER, OUTFIT, SECOND, PAIRS
 
@@ -50,6 +52,18 @@ class Export(unittest.TestCase):
             self.assertEqual(first["looks"][0]["outfit"], OUTFIT)
             self.assertEqual(other["looks"][1]["outfit"], SECOND)
             self.assertIn(SECOND, self.approved[KEY])
+
+    def test_cumulative_stages(self):
+        phases = {str(p)+"-"+str(n):p for p,count in enumerate((0,69,128,198,72,54))
+                  for n in range(count)}
+        rows = [dict(key=k, preferred_id=OUTFIT, preferred_evidence="table only" if p in (4,5) else "match")
+                for k,p in phases.items()]
+        selected = expansion(rows, phases, "A")
+        self.assertEqual(Counter(selected.values()), {1:69,3:198,4:72})
+        with self.assertRaises(ValueError):
+            expansion(rows[1:], phases, "A")
+        with self.assertRaises(ValueError):
+            expansion(rows + [rows[0]], phases, "A")
 
     def test_wrong_model_or_missing_outfit(self):
         del self.approved[KEY][SECOND]

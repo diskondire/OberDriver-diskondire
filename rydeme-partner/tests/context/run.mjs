@@ -35,8 +35,18 @@ local experiment = true
       let fixture=own ? read('tests/context/roads.luau') : ''
       const pair=['group','party','boarding','spawn','trio','stops','wardrobe'].includes(test)
       if(test==='wardrobe') {
+        const stage = process.env.RYDE_EXPANSION
         const local = process.env.RYDE_CITY_SIX === '1'
-        const module = (key,path) => 'loaders["rydeme/pilot/'+key+'"]=function()\n'+read(path)+'\nend\n'
+        if (stage) {
+          if (!/^[A]$/.test(stage) || local || process.env.RYDE_TEST34==='1' || process.env.RYDE_PHASE_ONE==='1')
+            throw Error('Use a single supported expansion stage')
+          const dir = 'dist/wardrobe/expansion_'+stage.toLowerCase()+'/'
+          fixture+='require("rydeme/core/config").wardrobeExpansion="'+stage+'"\nrequire("rydeme/core/config").wardrobeTest34=true\n'
+          fixture+=module('context','dist/wardrobe/context_'+stage.toLowerCase()+'/context.luau')
+          for(const id of ['phase3_01','phase4_02','phase_one_69'])
+            fixture+=module(id,dir+id+'.luau')
+        }
+        function module(key,path) { return 'loaders["rydeme/pilot/'+key+'"]=function()\n'+read(path)+'\nend\n' }
         fixture+=module('selector',local?'dist/wardrobe/city_six/selector.luau':'tools/wardrobe_selector.luau')
         if(process.env.RYDE_TEST34==='1') {
           fixture+=module('context','dist/wardrobe/context/context.luau')

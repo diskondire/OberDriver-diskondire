@@ -1,9 +1,30 @@
 """Passenger eligibility overlay. Preserve the source catalogue and all SDK records."""
 from hashlib import sha256
+from collections import Counter
 
 # Private NPC-Wardrobe evidence S45. One specific model/outfit lost a component
 # in 12/12 retained readbacks. Keep catalogue IDs out of the public repository.
 S45_PAIR = "00ac277ccb151b160447e93ee04ee6a876714ce860356f64445b8671a8904244"
+
+
+# Cumulative stages. Never infer eligibility from a catalogue row count alone.
+STAGES = {"A": {3:198, 4:72, 1:69}}
+
+
+def expansion(shortlist, phases, stage):
+    expected = STAGES[stage]
+    selected = {}
+    for row in shortlist:
+        key = row["key"]
+        p = phases[key]
+        if p not in expected or incompatible(key, row["preferred_id"]):
+            continue
+        if key in selected:
+            raise ValueError("duplicate expansion model")
+        selected[key] = p
+    if Counter(selected.values()) != expected:
+        raise ValueError("unexpected expansion cohort")
+    return selected
 
 
 def incompatible(model, outfit):

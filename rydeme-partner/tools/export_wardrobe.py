@@ -12,7 +12,7 @@ import re
 import subprocess
 
 from catalogues import style
-from native_wardrobe import incompatible
+from native_wardrobe import incompatible, expansion, STAGES
 from validate_wardrobe import check, eligible, load_catalogue
 
 TOOLS = Path(__file__).resolve().parent
@@ -109,6 +109,11 @@ def verify(batches):
 def build(root, config, verify_all):
     counts, phases, shortlist, outfits, db, make_records = load_catalogue(root)
     approved = approved_looks(outfits, phases)
+    expanded = isinstance(config, str) and config in STAGES
+    if expanded:
+        selected = expansion(shortlist, phases, config)
+        config = {"name": "expansion_" + config.lower(), "phases": list(STAGES[config]),
+                  "models": [[r["model"], "preferred"] for r in shortlist if r["key"] in selected]}
     if config == "test34":
         candidates = [r for r in shortlist if phases[r["key"]] in (3, 4)]
         check(len(candidates) == 271, "test34", "unexpected source cohort")
@@ -135,6 +140,10 @@ def build(root, config, verify_all):
     verify(batches)
     files = {f'phase{group[0]["phase"]}_{i:02}.luau': source.encode()
              for i, (group, source) in enumerate(batches, 1)}
+    if expanded:
+        names = {1:"phase_one_69", 3:"phase3_01", 4:"phase4_02"}
+        check(len(files) == len(names), name, "unexpected shard count")
+        files = {names[group[0]["phase"]] + ".luau": source.encode() for group, source in batches}
     files["selector.luau"] = (TOOLS / "wardrobe_selector.luau").read_bytes()
     folder = TOOLS.parent / "dist/wardrobe" / name
     check(folder.resolve() == folder, folder, "refusing redirected output")
@@ -158,12 +167,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wardrobe", type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expand", choices=STAGES)
     mode.add_argument("--test34", action="store_true")
     mode.add_argument("--phase-one", action="store_true")
     mode.add_argument("--pilot", type=Path, default=TOOLS / "city_six.json")
     parser.add_argument("--verify-all", action="store_true")
     args = parser.parse_args()
     try:
-        build(args.wardrobe.resolve(), "test34" if args.test34 else None if args.phase_one else json.loads(args.pilot.read_text(encoding="utf-8")), args.verify_all)
+        config = args.expand or ("test34" if args.test34 else None if args.phase_one
+                                 else json.loads(args.pilot.read_text(encoding="utf-8")))
+        build(args.wardrobe.resolve(), config, args.verify_all)
     except (ValueError, OSError, KeyError, ImportError, csv.Error, subprocess.CalledProcessError) as error:
         raise SystemExit(f"Offline export failed: {error}") from error

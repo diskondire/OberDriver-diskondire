@@ -8,7 +8,8 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    -- Local Developer installation opts into the 69-model Phase 1 catalogue.
+    -- Developer trial only. Empty keeps the original 270 when Test34 is enabled.
+    wardrobeExpansion = "",
     wardrobeTest34 = false,
     wardrobePhaseOne = false,
     wardrobePilot = false,

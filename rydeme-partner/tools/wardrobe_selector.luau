@@ -1,4 +1,4 @@
--- Offline only. No entity, dispatch RNG or game state dependencies.
+-- Private Developer pilot and offline tests. No entity, dispatch RNG or game state dependencies.
 local Selector = {}
 
 -- Match passengers/peds.luau job tiers and service tie-breaks.
@@ -81,8 +81,9 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
         for _, entry in ipairs(pool) do
             local model = entry.model
             if model.model == exclude or model.model == other then continue end
-            -- This override is only passed by the Phase 3/4 Developer test.
-            local trial = acrossJobs and (model.phase==3 or model.phase==4)
+            -- Rotate all enabled Developer cohorts equally. Context constraints
+            -- remain independent of the coverage penalty.
+            local trial = acrossJobs and (model.phase==3 or model.phase==4 or model.phase==1)
             if not trial and entry.cursor == 0 and not fits(model, entry.looks[1], info) then continue end
             local nextIndex = nil
             for offset = 1, #entry.looks do

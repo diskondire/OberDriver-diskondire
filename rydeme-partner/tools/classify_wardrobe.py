@@ -1,13 +1,13 @@
-"""Build local Developer phase 3/4 purpose allowlists from NPC-Wardrobe preferred outfits."""
+"""Build local Developer preferred outfit purpose allowlists from NPC-Wardrobe preferred outfits."""
 import argparse
 import csv
 import json
 import re
 from collections import Counter
 from pathlib import Path
-from validate_wardrobe import rows, phase, check
+from validate_wardrobe import rows, phase, check, boolean
 from catalogues import style
-from native_wardrobe import incompatible
+from native_wardrobe import incompatible, expansion, STAGES
 
 # Eligibility is per preferred outfit. Role and model hints disambiguate uniforms
 # and otherwise ambiguous looks, never qualify a passenger for Business alone.
@@ -118,12 +118,14 @@ def classify(row, look):
     return ("unknown" if old=="excluded" else old),tag,JOBS[tag]
 
 
-def build(root, out):
+def build(root, out, stage=None):
     folder=root/"local/passenger-review"
-    selected={r["key"]:phase(r["stage"],r["all_outfits_pass"]=="True")
+    selected={r["key"]:phase(r["stage"],boolean(r["all_outfits_pass"],"all_outfits_pass"))
               for r in rows(folder/"offline/Offline-results.csv")}
-    shortlist={r["key"]:r for r in rows(folder/"Ride-test-shortlist.csv")
-               if selected[r["key"]] in (3,4)}
+    candidates=list(rows(folder/"Ride-test-shortlist.csv"))
+    if stage:
+        selected=expansion(candidates,selected,stage)
+    shortlist={r["key"]:r for r in candidates if r["key"] in selected and (stage or selected[r["key"]] in (3,4))}
     audit=[]
     lines=["-- NPC-Wardrobe local Developer purpose rules","return {"]
     counts=Counter()
@@ -141,14 +143,22 @@ def build(root, out):
                           classification=tag,purposes=" | ".join(jobs)))
         allowed=",".join("["+json.dumps(job)+"]=true" for job in jobs)
         lines.append('["'+row["key"]+'"]={outfit='+look["outfit"]+',tag='+json.dumps(tag)+',jobs={'+allowed+'}}, -- vise-validate: model-hash')
-    check(len(audit)==len({r["key"] for r in audit})==270 and sum(r["previous"]=="unknown" for r in audit)==183,
+    if stage:
+        check(len(audit)==len(selected) and {r["key"] for r in audit}==set(selected),folder,"incomplete rules")
+    check(sum(1 for r in audit if r["phase"] in (3,4))==270 and
+          sum(r["previous"]=="unknown" for r in audit if r["phase"] in (3,4))==183,
           folder,"unexpected candidate counts")
     check(all("Business" not in row["purposes"] for row in audit
               if "uniform" in row["classification"] or row["classification"]=="marine gear"),
           folder,"uniform in Business")
     check(len(counts)==10 and min(counts.values())>=3,folder,"insufficient eligible riders")
     out.mkdir(parents=True,exist_ok=True)
-    (out/"context.luau").write_bytes(("\n".join(lines)+"\n}\n").encode())
+    data=("\n".join(lines)+"\n}\n").encode()
+    path=out/"context.luau"
+    check(len(data)<=262144 and not path.is_symlink() and (not path.exists() or path.read_bytes()==data),
+          out,"unsafe or conflicting context module")
+    if not path.exists():
+        path.write_bytes(data)
     with (out/"contexts.csv").open("w",newline="",encoding="utf-8") as stream:
         writer=csv.DictWriter(stream,fieldnames=list(audit[0]))
         writer.writeheader()
@@ -159,4 +169,7 @@ def build(root, out):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root",type=Path)
-    build(parser.parse_args().root,Path(__file__).resolve().parents[1]/"dist/wardrobe/context")
+    parser.add_argument("--expand",choices=STAGES)
+    args=parser.parse_args()
+    name="context_"+args.expand.lower() if args.expand else "context"
+    build(args.root,Path(__file__).resolve().parents[1]/"dist/wardrobe"/name,args.expand)
