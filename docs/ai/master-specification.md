@@ -2,7 +2,7 @@
 
 ## NPC-Wardrobe development scope
 
-The [dev.10 work plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. Follow the [evidence and recovery notes](../testing/0.5.5-dev10-wardrobe.md) for the two pending pickup checks.
+The [dev.10 work plan](v0.5.5dev10-masterspec.txt) continues on `testing/v0.5.5-dev.10` from the dev.5 baseline. Sessions A–C are complete. The owner authorized a Developer-only Phase 3 + 4 trial across jobs during Session D. Strict selection prioritizes visible attire, uses occupation secondarily and filters unsuitable uniforms. Unrestricted selection is a separate Developer option. Ordinary bookings retain the existing provider. No broader activation or release is approved. The owner resolved Hotel Transfer placement and Shuttle boarding. Reopen only with regression evidence. See the [Session D handoff](../testing/0.5.5-dev10-wardrobe.md) and [technical audit](../testing/0.5.5-dev10-audit.md).
 
 Use this file for current decisions across development, UI, planning, compatibility and release work. Update it in the same change as any agreed behaviour change. Keep the filename stable. When work ships, replace the task with one line of context and a link to evidence. Keep any unverified behaviour under open checks.
 

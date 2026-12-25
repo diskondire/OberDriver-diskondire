@@ -1,12 +1,13 @@
 RydeME Partner v0.5.5-dev.10 | NPC-Wardrobe integration
 
 CURRENT HANDOFF · 25 December 2026
-Resume D on testing/v0.5.5-dev.10 at implementation 9e74ea8.
+Resume D on testing/v0.5.5-dev.10 from tested baseline e4aad3b.
 A–C complete. The owner authorized testing phases 3 and 4 together across
 Developer jobs only, superseding the original sequence for this trial.
 Phase 1 is parked. Phases 2 and 5 remain closed. No promotion is implied.
 Read docs/testing/0.5.5-dev10-wardrobe.md first for the installed overrides,
-coverage and pending Hotel Transfer and Transport connection checks.
+coverage and recovery notes. Hotel Transfer placement and Shuttle boarding
+are owner-resolved. Reopen only with regression evidence.
 Keep the original phase requirements below for future promotion decisions.
 Master specification for multiple sessions
 
@@ -21,7 +22,7 @@ Use NPC-Wardrobe exclusively for new passenger data, SDK exports, appearance
 techniques and evidence. The former experiment worktree was deleted. Never
 restore it, read its branch or depend on sibling research folders or archives.
 
-Read-only source W = C:\Users\admin\Documents\ChatGPT\GTA 6 RydeME\NPC-Wardrobe
+Read-only source W = the separate NPC-Wardrobe checkout
 Private repo https://github.com/diskondire/NPC-Wardrobe
 Baseline e761440a72bb16f0025b6f6572810ce2cf537753
 P = W\local\passenger-review
@@ -121,7 +122,7 @@ ride completion. Promote only verified combinations. Keep failures disabled.
 Expand within phase 1 before advancing one phase at a time. Phase 2 requires
 strict filtering. Map phases 3 and 5 to existing role, off-duty or sport trips.
 Phases 4 and 5 need new native appearance checks. Phase 5 includes 54 table-only
-looks and s_f_x_aa_shopkeeperbodega_00 outfit 0x8CBF576E with a historical hair
+looks and one separately documented outfit with a historical hair
 colour difference. Investigate it separately without weakening validation.
 Do not unlock beachwear, uniforms, gear or other excluded looks by context.
 STOP after each cohort with failures, evidence and the next proposed gate.
