@@ -1,5 +1,7 @@
 # Contextual terminology
 
+[How each surface builds its label](surfaces.md) traces the phone, HUD, notification and receipt paths and lists the remaining native checks.
+
 [Research register](../README.md) · Service and journey wording review · **v0.5.6** · Partial · cross-screen review open
 
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
