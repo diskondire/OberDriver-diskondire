@@ -133,7 +133,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
-| dev.14 workspace | [Owner checklist](../testing/0.5.5-dev14.md#native-acceptance) covers brightness, controls, profile switches, pending offers, session isolation and earlier wanted checks. The [independent review](../research/technical-review.md) is complete. Its findings remain open for disposition. |
+| dev.14 workspace | [Owner checklist](../testing/0.5.5-dev14.md#native-acceptance) covers brightness, controls, profile switches, pending offers, session isolation and earlier wanted checks. The [independent review](../research/technical-review/README.md) is complete. Its findings remain open for disposition. |
 | dev.10 wardrobe | [Observe repeated navigation failure and the conditional 12-second recovery](../testing/0.5.5-dev10-wardrobe.md#next-native-check) in future gameplay. Expanded pilot fit, timing, VM headroom, cleanup and settlement remain open. |
 | dev.10 Phase 4 | [Session 48](../testing/0.5.5-dev10-optimization-report.md#session-48) records acceptance and outstanding evidence limits. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |

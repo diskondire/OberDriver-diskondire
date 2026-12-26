@@ -1,0 +1,37 @@
+# Career & Progression
+
+[Research register](../README.md) · Career integration · **v0.5.6** · Study complete · proposal under discussion
+
+RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+
+**Decision boundary.** The owner accepted a shared benefits calculation and renderer. The [Perks handoff](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/ai/0.5.6-perks-integration.md) originally reviewed `testing/v0.5.5-dev.11` at [`54aaef742f2df8f1b29bb61f37e8b2b0d403a6b4`](https://github.com/diskondire/RydeME-Partner/tree/54aaef742f2df8f1b29bb61f37e8b2b0d403a6b4). The follow-up checked the design against dev.14. The [membership audit](../membership/README.md) owns the current numbers and proposed changes.
+
+## Confirmed source findings
+
+- [Career](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/career/career.luau#L9-L27) derives tier from completed bookings. [Profile tools](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/career/profiles.luau) store a selected seed. The live record can continue to advance. Developer access to a switch can exceed the normal membership entitlement.
+- [Storage](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/storage/stats.luau) separates story-backed and companion-backed career data from in-memory Developer totals. Tool choices can persist. [Payment](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/economy/pay.luau) checks ticket and profile state and skips real credit in simulation. Opening a view requires no grant, settlement or record migration.
+- [Dev.14 Home](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev14.md#controls-and-scope) separates Review of saved settings from the current tier. The existing career comparison shares focus with editable controls. Preview Benefits remains deferred. There is no generic membership claim ledger.
+
+## Offline evidence and method
+
+With the [test harness](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/tests/context/run.mjs), compare three profiles at 0, 1, 9–11, 29–31, 74–76 and 149–151 rides, each with 24 review and star combinations. Include no reviews, one versus three reviews and averages around 4.20, 4.50 and 4.80. The 1,008 records exercised tier, priority, wait, grace, trip range and seven locks. The probe reported 13,117 checks including preference cases. All 13 diagnostic inputs replayed consistently. The suite runner adjusts some legacy expectations in memory. The additional probes used unmodified module text.
+
+A useful parity case starts with Silver at 10 rides and adds 20 simulated completions. The live tier becomes Gold while the saved choice can remain Silver. A preview reading the saved choice would misstate the benefit.
+
+**Native gameplay evidence.** The proposed view has no native acceptance. Navigation, legibility, interruptions, save isolation and render cost on the target host remain open.
+
+## Owner-approved decisions
+
+Use one calculation and renderer for **Career → Perks & Rewards** and **Developer Home → Driver → Preview Benefits**. Show current simulated eligibility with an explicit simulation indicator. The preview is read-only and has no reward actions. Retain immediate tier selection in Developer. The architecture leaves individual benefits, screens, lock behavior and timing for owner review.
+
+## Separate Career proposal for discussion
+
+The Career follow-up suggests protected cancellations **per game week** of 0, 1, 2, 3 and 5 from Bronze to Diamond. The original planning comparison used those amounts per day. The [membership proposal](../membership/README.md) uses a smaller daily schedule. The time window materially changes the allowance. Treat these as competing options.
+
+The Career proposal also suggests testing Diamond with two saved presets, 40 s pickup grace at a qualifying 4.50 rating and a chosen purpose at 2× relative weight, replacing any existing 1.4× boost for that purpose. It retains the existing thresholds and proposes the same 0–40% cooldown reductions as the membership proposal. No additional fare multiplier or owner approval is implied.
+
+## Hypotheses, API limits and recommended next action
+
+A pure view of the current record should avoid new storage. Any one-time claim would raise separate persistence and duplicate-credit questions. No atomic cross-store grant API has been established by this work.
+
+Before implementation, decide when eligibility is captured and how a pending offer behaves. Compare opening, scrolling and closing the preview with a fixed-clock control. Count writes, receipts, credits and progress changes. Test reset, profile switch, incoming offers, Back and repeated Select. Verify that none can reseed progress through the preview. Retain the [existing verification plan](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/ai/0.5.6-perks-integration.md#verification-plan-for-the-future-implementation) and capture fresh dev.14 rendering baselines.

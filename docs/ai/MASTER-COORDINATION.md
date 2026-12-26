@@ -21,7 +21,7 @@ The development line starts at the former dev.14 tip. Each row preserves the exa
 
 ## Development baseline
 
-[Dev.14](../testing/0.5.5-dev14.md) follows [dev.13](../testing/0.5.5-dev13.md). The owner authorized one Developer workspace on Home. Keep Overview, Scenario, Driver and Runtime under the same footer. Native contrast, input and gameplay checks remain open. Review the [independent findings](../research/technical-review.md) before integration.
+[Dev.14](../testing/0.5.5-dev14.md) follows [dev.13](../testing/0.5.5-dev13.md). The owner authorized one Developer workspace on Home. Keep Overview, Scenario, Driver and Runtime under the same footer. Native contrast, input and gameplay checks remain open. Review the [independent findings](../research/technical-review/README.md) before integration.
 
 The [changelog](../../CHANGELOG.md) traces the classification baseline, intermediate evidence gap and dev.10–14 changes. The [dev.11 controls](../testing/0.5.5-dev11.md) and [dev.12 dashboard](../testing/0.5.5-dev12.md) are historical navigation references. Preserve the wanted correction, all six profile transitions, the local trial and the open checks below. No release or perks work is authorized by this checkpoint.
 
