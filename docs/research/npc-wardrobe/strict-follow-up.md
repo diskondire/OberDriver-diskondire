@@ -6,7 +6,7 @@
 
 ## Scope and provenance
 
-The owner authorized a Strict-only comparison with unchanged Unrestricted and Stage C permissions. The experiment compared [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/commit/975a1103502b9b006243120f53b14f5d8d2e96c8) at `975a1103502b9b006243120f53b14f5d8d2e96c8` with detached local revision `0ac38d7999dce67fa217995d6b2cd624a528a670`. The publication base is [`develop` at `68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/commit/68e9c25612670279e050dd6ba8ca034f6a60628d). This report publishes aggregate evidence only. The local revision remains unshipped.
+The owner authorized a Strict-only comparison with unchanged Unrestricted and Stage C permissions. The experiment compared [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/commit/975a1103502b9b006243120f53b14f5d8d2e96c8) at `975a1103502b9b006243120f53b14f5d8d2e96c8` with detached local revision `0ac38d7999dce67fa217995d6b2cd624a528a670`. The publication base is [`develop` at `68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/commit/68e9c25612670279e050dd6ba8ca034f6a60628d). This report publishes aggregate evidence only. The comparison predates the integration recorded below.
 
 The planner cannot confirm a specific worksite or water access. Strict therefore withheld five life vests and 54 outfits with explicit protective cues before rotating candidates. This left 462 possible looks. Ordinary shirts and job labels alone did not trigger a hold. The revision used clothing, endpoint categories, travel direction and period to weight guests, staff and other riders. All 54 Stage C additions retained their existing single-purpose restrictions, including 24 further withheld in Strict.
 
@@ -32,3 +32,11 @@ The rubric grades clothing and route compatibility. It shares cues with the sele
 Run [`python -B check_strict.py`](check_strict.py) from this folder with Python 3. It checks the [six aggregate rows](strict-counts.csv) and recomputes rates and differences from integer counts before rounding. Combine only the two original halves. Equipment includes life vests and overlaps work uniforms. The public data cannot replay individual assignments or reproduce session-level uncertainty.
 
 The [historical native evidence](README.md#historical-native-gameplay-evidence) remains unchanged. First review the four earlier technical issues and 14 visual cases. Verify retained clothing, boarding, seat ownership, exit and cleanup, then compare long-session variety and mixed-policy behavior. Broader use still requires owner acceptance.
+
+## Integration and local test handoff
+
+**26 December 2026.** The owner approved Strict-only integration and local testing. [Develop at `8e61331fc873a9ca0f3786214690d6279507cf2a`](https://github.com/diskondire/RydeME-Partner/commit/8e61331fc873a9ca0f3786214690d6279507cf2a) has the same `rydeme-partner` tree as the detached experiment. [GitHub CI passed](https://github.com/diskondire/RydeME-Partner/actions/runs/51875796108). The package still displays the dev.14 banner.
+
+The integration lead reported 65 passing suites and 11 matched passenger traces in each of the default, 270-look and Stage C configurations. The staged 521-look configuration passed 18,477 checks. The 120,000-booking replay matched both archived digests, including all 207,556 Unrestricted selections in order. Stage C permissions stayed unchanged. Strict withheld 59 looks, leaving 462 before trip filtering.
+
+The lead also reported installing a four-file development overlay, verifying all 90 runtime file hashes after monitoring resumed and rehearsing rollback. No game launch occurred during that handoff. Appearance, clothing persistence, boarding, exit, cleanup and repetition over long sessions still require native evidence. The handoff covered local testing only. Stable integration and release remain separate decisions.

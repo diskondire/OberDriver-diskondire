@@ -1,10 +1,10 @@
 # NPC contextual intelligence and wardrobe
 
-[Research register](../README.md) · Passenger and wardrobe research · **v0.5.5** · Strict follow-up verified offline · Native acceptance pending
+[Research register](../README.md) · Passenger and wardrobe research · **v0.5.5** · Strict integrated on develop · Installed for testing · Native acceptance pending
 
 RydeME source · [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/tree/v0.5.5-dev.14) at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
-**[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The local experiment has no new native acceptance or release approval.
+**[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The [integration handoff](strict-follow-up.md#integration-and-local-test-handoff) records offline checks, CI and a local installation. Gameplay acceptance and release remain open.
 
 **Keep evidence by stage.** The [earlier passenger screening](historical-screening.md) explains how the shortlist changed before the trial. A matching outfit readback can establish component equality. It leaves appearance, safe boarding, retention in motion and eventual cleanup to be checked separately.
 
