@@ -1,6 +1,12 @@
 # Dynamic Demand
 
-[Research register](../README.md) · Dispatch simulation · **v0.7.0** · Moving simulation complete · detour and timing risks open
+[Research register](../README.md) · Dispatch simulation · **v0.7.0** · Protected searches tested offline · native timing open
+
+**[Protected Standard searches](protection.md)** · Local `develop` at `094c0369667fc12ec5788ec4215ec42659475779`
+
+One reserved destination reduced six-offer Standard gaps from 0.6924% to 0.0661% on fresh Balanced circuits. Starting protection one offer earlier for rating-limited pickups brought the rate to 0.0106% and reached 0.1871% on an independent 1.70× Restricted test. The earlier trigger increased Standard share for that profile. Eligibility and route checks stayed in place. [Aggregate counts](protection.csv) · [Arithmetic check](protection.py)
+
+## Earlier moving study
 
 **[Moving drivers and dispatcher timing](moving.md)** · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/tree/6872c28116b78c23337abf8daf023da16b013fd8) · 26 December 2026
 
