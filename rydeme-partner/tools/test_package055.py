@@ -1,4 +1,4 @@
-"""Exercise 0.5.5 installation and rollback using disposable game roots."""
+"""Exercise 0.5.6 installation and rollback using disposable game roots."""
 import json
 from pathlib import Path
 import runpy
@@ -18,17 +18,32 @@ def check():
     base = root / "dist" / ("RydeME-Partner-" + build.VERSION)
     app = runpy.run_path(str(base) + ".py")
     receipts, files = app["package"]()
-    assert files == build.runtime_data() and len(files) == 90
+    assert files == build.runtime_data() and len(files) == 91
     with ZipFile(str(base) + ".zip") as z:
         assert z.testzip() is None and len(z.namelist()) == len(files)
         assert {k:z.read("scripts/" + k) for k in files} == files
-    stable = root / "releases/v0.5.4/RydeME-Partner-0.5.4.zip"
-    assert build.digest(stable.read_bytes()) == "ac477031a7fcc4a7c9d0defb4a5dd3817cd41aaf1c6e9220c72d6e093614c2b3"
+    for version, count, sha in (
+        ("0.5.4", 79, "ac477031a7fcc4a7c9d0defb4a5dd3817cd41aaf1c6e9220c72d6e093614c2b3"),
+        ("0.5.5", 90, "ca19a1a3fedfb57b2f138871b2eabb6cc2cc77bc10da76ff4f308dd6606d6168"),
+    ):
+        check_upgrade(app, receipts, files, version, count, sha)
+    print("PASS 91 files, 0.5.4 and 0.5.5 manual and managed upgrades, rollback, conflict and compatibility guards")
+
+
+def check_upgrade(app, receipts, files, version, count, sha):
+    stable = build.ROOT / f"releases/v{version}/RydeME-Partner-{version}.zip"
+    if build.digest(stable.read_bytes()) != sha:
+        raise ValueError(f"Unexpected {version} release archive")
     with tempfile.TemporaryDirectory() as tmp, ZipFile(stable) as z:
-        old = runpy.run_path(z.extract("RydeME-Partner-0.5.4.py", tmp))
+        old = runpy.run_path(z.extract(f"RydeME-Partner-{version}.py", tmp))
         prior = old["package"]()[1]
-        assert receipts[".rdyeme-0.5.4.json"] == {k:build.digest(v) for k,v in prior.items()}
-        for scenario in ("fresh", "manual", "managed", "collision", "0.9.8", "0.9.10", "wrong build", "edited"):
+        assert len(prior) == count
+        assert receipts[f".rdyeme-{version}.json"] == {k:build.digest(v) for k,v in prior.items()}
+        assert all(z.read("Manual Installation/scripts/"+k) == v for k,v in prior.items())
+        scenarios = ["manual", "managed", "edited", "edited managed"]
+        if version == "0.5.5":
+            scenarios.extend(["fresh", "collision", "0.9.8", "0.9.10", "wrong build"])
+        for scenario in scenarios:
             game = Path(tmp)/scenario
             scripts = game/"scripts"
             def put(name, data):
@@ -39,13 +54,16 @@ def check():
                 put("lib/"+module, b"runner owned")
             put(".data/rdyeme_partner.json", b'{"existing":true}')
             put(".data/rdyeme_drivers.json", b'{"preserve":true}')
-            if scenario == "managed":
+            if scenario in ("managed", "edited managed"):
+                (game/"vise-bundle.json").write_text(json.dumps({
+                    "version":"0.9.8" if version=="0.5.4" else "1.0.0", "target_build":"1.0.2.1",
+                }))
                 old["apply"](game, "1")
             if scenario in ("manual", "edited"):
                 for k in prior:
                     put(k, z.read("Manual Installation/scripts/"+k))
-                if scenario == "edited":
-                    put("lib/rydeme/core/config.luau", b"local edit")
+            if scenario.startswith("edited"):
+                put("lib/rydeme/core/config.luau", b"local edit")
             if scenario == "collision":
                 put("lib/rydeme/pilot/context.luau", b"unmanaged")
             (game/"vise-bundle.json").write_text(json.dumps({
@@ -53,7 +71,7 @@ def check():
                 "target_build":"other" if scenario == "wrong build" else "1.0.2.1",
             }))
             original = snapshot(game)
-            if scenario in ("collision", "0.9.8", "0.9.10", "wrong build", "edited"):
+            if scenario in ("collision", "0.9.8", "0.9.10", "wrong build", "edited", "edited managed"):
                 try:
                     app["apply"](game, "1")
                 except ValueError as exc:
@@ -62,7 +80,12 @@ def check():
                     raise AssertionError(scenario)
                 assert snapshot(game) == original
                 continue
+            if scenario in ("manual", "managed"):
+                assert version in app["apply"](game, "2") and snapshot(game)==original
             app["apply"](game, "1")
+            if scenario in ("manual", "managed"):
+                receipt = json.loads((scripts/app["NEW"]).read_bytes())
+                assert receipt["from"]==f".rdyeme-{version}.json" and receipt["manual"]==(scenario=="manual")
             assert all((scripts/k).read_bytes()==v for k,v in files.items())
             current = snapshot(game)
             assert all(current[k]==v for k,v in original.items() if k.startswith("scripts/.data/") or k.startswith("scripts/lib/") and k.count("/")==2)
@@ -72,7 +95,8 @@ def check():
             restored = snapshot(game)
             assert original == restored, (scenario, original.keys() ^ restored.keys(),
                 [k for k in original.keys() & restored.keys() if original[k]!=restored[k]])
-    print("PASS installer, manual payload, 0.5.4 manual and managed upgrades, rollback, conflict and compatibility guards")
+            if scenario in ("manual", "managed"):
+                assert version in old["apply"](game, "2") and snapshot(game)==original
 
 
 if __name__ == "__main__":

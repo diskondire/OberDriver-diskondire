@@ -89,12 +89,26 @@ function M.reboard()
     if active then active.reboarded = true end
 end
 
+function M.beforeMeter(ticket:any):boolean
+    local r=active
+    return r~=nil and r.ticket==ticket and not r.started
+end
+
 -- Claim exactly once, before logging, persistence or passenger cleanup.
-function M.driverCancel(ticket: any, aboard: boolean): boolean
+function M.driverCancel(ticket: any, aboard: boolean, balance:any?, validate:(() -> boolean)?): boolean
     local r = active
-    if not r or r.ticket ~= ticket or not (ticket.epoch==P.epoch and Stats.current(ticket.generation)) or active ~= r then return false end
+    if not r or r.cancelling or r.ticket ~= ticket or not (ticket.epoch==P.epoch and Stats.current(ticket.generation)) or active ~= r then return false end
+    if balance then
+        if aboard or r.started or not validate then return false end
+        r.cancelling=true
+        local spent=Stats.spendAllowance("cancel",balance,function()
+            return active==r and not r.started and validate()
+        end)
+        r.cancelling=nil
+        if not spent then return false end
+    end
     active = nil
-    Stats.cancelled(aboard or r.started == true)
+    if not balance then Stats.cancelled(aboard or r.started == true) end
     log("driver cancelled #" .. ticket.id)
     return true
 end

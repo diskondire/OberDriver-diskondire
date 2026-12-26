@@ -95,7 +95,7 @@ vise.log=function(s) table.insert(logs,s) end
 vise.storage={get=function(k) return kv[k] end,set=function(k,v) kv[k]=v return true end,remove=function(k) kv[k]=nil end}
 vise.gameui={save_get=function(k) return gen,blobs[k],status end,
     save_set=function(k,g,s)
-        assert(k=="Ober Pro Stats" and #s<=4096 and gen==g)
+        assert((k=="Ober Pro Stats" or k=="RydeME Benefits 1") and #s<=4096 and gen==g)
         if failedWrites then return false,"not_found" end
         writes+=1 blobs[k]=s return true
     end,

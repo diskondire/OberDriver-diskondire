@@ -6,6 +6,29 @@ for i,name in {"Bronze","Silver","Gold","Platinum","Diamond"} do
     s.rides=({0,10,30,75,150})[i]
     check(C.membership(s)==name,"membership "..name)
 end
+do
+    for i,minimum in {0,10,30,75,150} do
+        local record={rides=minimum}
+        local b=C.benefits(record)
+        check(b.index==i and b.minimum==minimum and b.name==C.membership(record),"live tier "..i)
+        check(b.daily==({0,1,1,2,2})[i] and b.weekly==({0,1,2,3,5})[i],"combined caps "..i)
+        check(b.holdPercent==({0,10,20,30,40})[i] and b.discount==math.min(i-1,3),"delays "..i)
+        check(b.declines==(if i==5 then 1 else 0) and b.presets==2*b.declines and b.preferredPurpose==(i==5),"Diamond "..i)
+        check(b.poolOff==(i>=3) and C.gold(record)==(i>=3) and C.silver(record)==(i>=2),"dispatch choices "..i)
+        check(C.platinum(record)==(i>=4) and b.priorityPurposes==(i>=4),"priority "..i)
+        check(not pcall(function() b.daily=99 end),"immutable policy "..i)
+        if i>1 then
+            record.rides-=1
+            local prev=C.benefits(record)
+            local _,goal=C.membership(record)
+            check(prev.index==i-1 and prev.nextMinimum==minimum and goal=="1 more trip to "..b.name,"promotion boundary "..i)
+        end
+    end
+    local simulated={rides=10}
+    local old=C.benefits(simulated)
+    simulated.rides=30
+    check(old.name=="Silver" and C.benefits(simulated).name=="Gold" and simulated.rides==30,"live simulation never reseeded")
+end
 s.reviews=10 s.stars=43
 check(Stats.delay()==0,"Diamond covers standard wait")
 s.stars=39
@@ -45,6 +68,7 @@ check(not Pay.finish(t,cab,0) and credits==1,"duplicate refused")
 local restart=loaders["rydeme/storage/stats"]()
 restart.tick()
 check(restart.now.accepted==3 and restart.now.daily==5 and restart.incentive()==0,"save and reload")
+s.rides=0 -- exercise the default Bronze hold
 local wanted=2
 H.get_wanted_level=function() return true,wanted end
 check(C.poll(true,true)=="wanted" and C.status()~=nil,"suspend")

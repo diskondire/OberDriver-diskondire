@@ -20,7 +20,7 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 All 12 [v0.5.6 design decisions](0.5.6-owner-review.md) are approved. From Bronze through Diamond, daily cancellation limits are 0/1/1/2/2 within weekly budgets of 0/1/2/3/5. A protected cancellation uses one of each. When either runs out, show the ordinary cancellation consequences before confirmation. Never debit BuckMe or wallet funds. Diamond also gets one separate, manually protected decline per game day.
 
-Use the [shared calculation and renderer](0.5.6-perks-integration.md) for Career and the isolated read-only Developer preview. Keep immediate Developer tier selection. Use [both approved mockups](../ui-preview/v0.5.6/README.md) as the visual reference. Route v0.5.6 work through [Central Coordination](MASTER-COORDINATION.md#v056-coordination). Implementation requires a separate go-ahead after v0.5.5 UAT. Release approval remains separate.
+Use the [shared calculation and renderer](0.5.6-perks-integration.md) for Career and the isolated read-only Developer preview. Keep immediate Developer tier selection. Use [both approved mockups](../ui-preview/v0.5.6/README.md) as the visual reference. Route v0.5.6 work through [Central Coordination](MASTER-COORDINATION.md#v056-coordination). The owner authorized implementation on develop after the v0.5.5 release. Release approval remains separate.
 
 ### Approved five-tier benefits
 
@@ -42,7 +42,7 @@ The owner approved this cumulative design after the original worksheet. It super
 
 **Protection and safety.** Diamond’s separate decline preserves an existing positive streak only when deliberately selected on a live unaccepted offer. It pays nothing, adds no progress and keeps the ordinary wait. Capture the normal driver’s incident tier for the post-wanted hold. All tiers stay blocked while stars are positive or unknown. Apply the reduction only on confirmed clearance. Preserve longer holds, repeat incidents and other safety penalties across switches and reloads.
 
-Keep the [approved eligibility, offer, save and reset rules](0.5.6-owner-review.md) and Developer isolation. The matrix authorizes design only. Implementation and native verification remain pending.
+Keep the [approved eligibility, offer, save and reset rules](0.5.6-owner-review.md) and Developer isolation. Implementation is in progress. Native verification remains pending.
 
 ## dev.13 Home and profile switching
 

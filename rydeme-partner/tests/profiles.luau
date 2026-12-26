@@ -334,7 +334,7 @@ check(credits==0 and not natives["VISE::_ADD_CASH"] and writes==count and not kv
 P.defaults()
 P.cycle(1) P.cycle(1) P.cycle(1) P.seed(Stats.now)
 check(not C.gold(Stats.now),"Bronze seed")
-open() tabs(-1) selectRow() selectRow() move(40) selectRow()
+open() tabs(-1) move(40) move(40) move(40) selectRow() move(40) selectRow()
 check(not Pref.values.shared and not require("rydeme/dispatch/group").sharedAllowed(Stats.now),"test override honoured below Gold")
 selectRow() close()
 P.cycle(3) P.cycle(3) P.cycle(3)

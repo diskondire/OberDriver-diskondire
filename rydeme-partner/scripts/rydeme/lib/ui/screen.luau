@@ -121,6 +121,7 @@ local lastVehicle: string? = nil
 local nextPress = 0
 local confirm, second = false, false
 local confirmPhase = ""
+local cancellation:any=nil
 local shown: any = nil
 local rendered = false
 
@@ -132,6 +133,7 @@ type Consent = {
 }
 local Guard={pending=nil :: Consent?,shiftUntil=0,actionFrame=false}
 
+local Benefits:any={active=false}
 local Dev={
     tab=0,review=false,sheet=-1,choice=1,
     homeReturn=0,stopping=false,stopYes=false,probeAt=0,
@@ -196,6 +198,7 @@ function Guard.consume(action:string):boolean
 end
 
 local function switchPage(n: number)
+    Benefits.active=false
     Guard.pending=nil
     Dev.homeReturn,Dev.stopping,Dev.stopYes=0,false,false
     Dev.restriction,Dev.probeAt=nil,0
@@ -261,6 +264,7 @@ function M.show(open: boolean, online: boolean)
         refresh(true)
     end
     if not open or online~=view.online then
+        Benefits.active=false
         Guard.invalidate()
         Dev.stopping,Dev.stopYes=false,false
         Dev.restriction,Dev.probeAt=nil,0
@@ -497,11 +501,6 @@ local function availability(a:number)
     glyph("chevron",192+w,376,22,WHITE,a)
 end
 
-local rideDescription:{[string]:string}={
-    Moto="Solo motorcycle rides",Saver="Affordable everyday rides",Economy="Comfortable everyday rides",
-    ["Economy XL"]="More room for your group", Premium="Extra comfort, higher fares",
-    ["Premium XL"]="Premium rides for groups",Executive="Executive travel",
-}
 local function badge(member:string,y:number,a:number)
     local light=member=="Gold" or member=="Platinum"
     local color=if member=="Gold" then GOLD elseif member=="Platinum" then GREY elseif member=="Bronze" then {7,4,3} else PILL
@@ -593,7 +592,7 @@ local function dashboard(a:number)
             Phone.drawing("car",105,y+48,84,84,GREY,a)
         end
         label(261,y+47,Config.rideName(row.name),28,285,WHITE,a,"rideType")
-        local desc=rideDescription[row.name] or ""
+        local desc=Help.descriptions[row.name] or ""
         Phone.line(261,y+90,desc,"regular",Phone.fit(desc,"regular",23,294),GREY,a)
         local state=if row.why then (if string.find(row.why,"Rating") then "Rating required" else "Vehicle required")
             elseif row.on then "Enabled" else "Available"
@@ -627,28 +626,6 @@ local benefits={
     "Your starting membership","Fewer RydePool bookings","More choice over your bookings",
     "Preference for higher-rate ride types","The highest career milestone",
 }
-local perks={
-    "Group booking control","Half the base RydePool weight","RydePool control and trip length",
-    "Higher rates and more business trips","Keep all Platinum benefits",
-}
-local function compare(a:number)
-    label(LEFT,175,"Compare memberships",41,610,WHITE,a)
-    label(LEFT,233,"PARTNER PROGRAMME",20,610,GREY,a,"section")
-    local s=Stats.now
-    local member=Career.membership(s)
-    for i,rule in Config.career.levels do
-        local y=276+(i-1)*145
-        local state=if member==rule[1] then "Current" elseif s.rides>=rule[2] then "Earned" else "Locked"
-        panel(y,133,if state=="Current" then "selected" else "panel",a)
-        glyph(if state=="Locked" then "lock" else "crown",81,y+37,30,GOLD,a)
-        label(108,y+37,tostring(rule[1]).."   /   "..rule[2].." rides",27,354,WHITE,a)
-        right(y+37,state,22,152,if state=="Current" then PINK else GREY,a)
-        label(65,y+78,perks[i],23,556,WHITE,a)
-        label(65,y+110,"Standard Priority   +"..math.max(0,Config.dispatch.standardDelay-rule[3]).."s",19,556,GREY,a)
-    end
-    button(1043,"Booking preferences",true,false,a)
-end
-
 -- Linear-light colours for the native phone surface.
 local LILAC,PLUM,INK,MINT={124,73,232},{25,12,46},{5,4,9},{4,19,14}
 local function heading(title,section,a,back)
@@ -656,40 +633,261 @@ local function heading(title,section,a,back)
     label(if back then 94 else LEFT,179,title,39,420,WHITE,a)
     right(179,section,22,132,GREY,a)
 end
-local function benefitDetails(a:number)
+-- Read-only view stack shared by Career and the simulated Driver tab.
+-- row = 1 for comparison, 2..10 for the individual benefits.
+function Benefits.open(shortcut:number?)
+    if Offer.pending() then
+        switchPage(1)
+        bookingOpen=true
+        return
+    end
+    Benefits.active=true
+    Benefits.epoch, Benefits.generation=Profiles.epoch,Stats.generation()
+    Benefits.row, Benefits.detail=1,shortcut
+    Benefits.shortcut=shortcut~=nil
+    Benefits.compare,Benefits.tier,Benefits.inspect=false,1,false
+end
+function Benefits.back()
+    if Benefits.inspect then Benefits.inspect=false
+    elseif Benefits.compare then Benefits.compare=false
+    elseif Benefits.detail and not Benefits.shortcut then Benefits.detail=nil
+    else Benefits.active=false end
+end
+function Benefits.choose()
+    if Benefits.inspect then Benefits.back()
+    elseif Benefits.compare then Benefits.inspect=true
+    elseif Benefits.detail or Benefits.row==1 then Benefits.compare=true
+    else Benefits.detail=Benefits.row-1 end
+end
+function Benefits.move(d:number)
+    if Benefits.inspect then return end
+    if Benefits.compare then Benefits.tier=math.clamp(Benefits.tier+d,1,#Config.career.levels)
+    elseif Benefits.shortcut then Benefits.detail=math.clamp(Benefits.detail+d,2,3)
+    elseif not Benefits.detail then Benefits.row=math.clamp(Benefits.row+d,1,10) end
+end
+
+Benefits.names={"Protected cancellations","Pickup grace","Dispatch priority","Booking preferences",
+    "After wanted clearance","Higher-value dispatch","Protected decline","Saved presets","Preferred purpose"}
+Benefits.icons={"shield","clock","trend","settings","clock","trend","shield","settings","star"}
+Benefits.colors={{224,116,62},{157,174,210},GOLD,{144,98,245},{86,159,233}}
+function Benefits.level(i:number)
+    return Career.benefits({rides=Config.career.levels[i][2]})
+end
+function Benefits.hold(t)
+    local base=Config.career.cooldown
+    return if base<=0 then 0 else math.max(15,math.ceil(base*(100-t.holdPercent)/100))
+end
+function Benefits.wait(t)
+    return math.max(0,Config.dispatch.standardDelay-t.discount)
+end
+
+function Benefits.rowCard(y,h,on,icon,title,sub,color,badge,a)
+    if on then
+        Phone.round_rect(LEFT,y,610,h,20,PINK,a)
+        Phone.round_rect(42,y+2,606,h-4,19,PLUM,a)
+    elseif not Phone.menu("rowOff",LEFT,y,610,h,{20,22,32},a) then
+        Phone.rect(LEFT,y,610,h,INK,a)
+    end
+    local mid=y+h/2
+    local x=if icon then 114 else 65
+    if icon then glyph(icon,79,mid,36,LILAC,a) end
+    local w=(if badge then 477 else 586)-x
+    label(x,if sub then mid-18 else mid,title,26,w,WHITE,a)
+    if sub then label(x,mid+19,sub,22,w,color,a) end
+    if badge then
+        Phone.round_rect(482,mid-22,112,44,14,PILL,a)
+        Phone.line(538,mid,badge,"semibold",Phone.fit(badge,"semibold",20,102),color,a,"center")
+    end
+    glyph("chevron",617,mid,25,GREY,a)
+end
+
+function Benefits.draw(a:number)
     local s=Stats.now
-    local level,wait=Stats.dispatch()
-    local grace=Journal.grace(s.stars,s.reviews)
-    heading("Driver benefits","Career",a,true)
-    label(LEFT,263,"Active benefits",28,580,WHITE,a)
-    local y=308
-    for id=4,5 do
-        local pickup,active=id==4,cursor==id
-        local h=if active then 415 else 165
-        local available=not pickup or grace>0
-        local tone=if available then GREEN else GREY
-        Phone.round_rect(LEFT,y,610,h,26,if active then PLUM else INK,a)
-        Phone.circle(109,y+81,42,PILL,a)
-        glyph(if pickup then "clock" else "trend",109,y+81,46,LILAC,a)
-        label(174,y+55,if pickup then "Late Pickup Protection" else "Dispatch priority",29,410,WHITE,a)
-        label(174,y+106,if pickup then (if grace>0 then "Available  /  "..grace.." seconds" else "Not yet available") else level,24,405,tone,a)
-        glyph(if not available then "lock" elseif active then "checkCircle" else "chevron",605,y+80,31,LILAC,a)
-        if active then
-            Phone.rect(69,y+157,551,2,PILL,a)
-            if pickup then
-                label(72,y+213,"+"..Config.pickup.grace.." seconds",36,540,tone,a)
-                label(72,y+277,"Extra time before a late pickup fee applies.",24,535,WHITE,a)
-                label(72,y+347,string.format("Requires a review and a %.2f rating.",Config.pickup.minimumRating),23,535,GREY,a)
-            else
-                label(72,y+213,if wait>0 then "+"..wait.." seconds" else "No extra wait",35,535,GREEN,a)
-                label(72,y+277,"Demand sets the base wait.",24,535,WHITE,a)
-                label(72,y+347,string.format("Standard %.2f   /   High %.2f   /   %d reviews",Config.dispatch.standard,Config.dispatch.priority,Config.dispatch.minimumReviews),23,535,GREY,a)
-            end
-        end
+    local t=Career.benefits(s)
+    local dev=Profiles.dev()
+    local b=Benefits
+    local title=if b.inspect then "Tier benefits" elseif b.compare then "Compare tiers"
+        elseif b.detail then "Benefit details" elseif dev then "Preview Benefits" else "Perks & Rewards"
+    label(LEFT,149,title,40,462,WHITE,a)
+    Phone.round_rect(535,119,115,60,13,INK,a)
+    glyph("back",557,149,24,LILAC,a)
+    label(575,149,"Back",23,67,WHITE,a)
+    local y=202
+    if dev then
+        glyph("code",58,211,29,LILAC,a)
+        label(83,211,"Simulation only  /  Read-only",22,552,WHITE,a)
+        y=245
+    end
+
+    local function boxHeight(lines) return 81+40*#lines end
+    local function box(name,lines)
+        local h=boxHeight(lines)
+        if not Phone.menu("rowOff",LEFT,y,610,h,{20,22,32},a) then Phone.rect(LEFT,y,610,h,INK,a) end
+        label(68,y+40,name,26,554,WHITE,a)
+        for i,line in lines do label(68,y+46+40*i,line,22,554,GREY,a) end
         y+=h+20
     end
-    glyph("info",62,985,30,LILAC,a)
-    label(98,985,"Move up or down to view each benefit.",23,532,GREY,a,"detail")
+    local function hero(k,inspect)
+        local tone=b.colors[k.index]
+        local locked=k.index>t.index
+        local status=if locked then "Locked" elseif k.index<t.index then "Unlocked"
+            elseif dev then "Simulated tier" else "Your membership"
+        Phone.round_rect(LEFT,y,610,if inspect then 164 else 220,29,{6,4,10},a)
+        glyph("crown",94,y+54,46,tone,a)
+        label(132,y+54,k.name,42,255,tone,a)
+        right(y+54,string.upper(status),20,229,tone,a)
+        if inspect then
+            label(70,y+115,k.minimum.." bookings",25,248,WHITE,a)
+            right(y+115,if locked then (k.minimum-s.rides).." to unlock" elseif k.index==t.index then "Current tier" else "Included",24,270,WHITE,a)
+            y+=184
+            return
+        end
+        label(70,y+110,s.rides.." completed",23,246,WHITE,a)
+        right(y+110,if t.nextName then (t.nextMinimum-s.rides).." to "..t.nextName else "Top tier",24,280,WHITE,a)
+        Phone.round_rect(70,y+143,550,10,5,PILL,a)
+        local w=550*(if t.nextMinimum then s.rides/t.nextMinimum else 1)
+        if w>0 then Phone.round_rect(70,y+143,w,math.min(w,10),math.min(w/2,5),tone,a) end
+        local priority=Stats.dispatch()
+        local rating=if s.reviews>0 then string.format("%.2f rating",s.stars/s.reviews) else "No reviews"
+        local override=if dev and Profiles.value(1)~=t.name then "  /  "..Profiles.value(1).." override" else ""
+        label(70,y+184,rating.."  /  "..priority:gsub(" Priority","")..override,21,550,GREY,a)
+        y+=240
+    end
+    if b.inspect then
+        local k=b.level(b.tier)
+        hero(k,true)
+        local included={
+            {"Group preferences and full Pool frequency."},
+            {"Reduced or Normal Pool frequency."},
+            {"Pool Off and Any, Short or Long trips."},
+            {"Higher of two eligible service rates.","1.4x selected purposes at a 7 km planning cap."},
+            {"One protected decline per day and two presets.","One optional purpose at 2x with a 7 km cap."},
+        }
+        local lines=included[k.index]
+        if k.index>1 then table.insert(lines,"Includes earlier unlocks.") end
+        box("Included benefits",lines)
+        box("Limits and timing",{
+            "Daily / weekly protection     "..k.daily.." / "..k.weekly,
+            "Standard extra wait     "..b.wait(k).." s",
+            "Post-wanted hold     "..b.hold(k).." s",
+            "Qualifying grace     "..Config.pickup.grace.." s"})
+        b.rowCard(y,78,true,"crown","All memberships",nil,nil,nil,a)
+        return
+    end
+    if b.compare then
+        for i in Config.career.levels do
+            local k=b.level(i)
+            local locked=i>t.index
+            b.rowCard(y,125,b.tier==i,if locked then "lock" else "crown",k.name,k.minimum.." completed bookings",
+                if locked then GREY else GREEN,if locked then "Locked" elseif i==t.index then "Current" else "Included",a)
+            y+=142
+        end
+        label(LEFT,y+28,"Select a tier to inspect its benefits.",23,605,GREY,a)
+        label(LEFT,y+71,"Your membership stays the same.",23,605,GREY,a)
+        return
+    end
+
+    -- Never use a tier capacity as the remaining balance.
+    local balance=if t.daily>0 and Stats.allowances and (not b.detail or b.detail==1 or b.detail==7) then Stats.allowances() else nil
+    local priority,wait=Stats.dispatch()
+    local grace=Journal.grace(s.stars,s.reviews)
+    local minimum=string.format("%.2f",Config.pickup.minimumRating)
+    local function status(i)
+        local unlock=if i==1 then 2 elseif i==6 then 4 elseif i>=7 then 5 else 1
+        if unlock>t.index then
+            local k=b.level(unlock)
+            return k.name.."  /  "..k.minimum.." completed bookings",GREY,"lock"
+        end
+        if i==1 then
+            if not balance then return "Balance unavailable",GREY,"shield" end
+            if balance.weekly==0 then return "Weekly limit reached",GOLD,"shield","Limit" end
+            if balance.daily==0 then return "0 today  /  Resets at midnight",GOLD,"shield","Limit" end
+            return balance.daily.." today  /  "..balance.weekly.." this week",GREEN,"shield","Active"
+        elseif i==2 then
+            if grace==0 then
+                return if s.reviews==0 then "Requires a review and a "..minimum.." rating" else "Requires a "..minimum.." rating",GREY,"lock"
+            end
+            return grace.." extra seconds per pickup",GREEN
+        elseif i==3 then
+            return priority:gsub(" Priority","").."  /  "..(if wait>0 then "+"..wait.." s extra wait" else "No extra wait"),GREEN
+        elseif i==4 then
+            return if t.lengthChoice then "Group, Pool and trip length" elseif t.reducedPool then "Group and Pool frequency" else "Group controls",GREEN
+        elseif i==5 then return b.hold(t).." s hold  /  "..t.holdPercent.."% reduction",GREEN
+        elseif i==6 then return "Best of two eligible draws",GREEN
+        elseif i==7 then
+            if not balance then return "Balance unavailable",GREY end
+            return balance.declines.." today  /  Resets at midnight",if balance.declines==0 then GOLD else GREEN
+        elseif i==8 then return t.presets.." dispatch preference slots",GREEN
+        elseif Pref.preferredPurpose then return "Optional  /  "..Pref.preferredPurpose(s),GREEN
+        else return "Preference unavailable",GREY end
+    end
+    if not b.detail then
+        hero(t,false)
+        b.rowCard(y,76,b.row==1,nil,"Compare memberships",nil,nil,nil,a)
+        label(LEFT,y+125,if dev then "Simulated benefits" else "Your benefits",27,593,WHITE,a)
+        y+=161
+        local first=math.max(1,b.row-4)
+        local step=if dev then 105 else 120
+        for i=first,first+3 do
+            local text,color,icon,badge=status(i)
+            b.rowCard(y,step-10,b.row==i+1,icon or b.icons[i],b.names[i],text,color,badge,a)
+            y+=step
+        end
+        scrollbar(first,4,#b.names,a,PINK)
+        if dev then right(1080,"No real game money",20,550,GREEN,a) end
+        return
+    end
+    local id=b.detail
+    label(LEFT,y+21,b.names[id],31,598,WHITE,a)
+    y+=67
+    local sub=status(id)
+    if id==1 then
+        -- Submit the complete focus control before the text-heavy cards.
+        -- The cards do not overlap it. Use the same height calculation as box.
+        local title,lines
+        if t.daily==0 then
+            title,lines="Unlock at Silver",{"Complete "..b.level(2).minimum.." bookings."}
+        elseif not balance then
+            title,lines="Balance unavailable",{"Protection paused until usage is verified."}
+        else
+            title=if balance.weekly==0 then "Weekly limit reached" elseif balance.daily==0 then "Daily limit reached" else "Remaining protection"
+            lines={"Today    "..balance.daily.." / "..t.daily.."      This week    "..balance.weekly.." / "..t.weekly,
+                "Daily reset    Midnight","Weekly reset    Monday 00:00"}
+        end
+        local eligible={"Before arrival, deadline, boarding or meter start.",
+            "Uses 1 daily + 1 weekly. No review.","No count or pay. Streak ends."}
+        local exhausted={"Counts. No charge. Streak ends.",
+            tostring(Stats.cancelStars(false)).." stars before boarding / "..Stats.cancelStars(true).." after"}
+        local buttonY=y+boxHeight(lines)+boxHeight(eligible)+boxHeight(exhausted)+60
+        b.rowCard(buttonY,78,true,"crown","Compare memberships",nil,nil,nil,a)
+        box(title,lines)
+        box("Before pickup",eligible)
+        box("At either limit",exhausted)
+        return
+    elseif id==2 then
+        box("Grace period",{sub,"One review and a rounded rating of at least "..minimum,"give "..Config.pickup.grace.." extra seconds at every tier.","Current rating    "..Stats.rating()})
+    elseif id==3 then
+        local d=Config.dispatch
+        box("Rating and wait",{sub,"Demand sets the base wait.",
+            string.format("After %d reviews, High starts at %.2f and",d.minimumReviews,d.priority),
+            string.format("Standard at %.2f. Low adds %d seconds.",d.standard,d.lowDelay),
+            "Your Standard delay    +"..b.wait(t).." s"})
+    elseif id==4 then
+        box("Available choices",{sub,"Group controls are available to everyone.","Silver unlocks Reduced or Normal Pool.","Gold unlocks Pool Off and trip length."})
+        box("Service access",{"Vehicle, rating and seat requirements still apply.","Preferences affect future offers."})
+    elseif id==5 then
+        box("Post-wanted hold",{sub,"Timing starts after confirmed clearance.","Active or unknown stars block dispatch.","Longer safety penalties still apply."})
+    elseif id==6 then
+        box(sub,{"Keep the higher rate of two eligible draws.","At a planning cap of at least 7 km, Airport","transfer, Hospitality and Business receive","1.4x ordinary weight. Fares stay unchanged."})
+    elseif id==7 then
+        box(sub,{"On a live offer, preserve a positive streak","once per game day. The usual wait applies.","No extra streak step, earnings or progress.","Separate from cancellation protection."})
+    elseif id==8 then
+        box(sub,{"Each normal driver has two slots.","Eligibility is checked on recall.","Existing preferences survive upgrades."})
+    else
+        box(sub,{"At a planning cap of at least 7 km, give one","purpose 2x ordinary weight. This replaces","its 1.4x boost. Other boosts stay in place.","No earnings multiplier."})
+        box("Options",{"None, Airport transfer, Hospitality, Nightlife,","Business, Shopping, Residential commute,","Transport connection or Leisure."})
+    end
+    b.rowCard(y,78,true,"crown","Compare memberships",nil,nil,nil,a)
 end
 
 local function introduction(a:number)
@@ -697,7 +895,7 @@ local function introduction(a:number)
     local rows={
         {"home","Set up your shift","Go online from Home to receive requests.","Driver updates show your latest status."},
         {"car","Choose ride types","A check mark shows an enabled ride type.","Drive an eligible vehicle with an accessible free seat."},
-        {"bell","Take a request","Accept on the phone or HUD within "..Config.window.." seconds.","Follow the route. RydePool has up to three pickups."},
+        {"bell","Take a request","Accept on the phone or HUD within "..Config.window.." seconds.","RydePool has "..Help.pool},
         {"star","Keep your rating","Wait for boarding and stop safely for the exit.","Late pickups and damage can reduce pay and ratings."},
     }
     for i,row in rows do
@@ -753,8 +951,7 @@ local function report(a: number)
     else Phone.menu("driver"..Profiles.id,LEFT,279,84,104,nil,a) end
     label(147,306,Profiles.name(),28,266,WHITE,a)
     label(147,351,"Your driving career",21,280,GREY,a)
-    local tier=1
-    for i,rule in Config.career.levels do if s.rides>=rule[2] then tier=i end end
+    local tier=Career.benefits(s).index
     local nextLevel=Config.career.levels[tier+1]
     local fill=if member=="Gold" then {13,8,5} elseif member=="Platinum" then {10,8,13} else {3,2,5}
     local tone=if member=="Gold" then GOLD elseif member=="Platinum" then WHITE else GREY
@@ -763,14 +960,15 @@ local function report(a: number)
     label(72,461,"YOUR MEMBERSHIP",21,437,tone,a)
     glyph("crown",597,461,47,tone,a)
     label(72,527,member,50,539,WHITE,a)
-    label(72,583,benefits[tier],23,543,GREY,a)
+    local warning=s.rides==Config.career.levels[2][2]-1
+    label(72,583,if warning then "Silver at 10. Rating may limit ride types." else benefits[tier],23,543,if warning then GOLD else GREY,a)
     label(72,642,if nextLevel then "Next   "..nextLevel[1] else "Highest membership reached",23,348,WHITE,a)
     right(642,if nextLevel then s.rides.." / "..nextLevel[2] else s.rides.." rides",23,180,WHITE,a)
     Phone.round_rect(72,669,546,9,4,PILL,a)
     Phone.round_rect(72,669,546*(if nextLevel then s.rides/nextLevel[2] else 1),9,4,tone,a)
     label(72,706,goal,23,546,WHITE,a)
     Phone.round_rect(72,735,546,53,17,if navFocus==BODY then SELECTED else PILL,a)
-    Phone.line(345,761,"Compare memberships","semibold",24,WHITE,a,"center")
+    Phone.line(345,761,"Perks & Rewards","semibold",24,WHITE,a,"center")
     metric(1,874,"star","Rating / 5",if s.reviews>0 then string.format("%.2f",s.stars/s.reviews) else "--",a)
     metric(2,874,"car","Completed",tostring(s.rides),a)
     metric(3,874,"trophy","Best streak",tostring(s.best),a)
@@ -805,7 +1003,7 @@ local function requestCard(info,remaining,a)
     local y=if footer then 311 else 329
     label(70,y,"Estimated fare",22,222,GREY,a)
     label(68,y+50,info.amount or "--",58,225,WHITE,a)
-    right(y+12,info.purpose or "",23,312,GREY,a)
+    right(y+12,info.displayPurpose or info.purpose or "",23,312,GREY,a)
     if #note<=24 then right(y+53,note,23,318,GOLD,a) end
     if footer then
         Phone.rect(65,393,560,2,PILL,a)
@@ -850,6 +1048,24 @@ local function requestCard(info,remaining,a)
     local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
     label(64,958,"Dispatch & protection",22,255,GREY,a,"caption")
     right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s grace" else " / No protection"),22,298,if grace>0 then GREEN else WHITE,a)
+    -- Refresh at most once per displayed second. Selection freezes the preview
+    -- so a midnight reset or another spend cannot silently redirect this press.
+    local b=shown
+    if b.previewSecond~=remaining and not b.keep then
+        b.previewSecond=remaining
+        b.preview=Ride.declineBalance(b)
+    end
+    local balance=b.keep or b.preview
+    if balance then
+        Phone.menu(if second and not b.keep then "selected" else "panel",40,1009,141,82,nil,a)
+        Phone.menu(if b.keep then "selected" else "panel",190,1009,283,82,nil,a)
+        Phone.menu(if second then "panel" else "primary",482,1009,168,82,nil,a)
+        label(60,1050,"Decline",24,108,RED,a)
+        label(202,1036,"Decline & keep streak",21,258,if balance.declines>0 then WHITE else GREY,a)
+        label(227,1068,if b.protectionFailed then "Reselect to refresh" else balance.declines.." left today",19,211,GREY,a)
+        label(496,1050,"Accept ride",23,145,WHITE,a)
+        return
+    end
     Phone.menu(if second then "selected" else "panel",40,1009,251,82,nil,a)
     Phone.menu(if second then "panel" else "primary",305,1009,345,82,nil,a)
     label(111,1050,"Decline",28,165,RED,a)
@@ -931,16 +1147,29 @@ local function booking(a: number)
     local detail = "Rating "..Stats.rating() .. "    /    " .. level
     if b.record and not b.record.arrived then detail = Journal.timer(b.record)
     elseif b.record and b.record.late>0 then detail = "Late pickup   /   -"..b.record.late.."%" end
-    if confirm then
-        detail = string.format("$0 payout   /   %d of 5 stars   /   Streak ends", Stats.cancelStars(b.boarded == true))
-    elseif b.phase == "leave" then
+    if b.phase == "leave" then
         detail = Stats.last
     end
     local color = if confirm then RED else GREY
     if not confirm and b.record and not b.record.arrived then
         color = if b.record.left<=30 then RED elseif b.record.left<=60 then {220,110,10} else GREEN
     end
-    if b.record and b.record.comfort and not confirm and b.phase~="leave" then
+    if confirm then
+        local c=cancellation
+        local v=c.balance
+        local title=if c.blocked then "Cannot verify protection"
+            elseif c.covered then "Use 1 protection / No review or cancellation count"
+            else string.format("Cancellation counts / %d-star review",c.stars)
+        local limit=if c.blocked then "Keep ride and try again"
+            elseif c.covered then string.format("Available %d today / %d this week",v.daily,v.weekly)
+            elseif not c.early then "Outside pickup protection"
+            elseif not v then "No cancellation protection at Bronze"
+            elseif v.weekly==0 then "Weekly limit reached / Resets Monday midnight"
+            else "Daily limit reached / Resets at midnight"
+        label(LEFT,721,title,23,610,if c.covered then GREEN else RED,a)
+        label(LEFT,766,limit,22,610,WHITE,a)
+        if not c.blocked then label(LEFT,811,"$0 earnings / Streak ends / No funds deducted",22,610,GREY,a) end
+    elseif b.record and b.record.comfort and b.phase~="leave" then
         local c=b.record.comfort
         local feeling = Pref.feeling(c)
         label(LEFT,749,string.format("Comfort  %d%%    /    %s",math.floor(c),feeling),28,604,
@@ -965,6 +1194,7 @@ local function booking(a: number)
         return
     else
         local why = Ride.cancelReason(b)
+        if confirm and cancellation.blocked then why="Protection unavailable" end
         button(886, if confirm then "Keep ride" elseif Services.active then "Skip stop and go to pickup" else "View career", not second, false, a)
         button(998, why or (if confirm then "Confirm cancellation" else "Cancel ride"), second, not why, a)
     end
@@ -1263,7 +1493,7 @@ local function devMove(dx:number,dy:number)
         elseif Dev.tab~=0 and locked() then
             focus=if focus==1 then 0 else 1
         else
-            local last=if Dev.tab==0 then 2 else #devRows[Dev.tab]+1
+            local last=if Dev.tab==0 then 2 elseif Dev.tab==2 then 4 else #devRows[Dev.tab]+1
             focus=math.clamp(focus+dy,0,last)
         end
     end
@@ -1506,7 +1736,9 @@ local function toolBody(a:number)
             label(x+21,505,if i==1 then "Developer session" else "Simulated rating",20,255,TYPE_MUTED,a)
         end
         toolGroup(588,"Driver overrides",1,2,a)
-        toolNotice(782,"Overrides affect only this test profile.","Vehicle, seat and safety rules still apply.",a)
+        Benefits.rowCard(766,105,focus==4 and navFocus==BODY,"crown","Preview Benefits",
+            "Read-only  /  "..Career.benefits(Stats.now).name,soft,nil,a)
+        toolNotice(894,"Overrides affect only this test profile.","Vehicle, seat and safety rules still apply.",a)
     else
         toolGroup(398,"Execution",1,3,a)
         toolGroup(673,"Simulation data",4,1,a)
@@ -1685,6 +1917,7 @@ local function chooseTool()
         if focus==0 then Dev.review=true
         elseif focus==1 then devMove(0,1)
         elseif not locked() then
+            if Dev.tab==2 and focus==4 then Benefits.open() return end
             local id=devRows[Dev.tab][focus-1]
             Dev.sheet=id
             if id==13 then
@@ -1850,8 +2083,7 @@ local function milestones(a:number)
     end
     if not achievementsOpen then
         local member,_,discount=Career.membership(s)
-        local tier=1
-        for i,rule in c.levels do if s.rides>=rule[2] then tier=i end end
+        local tier=Career.benefits(s).index
         local tone=tierColors[tier]
         local nextRule=c.levels[tier+1]
         local left=if nextRule then nextRule[2]-s.rides else 0
@@ -1868,6 +2100,18 @@ local function milestones(a:number)
         Phone.rect(67,469,556,2,PILL,a)
         glyph("clock",82,505,29,GREY,a)
         label(109,505,"Standard Priority   /   "..discount.."s saved per wait",22,505,GREY,a)
+        local review=Guard.paymentReview
+        if review then
+            label(LEFT,599,"Payment unconfirmed",30,585,GOLD,a)
+            panel(639,286,"panel",a)
+            label(65,688,"Amount due",24,298,WHITE,a)
+            right(688,if review.due then Text.money(review.due) else "Unknown",25,249,GOLD,a)
+            label(65,742,"Goal bonus included",24,298,WHITE,a)
+            right(742,if review.bonus then Text.money(review.bonus) else "Unknown",25,249,GOLD,a)
+            label(65,811,"Paid trips and goals paused.",24,554,WHITE,a)
+            label(65,865,"Check bank and receipt. Do not retry.",23,554,GREY,a)
+            return
+        end
         label(LEFT,599,"Ride goals",31,340,WHITE,a)
         right(599,"Incentives",22,210,GREY,a)
         local function goal(y:number,title:string,icon:string,n:number,rule:any)
@@ -1920,15 +2164,26 @@ local function milestones(a:number)
     button(1054,"Booking preferences",true,false,a)
 end
 
-local function bookingUnlocked():boolean
-    return Profiles.dev() or Career.gold(Stats.now)
-end
-
+local BookingMenu={order={1,2,3,4,7,8,9,5,6},replace=false}
 local function changeBooking(direction:number)
-    if bookingRow~=1 and not bookingUnlocked() then bookingDialog="lock" return end
-    local saved=Pref.toggle(bookingRow,true,direction)
-    U.log("booking preference "..bookingRow.." saved="..tostring(saved))
-    if not saved then Journal.notify("Preferences unavailable","Session only",true) end
+    if Offer.pending() or Ride.trip() then feedback("Respond on Home first") return end
+    if bookingRow>=8 then
+        local slot=bookingRow-7
+        if Profiles.dev() or Career.benefits(Stats.now).presets<slot then bookingDialog="diamond"
+        elseif bookingDialog~="preset" then
+            BookingMenu.replace=not Pref.preset(slot,Stats.now)
+            bookingDialog="preset"
+        else
+            local action=if BookingMenu.replace then Pref.savePreset else Pref.recallPreset
+            local saved,why=action(slot,Stats.now)
+            bookingDialog=""
+            feedback(if saved then (if BookingMenu.replace then "Preset saved" else "Preset applied") else why)
+        end
+        return
+    end
+    local saved,why=Pref.changeBooking(bookingRow,direction,Stats.now)
+    if why=="Locked" then bookingDialog=if bookingRow==7 then "diamond" else "lock"
+    elseif not saved then Journal.notify("Preferences unavailable",why or "Session only",true) end
 end
 
 local LILAC={154,94,224}
@@ -1939,7 +2194,9 @@ local membershipInk={
 }
 local function bookingHelp(a:number)
     local info=bookingDialog=="info"
-    local title=if info then "Booking preferences" elseif bookingDialog=="lock" then "Unlocks at Gold" else "Membership benefits"
+    local title=if info then "Booking preferences" elseif bookingDialog=="lock" then (if bookingRow==2 then "Unlocks at Silver" else "Unlocks at Gold")
+        elseif bookingDialog=="preset" then "Preset "..(bookingRow-7)
+        elseif bookingDialog=="diamond" then "Diamond preferences" else "Membership benefits"
     Phone.round_rect(LEFT,222,610,748,28,EDGE,a)
     Phone.round_rect(LEFT+2,224,606,744,26,CARD,a)
     glyph(if info then "info" else "crown",97,291,45,LILAC,a)
@@ -1948,17 +2205,41 @@ local function bookingHelp(a:number)
         label(78,y,name,28,535,WHITE,a)
         label(78,y+40,detail,24,535,GREY,a)
     end
-    if info then
-        item(388,"Group bookings","2 or 3 riders, up to 3 destinations.")
-        item(502,"RydePool bookings","Two pickups, one or two destinations.")
-        item(616,"Trip length","Favours short, long or any distance.")
-        label(78,694,"Preferences do not guarantee a specific trip.",24,535,GREY,a)
-        label(78,774,"Changes apply to new requests only.",24,535,LILAC,a)
+    if bookingDialog=="preset" then
+        local stored=Pref.preset(bookingRow-7,Stats.now)
+        local function describe(v:any):string
+            local pool=if not v.shared then "Off" elseif v.reduced then "Reduced" else "Normal"
+            return "Group "..(if v.group then "On" else "Off").." / Pool "..pool.." / "..v.length
+        end
+        item(380,"Current preferences",describe(Pref.values))
+        label(78,460,Pref.values.preferred,24,535,GREY,a)
+        item(548,"Saved preferences",if stored then describe(stored) else "Empty")
+        if stored then label(78,628,stored.preferred,24,535,GREY,a) end
+        label(78,728,if stored then "Left / right to choose. Select to confirm." else "Select to save these four preferences.",24,535,LILAC,a)
+        label(78,774,"Vehicle, rating and route limits still apply.",23,535,GREY,a)
+        Phone.round_rect(78,843,534,83,18,{68,20,141},a)
+        Phone.line(345,884,if not stored then "Save preset" elseif BookingMenu.replace then "Replace preset" else "Recall preset","semibold",30,WHITE,a,"center")
+        return
+    elseif bookingDialog=="lock" and bookingRow==2 then
+        item(380,"Bronze","Pool stays at its normal frequency.")
+        item(500,"Silver / 10 bookings","Choose Reduced or Normal Pool frequency.")
+        item(620,"Unlocks at Gold","Turn off Pool after 30 bookings.")
+    elseif bookingDialog=="diamond" then
+        item(388,if Profiles.dev() then "Normal drivers only" else "Unlock at 150 bookings","Diamond drivers can save two presets.")
+        item(502,"Preferred purpose","One purpose at double its ordinary weight.")
+        item(616,"Planning range of 7 km or more","Replaces the 1.4x boost for that purpose.")
+        label(78,745,"Ride earnings stay the same.",24,535,LILAC,a)
+    elseif info then
+        item(376,"Group bookings","2 or 3 riders, up to 3 destinations.")
+        item(483,"RydePool bookings",Help.pool)
+        label(78,561,"Changes apply to new requests only.",24,535,GREY,a)
+        item(631,"Trip length","Short or Long triples its weight within limits.")
+        item(734,"Saved presets","Save or recall all four choices for this driver.")
     else
-        item(388,"Bronze","Group booking control.")
-        item(502,"Silver","Fewer RydePool offers.")
-        item(616,"Gold","RydePool control and trip length preferences.")
-        item(730,"Platinum & Diamond","Higher-rate eligible ride types are favoured.")
+        item(373,"Silver / 10 bookings","Choose Reduced or Normal RydePool frequency.")
+        item(480,"Gold / 30 bookings","Turn Pool off or favour Short or Long trips.")
+        item(587,"Platinum & Diamond","Higher-rate eligible ride types are favoured.")
+        item(694,"Diamond / 150 bookings","Two presets and an optional preferred purpose.")
     end
     Phone.round_rect(78,843,534,83,18,{68,20,141},a)
     Phone.line(345,884,"Done","semibold",30,WHITE,a,"center")
@@ -1966,78 +2247,49 @@ end
 
 local function bookingPreferences(a:number)
     if bookingDialog~="" then bookingHelp(a) return end
-    local unlocked=bookingUnlocked()
-    local tier=Career.membership(Stats.now)
-    local ink=membershipInk[tier] or GREY
+    local tier=Career.benefits(Stats.now)
+    local dev=Profiles.dev()
+    local ink=membershipInk[tier.name] or GREY
+    local diamond=tier.preferredPurpose and not dev
     local function tile(x:number,y:number,name:string,focus:boolean)
-        Phone.round_rect(x-31,y-31,62,62,16,if focus then {54,19,99} else {6,3,11},a)
-        local color=if focus then WHITE else LILAC
-        if name=="distance" then
-            Phone.rect(x-13,y-1,26,3,color,a)
-            glyph("back",x-11,y,23,color,a)
-            glyph("chevron",x+11,y,23,color,a)
-        else glyph(name,x,y,36,color,a) end
+        Phone.round_rect(x-29,y-29,58,58,16,if focus then {54,19,99} else {6,3,11},a)
+        glyph(name,x,y,34,if focus then WHITE else LILAC,a)
     end
     tile(71,155,"back",bookingRow==5)
     label(123,155,"Booking preferences",40,449,WHITE,a)
     tile(619,155,"info",bookingRow==6)
-    Phone.round_rect(LEFT,216,610,122,23,{ink[1]*.22,ink[2]*.22,ink[3]*.22},a)
-    Phone.round_rect(42,218,606,118,21,{2+ink[1]*.025,1+ink[2]*.025,3+ink[3]*.025},a)
-    Phone.round_rect(64,245,64,64,16,{ink[1]*.35,ink[2]*.35,ink[3]*.35},a)
-    Phone.round_rect(66,247,60,60,14,CARD,a)
-    glyph("crown",96,277,39,ink,a)
-    label(149,257,"Your membership",20,252,GREY,a)
-    label(149,296,tier.." Partner",29,259,ink,a)
-    right(277,if unlocked then "Controls unlocked" else "Basic controls",22,207,ink,a)
-
-    local function card(y:number,h:number)
-        Phone.round_rect(LEFT,y,610,h,23,EDGE,a)
-        Phone.round_rect(42,y+2,606,h-4,21,CARD,a)
-    end
-    local function lock(y:number)
-        glyph("lock",539,y,29,membershipInk.Gold,a)
-        right(y,"Gold",25,72,membershipInk.Gold,a)
-    end
-    local function row(i:number,y:number,icon:string,title:string,on:boolean)
+    Phone.round_rect(LEFT,216,610,96,23,{ink[1]*.14,ink[2]*.14,ink[3]*.14},a)
+    glyph("crown",89,264,38,ink,a)
+    label(130,264,tier.name.." Partner",29,285,ink,a)
+    right(264,if dev then "Session only" elseif tier.lengthChoice then "Controls unlocked" else "Basic controls",22,217,ink,a)
+    local function row(i:number,y:number,icon:string,title:string,value:string,lock:string?)
         local focus=bookingRow==i
-        if focus then Phone.round_rect(48,y-50,594,100,17,{7,4,13},a) end
-        tile(96,y,icon,focus)
-        label(149,y,title,28,360,WHITE,a)
-        if i==2 and not unlocked then lock(y) return end
-        Phone.round_rect(549,y-22,78,44,22,if on then {82,21,170} else {15,10,20},a)
-        Phone.circle(if on then 605 else 571,y,16,if on then WHITE else GREY,a)
+        Phone.round_rect(LEFT,y-42,610,84,18,if focus then SELECTED else CARD,a)
+        tile(88,y,if lock then "lock" else icon,focus)
+        label(132,y,title,26,270,WHITE,a)
+        right(y,lock or value,24,218,if lock then membershipInk[lock] or GREY elseif focus then WHITE else LILAC,a)
     end
-    label(LEFT,387,"BOOKING TYPES",22,610,GREY,a)
-    card(420,228)
-    row(1,477,"users","Group bookings",Pref.values.group)
-    Phone.rect(64,533,562,2,EDGE,a)
-    row(2,591,"route","RydePool bookings",Pref.values.shared)
-
-    label(LEFT,697,"TRIP PREFERENCE",22,610,GREY,a)
-    card(729,207)
-    tile(96,782,"distance",bookingRow==3)
-    label(149,782,"Trip length",28,360,WHITE,a)
-    if not unlocked then lock(782) end
-    Phone.round_rect(63,830,564,82,18,{1,1,2},a)
-    for i,name in {"Any","Short","Long"} do
-        local x=69+(i-1)*184
-        local active=name==(if unlocked then Pref.values.length else "Any")
-        if active then
-            Phone.round_rect(x,836,184,70,14,if unlocked then (if bookingRow==3 then LILAC else {80,36,138}) else EDGE,a)
-            Phone.round_rect(x+2,838,180,66,12,if unlocked then {24,7,53} else CARD,a)
-        end
-        Phone.line(x+92,871,name,"semibold",26,if not unlocked then {72,62,89} elseif active then WHITE else GREY,a,"center")
+    row(1,382,"users","Group bookings",if Pref.values.group then "On" else "Off",nil)
+    row(2,474,"route","RydePool bookings",Pref.poolMode(Stats.now),if dev or tier.reducedPool then nil else "Silver")
+    label(LEFT,545,"TRIP PREFERENCE",20,550,GREY,a)
+    row(3,610,"route","Trip length",Pref.values.length,if dev or tier.lengthChoice then nil else "Gold")
+    local lock=if diamond then nil elseif dev then "Normal profiles" else "Diamond"
+    row(4,702,"crown","Membership benefits","View",nil)
+    row(7,794,"star","Preferred purpose",Pref.preferredPurpose(Stats.now),lock)
+    for slot=1,2 do
+        local stored=Pref.preset(slot,Stats.now)
+        row(7+slot,794+slot*92,"settings","Preset "..slot,if stored then "Recall / replace" else "Save current",lock)
     end
-    if bookingRow==4 then Phone.round_rect(LEFT,952,610,82,18,SELECTED,a) end
-    glyph("crown",80,993,37,LILAC,a)
-    label(117,993,"Membership benefits",26,460,WHITE,a)
-    glyph("chevron",609,993,30,LILAC,a)
-    glyph("info",65,1070,30,GREY,a)
-    label(96,1070,"Changes apply to new requests only.",23,552,GREY,a)
+    local hint=if bookingRow==2 and tier.reducedPool and not dev then
+        (if tier.poolOff then "Reduced / Off / Normal" else "Reduced / Normal. Off unlocks at Gold.")
+        elseif bookingRow==7 and diamond then "2x weight at a planning range of 7 km or more."
+        elseif bookingRow>=8 and diamond then "Select to manage the current preset."
+        else "Changes apply to new requests only."
+    label(LEFT,1055,hint,23,610,GREY,a)
 end
 
 local function mainPage():boolean
-    return not (Dev.stopping or Dev.review or Dev.sheet>=0 or welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+    return not (Benefits.active or Dev.stopping or Dev.review or Dev.sheet>=0 or welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
 end
 
 local function app(a: number)
@@ -2113,6 +2365,7 @@ local function app(a: number)
     end
     if settingsOpen then settings(a) return end
     tabs(a)
+    if Benefits.active then Benefits.draw(a) return end
     if history then historyPage(a) return end
     if submenu and page==1 then services(a) return end
     if submenu and page==4 and cursor==3 then drawProfiles(a) return end
@@ -2122,8 +2375,6 @@ local function app(a: number)
     end
     if submenu and page==4 then
         if bookingRow>0 then bookingPreferences(a) return end
-        if cursor==1 then compare(a) return end
-        if cursor==4 or cursor==5 then benefitDetails(a) return end
         milestones(a)
         return
     end
@@ -2232,6 +2483,7 @@ local function sync()
     if active ~= shown then
         history = false
         shown = active
+        if active and active==Offer.peek() then active.keep,active.protectionFailed=nil,nil end
         if active then firstGuide=false end
         switchPage(1)
         bookingOpen=active~=nil
@@ -2247,15 +2499,27 @@ local function bookingSelect()
     local b = shown
     if b.record and b.record.pull then return end
     if b == Offer.peek() then
-        Offer.respond(b, if second then "decline" else "accept")
+        if second and b.keep then
+            if b.protectionFailed then return end
+            Offer.respond(b,"keep",b.keep)
+            b.previewSecond=nil
+        else
+            Offer.respond(b,if second then "decline" else "accept")
+        end
     elseif b.phase ~= "leave" then
         if not second then
             if confirm then confirm = false elseif Services.active then Ride.skipStop(b) else switchPage(4) end
         elseif not Ride.cancelReason(b) then
             if confirm and b.phase == confirmPhase then
-                Ride.driverCancel(b)
+                if Ride.driverCancel(b,cancellation) then
+                    confirm=false
+                else
+                    cancellation=Ride.cancelPreview(b)
+                    confirm=cancellation~=nil
+                end
             else
-                confirm, confirmPhase = true, b.phase
+                cancellation=Ride.cancelPreview(b)
+                confirm, confirmPhase = cancellation~=nil, b.phase
             end
             second = false
         end
@@ -2264,6 +2528,7 @@ end
 
 function M.back(): boolean
     if not view.open then return false end
+    if Benefits.active then Benefits.back() nextPress=U.clock+0.2 return true end
     Guard.pending=nil
     if firstGuide and not welcome and not shown and not settingsOpen then
         skipGuide,confirmSkip=not skipGuide,false
@@ -2321,6 +2586,7 @@ function M.select(toggle: () -> (), ready:boolean?)
         if shown~=Offer.peek() and (shown~=Ride.trip() or not Phone.tripSurface(H.player_ped())) then return end
     end
     nextPress = U.clock + 0.2
+    if Benefits.active then Benefits.choose() return end
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide and not confirmSkip then skipGuide=false return end
         firstGuide,guidePending,skipGuide,confirmSkip=false,false,false,false
@@ -2365,7 +2631,9 @@ function M.select(toggle: () -> (), ready:boolean?)
             nearby=Services.nearest(if cab then U.position(cab) else nil)
             cursor,submenu=1,true
             checkPump()
-        elseif shown then bookingOpen,second=true,false
+        elseif shown then
+            bookingOpen,second=true,false
+            shown.keep,shown.protectionFailed=nil,nil
         elseif Career.status() then switchPage(4) cursor,submenu,safetyHome=2,true,true
         elseif Profiles.dev() and view.online then Dev.stopping,Dev.stopYes=true,false
         elseif Profiles.dev() and Services.active then Services.stop()
@@ -2395,15 +2663,19 @@ function M.select(toggle: () -> (), ready:boolean?)
         elseif cursor==8 then
             settingsOpen=true
             Help.open(true)
-        elseif cursor==7 and not submenu then submenu,achievementsOpen=true,false
+        elseif cursor==7 and not submenu then
+            submenu,achievementsOpen=true,false
+            Guard.paymentReview=Stats.paymentReview()
         elseif cursor==6 and not submenu then submenu,bookingRow=true,1
         elseif cursor==2 then
             if submenu and safetyHome then switchPage(1)
             else submenu,safetyLog,safetyHome=not submenu,false,false end
-        elseif not submenu or cursor==4 or cursor==5 then submenu=not submenu
+        elseif cursor==1 then Benefits.open()
+        elseif cursor==4 or cursor==5 then Benefits.open(cursor-2)
         elseif bookingRow==0 then bookingRow=1
+        elseif bookingDialog=="preset" then changeBooking(1)
         elseif bookingDialog~="" then bookingDialog=""
-        elseif bookingRow==4 then bookingDialog="benefits"
+        elseif bookingRow==4 then Benefits.open()
         elseif bookingRow==5 then M.back()
         elseif bookingRow==6 then bookingDialog="info"
         else changeBooking(1) end
@@ -2477,18 +2749,29 @@ local function navigate()
     end
     local up=pressed(38,"DPAD_UP")
     local down=pressed(40,"DPAD_DOWN")
+    if Benefits.active then
+        if Benefits.epoch~=Profiles.epoch or Benefits.generation~=Stats.generation() then
+            switchPage(1)
+        elseif up or down then Benefits.move(if up then -1 else 1) end
+        return
+    end
     if Dev.sheet>=0 or Dev.review then
         local dx=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
         if up or down or dx~=0 then devMove(dx,if dx~=0 then 0 elseif up then -1 else 1) end
         return
     end
     if bookingRow>0 then
-        if bookingDialog~="" then return end
         local dx=if pressed(37,"DPAD_LEFT") then -1 elseif pressed(39,"DPAD_RIGHT") then 1 else 0
-        if up or down then
-            bookingRow=(bookingRow-1+(if up then -1 else 1))%6+1
-        elseif dx~=0 and bookingRow==3 and bookingUnlocked() then changeBooking(dx)
-        elseif dx~=0 and bookingRow>=5 then bookingRow=if dx<0 then 5 else 6 end
+        if bookingDialog=="preset" then
+            if dx~=0 and Pref.preset(bookingRow-7,Stats.now) then BookingMenu.replace=not BookingMenu.replace end
+        elseif bookingDialog~="" then return
+        elseif up or down then
+            local index=table.find(BookingMenu.order,bookingRow) or 1
+            bookingRow=BookingMenu.order[(index-1+(if up then -1 else 1))%#BookingMenu.order+1]
+        elseif dx~=0 and ((bookingRow==2 and (Profiles.dev() or Career.benefits(Stats.now).reducedPool))
+            or (bookingRow==3 and (Profiles.dev() or Career.benefits(Stats.now).lengthChoice))
+            or (bookingRow==7 and not Profiles.dev() and Career.benefits(Stats.now).preferredPurpose)) then changeBooking(dx)
+        elseif dx~=0 and (bookingRow==5 or bookingRow==6) then bookingRow=if dx<0 then 5 else 6 end
         return
     end
     if welcome or (page==4 and cursor==3 and submenu and mode=="slots") then
@@ -2572,11 +2855,22 @@ local function navigate()
         if detailMode==4 and pressed(37,"DPAD_LEFT") then detailMode=2 loadList() return end
     end
     if page==1 and bookingOpen and shown and shown==Offer.peek() then
-        if pressed(37,"DPAD_LEFT") then second=true return end
-        if pressed(39,"DPAD_RIGHT") then second=false return end
+        local left,rightKey=pressed(37,"DPAD_LEFT"),pressed(39,"DPAD_RIGHT")
+        if left or rightKey or up or down then
+            local b=shown
+            local keep=b.preview and b.preview.declines>0
+            local i=if not second then 2 elseif b.keep then 1 else 0
+            if left then i=math.max(0,i-1)
+            elseif rightKey then i=math.min(2,i+1)
+            else i=(i+(if up then -1 else 1))%3 end
+            if i==1 and not keep then i=if left then 0 elseif rightKey then 2 elseif second then 2 else 0 end
+            b.protectionFailed=nil
+            b.keep=if i==1 then b.preview else nil
+            second=i~=2
+            return
+        end
     end
     if not up and not down then return end
-    if page==4 and submenu and (cursor==4 or cursor==5) then cursor=if up then 4 else 5 return end
     if page==4 and submenu and cursor==2 then safetyLog=down return end
     if page==4 and submenu and cursor==7 and bookingRow==0 then achievementsOpen=down return end
     if history then

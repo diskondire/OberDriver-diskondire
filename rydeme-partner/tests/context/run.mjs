@@ -30,13 +30,13 @@ local experiment = true
     }
     console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','lost_close','prompt_retry','wanted','landing','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio','chains','stops','immersion','vehicle_names','conversation']
-    tests.push('settlement','last_wanted','wardrobe','placement49','stuck49')
+    tests.push('actions056','preferences056','late056','benefits056','names056','receipts056','career056hold','allowance056','usage056','settlement','last_wanted','wardrobe','placement49','stuck49')
     const verified = new Set()
     for(const test of tests) {
       if(process.argv.length>2 && !process.argv.slice(2).includes(test)) continue
       const own=['chains','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
-      const pair=['group','party','boarding','spawn','trio','stops','wardrobe','placement49','stuck49'].includes(test)
+      const pair=['actions056','preferences056','group','party','boarding','spawn','trio','stops','wardrobe','placement49','stuck49'].includes(test)
       // Run the default wardrobe and import fixtures against the actual shipped pack.
       // Legacy donor traces use their original provider and isolated synthetic world.
       const legacy = ['RYDE_CITY_SIX','RYDE_PHASE_ONE','RYDE_TEST34','RYDE_SYNTHETIC'].some(k=>process.env[k]==='1')
@@ -70,7 +70,7 @@ local experiment = true
         if(process.env.RYDE_PHASE_ONE==='1') fixture+=module('phase_one_69','dist/wardrobe/phase_one_69/phase1_01.luau')
         if(local) fixture+=module('phase1_01','dist/wardrobe/city_six/phase1_01.luau')
       }
-      if(pair || ['last_wanted','lost_close','prompt_retry','passenger_tasks','wanted','landing','flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
+      if(pair || ['names056','career056hold','last_wanted','lost_close','prompt_retry','passenger_tasks','wanted','landing','flow','navigation04','focus04','launch07','combined09','system','safety34','profiles','integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
         let world=read('tests/world.luau')
         if (['integration','messages','rolling','hotel_payment','rural','retry','airport_ui','bike_mount','bike_place','bike_block','bike_fail'].includes(test)) {
           world=world.replace(/local Pick=stub[\s\S]*?loaded\["rydeme\/locations\/pick"\]=Pick/,'')
@@ -116,7 +116,7 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
         source += '\nreturn table.concat(traceRows,"\\n")'
       }
       const cpu=process.cpuUsage()
-      try { const result=await vm.loadstring(bundle+setup+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)()
+      try { const result=await vm.loadstring(bundle+setup+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['benefits056','phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)()
         if (trace) {
           const rows = result[0]
           const digest = createHash('sha256').update(rows).digest('hex')

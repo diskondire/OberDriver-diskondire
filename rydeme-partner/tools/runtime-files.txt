@@ -1,3 +1,4 @@
+lib/rydeme/career/allowance.luau
 lib/rydeme/career/career.luau
 lib/rydeme/career/profiles.luau
 lib/rydeme/career/rating.luau

@@ -312,6 +312,7 @@ function J.nextPickup(s,meters,third)
     s.firstWait,s.firstLimit,s.firstLate=(s.firstWait or 0)+s.row.wait,(s.firstLimit or 0)+s.row.limit,s.late
     s.row.firstWait,s.row.firstLimit=s.firstWait,s.firstLimit
     s.pickupStart=U.clock
+    s.pickupPrompt,s.pickupPromptShown=nil,nil
     s.row.limit=math.ceil(C.base+math.max(0,meters)*C.perKm/1000)
     s.left,s.arrived,s.grace,s.warned,s.legLate=s.row.limit,false,false,false,0
     s.arrivedAt=nil
@@ -339,6 +340,18 @@ function J.timer(s)
     end
     return s.timerText
 end
+-- The live clock owns timing and fees. Give the passenger the spare HUD
+-- notice slot only for this leg, without queuing a phone or history entry.
+local function pickupPrompt(s,late)
+    if s.pickupPromptShown then return end
+    local title="Passenger"
+    if s.row.kind=="Group" then title="Group"
+    elseif s.row.kind=="Shared" then
+        title=if s.thirdPickup then "Third passenger" elseif s.pickupStart then "Second passenger" else "First passenger"
+    end
+    s.pickupPrompt={title=title,detail=if late then "I’m still waiting" else "Are you nearby?",
+        late=late,untilAt=U.clock+2.7}
+end
 function J.approach(s, arrived)
     if s.arrived then return false end
     local elapsed=U.clock-(s.pickupStart or s.start)
@@ -350,13 +363,13 @@ function J.approach(s, arrived)
     if fee~=(s.legLate or 0) then
         s.legLate=fee
         s.late=math.max(s.firstLate or 0,fee)
-        J.notify("Late pickup",string.format("-%d%% fare / %ds to cancel",fee,math.ceil(s.graceTime+s.cancelTime-late)),true)
+        if not arrived then pickupPrompt(s,true) end
     elseif not arrived and late>0 and late<=s.graceTime and not s.grace then
         s.grace=true
         J.notify("Grace period","Reach pickup to avoid a deduction",true)
     elseif not arrived and late>=-30 and late<=0 and not s.warned then
         s.warned=true
-        J.notify("Pickup due soon",J.time(-late).." left",true)
+        pickupPrompt(s,false)
     end
     if arrived then
         s.arrived=true
@@ -374,15 +387,16 @@ function J.approach(s, arrived)
 end
 function J.net(s,gross,tip,stars)
     if not s then return gross,tip,stars,0,0 end
-    local late=math.floor(gross*s.late/100+0.5)
-    local damage=math.floor(gross*s.damage/100+0.5)
+    -- Round against the quote, then apply in receipt order up to the remaining fare.
+    local late=math.min(gross,math.floor(gross*s.late/100+0.5))
+    local damage=math.min(gross-late,math.floor(gross*s.damage/100+0.5))
     if s.damage>=25 then tip=0 end
     stars=math.min(stars,s.starCap or 5)
     if s.comfort and (not s.row or s.row.service~="Saver") then
         if s.comfort<50 then stars=math.min(stars,3) end
         if s.comfort<25 then stars=math.min(stars,2) end
     end
-    local fuel=math.floor(gross*(s.fuelFee or 0)/100+0.5)
+    local fuel=math.min(gross-late-damage,math.floor(gross*(s.fuelFee or 0)/100+0.5))
     return math.max(0,gross-late-damage-fuel),tip,stars,late,damage,fuel
 end
 function J.finish(s,status,reason,result,review,rating)
@@ -431,7 +445,8 @@ function J.finish(s,status,reason,result,review,rating)
         row.fuel=result.fuel or 0
         row.damage=result.damage
         row.stars=result.stars
-        row.gross=result.fare+row.late+row.damage+row.fuel
+        -- J.begin locked the quote. Retain assessed rates separately from applied dollars.
+        row.latePercent,row.damagePercent,row.fuelPercent=s.late,s.damage,s.fuelFee or 0
     end
     local stored=persist(row,false)
     if result and s.claim then

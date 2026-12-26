@@ -24,7 +24,9 @@ The development line starts at the former dev.14 tip. Each row preserves the exa
 
 The owner designated **RydeME Partner Central Publication and Coordination** as the main point of contact for v0.5.6. Route agent findings, scope questions, dependencies and proposed changes through this coordinator for consolidation and owner review. The owner retains final say. This assignment is specific to v0.5.6.
 
-**Implementation hold.** Both [benefits mockups](../ui-preview/v0.5.6/README.md) and the [design decisions](0.5.6-owner-review.md) are approved. Continue authorized v0.5.5 UAT and independent research without interruption. No v0.5.6 runtime work, deployment or integration until the owner confirms that UAT is complete and authorizes implementation. Release and main remain separate owner decisions.
+**Implementation started on develop.** The owner completed v0.5.5 UAT with exceptions and authorized v0.5.6 implementation after [v0.5.5 shipped](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.5). Start from the synchronized baseline `68c6731`. Follow both [approved benefits mockups](../ui-preview/v0.5.6/README.md) and the [12 decisions](0.5.6-owner-review.md). Keep deployment, native acceptance and release separate.
+
+Central owns the shared tier policy, integration, UI wiring and regression checks. Membership owns allowance calculations and date boundaries. Career owns incident-tier capture and reliable hold persistence. Technical Review checks migration, payment and profile isolation independently. Preserve existing records and verify writes before enabling protected actions. Continue unrelated research without changing the v0.5.6 runtime.
 
 Career and Membership maintain the benefits evidence. UI Design maintains the approved reference. Technical Review verifies risks independently. VISE and Diagnostics report capability limits. Planning and Trello track scope and status. Development takes responsibility for implementation only on assignment. Other workstreams should flag shared dependencies through the coordinator.
 

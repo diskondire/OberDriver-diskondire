@@ -9,6 +9,7 @@ local Rating = require("rydeme/career/rating")
 local Config = require("rydeme/core/config")
 local Career=require("rydeme/career/career")
 local P=require("rydeme/career/profiles")
+local Allowance=require("rydeme/career/allowance")
 local M = {}
 M.last = "" -- session-only receipt, no save format change
 
@@ -106,7 +107,9 @@ local function game_day(): number
     if not (oky and okm and okd and type(y) == "number" and type(m) == "number" and type(d) == "number") then
         return 0
     end
-    return y * 10000 + m * 100 + d
+    if y%1~=0 or m%1~=0 or d%1~=0 or y<1 or y>9999 or m<0 or m>11 or d<1 or d>31 then return 0 end
+    local day=y * 10000 + m * 100 + d
+    return if Allowance.week(day)>0 then day else 0
 end
 
 local function gameui(): any
@@ -248,6 +251,65 @@ local function save()
     return ok and done==true
 end
 
+-- Separate versioned records keep pre-0.5.6 writers away from usage and
+-- leave every career byte, settlement receipt and payment claim intact.
+local USE="RydeME Benefits 1"
+local function jasonKey():string
+    return "rdyeme_benefits_v1_jason_"..P.revision(2)
+end
+local simulated:any=nil
+local simulationRecord:any=nil
+local highWater:{[number]:number}={}
+local verified:{[number]:string}={}
+local busy=false
+local uncertain:{[number]:boolean}={}
+
+local function encodeUsage(u:any):string
+    return string.format("1:%d:%d:%d:%d:%d",u.day,u.week,u.daily,u.weekly,u.declines)
+end
+
+local function readUsage(expected:string?):any
+    if P.dev() then
+        return if simulationRecord==M.now then simulated else Allowance.empty()
+    end
+    if unified or uncertain[P.id] or not sameStory() or not profileMatches(P.secondary()) or M.blocked() then return nil end
+    local raw:any
+    if P.id==1 then
+        local ok,gen,payload,status=pcall(gameui().save_get,USE)
+        if not ok or gen~=save_gen or status~=nil then return nil end
+        raw=payload
+    else
+        local ok,value=pcall(vise.storage.get,jasonKey())
+        if not ok then return nil end
+        raw=value
+    end
+    local previous=expected or verified[P.id]
+    if previous and raw~=previous then return nil end
+    if raw==nil then return Allowance.empty() end
+    if raw=="1:empty" then
+        verified[P.id]=raw
+        return Allowance.empty()
+    end
+    if type(raw)~="string" or #raw>64 then return nil end
+    local day,week,daily,weekly,declines=string.match(raw,"^1:(%d+):(%d+):(%d+):(%d+):(%d+)$")
+    if not day or tonumber(day)==0 then return nil end
+    verified[P.id]=raw
+    return {day=tonumber(day),week=tonumber(week),daily=tonumber(daily),weekly=tonumber(weekly),declines=tonumber(declines)}
+end
+
+local function resetUsage(id:number)
+    highWater[id],uncertain[id],verified[id]=nil,nil,nil
+end
+
+local function replaceStoryUsage(value:string):boolean
+    if not sameStory() then return false end
+    local g=gameui()
+    local ok,done=pcall(g.save_set,USE,save_gen,value)
+    if not ok or done~=true then return false end
+    local read,gen,payload,status=pcall(g.save_get,USE)
+    return read and gen==save_gen and status==nil and payload==value
+end
+
 function M.activate(id:number,action:string?):boolean
     if storageFailed or id<1 or id>3 then return false end
     local old=P.id
@@ -255,6 +317,8 @@ function M.activate(id:number,action:string?):boolean
     if action=="delete" and old~=2 then return false end
     if reset and old~=3 then
         if M.blocked() or not sameStory() then return false end
+        if old==1 and not unified and not readUsage(nil) then return false end
+        local priorUsage=verified[old]
         local blank=empty()
         local revision=P.revision(old)
         local changes:any={["rev"..old]=revision+1}
@@ -264,17 +328,29 @@ function M.activate(id:number,action:string?):boolean
         end
         if old==1 and unified then changes.lucia=text_of(blank) end
         if not P.update(changes) then return false end
+        local ok,raw=pcall(vise.storage.get,"rdyeme_profiles_v1")
+        if not ok or type(raw)~="table" or raw["rev"..old]~=revision+1 or
+            (old==2 and (raw.stats~=changes.stats or raw.created~=changes.created)) then
+            storageFailed=true
+            return false
+        end
         if old==1 and not unified then
             local previous=M.now
             M.now=blank
-            if not save() then
+            local saved=save()
+            if not saved or (priorUsage and priorUsage~="1:empty" and not replaceStoryUsage("1:empty")) then
                 M.now=previous
+                if saved then
+                    if not save() or not replaceStoryUsage(priorUsage) then storageFailed=true end
+                end
                 P.update({rev1=revision})
                 return false
             end
         end
+        resetUsage(old)
         M.now=blank
     elseif reset then
+        resetUsage(old)
         P.defaults()
         M.now=empty()
         P.seed(M.now)
@@ -367,12 +443,80 @@ function M.blocked():boolean
         or not require("rydeme/notifications/journal").indexed()
 end
 
+function M.allowances():(any,string?)
+    local day=game_day()
+    if day==0 then return nil,"clock" end
+    if day<math.max(highWater[P.id] or 0,M.now.goalDay) then return nil,"rollback" end
+    local usage=readUsage(nil)
+    if not usage then return nil,"storage" end
+    local tier=Career.benefits(M.now)
+    local b,why=Allowance.balance(tier,usage,day)
+    if not b then return nil,why end
+    highWater[P.id]=day
+    b.owner,b.epoch,b.revision,b.generation,b.tier=P.id,P.epoch,P.revision(P.id),save_gen,tier.index
+    b.record=M.now
+    return b,nil
+end
+
+function M.sameAllowance(a:any,b:any):boolean
+    return a~=nil and b~=nil and a.owner==b.owner and a.epoch==b.epoch and a.revision==b.revision
+        and a.generation==b.generation and a.tier==b.tier and a.record==b.record
+        and a.usage.day==b.usage.day and a.daily==b.daily and a.weekly==b.weekly and a.declines==b.declines
+end
+
+local function spend(kind:string,expected:any,validate:any):(boolean,string?)
+    local b,reason=M.allowances()
+    if not M.sameAllowance(b,expected) then return false,reason or "changed" end
+    local nextUse,why=Allowance.spend(Career.benefits(M.now),b.usage,b.usage.day,kind)
+    if not nextUse then return false,why end
+    if type(validate)~="function" or not M.sameAllowance(b,M.allowances()) or not validate() then
+        return false,"changed"
+    end
+    if P.dev() then
+        simulated,simulationRecord=nextUse,M.now
+        return true,nil
+    end
+    local payload=encodeUsage(nextUse)
+    local ok,done
+    if P.id==1 then ok,done=pcall(gameui().save_set,USE,save_gen,payload)
+    else ok,done=pcall(vise.storage.set,jasonKey(),payload) end
+    local after=readUsage(payload)
+    if not ok or done~=true or not after or encodeUsage(after)~=payload
+        or b.owner~=P.id or b.epoch~=P.epoch or b.generation~=save_gen or b.record~=M.now then
+        uncertain[b.owner]=true
+        return false,"storage"
+    end
+    return true,nil
+end
+
+function M.spendAllowance(kind:string,expected:any,validate:any):(boolean,string?)
+    if busy then return false,"busy" end
+    busy=true
+    local ok,done,reason=pcall(spend,kind,expected,validate)
+    busy=false
+    if not ok then return false,"storage" end
+    return done,reason
+end
+
+-- A claim belongs to the driver even if its original receipt is no longer
+-- indexed. Keep the due amount distinct from confirmed income.
+function M.paymentReview():any
+    if P.dev() then return nil end
+    local ok,c=pcall(vise.storage.get,claimKey(P.id))
+    if not ok then return {} end
+    if c==nil then return nil end
+    if type(c)~="table" or c.owner~=P.id or c.version~=1 then return {} end
+    if c.phase=="done" or c.phase=="aborted" then return nil end
+    return {due=if type(c.due)=="number" and c.due>=0 then c.due else nil,
+        bonus=if type(c.incentive)=="number" and c.incentive>=0 then c.incentive else nil}
+end
+
 -- An interrupted final marker can leave a completed-looking last row.
 -- Expose it as unresolved without altering the original evidence.
 function M.unresolved(receipt:number):boolean
     if P.dev() then return false end
     local ok,c=pcall(vise.storage.get,claimKey(P.id))
-    return not ok or type(c)=="table" and c.receipt==receipt and c.revision==P.revision(P.id)
+    return not ok or type(c)=="table" and c.owner==P.id and c.receipt==receipt and c.revision==P.revision(P.id)
         and c.phase~="done" and c.phase~="aborted"
 end
 
@@ -582,6 +726,7 @@ function M.tick(): boolean
         return false
     end
     local first = save_gen == nil
+    resetUsage(1)
     observed=if type(data)=="string" then data else nil
     if unified then
         -- Keep the generation guard for real cash, never import another save's career.
@@ -625,6 +770,7 @@ pcall(function()
     if g ~= nil and g.save_get ~= nil then
         g.save_get(BLOB)
         g.save_get(LEGACY)
+        g.save_get(USE)
     end
 end)
 

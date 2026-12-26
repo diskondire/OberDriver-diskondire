@@ -1,6 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
 // Pin the 33fc81f reference geometry and the optimized streams including UVs.
-// Stable removes the seven-character dev suffix on seven phone screens.
+// v0.5.6: service captions (3,12,13), Help counts (10,35), preferences and Diamond lock (38,39,41).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: 'a02940958e9a05eccdf3b23d51e88a6d5d3b016e13f586f06efe64e42ec422ac',
+  phone: 'c64c35e74685f1eaf210a9fe3f81ee6fc73c65cc1e879e5f4767e7a75181a7a2',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -78,8 +78,8 @@ for (const mode of Object.keys(reference)) {
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
   if (!baseline && mode==='phone') Object.assign(expected, {
-    sprites: 16124, glyphs: 13052,
-    hash: '075c58e6356d4e330a88984a11ca14e451050d9be743bae6bd55656f382e93d4'
+    sprites: 16145, glyphs: 12991,
+    hash: '44b13d87a0babf1b3fdebab5c46f741beb05d72d95752100c6c2e000088c8713'
   })
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
@@ -144,10 +144,10 @@ if (!baseline) {
   const tools = capture('phone', ['--developer-sprites'])
   assert.deepEqual([...tools.frames.keys()], Array.from({length:25}, (_,i)=>String(i+52)))
   assert.deepEqual([...plain.frames.keys()], [...tools.frames.keys()])
-  assert.equal(plain.summary.hash, 'b025b8f35b09512e531fb24dbe9d816c88e5f330fe08d12683cd94359626b6fd')
-  assert.equal(tools.summary.hash, 'd2a7d371dc53cffcea67bd851648550f2e96921e524c07e1b0f801d7c59e9116')
+  assert.equal(plain.summary.hash, 'da8a9dede6683e152c620b9ebf306340459fd2265d6a729ec44db021d62fb02f')
+  assert.equal(tools.summary.hash, '770aa8b76926a347342589d377d68e3382f9177735fd59a57c5d0c03d8964d1d')
   const missing = capture('phone', ['--developer-sprites','--no-labels','--missing-menu'])
-  assert.equal(missing.summary.hash, '955d95fb2f0b8d0186d0fcc7624b314c92bab55deddd54896fd9c70be273f0fb')
+  assert.equal(missing.summary.hash, 'cd8a975b389af4965ac58d6984fd514eda335ac63abd5b650557695da2251a8b')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label] && missing.summary.peak < 480)
   const text = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line)
   for (const [tag, frame] of tools.frames) {

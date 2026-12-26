@@ -57,7 +57,7 @@ def check_relocation(dev7, dev8):
 def runtime_data():
     """Read only reviewed runtime files. No installer, archive or game access."""
     names = (ROOT/"tools/runtime-files.txt").read_text(encoding="utf8").splitlines()
-    if len(names) != 90 or len({k.casefold() for k in names}) != len(names):
+    if len(names) != 91 or len({k.casefold() for k in names}) != len(names):
         raise ValueError("Duplicate or incomplete runtime inventory")
     folder = ROOT/"scripts"
     # User-editable template embedded separately by the installer.
@@ -149,6 +149,7 @@ def build(output):
     manifests[".rdyeme-0.5.4-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.7.json").read_bytes())
     check_relocation(manifests[".rdyeme-0.5.2-dev.7.json"], manifests[".rdyeme-0.5.2-dev.8.json"])
     manifests[".rdyeme-0.5.4.json"] = json.loads((ROOT/"tools/baselines/0.5.4.json").read_bytes())
+    manifests[".rdyeme-0.5.5.json"] = json.loads((ROOT/"tools/baselines/0.5.5.json").read_bytes())
     data = runtime_data()
     with r1_archive() as archive:
         manifests[".rdyeme-0.5.1-R1.json"] = {

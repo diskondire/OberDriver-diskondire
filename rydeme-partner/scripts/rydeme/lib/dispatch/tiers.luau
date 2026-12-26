@@ -130,7 +130,7 @@ function M.classify(v: any): any
                 elseif v.usable < (if xl then Config.xlSeats else 3) then
                     why = if xl then "Needs " .. Config.xlSeats .. " seats" else "Needs 3 seats"
                 elseif xl and not (record and record.xl==true) then why = "Model not XL"
-                elseif level < need then why = "Higher tier" end
+                elseif level < need then why = "Requires a higher vehicle class" end
             end
         end
         why = why or Condition.restrict(v.condition,name) or Pref.lock(name,Stats.now)
@@ -246,11 +246,14 @@ function M.choose(profile: any): any
     return table.freeze({ name = row.name, rate = row.rate, model = profile.model })
 end
 
-function M.valid(cab: string, quote: any, current: any?): boolean
+function M.valid(cab: string, quote: any, current: any?, displayed:boolean?): boolean
     local profile = current or M.check(cab,true)
     if not quote or profile.model ~= quote.model then return false end
-    for _, row in profile.enabled do
-        if row.name == quote.name and row.rate == quote.rate then return true end
+    -- A request already on screen keeps its service even after a preference
+    -- toggle. A lock, physical restriction or changed rate still invalidates it.
+    local rows=if displayed then profile.rows else profile.enabled
+    for _, row in rows do
+        if not row.why and row.name == quote.name and row.rate == quote.rate then return true end
     end
     return false
 end
