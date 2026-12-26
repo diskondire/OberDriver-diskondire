@@ -14,8 +14,6 @@ assert.deepEqual(new Set(scripts), expected, 'Unexpected Luau source layout')
 
 const source = scripts.map(name => fs.readFileSync('scripts/' + name, 'utf8')).join('\n')
 const imports = new Set(Array.from(source.matchAll(/\brequire\(\s*["'](rydeme\/[^"']+)["']\s*\)/g), m => m[1]))
-// The retired six-look diagnostic remains outside the public runtime.
-imports.delete('rydeme/pilot/phase1_01')
 assert.deepEqual(fs.readFileSync('scripts/rydeme/lib/pilot/selector.luau'),fs.readFileSync('tools/wardrobe_selector.luau'))
 assert.deepEqual(imports, new Set(libraries.keys()), 'Library and import inventory differ')
 

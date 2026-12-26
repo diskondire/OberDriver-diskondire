@@ -153,7 +153,7 @@ local function catalogue(trial,full)
     elseif full then
         add(require("rydeme/pilot/phase_one_69"),1,69)
     else
-        add(require("rydeme/pilot/phase1_01"),1,6)
+        add(assert(Config.citySixFixture,"City Six is an offline fixture"),1,6)
     end
     local index={models=table.freeze(models),phases=table.freeze(phases),permissions=table.freeze(permissions),
         families=table.freeze(families)}
@@ -232,19 +232,25 @@ local function prepareSelector(j)
 end
 
 -- Only compile one catalogue module per tick. Never draw a passenger here.
-local warmModules={"rydeme/pilot/selector","rydeme/pilot/context","rydeme/pilot/phase3_01","rydeme/pilot/phase4_02"}
-if Config.wardrobeTest34 and stage and stage>=1 then table.insert(warmModules,"rydeme/pilot/phase_one_69") end
-if Config.wardrobeTest34 and stage and stage>=2 then table.insert(warmModules,"rydeme/pilot/phase_two") end
-if Config.wardrobeTest34 and stage and stage>=3 then table.insert(warmModules,"rydeme/pilot/phase_five") end
+local warmModules={
+    {"selector",function() return require("rydeme/pilot/selector") end},
+    {"context",function() return require("rydeme/pilot/context") end},
+    {"phase3_01",function() return require("rydeme/pilot/phase3_01") end},
+    {"phase4_02",function() return require("rydeme/pilot/phase4_02") end},
+    {"phase_one_69",function() return require("rydeme/pilot/phase_one_69") end},
+    {"phase_two",function() return require("rydeme/pilot/phase_two") end},
+    {"phase_five",function() return require("rydeme/pilot/phase_five") end},
+}
 local warmIndex=1
 function Pilot.preload(offer)
     if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 then return end
-    local name=warmModules[warmIndex]
+    local entry=if warmIndex<=4+(stage or 0) then warmModules[warmIndex] else nil
+    local name=if entry then "rydeme/pilot/"..entry[1] else nil
     if not name and not (offer and offer.info) then return end
     local start=vise.time.clock()
     local ok,err
     if name then
-        ok,err=pcall(require,name)
+        ok,err=pcall(entry[2])
         warmIndex+=1
     else
         if pick and pickProfile==profile() and pickPurpose==(if contextual() then bookingPurpose(offer.info) else nil) then return end

@@ -32,6 +32,7 @@ if not loaders[key] then
     end
 end
 local data=require(key)
+if not trial and not full then config.citySixFixture=data end
 local phases={}
 if trial then
     data={models={}}
