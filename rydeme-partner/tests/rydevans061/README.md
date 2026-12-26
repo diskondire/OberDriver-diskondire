@@ -1,4 +1,15 @@
-# RydeVans only • offline menu proposal
+# RydeVans Test · v0.6.1-dev.1
+
+Open **Developer → Overview → RydeVans Test** at the bottom of the phone while offline. Use VISE 1.0.0 on game 1.0.2.1. The test uses real NPCs. It does not start dispatch, pay fares or award progress. Avoid other spawning tools during a trial. Keep the same driver, vehicle and save throughout.
+
+1. Drive an empty Vapid Shuttle to a clear, level bay. Remain in the driver seat. Choose **Parked**, four passengers and the pavement side. Select a row to change it.
+2. Select **Check seats** and wait for the check to finish. If the pavement and exits are clear, select **Bay clear / Start test**. Stay still for boarding, the hold, automatic unloading and cleanup. Repeat with five only after the first run passes.
+3. For **Journey**, inspect both curbs first. Start at VCIA Central lower or Banner Hotel according to the selected direction. Wait for **Drive** before moving. Follow the roads manually. No route is set. At the destination, stop for at least three seconds on the correct level. Reopen the phone, check the curb and select **Exit clear / Unload**.
+4. To end early, park safely and use **Cancel test**. Closing the phone does not cancel. Wait for cleanup before changing profiles or reloading. Stop testing on unresolved cleanup. Look for \`[RydeVans]\` in the local VISE log.
+
+The menu and backend have offline coverage. Boarding, travel, unloading and cleanup need in-game verification. Run \`node tests/context/run.mjs vans061\` for the controller and \`node tests/rydevans061/native.mjs\` for the backend guards.
+
+## Original offline menu proposal
 
 **Recommend a dedicated Developer entry first.** Keep the existing dispatch and player service list unchanged while vehicle access and the full journey are being tested. The labels below are mockups. The runner exercises menu actions in memory, with no game UI or installation.
 

@@ -76,7 +76,9 @@ local function app_locked(): boolean
 end
 
 -- The app's screen shows the new status; only a start that cannot be gets its reason.
+local Vans=require("rydeme/vans/control")
 local function toggle_ready()
+    if Vans.active() then return end
     if ready and Ride.on_ride() then return end
     if not ready then
         local why = refusal()
@@ -338,6 +340,7 @@ vise.on_tick(function(dt)
     U.game_clock_tick()
     if Pref.status=="Pending safe reload" then Pref.refresh(U.clock,Ride.trip()~=nil or Offer.pending()) end
     if Stats.tick() then
+        Vans.reset()
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
         Pick.forget_world()
@@ -407,6 +410,11 @@ vise.on_tick(function(dt)
     local appStart=if detailed then vise.time.clock() else 0
     App.tick()
     if detailed then sample("app",appStart,vise.time.clock()) end
+    if not held and Vans.active() then
+        local allowed=Profiles.dev() and not ready and not Ride.on_shift() and not Ride.busy()
+            and not Services.active and not Offer.pending() and not on_mission()
+        Vans.tick(U.clock,allowed and Career.canSignIn(H.player_ped())==true)
+    end
     seat_tick(if held then 0 else dt)
     sat = Seat.inside and Ride.cab() ~= nil
     ready_tick()
@@ -481,6 +489,7 @@ end)
 vise.on_unload(function(_reason)
     flushStages()
     log("unload: discard any unsettled booking")
+    pcall(Vans.unload,_reason)
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
     pcall(Pilot.unload)

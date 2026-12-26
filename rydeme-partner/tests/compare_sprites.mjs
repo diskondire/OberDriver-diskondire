@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: 'c64c35e74685f1eaf210a9fe3f81ee6fc73c65cc1e879e5f4767e7a75181a7a2',
+  phone: 'f813ecf70423f6e655c79617e78f2c9e23823f5d6b704f04b4e8a38b16ea928c',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -78,8 +78,8 @@ for (const mode of Object.keys(reference)) {
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
   if (!baseline && mode==='phone') Object.assign(expected, {
-    sprites: 16145, glyphs: 12991,
-    hash: '44b13d87a0babf1b3fdebab5c46f741beb05d72d95752100c6c2e000088c8713'
+    sprites: 16187, glyphs: 13033,
+    hash: '15d0e429c37e5237e1d8ff458b58cff696239bb6d8a6a88865987dcb3fb4e268'
   })
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
@@ -166,9 +166,9 @@ if (!baseline) {
 if (!baseline) {
   const home = (...options) => capture('phone', ['--landing-sprites', ...options])
   const rendered = home(), plain = home('--no-labels'), missing = home('--no-labels','--missing-menu')
-  assert.equal(rendered.summary.hash, 'c4199b89f362d4d59d857423a4fa2ca803142922f2844e45433f40e93c959bf2')
-  assert.equal(plain.summary.hash, '9a2877903f664b4b8fdb1a3e6d89272dc3b9f3d19a476e0ccd3c713af1a1f72e')
-  assert.equal(missing.summary.hash, 'bdbbda38ed118cba8b93d230a9c251f2d71714c7758a58445952560c93ef7d99')
+  assert.equal(rendered.summary.hash, 'c8cde0d73b0c09892e9cf71e458926f1a35512424263b992917cd941c5726603')
+  assert.equal(plain.summary.hash, '57de75fb4506b7e29fe2402bc176fc846c6edb58df1d8637154a39b992467182')
+  assert.equal(missing.summary.hash, '26133194534757b1b7488816eb522c43df1b56ae799f2697390aa1eb8c33d9a1')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label])
   const words = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line.split(' ').slice(12).join(' '))
   for (const [name, data] of [['optimized',rendered], ['fallback',plain], ['missing',missing]]) {
@@ -189,7 +189,8 @@ if (!baseline) {
     surface(107,475,48,'49 44 64','5 4 8') // idle
     surface(106,475,48,'29 37 34','16 7 31') // start
     surface(88,475,48,'20 22 24','2 2 3') // blocked
-    surface(108,819,73,'78 47 102','11 5 18') // selected shortcut
+    assert.ok(words(data.frames.get('108')).includes('RydeVans Test'))
+    surface(108,819,55,'78 47 102','11 5 18') // selected shortcut
     assert.equal(data.frames.get('103').counts.rdyeme_cjk,3)
     assert.ok(words(data.frames.get('94')).includes('Get in the driver seat'))
     assert.ok(words(data.frames.get('109')).includes('Currently unavailable'))

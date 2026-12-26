@@ -70,6 +70,12 @@ lib/rydeme/ui/phone.luau
 lib/rydeme/ui/prompt.luau
 lib/rydeme/ui/screen.luau
 lib/rydeme/ui/text.luau
+lib/rydeme/vans/actors.luau
+lib/rydeme/vans/control.luau
+lib/rydeme/vans/fixtures.luau
+lib/rydeme/vans/plan.luau
+lib/rydeme/vans/trial.luau
+lib/rydeme/vans/vehicle.luau
 lib/rydeme/vehicles/cabs.luau
 lib/rydeme/vehicles/seat.luau
 lib/rydeme/vehicles/vehicle_db.luau
