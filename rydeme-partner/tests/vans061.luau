@@ -10,56 +10,46 @@ vise.input.is_down=function() return false end
 vise.input.pad_is_down=vise.input.is_down
 local main=Stats.now
 local money=main.money
-check(not lines["RydeVans Test"],"normal profile")
+check(not lines["RydeVans only"],"normal profile")
 tabs(-1)
 for i=1,6 do move(40) end
 selectRow() move(40) move("DPAD_DOWN") selectRow() selectRow()
-see("RydeVans Test")
-check(P.dev(),"Developer activated")
-local rides=Stats.now.rides
-for i=1,5 do move(40) end
-selectRow()
-see("Parked")
-selectRow() see("Journey")
-move(40) selectRow() see("Banner to VCIA lower")
-move(40) selectRow() see("5") selectRow()
-local mode,route,n,side=V.options()
-check(mode==1 and route==2 and n==4 and side==1,"reverse four")
-move(40) selectRow()
-see("Left")
-move(40) move(40) selectRow()
-check(not V.active(),"no unsurveyed run")
+see("RydeVans only")
 local N=require("rydeme/vans/vehicle")
-local surveys,starts,cleans=0,0,0
+local at={x=-2303.6,y=-781.2,z=1.9}
+N.vehicle=function() return cab end
+N.pos=function() return at end
+N.parked=function() return true end
+N.census=function(pin) return pin or {v=cab,model="0xC38702A78B32861B",code="FFFFF"} end
 vise.native.available=function() return true end
 vise.native.resolve=function() return true end
-N.census=function(pin)
-    surveys+=1
-    return pin or {model="0xC38702A78B32861B",v="van",code="FFFFF"}
-end
-N.pos=function() return {x=0,y=0,z=0} end
-N.vehicle=function() return "van" end
-N.parked=function() return true end
+local starts,cleans=0,0
 loaded["rydeme/vans/trial"]={
-    begin=function(c,o,t)
-        assert(o.bayClear and o.load==4 and #o.order==4 and o.order[1]==3 and o.side==2)
-        starts+=1
-        c.phase="Board"
-        c.riders={{}}
-    end,
-    step=function() end,
-    clean=function() cleans+=1 return 0 end,
+ begin=function(c,o,t)
+    assert(o.bayClear and o.load==4 and o.route==1 and o.mode==1)
+    starts+=1 c.phase="Board" c.riders={{}}
+ end,
+ step=function(c) c.phase="Drive" c.goal={name="Banner"} c.remaining=600 end,
+ clean=function() cleans+=1 return 0 end,
 }
-move(38) selectRow()
-for i=1,9 do frame(.25) end
-see("Bay clear / Start test")
-check(surveys==2 and starts==0,"seat check never starts a trip")
-move(40) selectRow()
-for i=1,9 do frame(.25) end
-check(V.active() and starts==1 and surveys==4,"explicit start")
-close() open()
-see("Cancel test")
-move(38) selectRow() frame(.5)
-check(not V.active() and cleans==1,"cancel clears owned riders")
-back() see("Developer profile")
-check(main.money==money and Stats.now.rides==rides and not Ride.busy() and not Offer.pending(),"isolated")
+for i=1,5 do move(40) end
+selectRow()
+check(V.enabled(),"van filter")
+selectRow()
+see("Sign-in pending")
+close()
+for i=1,30 do frame(.25) if Offer.peek() then break end end
+local card=Offer.peek()
+check(card and card.info.title=="RydeVans","dispatcher offered van")
+frame(.3)
+Offer.respond(card,"accept")
+frame(.25)
+check(V.trip() and V.trip().phase=="pickup","accepted by dispatcher")
+for i=1,25 do frame(.25) end
+check(starts==1 and V.trip().phase=="ride","boarding and GPS")
+open()
+see("Drive to Banner")
+check(V.cancel(),"cancel")
+frame(.5) frame(.5)
+check(not V.active() and cleans==1 and not V.trip(),"clean")
+check(main.money==money,"isolated")

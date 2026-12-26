@@ -97,6 +97,7 @@ local function owned()
 end
 function V.active() return trial~=nil or pending~=nil end
 function V.reset()
+    V.stop()
     base=nil
     nextTick=0
     if trial then
@@ -104,13 +105,6 @@ function V.reset()
         finish(trial,"INTERRUPTED","world_changed",0)
     end
     pending=nil
-end
-function V.close()
-    base=nil
-    if not V.active() and not blocked then status="Park an empty Vapid Shuttle." end
-end
-function V.options()
-    return o.mode,o.route,o.load,o.side
 end
 function V.info()
     if not trial then
@@ -120,37 +114,11 @@ function V.info()
     local c=trial
     local state=fmt("%s  /  %d of %d seated",c.phase,c.boarded or 0,o.load)
     if c.phase=="Drive" then
-        if c.canUnload then return "Ready to unload","Check exit space before unloading." end
+        if c.canUnload then return "Ready to unload","Stay stopped for exit." end
         return state,fmt("%s  /  %.0f m",c.goal.name,c.remaining or P.distance(c.prev,c.goal))
     end
     if c.phase=="Abort" then return "Cleaning up","Stop safely and wait." end
     return state,fmt("Stay parked  /  %d clear",c.walked or 0)
-end
-function V.canUnload() return trial and trial.phase=="Drive" and trial.canUnload end
-function V.ready() return base~=nil and owned() and not blocked end
-function V.choose(row)
-    if not Profiles.dev() or blocked then return end
-    if V.active() then
-        if row==6 then pending="Cancel"
-        elseif row==5 and V.canUnload() and pending~="Cancel" then pending="Unload" end
-        return
-    end
-    if row==1 then o.mode=3-o.mode
-    elseif row==2 then o.route=3-o.route
-    elseif row==3 then
-        o.load=9-o.load
-        o.order=if o.load==4 then {3,2,1,0} else {4,3,2,1,0}
-    elseif row==4 then o.side=if o.side==1 then 2 else 1
-    elseif row==5 then
-        epoch,generation=Profiles.epoch,Stats.generation()
-        base=nil
-        pending="Survey"
-        return
-    elseif row==6 and V.ready() then
-        pending="Run"
-        return
-    else return end
-    V.close()
 end
 function V.tick(t,allowed)
     if not V.active() then return end
@@ -207,5 +175,130 @@ function V.unload(why)
         count=if #c.riders==0 then 0 else T.clean(c,c.clock,true)
     end
     finish(c,"INTERRUPTED",why,count)
+end
+-- A session-only filter for the normal Developer shift. No second offer timer or input loop.
+local U=require("rydeme/core/util")
+local Offer=require("rydeme/dispatch/offer")
+local Marks=require("rydeme/locations/marks")
+local Journal=require("rydeme/notifications/journal")
+local filter=false
+local filterEpoch
+local booking,request
+local nextLoad=4
+function V.enabled()
+    return Profiles.dev() and filter and filterEpoch==Profiles.epoch
+end
+function V.toggle()
+    if not Profiles.dev() or V.active() or booking or request or Offer.pending() then return end
+    filter=not V.enabled()
+    filterEpoch=Profiles.epoch
+end
+function V.restriction(cab)
+    if blocked then return "Check rider cleanup" end
+    if V.active() then return "Wait for rider cleanup" end
+    local ok,v=pcall(N.vehicle,nil)
+    if not ok or v~=cab then return "Drive a Vapid Shuttle" end
+    return nil
+end
+function V.trip() return booking end
+function V.cancelReason()
+    if not booking or booking.phase=="leave" then return "Trip already ending" end
+    if not N.parked(booking.cab) then return "Stop safely to cancel" end
+    return nil
+end
+local function finishBooking(message)
+    booking=nil
+    Marks.clear_all()
+    Line.off("leg")
+    Journal.notify("RydeVans",message)
+end
+function V.cancel()
+    if V.cancelReason() then return false end
+    if V.active() then pending="Cancel" booking.phase="leave"
+    else finishBooking("Cancelled / No payout") end
+    return true
+end
+function V.stop()
+    request,booking=nil,nil
+    base=nil
+    if V.active() then pending="Cancel" end
+end
+local function send(sh,pos)
+    local route=if P.distance(pos,P.routes[1][1])<=P.distance(pos,P.routes[2][1]) then 1 else 2
+    local a,b=table.unpack(P.routes[route])
+    local info={title="RydeVans",heading="RydeVans",kind="Group",pax=nextLoad,amount="$0",
+        test=true,note="TEST / No payout",purpose="Shuttle",pickup=a.name,destination=b.name,
+        near=fmt("%.2f km",P.distance(pos,a)/1000),far=fmt("%.2f km",P.distance(a,b)/1000)}
+    request={route=route,info=info}
+    Offer.start(fmt("RydeVans / %d riders~n~%s to %s~n~TEST / No payout",nextLoad,a.name,b.name),a,b,info)
+end
+local function target(p,label)
+    Marks.clear_all()
+    Marks.target(Marks.STYLE_PLACE,p,nil,label)
+    Line.note("RydeVans / Drive to "..p.name)
+end
+function V.dispatch(sh,dt,sits)
+    if dt<=0 then return end
+    if not V.enabled() or not owned() or blocked then return "RydeVans session ended" end
+    local ok,v=pcall(N.vehicle,nil)
+    if not ok or v~=sh.cab then return "Return to the Vapid Shuttle" end
+    if request then
+        local answer=Offer.tick(dt,sits,v)
+        if not answer then return end
+        local picked=request
+        request=nil
+        sh.next_at=U.clock+6
+        if answer~="accept" then
+            Journal.notify(if answer=="expired" then "Booking missed" else "Booking declined","RydeVans / No payout")
+            return
+        end
+        if not Stats.current(generation) or Stats.blocked() then return "Driver unavailable" end
+        o.mode,o.route,o.load,o.side=1,picked.route,picked.info.pax,1
+        o.order=if o.load==4 then {3,2,1,0} else {4,3,2,1,0}
+        nextLoad=9-o.load
+        local a,b=table.unpack(P.routes[o.route])
+        booking={van=true,info=picked.info,cab=v,phase="pickup",pickup=a,destPoint=b}
+        target(a,Marks.NAME_PICKUP)
+        return
+    end
+    local b=booking
+    if not b then
+        if not V.active() and sits and U.clock>=sh.next_at and not Offer.pending() then send(sh,N.pos(v)) end
+        return
+    end
+    if b.phase=="pickup" then
+        local pos=N.pos(v)
+        local near=P.near(pos,b.pickup)
+        b.tracker=if near then "Stop / Right side clear" else fmt("%.0f m to pickup",P.distance(pos,b.pickup))
+        if near and sits and N.parked(v) then
+            if not b.stopped then Line.note("RydeVans / Keep 3 m clear on right") b.stopped=U.clock end
+            if U.clock-b.stopped>=3 then
+                local clear,pin=pcall(N.census,nil,function() end)
+                if not clear then finishBooking("Empty the Shuttle and try again") sh.next_at=U.clock+6 return end
+                base=pin
+                pending="Run"
+                b.phase="board"
+                Marks.clear_all()
+            end
+        else b.stopped=nil end
+    elseif trial and trial.phase=="Drive" then
+        if b.phase~="ride" then
+            b.phase="ride"
+            b.dest=b.destPoint
+            target(b.dest,Marks.NAME_DEST)
+        end
+        b.tracker=fmt("%.0f m to drop-off",trial.remaining or P.distance(N.pos(v),b.dest))
+        if trial.canUnload and pending==nil then pending="Unload" end
+    elseif trial and (trial.phase=="Arrival" or trial.phase=="Exit" or trial.phase=="Empty" or trial.phase=="Abort") then
+        b.phase="leave"
+    elseif not V.active() then
+        finishBooking(status)
+        sh.next_at=U.clock+6
+    else
+        b.tracker=fmt("%d / %d seated",if trial then trial.boarded or 0 else 0,o.load)
+    end
+end
+function V.beginShift()
+    epoch,generation=Profiles.epoch,Stats.generation()
 end
 return V

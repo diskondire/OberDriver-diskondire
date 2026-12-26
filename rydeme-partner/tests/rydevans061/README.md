@@ -1,13 +1,13 @@
-# RydeVans Test · v0.6.1-dev.1
+# RydeVans only · Developer dispatch
 
-Open **Developer → Overview → RydeVans Test** at the bottom of the phone while offline. Use VISE 1.0.0 on game 1.0.2.1. The test uses real NPCs. It does not start dispatch, pay fares or award progress. Avoid other spawning tools during a trial. Keep the same driver, vehicle and save throughout.
+In an empty Vapid Shuttle, open **Developer → Overview** while offline. Select **RydeVans only** to turn the session filter on. Select **Start testing** and close the phone. The usual booking card, countdown, accept and decline controls apply. Going offline lets you switch the filter off. Changing profiles clears its effect.
 
-1. Drive an empty Vapid Shuttle to a clear, level bay. Remain in the driver seat. Choose **Parked**, four passengers and the **Spawn side**. Select a row to change it.
-2. Select **Check seats** and wait for the check to finish. Confirm an open strip 3 m wide along the selected side, extending 4 m forward and back from the Shuttle centre. Avoid traffic, walls and obstacles. The Developer test uses vehicle-relative X/Y with ground height and checks for nearby people and vehicles. Road markings and pedestrian navigation data no longer decide placement. When the strip and exits are clear, select **Bay clear / Start test**. Stay still for boarding, the hold, automatic unloading and cleanup. Repeat with five only after the first run passes.
-3. For **Journey**, inspect both curbs first. Start at VCIA Central lower or Banner Hotel according to the selected direction. Wait for **Drive** before moving. Follow the roads manually. No route is set. At the destination, stop for at least three seconds on the correct level. Reopen the phone, check the curb and select **Exit clear / Unload**.
-4. To end early, park safely and use **Cancel test**. Closing the phone does not cancel. Wait for cleanup before changing profiles or reloading. Stop testing on unresolved cleanup. Look for \`[RydeVans]\` in the local VISE log.
+- The dispatcher selects the nearer of VCIA Central lower and Banner Hotel for pickup. The other is the destination. Party sizes alternate between four and five on acceptance.
+- Follow the pickup route, park on the correct level within 18 metres and leave at least three metres clear on the right. After three seconds the Shuttle checks its seats and starts boarding automatically. Stay parked until the drive instruction.
+- Follow the destination route. Stop at the correct level for at least three seconds and wait for automatic unloading. Use the booking card to cancel while stopped. Wait for cleanup before switching profiles.
+- Developer rides have no payout or progression. The driver supplies the vehicle. The existing Shuttle boarding backend is in use. Spawner V2 is on hold.
 
-The menu and backend have offline coverage. Boarding, travel, unloading and cleanup need in-game verification. Run \`node tests/context/run.mjs vans061\` for the controller and \`node tests/rydevans061/native.mjs\` for the backend guards.
+Run \`node tests/context/run.mjs vans061\` for the dispatch integration and \`node tests/rydevans061/native.mjs\` for backend guards. The original offline proposal below is historical.
 
 ## Original offline menu proposal
 

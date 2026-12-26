@@ -135,7 +135,7 @@ local Guard={pending=nil :: Consent?,shiftUntil=0,actionFrame=false}
 
 local Benefits:any={active=false}
 local Dev={
-    vans=require("rydeme/vans/control"),vanOpen=false,vanRow=1,vanArmed=false,
+    vans=require("rydeme/vans/control"),
     tab=0,review=false,sheet=-1,choice=1,
     homeReturn=0,stopping=false,stopYes=false,probeAt=0,
     restriction=nil :: string?,probe=nil :: (() -> string?)?,pendingStart=nil :: (() -> boolean)?,
@@ -199,7 +199,6 @@ function Guard.consume(action:string):boolean
 end
 
 local function switchPage(n: number)
-    Dev.vanOpen,Dev.vanArmed=false,false
     Benefits.active=false
     Guard.pending=nil
     Dev.homeReturn,Dev.stopping,Dev.stopYes=0,false,false
@@ -252,10 +251,7 @@ function M.show(open: boolean, online: boolean)
         view.opened_at = if firstLaunch then U.clock else U.clock-SPLASH-FADE
         firstLaunch=false
         switchPage(1)
-        if Dev.vans.active() and Profiles.dev() then
-            welcome=false
-            Dev.vanOpen,Dev.vanRow=true,1
-        elseif Pref.values.chooseEveryOpen and not online and not Ride.busy() and not Offer.pending() and not Services.active then
+        if Pref.values.chooseEveryOpen and not online and not Ride.busy() and not Offer.pending() and not Services.active then
             welcome=true
         end
         if not welcome then firstGuide=guidePending and not Profiles.dev() and not online end
@@ -269,7 +265,6 @@ function M.show(open: boolean, online: boolean)
         refresh(true)
     end
     if not open or online~=view.online then
-        if Dev.vanOpen then Dev.vans.close() Dev.vanOpen=false Dev.vanArmed=false end
         Benefits.active=false
         Guard.invalidate()
         Dev.stopping,Dev.stopYes=false,false
@@ -1150,7 +1145,7 @@ local function booking(a: number)
         label(68, 627, info.destination, 37, 550, WHITE, a)
     end
     local level = Stats.dispatch()
-    local detail = "Rating "..Stats.rating() .. "    /    " .. level
+    local detail = if b.van then "RydeVans / No payout" else "Rating "..Stats.rating() .. "    /    " .. level
     if b.record and not b.record.arrived then detail = Journal.timer(b.record)
     elseif b.record and b.record.late>0 then detail = "Late pickup   /   -"..b.record.late.."%" end
     if b.phase == "leave" then
@@ -1160,7 +1155,9 @@ local function booking(a: number)
     if not confirm and b.record and not b.record.arrived then
         color = if b.record.left<=30 then RED elseif b.record.left<=60 then {220,110,10} else GREEN
     end
-    if confirm then
+    if confirm and b.van then
+        label(LEFT,760,"End this Developer ride? No payout.",24,610,WHITE,a)
+    elseif confirm then
         local c=cancellation
         local v=c.balance
         local title=if c.blocked then "Cannot verify protection"
@@ -1597,13 +1594,13 @@ function Dev.summary(a:number)
     right(777,Profiles.value(10).." · "..Profiles.value(12),21,310,WHITE,a)
 end
 function Dev.session(a:number)
-    for i,name in {"Session activity","Diagnostics","Fuel & repair","RydeVans Test"} do
+    for i,name in {"Session activity","Diagnostics","Fuel & repair","RydeVans only"} do
         local y=819+58*(i-1)
         local on=cursor==i+2 and focus==2 and navFocus==BODY
         Dev.box(LEFT,y,610,55,if on then Dev.selected else Dev.button,a)
         if on then Phone.rect(43,y+8,5,39,lilac,a) end
         glyph(if i==1 then "activity" elseif i==2 then "code" elseif i==3 then "fuel" else "users",80,y+27,29,soft,a)
-        local sub=if i==2 then Profiles.value(11).." · Runtime" else nil
+        local sub=if i==2 then Profiles.value(11).." · Runtime" elseif i==4 then (if Dev.vans.enabled() then "On" else "Off") else nil
         label(111,y+27,name,23,261,WHITE,a,"action")
         if sub then label(378,y+27,sub,18,210,TYPE_MUTED,a) end
         glyph("chevron",615,y+27,24,TYPE_MUTED,a)
@@ -1628,36 +1625,6 @@ function Dev.overview(a:number)
     end
     Dev.summary(a)
     Dev.session(a)
-end
-
-function Dev.vanPanel(a:number)
-    local v=Dev.vans
-    local modeId,route,n,side=v.options()
-    local state,detail=v.info()
-    label(LEFT,152,"RydeVans Test",40,610,WHITE,a)
-    label(LEFT,205,"Developer only  /  No pay or progress",22,610,soft,a)
-    Dev.box(LEFT,248,610,150,Dev.card,a)
-    label(63,295,state,28,564,WHITE,a)
-    label(63,350,detail,22,564,TYPE_MUTED,a)
-    local rows={
-        {"Test",if modeId==2 then "Parked" else "Journey"},
-        {"Route",if modeId==2 then "Stay here" elseif route==1 then "VCIA lower to Banner" else "Banner to VCIA lower"},
-        {"Passengers",tostring(n)},
-        {"Spawn side",if side==1 then "Right" else "Left"},
-        {if v.active() then (if v.canUnload() then "Exit clear / Unload" else "Test in progress") else "Check seats",""},
-        {if v.active() then "Cancel test" elseif v.ready() then "Bay clear / Start test" else "Check seats first",""},
-    }
-    for i,row in rows do
-        local y=420+(i-1)*94
-        local enabled=if v.active() then i==6 or (i==5 and v.canUnload()) else (i~=6 or v.ready()) and (i~=2 or modeId==1)
-        local selected=Dev.vanRow==i
-        Dev.box(LEFT,y,610,85,if selected then Dev.selected elseif enabled then Dev.button else Dev.disabled,a)
-        if selected then Phone.rect(44,y+17,5,51,lilac,a) end
-        label(65,y+42,row[1],25,if i>4 then 555 else 217,if enabled then WHITE else TYPE_MUTED,a)
-        if i<=4 then right(y+42,row[2],23,345,if enabled then soft else TYPE_MUTED,a) end
-    end
-    label(LEFT,1025,if v.active() then "Stop safely before unloading or cancelling." else "Select to change. Park by clear pavement.",21,610,TYPE_MUTED,a)
-    label(LEFT,1080,if v.active() then "Close the phone to drive. Reopen for controls." else "Back to Developer",21,610,soft,a)
 end
 
 local function toolSheet(a:number)
@@ -2325,7 +2292,7 @@ local function bookingPreferences(a:number)
 end
 
 local function mainPage():boolean
-    return not (Dev.vanOpen or Benefits.active or Dev.stopping or Dev.review or Dev.sheet>=0 or welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
+    return not (Benefits.active or Dev.stopping or Dev.review or Dev.sheet>=0 or welcome or settingsOpen or updatesOpen or bookingOpen or history or submenu or firstGuide)
 end
 
 local function app(a: number)
@@ -2401,7 +2368,6 @@ local function app(a: number)
     end
     if settingsOpen then settings(a) return end
     tabs(a)
-    if Dev.vanOpen then Dev.vanPanel(a) return end
     if Benefits.active then Benefits.draw(a) return end
     if history then historyPage(a) return end
     if submenu and page==1 then services(a) return end
@@ -2512,7 +2478,7 @@ local function hold_navigation()
 end
 
 local function current(): any
-    return Ride.trip() or Offer.peek()
+    return Ride.trip() or Dev.vans.trip() or Offer.peek()
 end
 
 local function sync()
@@ -2565,13 +2531,6 @@ end
 
 function M.back(): boolean
     if not view.open then return false end
-    if Dev.vanOpen then
-        if Dev.vans.active() then return false end
-        Dev.vans.close()
-        Dev.vanOpen=false
-        nextPress=U.clock+0.2
-        return true
-    end
     if Benefits.active then Benefits.back() nextPress=U.clock+0.2 return true end
     Guard.pending=nil
     if firstGuide and not welcome and not shown and not settingsOpen then
@@ -2627,16 +2586,9 @@ function M.select(toggle: () -> (), ready:boolean?)
         -- Recheck the handset on both cancellation presses. bookingSelect
         -- still enforces the stop, phase and explicit second choice.
         if not Guard.actionFrame or not Guard.phoneOpen() then return end
-        if shown~=Offer.peek() and (shown~=Ride.trip() or not Phone.tripSurface(H.player_ped())) then return end
+        if shown~=Offer.peek() and ((shown~=Ride.trip() and shown~=Dev.vans.trip()) or not Phone.tripSurface(H.player_ped())) then return end
     end
     nextPress = U.clock + 0.2
-    if Dev.vanOpen then
-        if Dev.vanArmed and Guard.actionFrame and Profiles.dev() and not locked() then
-            Dev.vanArmed=false
-            if Dev.vanRow~=2 or Dev.vans.options()==1 then Dev.vans.choose(Dev.vanRow) end
-        end
-        return
-    end
     if Benefits.active then Benefits.choose() return end
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide and not confirmSkip then skipGuide=false return end
@@ -2671,7 +2623,9 @@ function M.select(toggle: () -> (), ready:boolean?)
         elseif Profiles.dev() and (Dev.tab~=0 or focus<2 or Dev.review) then chooseTool()
         elseif Profiles.dev() and cursor==6 then
             if locked() then feedback("Go offline first") return end
-            Dev.vanOpen,Dev.vanRow,Dev.vanArmed=true,1,false
+            Dev.vans.toggle()
+            Dev.probeAt=0
+            cursor=1
         elseif Profiles.dev() and cursor==2 then Dev.openTab(1)
         elseif Profiles.dev() and cursor==4 then
             Dev.openTab(3)
@@ -2803,14 +2757,6 @@ local function navigate()
     end
     local up=pressed(38,"DPAD_UP")
     local down=pressed(40,"DPAD_DOWN")
-    if Dev.vanOpen then
-        if not Profiles.dev() or locked() then switchPage(1) return end
-        if up or down then
-            Dev.vanRow=(Dev.vanRow-1+(if up then -1 else 1))%6+1
-            Dev.vanArmed=false
-        end
-        return
-    end
     if Benefits.active then
         if Benefits.epoch~=Profiles.epoch or Benefits.generation~=Stats.generation() then
             switchPage(1)
@@ -2985,11 +2931,6 @@ function M.tick()
         local verified,painted=Phone.frame(me,paint)
         rendered=verified==true
         Guard.actionFrame=rendered or painted==true
-    end
-    if Dev.vanOpen then
-        local input=vise.input :: any
-        Dev.vanArmed=Guard.actionFrame and input.is_down~=nil and input.pad_is_down~=nil
-            and input.is_down(13)==false and input.pad_is_down("A")==false
     end
     if c and Guard.pending==c then
         if not Guard.valid(c,true) then Guard.invalidate() return end

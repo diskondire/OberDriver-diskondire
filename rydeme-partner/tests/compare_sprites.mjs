@@ -166,9 +166,9 @@ if (!baseline) {
 if (!baseline) {
   const home = (...options) => capture('phone', ['--landing-sprites', ...options])
   const rendered = home(), plain = home('--no-labels'), missing = home('--no-labels','--missing-menu')
-  assert.equal(rendered.summary.hash, 'c8cde0d73b0c09892e9cf71e458926f1a35512424263b992917cd941c5726603')
-  assert.equal(plain.summary.hash, '57de75fb4506b7e29fe2402bc176fc846c6edb58df1d8637154a39b992467182')
-  assert.equal(missing.summary.hash, '26133194534757b1b7488816eb522c43df1b56ae799f2697390aa1eb8c33d9a1')
+  assert.equal(rendered.summary.hash, 'a82bcd4b7d4db903e02430da6ab326ee3f284e8cf41d320a079ccf2c66cb63b4')
+  assert.equal(plain.summary.hash, 'ea0ee43cedbe956fd9e348d987cd266b3d262e45521fc95be39b6e8207e30fb6')
+  assert.equal(missing.summary.hash, '0ca1a642030e4991a6aa1a872368c2eb9468adf796e554df803d7e39c462410f')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label])
   const words = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line.split(' ').slice(12).join(' '))
   for (const [name, data] of [['optimized',rendered], ['fallback',plain], ['missing',missing]]) {
@@ -189,7 +189,7 @@ if (!baseline) {
     surface(107,475,48,'49 44 64','5 4 8') // idle
     surface(106,475,48,'29 37 34','16 7 31') // start
     surface(88,475,48,'20 22 24','2 2 3') // blocked
-    assert.ok(words(data.frames.get('108')).includes('RydeVans Test'))
+    assert.ok(words(data.frames.get('108')).includes('RydeVans only'))
     surface(108,819,55,'78 47 102','11 5 18') // selected shortcut
     assert.equal(data.frames.get('103').counts.rdyeme_cjk,3)
     assert.ok(words(data.frames.get('94')).includes('Get in the driver seat'))

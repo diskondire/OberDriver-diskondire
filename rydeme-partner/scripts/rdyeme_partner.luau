@@ -52,6 +52,7 @@ local function on_mission(): boolean
     return ok and on == true
 end
 
+local Vans=require("rydeme/vans/control")
 local function refusal(preview:boolean?): string?
     if Stats.blocked() then return "Payment records unavailable" end
     local hold=Career.status()
@@ -67,6 +68,7 @@ local function refusal(preview:boolean?): string?
     if veh == nil or not Ride.at_wheel() then
         return Text.get(Text.DRIVER_SEAT)
     end
+    if Vans.enabled() then return Vans.restriction(veh) end
     return Tiers.check(veh,preview).reason
 end
 
@@ -76,7 +78,6 @@ local function app_locked(): boolean
 end
 
 -- The app's screen shows the new status; only a start that cannot be gets its reason.
-local Vans=require("rydeme/vans/control")
 local function toggle_ready()
     if Vans.active() then return end
     if ready and Ride.on_ride() then return end
@@ -411,7 +412,7 @@ vise.on_tick(function(dt)
     App.tick()
     if detailed then sample("app",appStart,vise.time.clock()) end
     if not held and Vans.active() then
-        local allowed=Profiles.dev() and not ready and not Ride.on_shift() and not Ride.busy()
+        local allowed=Vans.enabled() and ready and Ride.on_shift() and Vans.trip()~=nil
             and not Services.active and not Offer.pending() and not on_mission()
         Vans.tick(U.clock,allowed and Career.canSignIn(H.player_ped())==true)
     end
@@ -423,7 +424,7 @@ vise.on_tick(function(dt)
         return
     end
     local setup=if measure then vise.time.clock() else 0
-    if Ride.on_shift() and not Ride.on_ride() then Pilot.preload(Offer.peek()) end
+    if Ride.on_shift() and not Vans.enabled() and not Ride.on_ride() then Pilot.preload(Offer.peek()) end
     Pilot.tick()
     local fareStart=if detailed then vise.time.clock() else 0
     Fare.tick(dt)
@@ -508,4 +509,4 @@ end)
 
 Pick.load_saved()
 vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rydeme/core/config").version, Pick.session))
-vise.log("[RydeME Partner] RydeVans placement=shuttle_xy")
+vise.log("[RydeME Partner] RydeVans placement=shuttle_xy dispatch=van_filter")

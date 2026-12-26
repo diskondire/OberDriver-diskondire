@@ -124,8 +124,8 @@ for _,arrows in {{37,38,39,40},{"DPAD_LEFT","DPAD_UP","DPAD_RIGHT","DPAD_DOWN"}}
     press(left,"Requests   /   Smart")
     press("back","Fuel & repair")
     check(styles[935]=="rowOn","Back restores Fuel focus")
-    press(down,"RydeVans Test")
-    press(down,"RydeVans Test")
+    press(down,"RydeVans only")
+    press(down,"RydeVans only")
     check(styles[993]=="rowOn" and pagesActive() and not thumb,"Session holds at last shortcut")
     local registrations=natives["HUD::_UI_PROMPT_REGISTER_BEGIN"]
     press("RB","RydeBike")

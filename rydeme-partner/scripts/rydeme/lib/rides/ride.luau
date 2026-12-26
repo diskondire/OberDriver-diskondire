@@ -35,6 +35,7 @@ local Doors = require("rydeme/locations/doors")
 local Spot = require("rydeme/locations/spot")
 local Line = require("rydeme/ui/line")
 local Seat = require("rydeme/vehicles/seat")
+local Vans=require("rydeme/vans/control")
 local Offer = require("rydeme/dispatch/offer")
 local Exit = require("rydeme/passengers/exit")
 local U = require("rydeme/core/util")
@@ -117,7 +118,7 @@ type Plan = { bookingRevision:number?, bookingTier:number?, airport:string?, rat
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { offerEpoch:number?, offerGeneration:number?, premiumOnly:boolean?, eligibilityAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { vans:boolean?, offerEpoch:number?, offerGeneration:number?, premiumOnly:boolean?, eligibilityAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -297,6 +298,7 @@ local function stop_shift(text: string?, failed: boolean?)
     end
     if shift ~= nil then
         local sh = shift :: Shift
+        if sh.vans then Vans.stop() end
         plan_cancel(sh.choosing)
         plan_cancel(sh.alt)
         plan_cancel(sh.ready)
@@ -738,6 +740,14 @@ end
 
 local function start_shift()
     local cab, why = current_cab()
+    if cab and Vans.enabled() then
+        local reason=Vans.restriction(cab)
+        if reason then dismissed=reason return end
+        Vans.beginShift()
+        shift={cab=cab,vans=true,streak=0,next_at=U.clock+1}
+        log("shift started: RydeVans only")
+        return
+    end
     if cab == nil then
         log("no shift: " .. tostring(why))
         return
@@ -806,6 +816,12 @@ end
 local function shift_tick(dt: number)
     local sh = shift
     if sh == nil or job ~= nil or cab_lost(sh.cab) then
+        return
+    end
+    if sh.vans then
+        updateMarks(sh.cab,dt)
+        local reason=Vans.dispatch(sh,dt,Seat.inside and Seat.sits and at_wheel())
+        if reason then dismissed=reason end
         return
     end
     -- Pause idle dispatch only. Accepted trips use the separate ride state machine.
@@ -1891,6 +1907,7 @@ function M.trip(): any
 end
 
 function M.cancelReason(j: any): string?
+    if j and j==Vans.trip() then return Vans.cancelReason() end
     if j == nil or j ~= job or j.phase == "leave" then return "Trip already ended" end
     if j.record.pull then return "Stop safely" end
     if j.phase == "board" then return "Wait for boarding" end
@@ -1919,6 +1936,7 @@ local function beforePickup(j:any):boolean
 end
 
 function M.cancelPreview(j:any):any?
+    if j and j==Vans.trip() then return {van=true} end
     if U.paused() or M.cancelReason(j) or j.record.closed or dismissed then return nil end
     local early=beforePickup(j)
     -- Only the first approach expects an empty cab. A Pool leg with our own
@@ -1934,6 +1952,7 @@ function M.cancelPreview(j:any):any?
 end
 
 function M.driverCancel(j:any,expected:any?):boolean
+    if j and j==Vans.trip() then return Vans.cancel() end
     local c=M.cancelPreview(j)
     if not c or c.blocked then return false end
     if expected and (expected.ticket~=c.ticket or expected.phase~=c.phase or expected.early~=c.early
@@ -1973,7 +1992,7 @@ function M.fare_aboard(): boolean
 end
 
 function M.on_ride(): boolean
-    return job ~= nil
+    return job ~= nil or Vans.trip()~=nil
 end
 
 function M.cab(): string?
@@ -2060,7 +2079,7 @@ function M.shift_tick(dt: number)
     end
     shift_tick(dt)
     local sh = shift
-    if sh ~= nil then
+    if sh ~= nil and not sh.vans then
         local j=job
         local groupPickup=j and j.info.kind=="Group" and not j.dest and j.phase~="board"
         Donor.tick(sh.cab, dt,groupPickup==true)
