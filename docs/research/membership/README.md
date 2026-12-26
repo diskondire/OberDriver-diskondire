@@ -2,6 +2,12 @@
 
 [Research register](../README.md) · Membership audit · **v0.5.6** · Audit and offline comparisons complete · Owner decision pending
 
+**[Daily and weekly comparison and recommended v0.5.6 matrix](periods.md)** · 26 December 2026 · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/tree/6872c28116b78c23337abf8daf023da16b013fd8)
+
+**Recommendation for owner review.** Count each protected cancellation against both a daily maximum and a weekly budget. At Diamond, two per day within five per week covered 96.24% of eligible cancellations in the reference test and 25.65% in the frequent test. Keep one independent streak-preserving decline per day. The main trade-off is less protection at Silver and Gold. All values remain proposals. Native behavior and safe resets across saves remain unverified.
+
+## Earlier audit and daily study
+
 RydeME source · Former branch `testing/v0.5.5-dev.14`, preserved as tag `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
 **A promotion can coincide with fewer available trips.** Ride ten awards Silver, and a separate rating check starts when the driver also has a review. A driver can retain Diamond while losing premium service access, pickup grace and dispatch priority.
@@ -46,7 +52,7 @@ Only the [shared benefits architecture](https://github.com/diskondire/RydeME-Par
 
 One proposal limits protection to an explicit, timely cancellation before first arrival or boarding, with no review, earnings or progress and a broken streak. Silver could restore normal Pool weighting. Diamond could have two preference presets and spend one shared use on a streak-preserving decline once per day. The incident tier would set the hold, with a 15 s floor and no reduction to longer safety holds. The [Career alternative](../career-progression/README.md) proposes weekly limits and different Diamond benefits. This study compared daily policies only.
 
-**Recommendation for discussion.** Retain the ride thresholds and try two protected cancellations plus one dedicated decline at Diamond. The third use could never waive a cancellation. Retain the current fares and explain the ride-ten rating checks before promotion. The proposed relief may soften that transition or encourage selective cancellations. Actual frequencies remain unknown.
+**First study recommendation.** Retain the ride thresholds and try two protected cancellations plus one dedicated decline at Diamond. The third use could never waive a cancellation. Retain the current fares and explain the ride-ten rating checks before promotion. The proposed relief may soften that transition or encourage selective cancellations. Actual frequencies remain unknown. The [follow-up](periods.md) tests this revision against weekly limits.
 
 **Compatibility.** Preserve existing rides, ratings, quotes, holds and profile boundaries. The charged cancellation total mixes voluntary, passenger and safety events, so it cannot establish an allowance balance. Career → Perks & Rewards and Developer Home → Driver → Preview Benefits must share one calculation and renderer. Preserve immediate tier selection. The visibly simulated preview reads live progress, never reseeds on entry and has no reward actions, writes or effect on dispatch.
 
