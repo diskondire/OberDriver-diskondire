@@ -2,6 +2,8 @@
 
 [Research register](../README.md) · Membership audit · **v0.5.6** · Audit and offline comparisons complete · [Cancellation budgets approved](../../ai/0.5.6-owner-review.md)
 
+[Approved five-tier matrix](../../ai/master-specification.md#approved-five-tier-benefits) · The final owner decision includes two Diamond presets and an optional 2× preferred purpose. The 40-second grace proposal remains deferred. Earlier studies below retain their original assumptions and approval status at the time of testing.
+
 **[Joint Diamond recommendation and matched comparison](diamond.md)** · 26 December 2026 · `develop` at [`094c0369667fc12ec5788ec4215ec42659475779`](https://github.com/diskondire/RydeME-Partner/tree/094c0369667fc12ec5788ec4215ec42659475779)
 
 Membership and Career recommend two cancellations per day within five per week and one separate, manually protected decline per day. At the same grace and dispatch settings, this earned 0.285% more per minute through streak awards than three daily cancellations without a protected decline. The third waiver helped most in a single long session. It also preserved more High Priority offers after repeated early cancellations. The report separates the cancellation comparison from the full packages and quantifies strategic selection. After either limit runs out, ordinary cancellation consequences apply with no BuckMe or wallet deduction.

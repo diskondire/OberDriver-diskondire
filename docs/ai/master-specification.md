@@ -22,6 +22,28 @@ All 12 [v0.5.6 design decisions](0.5.6-owner-review.md) are approved. From Bronz
 
 Use the [shared calculation and renderer](0.5.6-perks-integration.md) for Career and the isolated read-only Developer preview. Keep immediate Developer tier selection. Review mockups before production UI work. Implementation requires a separate go-ahead after v0.5.5 UAT. Release approval remains separate.
 
+### Approved five-tier benefits
+
+The owner approved this cumulative design after the original worksheet. It supersedes the earlier item 06 deferral of two Diamond benefits. Count a confirmed booking once regardless of stops or riders. Preserve earned progress, ratings and preferences. Apply a promotion from the next offer.
+
+| Tier | Completed bookings | Cumulative benefits and new choices | Standard extra wait | Protected cancellations per day / week | Default hold after clearance |
+| --- | --- | --- | --- | --- | --- |
+| Bronze | 0–9 | Group controls and full eligible Pool weight | +3 s | 0 / 0 | 60 s (0%) |
+| Silver | 10–29 | Pool Reduced by default (half weight), Normal available | +2 s | 1 / 1 | 54 s (−10%) |
+| Gold | 30–74 | Pool Off available, length Any, Short or Long | +1 s | 1 / 2 | 48 s (−20%) |
+| Platinum | 75–149 | Higher rate of two eligible service draws and conditional 1.4× purpose weights | 0 s | 2 / 3 | 42 s (−30%) |
+| Diamond | 150+ | One manual protected decline per day, two saved presets and one optional 2× preferred purpose | 0 s | 2 / 5 | 36 s (−40%) |
+
+**Dispatch.** Preserve existing choices on upgrade. From Silver onward, Reduced is the default when Pool is enabled. Gold’s Short or Long preference triples that distance band’s cards within existing limits. When the eligible planning cap is at least 7 km, Platinum and Diamond weight Airport transfer, Hospitality and Business at 1.4× ordinary relative weight. The cap is the available planning range. Individual rides can be shorter.
+
+**Diamond presets and preferred purpose.** Each normal Diamond driver can save two dispatch-preference presets. Recheck eligibility on recall. The preferred purpose defaults to none. Choose at most one of Airport transfer, Hospitality, Nightlife, Business, Shopping, Residential commute, Transport connection or Leisure. Standard is excluded. At the same 7 km cap threshold, use 2× ordinary relative weight for the chosen purpose, replacing any 1.4× weight on it. Never stack the weights. Keep the other Platinum weights. Existing vehicle, rating, seat and route checks still apply.
+
+**Grace and earnings.** Every tier keeps 30 seconds of pickup grace with at least one review and a rounded rating of 4.50 or higher. Diamond’s 40-second proposal remains deferred. No membership multiplier applies to fares, tips or rewards. Daily and weekly goals and streak awards stay unchanged.
+
+**Protection and safety.** Diamond’s separate decline preserves an existing positive streak only when deliberately selected on a live unaccepted offer. It pays nothing, adds no progress and keeps the ordinary wait. Capture the normal driver’s incident tier for the post-wanted hold. All tiers stay blocked while stars are positive or unknown. Apply the reduction only on confirmed clearance. Preserve longer holds, repeat incidents and other safety penalties across switches and reloads.
+
+Keep the [approved eligibility, offer, save and reset rules](0.5.6-owner-review.md) and Developer isolation. The matrix authorizes design only. Implementation and native verification remain pending.
+
 ## dev.13 Home and profile switching
 
 After a successful switch, show the selected driver's Home on the next paint. Keep reset, deletion and cancellation on their existing paths. Developer Home uses its own [surface tints](../testing/0.5.5-dev13.md) with the existing menu art and solid fallback. Native brightness still requires owner verification.

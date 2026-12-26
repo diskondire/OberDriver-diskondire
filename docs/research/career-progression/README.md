@@ -2,6 +2,8 @@
 
 [Research register](../README.md) · Career integration · **v0.5.6** · Study complete · Design approved
 
+[Approved five-tier matrix](../../ai/master-specification.md#approved-five-tier-benefits) · The final owner decision includes two Diamond presets and an optional 2× preferred purpose. The 40-second grace proposal remains deferred. Earlier studies below retain their original assumptions and approval status at the time of testing.
+
 **Later Diamond recommendation.** [Career and Membership jointly recommend D2](../membership/diamond.md), two protected cancellations per day within five per week plus one separate protected decline per day. The earlier hybrid study below used three per day within five per week and ordinary declines. The owner [approved combined limits and D2](../../ai/0.5.6-owner-review.md). Exhaustion never incurs a monetary penalty.
 
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
