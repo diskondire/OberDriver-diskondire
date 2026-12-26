@@ -75,6 +75,34 @@ try {
     end
     fault,probes="retry",0
     assert(#N.staging(base,o,5)==5 and probes==6)
+    local A=require("rydeme/vans/actors")
+    local created=0
+    A.prepare=function(r) assert(not r.ready) r.ready=true created+=1 end
+    A.alive=function() end
+    A.outside=function() return true end
+    modules["rydeme/locations/pick"]={fare_spot=function(p) return p end,pavement=function(p) return p end}
+    local road=true
+    vise.native.call=function(k) assert(k=="PATH::IS_POINT_ON_ROAD") return road end
+    local opt=P.defaults()
+    local origin=P.routes[1][1]
+    local run={base=c,riders={},started=0,log=function() end}
+    local pos={x=origin.x+100,y=origin.y,z=origin.z}
+    T.approach(run,opt,0,pos)
+    assert(not run.points and not run.spots)
+    road=false
+    for i=1,40 do T.approach(run,opt,i*.1,pos) end
+    assert(created==5 and run.waiting==5)
+    N.vehicle=function() return "van" end
+    N.census=function() return c end
+    N.parked=function() return false end
+    N.pos=function() return origin end
+    opt.bayClear=true
+    assert(not pcall(T.begin,run,opt,5))
+    N.parked=function() return true end
+    c.model="mock"
+    local points=run.points
+    T.begin(run,opt,6)
+    assert(run.phase=="Stage" and run.points==points and #run.riders==5 and created==5)
     print("Native backend offline guards passed")
     `
   ].join('\n'),'native-vans',true)()

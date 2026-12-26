@@ -62,9 +62,9 @@ function N.counts(v,model)
     return string.format("max=%d modelSeats=%d available=%d doors=%d layout=%08X",max,seats,available,doors,layout),
         max,seats,doors
 end
-function N.census(previous,log)
+function N.census(previous,log,approach)
     local v,d,model=N.vehicle(previous)
-    assert(N.parked(v),"park_level_and_stop")
+    assert(approach or N.parked(v),"park_level_and_stop")
     local counts,max,seats,doors=N.counts(v,model)
     log("counts","vehicle="..P.vehicles[model].." model="..model.." "..counts)
     assert(max>0 and max<=16 and seats>=2 and seats<=17 and doors>=1 and doors<=16,"counts_out_of_bounds")

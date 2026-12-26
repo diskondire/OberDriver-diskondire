@@ -9,6 +9,48 @@ local function phase(c,t,name)
     c.since=t
     c.log("phase","name="..name)
 end
+-- Plan one pavement candidate per tick. Never submit a rider until
+-- the complete party fits. A parked bay remains the fallback.
+function T.approach(c,o,t,pos)
+    local origin=P.routes[o.route][1]
+    local range=P.distance(pos,origin)
+    assert(range<=260 and t-c.started<600,"pickup_abandoned")
+    if not c.points then
+        local Pick=require("rydeme/locations/pick")
+        local i=c.sample or 0
+        c.sample=i+1
+        if i>=49 then return end
+        local angle=i*math.pi/6
+        local radius=3+math.floor((i-1)/12)*2
+        local q=if i==0 then Pick.fare_spot(origin,false) else Pick.pavement({
+            x=origin.x+radius*math.cos(angle),y=origin.y+radius*math.sin(angle),z=origin.z})
+        if not q or P.distance(q,origin)>12 or math.abs(q.z-origin.z)>1.6
+            or call("PATH::IS_POINT_ON_ROAD","v3->b",q.x,q.y,q.z)~=false then return end
+        c.spots=c.spots or {}
+        for _,p in c.spots do if P.distance(p,q)<1.6 then return end end
+        table.insert(c.spots,q)
+        if #c.spots==o.load then
+            c.points=c.spots
+            c.plan=P.check(o,c.base)
+            c.log("prespawn",fmt("range=%.1f count=%d",range,o.load))
+        end
+        return
+    end
+    for _,r in c.riders do
+        if r.ready then
+            A.alive(r)
+            assert(A.outside(r.p),"early_entry")
+        end
+    end
+    local i=#c.riders
+    if i==0 or c.riders[i].ready then
+        if i==o.load then return end
+        i+=1
+        c.riders[i]=A.new(i,c.plan[i],o.fixture,c.points[i],t)
+    end
+    A.prepare(c.riders[i],c.base.v,t,c.log)
+    if c.riders[i].ready then c.waiting=i end
+end
 function T.begin(c,o,t)
     assert(o.bayClear==true,"bay_clearance_required")
     local v=N.vehicle(c.base)
@@ -23,7 +65,7 @@ function T.begin(c,o,t)
     c.log("manifest",fmt("model=%s mode=%s seats=%s side=%s schedule=%s reverseExit=%s from=%s to=%s fixture=%d at=%s",
         c.base.model,P.modes[o.mode],table.concat(c.seats,","),P.sides[o.side],P.pacing[o.schedule],tostring(o.reverseExit),
         if c.trip then c.origin.id else "bay",if c.trip then c.goal.id else "bay",o.fixture,N.xyz(c.anchor)))
-    c.points=N.staging(c.base,o,#c.seats)
+    c.points=c.points or N.staging(c.base,o,#c.seats)
     c.doorState={}
     c.last=t
     c.nextCommand=t

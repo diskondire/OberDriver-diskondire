@@ -19,12 +19,14 @@ local N=require("rydeme/vans/vehicle")
 local at={x=-2303.6,y=-781.2,z=1.9}
 N.vehicle=function() return cab end
 N.pos=function() return at end
-N.parked=function() return true end
+local parked=false
+N.parked=function() return parked end
 N.census=function(pin) return pin or {v=cab,model="0xC38702A78B32861B",code="FFFFF"} end
 vise.native.available=function() return true end
 vise.native.resolve=function() return true end
 local starts,cleans=0,0
 loaded["rydeme/vans/trial"]={
+ approach=function(c) c.waiting=2 end,
  begin=function(c,o,t)
     assert(o.bayClear and o.load==4 and o.route==1 and o.mode==1)
     starts+=1 c.phase="Board" c.riders={{}}
@@ -45,6 +47,11 @@ frame(.3)
 Offer.respond(card,"accept")
 frame(.25)
 check(V.trip() and V.trip().phase=="pickup","accepted by dispatcher")
+at.x+=90
+for i=1,6 do frame(.25) end
+check(starts==0 and V.trip().tracker:find("2 of 4 waiting"),"approach before stop")
+at.x-=90
+parked=true
 for i=1,25 do frame(.25) end
 check(starts==1 and V.trip().phase=="ride","boarding and GPS")
 open()

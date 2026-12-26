@@ -442,8 +442,8 @@ vise.on_tick(function(dt)
     end
     Doors.tick(dt)
     Line.tick(dt)
-    Journal.tickBanner(App.isOpen(),Ride.trip())
-    local displayed, err = pcall(Notice.events,Ride.trip(),Offer.peek())
+    Journal.tickBanner(App.isOpen(),Ride.trip() or Vans.trip())
+    local displayed, err = pcall(Notice.events,Ride.trip() or Vans.trip(),Offer.peek())
     if not displayed and not noticeFault then
         noticeFault = true
         log("Notification error: " .. tostring(err))
@@ -509,4 +509,4 @@ end)
 
 Pick.load_saved()
 vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rydeme/core/config").version, Pick.session))
-vise.log("[RydeME Partner] RydeVans placement=shuttle_xy dispatch=van_filter")
+vise.log("[RydeME Partner] RydeVans placement=pavement_first dispatch=van_filter prespawn=1")
