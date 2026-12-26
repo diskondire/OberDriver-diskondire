@@ -30,6 +30,8 @@ No completed RydeTaxi trial was established. Existing ride results cannot valida
 
 ## Compatibility follow-up
 
+See [Host compatibility and test controls](compatibility.md) for the request lifecycle, ownership failure cases, vehicle evidence and [reproducible catalogue check](check_controls.py).
+
 The source addendum compared 3,344 unique preset references in 365 kits across 327 models. All four taxi presets and 34 related civilian or police controls matched their factory rows. The lists share provenance. A kit-specific list of available presets might distinguish the two taxi fits, but that depends on the getter's actual semantics and safe host access. Test modified lookalikes before relying on it.
 
 On 0.9.10 the [submission path](https://github.com/letilav0/VISE/blob/331c34c436040ece900668ce9da5e3d89cd6210f/core/src/ped_spawn.cpp#L450-L491) and [collector](https://github.com/letilav0/VISE/blob/331c34c436040ece900668ce9da5e3d89cd6210f/core/src/ped_spawn.cpp#L320-L354) do not link a completed task to an exact actor in the legacy poll ticket. The review found explicit resolution only in tests. The recommendation is to require a verified tracked-creation host for a two-channel release. Keep a cancelled request observable until its actor is accounted for. The first suitable released host and same-world shutdown behavior remain open.
