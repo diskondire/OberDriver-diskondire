@@ -4,7 +4,8 @@
 
 **Owner decision · 26 December 2026.** All agents use [`develop`](https://github.com/diskondire/RydeME-Partner/tree/develop) by default for development, testing, research and documentation. Explicitly select this ref in GitHub tools and cloud links. `main` is reserved for stable public releases. Keep it unchanged until the owner explicitly approves integration and release. A successful test, checkpoint tag or roadmap entry grants no release authority.
 
-- Fetch `origin/develop` before starting and verify the exact commit, working tree and CI. Use the [Master Specification](master-specification.md) for scope and the [research register](../research/README.md) for findings. Maintain public reports and their register together under `docs/research/` on `develop`. Keep raw evidence private.
+- Fetch `origin/develop` before starting and verify the exact commit, working tree and CI. Use the [Master Specification](master-specification.md) for scope and the [research register](../research/README.md) for findings.
+- Follow the [research publication workflow](../research/CONTRIBUTING.md). Each research owner maintains a topic README and supporting evidence in an isolated worktree. The publication coordinator alone updates the register, resolves shared references and integrates reviewed contributions serially on `develop`. Keep earlier results, negative findings and evidence boundaries visible. Keep private data local.
 - Keep only these two permanent branches. Do not create a testing branch. For parallel tasks, use isolated detached worktrees based on the verified development commit and coordinate edits to shared files. Reconcile with the latest `develop` before publishing authorized changes. Keep historical references as provenance.
 - Preserve verified development checkpoints with immutable annotated tags such as `v0.5.5-dev.14`. Verify the target commit and its checks, then verify the published tag resolves to that commit. Never move a previous checkpoint or publish a release for a development tag.
 - Keep the matching private runtime backup and checksum manifest locally. Verify them before deployment or rollback. Check the installed version and current player data separately. A Git tag preserves tracked source only.
@@ -59,7 +60,8 @@ The latest explicit owner decision takes precedence. Record approved changes in 
 
 | Role | Responsibility |
 |---|---|
-| Technical Advisor and research | Maintain evidence, source revisions and open questions in the [research register](../research/README.md) on `develop` |
+| Technical Advisor and research | Maintain topic evidence, source revisions and open questions. Supply proposed register changes to the coordinator. |
+| Research publication coordinator | Review for public release, maintain the [register](../research/README.md) and integrate one topic at a time on `develop`. |
 | Planning/Product | Current requirements, decisions, scope and priorities |
 | UI Design | Approved layouts, assets, interaction states and implementation handoff |
 | VISE Compatibility | Version-specific API feasibility, limitations and native evidence |
