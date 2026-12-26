@@ -1,6 +1,18 @@
 # Independent implementation review
 
-[Research register](../README.md) · Technical review · **v0.5.5** · Review complete · P0 plan in progress
+[Research register](../README.md) · Technical review · **v0.5.5** · Review, offline verification and proposed P0 plan complete
+
+**Current assessment** · [`develop` at 68e9c25612670279e050dd6ba8ca034f6a60628d](https://github.com/diskondire/RydeME-Partner/tree/68e9c25612670279e050dd6ba8ca034f6a60628d) · 26 December 2026
+
+The development package matches dev.14 exactly. All 195 suite executions and 33 passenger trace comparisons passed across three configurations. The independent probes reproduced all 28 earlier observations. The 21 findings remain open, including six recommended release blockers. No new runtime regression was found in consolidation.
+
+A full simulated Solo ride requested $52 from the wallet after the bank had applied $52 and returned `-1`. The career recorded $52. All attempts to reuse the ticket failed. This confirms the second request under a controlled bank response. A duplicate credit in gameplay remains unverified.
+
+- [Independent develop verification](develop-verification.md) covers branch retention, test results, rendering limits, all 21 findings and outstanding native checks.
+- [P0 implementation plan](p0-plan.md) sets out proposed dependencies, corrections, regression tests and native acceptance for each blocker. No fix has been implemented or approved here.
+- [Offline payment probe](settlement.mjs) and [ten expected outcomes](settlement.csv) reproduce the baseline using only tracked fixtures and the existing test dependency. See [usage and limits](develop-verification.md#reproduce-the-offline-matrix).
+
+## Original review baseline
 
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
