@@ -25,6 +25,8 @@ jobs:
         env:
           RYDE_TRACE: verify
         run: npm test
+      - name: Test isolated RydeVans scenarios
+        run: node tests/rydevans061/check.mjs
       - name: Check synthetic wardrobe fixtures
         run: |
           python3 -B -m unittest discover -s tools -p "test_*wardrobe.py"
