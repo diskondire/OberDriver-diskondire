@@ -17,7 +17,7 @@ local Config = require("rydeme/core/config")
 local SECONDS = Config.window
 
 type Point = { x: number, y: number, z: number }
-type Choice = { promptCheck: number?, shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
+type Choice = { promptCheck: number?, shortcuts: boolean?, ready: boolean?, info: any?, phoneAnswer: string?, balance: any?, card: any, last: number?, started: boolean, words: string, pickup: Point, dest: Point, up: boolean, t: number, waits: string? }
 local now: Choice? = nil
 
 function M.start(words: string, pickup: Point, dest: Point, details: any?)
@@ -84,32 +84,34 @@ function M.visible(c: any): number
     return math.max(0, math.ceil(SECONDS - c.t))
 end
 
-function M.respond(c: any, answer: string)
+function M.respond(c: any, answer: string, balance: any?)
     if c ~= now or not c or not c.started or c.phoneAnswer or c.t >= SECONDS then return end
-    if answer == "accept" or answer == "decline" then c.phoneAnswer = answer end
+    if answer == "accept" or answer == "decline" then c.phoneAnswer = answer
+    elseif answer == "keep" and balance then c.phoneAnswer,c.balance = answer,balance end
 end
 
-function M.tick(dt: number, sits: boolean, cab: string): string?
+function M.tick(dt: number, sits: boolean, cab: string, validate: ((string, any) -> string?)?): string?
     local c = now
     if c == nil then return nil end
     if U.paused() or U.stood > 0 then
         Line.off("offer")
-        c.last, c.phoneAnswer = nil, nil
+        c.last, c.phoneAnswer, c.balance = nil, nil, nil
         if c.up or c.shortcuts~=nil then take_down(c) end
         return nil
     end
     if c.started then
         c.t += dt
         if c.t >= SECONDS then
+            local expired = if validate then validate("expired",nil) else "expired"
             M.stop()
             log(string.format("offer expired after %.1fs", c.t))
-            return "expired"
+            return expired
         end
     end
     c.ready = sits and Line.offer_ready()
     local phone = phone_out()
-    local reply = c.phoneAnswer
-    c.phoneAnswer = nil
+    local reply,balance = c.phoneAnswer,c.balance
+    c.phoneAnswer,c.balance = nil,nil
     -- Keep refuelling independent of visibility and the shared deadline.
     local canPrompt = c.ready and not phone and not Pump.at(cab)
     if not canPrompt and c.shortcuts ~= nil then
@@ -128,6 +130,9 @@ function M.tick(dt: number, sits: boolean, cab: string): string?
         reply = Prompt.answer()
     end
     if reply and c.ready then
+        -- A rejected protection request leaves the original timer and card intact.
+        if validate then reply=validate(reply,balance) elseif reply=="keep" then reply=nil end
+        if not reply then return nil end
         log(string.format("booking %s after %.1fs",reply,c.t))
         M.stop()
         if reply == "accept" then Marks.second(c.dest, Marks.NAME_DEST) end

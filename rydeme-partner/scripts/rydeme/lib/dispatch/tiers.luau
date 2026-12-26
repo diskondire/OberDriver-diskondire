@@ -246,11 +246,14 @@ function M.choose(profile: any): any
     return table.freeze({ name = row.name, rate = row.rate, model = profile.model })
 end
 
-function M.valid(cab: string, quote: any, current: any?): boolean
+function M.valid(cab: string, quote: any, current: any?, displayed:boolean?): boolean
     local profile = current or M.check(cab,true)
     if not quote or profile.model ~= quote.model then return false end
-    for _, row in profile.enabled do
-        if row.name == quote.name and row.rate == quote.rate then return true end
+    -- A request already on screen keeps its service even after a preference
+    -- toggle. A lock, physical restriction or changed rate still invalidates it.
+    local rows=if displayed then profile.rows else profile.enabled
+    for _, row in rows do
+        if not row.why and row.name == quote.name and row.rate == quote.rate then return true end
     end
     return false
 end

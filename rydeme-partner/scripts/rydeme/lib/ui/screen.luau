@@ -121,6 +121,7 @@ local lastVehicle: string? = nil
 local nextPress = 0
 local confirm, second = false, false
 local confirmPhase = ""
+local cancellation:any=nil
 local shown: any = nil
 local rendered = false
 
@@ -1034,6 +1035,24 @@ local function requestCard(info,remaining,a)
     local grace=Journal.grace(Stats.now.stars,Stats.now.reviews)
     label(64,958,"Dispatch & protection",22,255,GREY,a,"caption")
     right(958,Stats.dispatch()..(if grace>0 then " / +"..grace.."s grace" else " / No protection"),22,298,if grace>0 then GREEN else WHITE,a)
+    -- Refresh at most once per displayed second. Selection freezes the preview
+    -- so a midnight reset or another spend cannot silently redirect this press.
+    local b=shown
+    if b.previewSecond~=remaining and not b.keep then
+        b.previewSecond=remaining
+        b.preview=Ride.declineBalance(b)
+    end
+    local balance=b.keep or b.preview
+    if balance then
+        Phone.menu(if second and not b.keep then "selected" else "panel",40,1009,141,82,nil,a)
+        Phone.menu(if b.keep then "selected" else "panel",190,1009,283,82,nil,a)
+        Phone.menu(if second then "panel" else "primary",482,1009,168,82,nil,a)
+        label(60,1050,"Decline",24,108,RED,a)
+        label(202,1036,"Decline & keep streak",21,258,if balance.declines>0 then WHITE else GREY,a)
+        label(227,1068,if b.protectionFailed then "Reselect to refresh" else balance.declines.." left today",19,211,GREY,a)
+        label(496,1050,"Accept ride",23,145,WHITE,a)
+        return
+    end
     Phone.menu(if second then "selected" else "panel",40,1009,251,82,nil,a)
     Phone.menu(if second then "panel" else "primary",305,1009,345,82,nil,a)
     label(111,1050,"Decline",28,165,RED,a)
@@ -1115,16 +1134,29 @@ local function booking(a: number)
     local detail = "Rating "..Stats.rating() .. "    /    " .. level
     if b.record and not b.record.arrived then detail = Journal.timer(b.record)
     elseif b.record and b.record.late>0 then detail = "Late pickup   /   -"..b.record.late.."%" end
-    if confirm then
-        detail = string.format("$0 payout   /   %d of 5 stars   /   Streak ends", Stats.cancelStars(b.boarded == true))
-    elseif b.phase == "leave" then
+    if b.phase == "leave" then
         detail = Stats.last
     end
     local color = if confirm then RED else GREY
     if not confirm and b.record and not b.record.arrived then
         color = if b.record.left<=30 then RED elseif b.record.left<=60 then {220,110,10} else GREEN
     end
-    if b.record and b.record.comfort and not confirm and b.phase~="leave" then
+    if confirm then
+        local c=cancellation
+        local v=c.balance
+        local title=if c.blocked then "Cannot verify protection"
+            elseif c.covered then "Use 1 protection / No review or cancellation count"
+            else string.format("Cancellation counts / %d-star review",c.stars)
+        local limit=if c.blocked then "Keep ride and try again"
+            elseif c.covered then string.format("Available %d today / %d this week",v.daily,v.weekly)
+            elseif not c.early then "Outside pickup protection"
+            elseif not v then "No cancellation protection at Bronze"
+            elseif v.weekly==0 then "Weekly limit reached / Resets Monday midnight"
+            else "Daily limit reached / Resets at midnight"
+        label(LEFT,721,title,23,610,if c.covered then GREEN else RED,a)
+        label(LEFT,766,limit,22,610,WHITE,a)
+        if not c.blocked then label(LEFT,811,"$0 earnings / Streak ends / No funds deducted",22,610,GREY,a) end
+    elseif b.record and b.record.comfort and b.phase~="leave" then
         local c=b.record.comfort
         local feeling = Pref.feeling(c)
         label(LEFT,749,string.format("Comfort  %d%%    /    %s",math.floor(c),feeling),28,604,
@@ -1149,6 +1181,7 @@ local function booking(a: number)
         return
     else
         local why = Ride.cancelReason(b)
+        if confirm and cancellation.blocked then why="Protection unavailable" end
         button(886, if confirm then "Keep ride" elseif Services.active then "Skip stop and go to pickup" else "View career", not second, false, a)
         button(998, why or (if confirm then "Confirm cancellation" else "Cancel ride"), second, not why, a)
     end
@@ -2437,6 +2470,7 @@ local function sync()
     if active ~= shown then
         history = false
         shown = active
+        if active and active==Offer.peek() then active.keep,active.protectionFailed=nil,nil end
         if active then firstGuide=false end
         switchPage(1)
         bookingOpen=active~=nil
@@ -2452,15 +2486,27 @@ local function bookingSelect()
     local b = shown
     if b.record and b.record.pull then return end
     if b == Offer.peek() then
-        Offer.respond(b, if second then "decline" else "accept")
+        if second and b.keep then
+            if b.protectionFailed then return end
+            Offer.respond(b,"keep",b.keep)
+            b.previewSecond=nil
+        else
+            Offer.respond(b,if second then "decline" else "accept")
+        end
     elseif b.phase ~= "leave" then
         if not second then
             if confirm then confirm = false elseif Services.active then Ride.skipStop(b) else switchPage(4) end
         elseif not Ride.cancelReason(b) then
             if confirm and b.phase == confirmPhase then
-                Ride.driverCancel(b)
+                if Ride.driverCancel(b,cancellation) then
+                    confirm=false
+                else
+                    cancellation=Ride.cancelPreview(b)
+                    confirm=cancellation~=nil
+                end
             else
-                confirm, confirmPhase = true, b.phase
+                cancellation=Ride.cancelPreview(b)
+                confirm, confirmPhase = cancellation~=nil, b.phase
             end
             second = false
         end
@@ -2572,7 +2618,9 @@ function M.select(toggle: () -> (), ready:boolean?)
             nearby=Services.nearest(if cab then U.position(cab) else nil)
             cursor,submenu=1,true
             checkPump()
-        elseif shown then bookingOpen,second=true,false
+        elseif shown then
+            bookingOpen,second=true,false
+            shown.keep,shown.protectionFailed=nil,nil
         elseif Career.status() then switchPage(4) cursor,submenu,safetyHome=2,true,true
         elseif Profiles.dev() and view.online then Dev.stopping,Dev.stopYes=true,false
         elseif Profiles.dev() and Services.active then Services.stop()
@@ -2794,8 +2842,20 @@ local function navigate()
         if detailMode==4 and pressed(37,"DPAD_LEFT") then detailMode=2 loadList() return end
     end
     if page==1 and bookingOpen and shown and shown==Offer.peek() then
-        if pressed(37,"DPAD_LEFT") then second=true return end
-        if pressed(39,"DPAD_RIGHT") then second=false return end
+        local left,rightKey=pressed(37,"DPAD_LEFT"),pressed(39,"DPAD_RIGHT")
+        if left or rightKey or up or down then
+            local b=shown
+            local keep=b.preview and b.preview.declines>0
+            local i=if not second then 2 elseif b.keep then 1 else 0
+            if left then i=math.max(0,i-1)
+            elseif rightKey then i=math.min(2,i+1)
+            else i=(i+(if up then -1 else 1))%3 end
+            if i==1 and not keep then i=if left then 0 elseif rightKey then 2 elseif second then 2 else 0 end
+            b.protectionFailed=nil
+            b.keep=if i==1 then b.preview else nil
+            second=i~=2
+            return
+        end
     end
     if not up and not down then return end
     if page==4 and submenu and cursor==2 then safetyLog=down return end

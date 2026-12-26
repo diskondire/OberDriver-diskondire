@@ -1,5 +1,6 @@
 --!strict
 local Profiles=require("rydeme/career/profiles")
+local Career=require("rydeme/career/career")
 -- A shift and its rides: one fare after another, from the pickup to the stop.
 
 local Party = require("rydeme/rides/party")
@@ -116,7 +117,7 @@ type Plan = { bookingRevision:number?, bookingTier:number?, airport:string?, rat
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
-type Shift = { premiumOnly:boolean?, eligibilityAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
+type Shift = { offerEpoch:number?, offerGeneration:number?, premiumOnly:boolean?, eligibilityAt:number?, cab: string, streak: number, next_at: number?, choosing: Plan?, offered: Plan?, alt: Plan?, ready: Plan?,
     offer_at: number?, searching: number?, stop: Place?, away: boolean?, parting: number? }
 local DECLINE_PAUSE = 3 -- minimum
 local shift: Shift? = nil
@@ -229,7 +230,7 @@ function M.forget_world()
     dismissed = nil
 end
 
-local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?)
+local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?, technical:boolean?)
     local j = job
     if j == nil then
         return
@@ -268,10 +269,10 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
     local sh = shift
     if sh ~= nil then
         if failed then
-            if sh.streak > 0 then
+            if not technical and sh.streak > 0 then
                 log(string.format("the run of %d rides in a row ends", sh.streak))
             end
-            sh.streak = 0
+            if not technical then sh.streak = 0 end
             -- Planned from a destination the cab never reached.
             plan_cancel(sh.choosing)
             sh.choosing = nil
@@ -287,7 +288,7 @@ local function group_abort(j: Job,why: string)
     Pay.cancel(j.ticket,false)
     Journal.finish(j.record,"Interrupted",why,nil,nil,Stats.rating())
     if shift then (shift :: Shift).stop=nil end
-    end_job(why,true)
+    end_job(why,true,nil,nil,nil,nil,true)
 end
 
 local function stop_shift(text: string?, failed: boolean?)
@@ -542,6 +543,7 @@ local function offer(sh: Shift, p: Plan)
         retry_search(sh,"Looking for a short ride")
         return
     end
+    sh.offerEpoch,sh.offerGeneration=Profiles.epoch,Stats.generation()
     sh.offered = p
     sh.searching = nil
     Line.off("search")
@@ -615,29 +617,66 @@ local function offer(sh: Shift, p: Plan)
     Offer.start(card.title .. "~n~" .. route, q, d, card)
 end
 
+function M.declineBalance(c:any):any?
+    local sh=shift
+    if not sh or not sh.offered or sh.streak<=0 or not c or c~=Offer.peek() or not c.started
+        or Career.benefits(Stats.now).declines==0 then return nil end
+    return Stats.allowances()
+end
+
+-- Preferences apply to future plans. Recheck only the displayed booking's
+-- identity, safety, vehicle, service eligibility and actual seat capacity.
+local function validOffer(sh:Shift,p:Plan):boolean
+    return shift==sh and sh.offered==p and not dismissed and Seat.sits and current_cab()==sh.cab
+        and Context.donorOK(p,Donor.get()~=nil) and Tiers.valid(sh.cab,p.quote,nil,true)
+        and (p.kind=="Solo" or Group.capacity(sh.cab)>=p.info.pax)
+end
+
+local function validateOffer(answer:string,balance:any):string?
+    local sh=shift
+    local p=sh and sh.offered
+    if not sh or not p or dismissed or Profiles.epoch~=sh.offerEpoch or not Stats.current(sh.offerGeneration) then
+        return "withdraw"
+    end
+    -- shift_tick already monitors the vehicle. Force a fresh physical inspection
+    -- before accepting, spending a benefit, or breaking an existing streak.
+    if (answer=="accept" or answer=="keep" or sh.streak>0) and not validOffer(sh,p) then return "withdraw" end
+    if answer=="keep" then
+        local c=Offer.peek()
+        if not c or sh.streak<=0 or not balance or not Stats.spendAllowance("decline",balance,function()
+            return Offer.peek()==c and c.info==p.info and sh.streak>0 and Profiles.epoch==sh.offerEpoch
+                and Stats.current(sh.offerGeneration) and validOffer(sh,p)
+        end) then
+            if c and c.keep then c.protectionFailed=true end
+            Journal.notify("Protection unavailable","Review the current offer")
+            return nil
+        end
+    end
+    return answer
+end
+
 local function offer_tick(sh: Shift, dt: number)
-    local answer = Offer.tick(dt, Seat.sits, sh.cab)
+    local answer = Offer.tick(dt, Seat.sits, sh.cab,validateOffer)
     if answer == nil then
         return
     end
     local p = sh.offered :: Plan
     sh.offered = nil
-    if answer == "accept" and Seat.sits and current_cab() == sh.cab
-        and Context.donorOK(p,Donor.get()~=nil) and Tiers.valid(sh.cab, p.quote) and (p.kind=="Solo" or Group.capacity(sh.cab)>=p.info.pax) and Group.allowed(p.kind,Stats.now) then
+    if answer == "accept" then
         log("C accepted "..p.purpose)
         start_ride(sh.cab, p)
         return
     end
-    if answer == "accept" then
+    if answer == "withdraw" then
         if not Services.active then Marks.clear_all() end
         log("stale offer skipped: vehicle, seat or service changed")
     end
-    if answer=="expired" or answer=="decline" then Stats.offer(answer) end
-    Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="decline" then "Booking declined" else "Booking unavailable",
-        if answer=="decline" then "" else "No rating penalty")
+    local ordinary=answer=="expired" or answer=="decline"
+    if ordinary then Stats.offer(answer) elseif answer=="keep" then Stats.offer("decline") end
+    Journal.notify(if answer=="expired" then "Booking missed" elseif answer=="withdraw" then "Booking unavailable" else "Booking declined",
+        if answer=="keep" then "Streak preserved" elseif answer=="decline" then "" else "No rating penalty")
     plan_cancel(p)
-    -- a run of rides in a row takes every offer (user 12-15)
-    if sh.streak > 0 then
+    if ordinary and sh.streak > 0 then
         log(string.format("the run of %d rides in a row ends", sh.streak))
         sh.streak = 0
     end
@@ -749,7 +788,7 @@ local function shift_tick(dt: number)
     local unavailable=not Seat.inside or not Seat.sits or not at_wheel()
     if not unavailable and sh.offered and U.clock>=(sh.eligibilityAt or 0) then
         sh.eligibilityAt=U.clock+0.75
-        unavailable=not Tiers.valid(sh.cab,sh.offered.quote)
+        unavailable=not Tiers.valid(sh.cab,sh.offered.quote,nil,true)
     end
     if dt>0 and unavailable then
         if sh.choosing or sh.ready then
@@ -1129,7 +1168,7 @@ local function step(j: Job, dt: number)
             if j.info.kind=="Group" and state~="failed" then Party.prepare(j,at) end
             if state == "failed" then
                 if j.ticket.pair then shared_failure(j,"Pickup spot unavailable") return end
-                end_job(Text.get(Text.TRIP_CANCELED), true)
+                group_abort(j,"Pickup spot unavailable")
                 return
             end
             if state ~= "done" then
@@ -1285,8 +1324,7 @@ local function step(j: Job, dt: number)
             end
             if #seats == 0 then
                 log("pickup aborted: no reachable seats remain")
-                j.record.reason = "No free passenger seat"
-                end_job("No free passenger seat", true)
+                group_abort(j,"No free passenger seat")
                 return
             end
             j.seats = seats
@@ -1422,7 +1460,7 @@ local function step(j: Job, dt: number)
             if j.timer > BOARD_LIMIT then
                 log("no way to a seat: " .. Passenger.fare_state(fare, cab))
                 if j.ticket.pair then shared_failure(j,"Seat unavailable") return end
-                end_job(Text.get(Text.TRIP_CANCELED), true)
+                group_abort(j,"Seat unavailable")
             end
             return
         end
@@ -1532,7 +1570,7 @@ local function step(j: Job, dt: number)
         if j.timer > BOARD_LIMIT then
             log("fare did not get in: " .. Passenger.fare_state(fare, cab))
             if j.ticket.pair then shared_failure(j,"Boarding timed out") return end
-            end_job(Text.get(Text.TRIP_CANCELED), true)
+            group_abort(j,"Boarding timed out")
         end
         return
     end
@@ -1849,10 +1887,38 @@ function M.safety(why: string): boolean
     return true
 end
 
-function M.driverCancel(j: any): boolean
-    if U.paused() or M.cancelReason(j) then return false end
-    if not Pay.driverCancel(j.ticket, j.boarded == true) then return false end
-    Journal.finish(j.record,"Driver cancelled",j.boarded and "After boarding" or "Before boarding",nil,Stats.cancelStars(j.boarded==true),Stats.rating())
+local function beforePickup(j:any):boolean
+    local r=j.record
+    -- A later Pool leg resets the arrival marker and its timer.
+    return not j.boarded and not j.first and not j.boardingAt and not r.firstWait and not r.arrived
+        and U.clock-r.start<r.row.limit and Pay.beforeMeter(j.ticket)
+end
+
+function M.cancelPreview(j:any):any?
+    if U.paused() or M.cancelReason(j) or j.record.closed or dismissed then return nil end
+    local early=beforePickup(j)
+    local balance,blocked=nil,false
+    if early and Career.benefits(Stats.now).daily>0 then
+        balance=Stats.allowances()
+        blocked=balance==nil
+    end
+    local covered=balance~=nil and balance.remaining>0
+    return {ticket=j.ticket,phase=j.phase,early=early,balance=balance,blocked=blocked,covered=covered,
+        stars=if covered or blocked then nil else Stats.cancelStars(j.boarded==true or not Pay.beforeMeter(j.ticket))}
+end
+
+function M.driverCancel(j:any,expected:any?):boolean
+    local c=M.cancelPreview(j)
+    if not c or c.blocked then return false end
+    if expected and (expected.ticket~=c.ticket or expected.phase~=c.phase or expected.early~=c.early
+        or expected.blocked or expected.stars~=c.stars or expected.covered~=c.covered
+        or ((expected.balance or c.balance) and not Stats.sameAllowance(c.balance,expected.balance))) then return false end
+    if not Pay.driverCancel(j.ticket,j.boarded==true,if c.covered then c.balance else nil,function()
+        return not U.paused() and not dismissed and not M.cancelReason(j) and not j.record.closed
+            and j.ticket==c.ticket and beforePickup(j)
+    end) then return false end
+    Journal.finish(j.record,if c.covered then "Protected cancellation" else "Driver cancelled",
+        if c.covered then "No review" elseif j.boarded then "After boarding" else "Before boarding",nil,c.stars,Stats.rating())
     -- Pay.cancel in end_job is a no-op for the already consumed ticket.
     if shift then (shift :: Shift).stop = nil end
     end_job("Ride cancelled  /  $0  /  " .. Stats.rating(), true)

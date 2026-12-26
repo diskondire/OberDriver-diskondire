@@ -1487,7 +1487,13 @@ if not citySix then
     profiles.dev=dev
     config.groups.weights.Economy={0,0,100}
     ready()
-    if trial then switchDriver(3) else profiles.dev=yes end
+    if trial then
+        switchDriver(3)
+        take()
+        check(not Ride.trip() and not Offer.pending(),"driver change withdraws the old profile's quote")
+        profiles.choose(3,4)
+        ready()
+    else profiles.dev=yes end
     take()
     x=100
     loaded["rydeme/passengers/boarding"].side_of=function(_,ped)
