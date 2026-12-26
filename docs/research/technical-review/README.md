@@ -2,9 +2,13 @@
 
 [Research register](../README.md) · Technical review · **v0.5.5** · Review, offline verification and proposed P0 plan complete
 
-**Current assessment** · [`develop` at 68e9c25612670279e050dd6ba8ca034f6a60628d](https://github.com/diskondire/RydeME-Partner/tree/68e9c25612670279e050dd6ba8ca034f6a60628d) · 26 December 2026
+**Career handoff · v0.5.6** · [`develop` at 76f70b7ee7ae7bef952d06c05c9f5f1484f00f89](https://github.com/diskondire/RydeME-Partner/tree/76f70b7ee7ae7bef952d06c05c9f5f1484f00f89) · 26 December 2026
 
-The development package matches dev.14 exactly. All 195 suite executions and 33 passenger trace comparisons passed across three configurations. The independent probes reproduced all 28 earlier observations. The 21 findings remain open, including six recommended release blockers. No new runtime regression was found in consolidation.
+Use the [shared acceptance matrix](career-acceptance.md) for Career, Membership, Technical Review and VISE responsibilities. A bank result of `-1` cannot prove that the bank refused the credit before writing. Keep a single R19 receipt correction and separate regression cases for missed and repeated rewards under R03. The next decision concerns how to handle unresolved awards. All six recommended release blockers remain open.
+
+**Consolidation verification** · [`develop` at 68e9c25612670279e050dd6ba8ca034f6a60628d](https://github.com/diskondire/RydeME-Partner/tree/68e9c25612670279e050dd6ba8ca034f6a60628d) · 26 December 2026
+
+At this checkpoint the development package matched dev.14 exactly. All 195 suite executions and 33 passenger trace comparisons passed across three configurations. The independent probes reproduced all 28 earlier observations. The 21 findings remain open, including six recommended release blockers. No new runtime regression was found in consolidation.
 
 A full simulated Solo ride requested $52 from the wallet after the bank had applied $52 and returned `-1`. The career recorded $52. All attempts to reuse the ticket failed. This confirms the second request under a controlled bank response. A duplicate credit in gameplay remains unverified.
 
@@ -25,7 +29,7 @@ The review followed the [entry loop](https://github.com/diskondire/RydeME-Partne
 | P0 finding and source | Controlled fixture and observation | Proposed check or correction |
 | --- | --- | --- |
 | R01 · [Reset confirmation](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/ui/screen.luau#L1574-L1594) | Fail four display frames before confirming, or change the save while the dialog is open. One run cleared unseen progress. Another cleared the newly loaded record. | Bind confirmation to a successfully displayed action, selected profile and save generation. Invalidate on change. |
-| R02 · [Payment fallback](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/economy/pay.luau#L138-L161) | Have the mock bank apply $63 and then signal failure. The wallet path attempted another $63 while the ledger recorded $63. | Distinguish definite refusal from uncertain outcome. Reconcile before any retry. |
+| R02 · [Payment fallback](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/economy/pay.luau#L138-L161) | Have the mock bank apply $63 and then return `-1`. The wallet path attempted another $63 while the ledger recorded $63. | Choose one destination first. Permit at most one positive cash request and preserve uncertain outcomes without replay. |
 | R03 · [Totals and persistence](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/storage/stats.luau#L193-L221) | Start $1 below the cap. The balance grew by $1 while the ledger booked $63. Separately, fail a milestone save and reload. Two different jobs earned the same $100 daily bonus. | Check credited delta and protect progress when saving fails. |
 | R04 · [Wanted sampling](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/career/career.luau#L183-L211) | Raise wanted status 50 ms after a clean sample and finish before the next poll. One credit preceded detection. | Revalidate immediately before [settlement](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/rides/ride.luau#L1682-L1713). |
 | R05 · [Pool drop](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/rides/ride.luau#L935-L977) | Inject an unreadable occupancy check at the first of two drops. The route advanced and later paid with that rider still seated. | Separate unknown occupancy from confirmed exit. |
