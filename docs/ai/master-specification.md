@@ -18,9 +18,9 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 ## v0.5.6 integration architecture
 
-The [owner review sheet](0.5.6-owner-review.md) collects the proposed rules, UI choices and acceptance checks. All twelve decisions remain open.
+The [owner decision record](0.5.6-owner-review.md) governs v0.5.6 scope. Items 01 and 03–12 are approved. Item 02 remains open pending clarification of exhausted cancellation budgets. No charge against BuckMe or wallet funds is authorized. Diamond retains the approved two per day within five per week and a separate manual protected decline per day.
 
-The owner accepted the [Perks & Rewards integration architecture](0.5.6-perks-integration.md). Normal Career and the read-only Developer preview will share membership rules and a benefits renderer. Developer retains direct tier selection and simulation isolation. Membership rules and UI designs still require approval before implementation. Native dev.11 acceptance and independent implementation review remain pending.
+Use the [shared calculation and renderer](0.5.6-perks-integration.md) for Career and the isolated read-only Developer preview. Keep immediate Developer tier selection. Review mockups before production UI work. Implementation requires a separate go-ahead after v0.5.5 UAT. Release approval remains separate.
 
 ## dev.13 Home and profile switching
 

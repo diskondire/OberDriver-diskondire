@@ -12,7 +12,7 @@ Replay `-Landing` for Overview and the Runtime shortcut, then `-Developer` for c
 
 ## v0.5.6 planning
 
-Use the [accepted Perks & Rewards integration handoff](0.5.6-perks-integration.md) for Career and Developer planning. Keep Preview Benefits in a separate read-only submenu reached from the Driver tab. The owner has approved the architecture only. Membership rules, UI design and implementation remain pending.
+Follow the [owner decisions](0.5.6-owner-review.md), especially 07–09, and the [integration architecture](0.5.6-perks-integration.md). The layout direction, service wording and late-pickup messaging policy are approved. Preview Benefits stays read-only under Driver. Item 02 remains open. Review mockups before production UI work. No implementation authorization is implied.
 
 ## Responsibilities
 
