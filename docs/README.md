@@ -13,6 +13,7 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | [Changelog](../CHANGELOG.md) | Completed changes and version history |
 | [GitHub Releases](https://github.com/diskondire/RydeME-Partner/releases) | Published builds and distribution |
 | Testing records | Build-specific verification, performance and runtime evidence |
+| [Research register](research/README.md) | Assignment status, source snapshots, evidence, proposals and open feasibility questions |
 | History | Superseded requirements, design decisions and prior handoffs |
 
 The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) is a public-facing entry point to Trello and the current specification, not a second feature backlog.
