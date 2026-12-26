@@ -4,6 +4,8 @@
 
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
+**Follow-up · 26 December 2026.** The [smaller daily versus weekly study](allowances.md) compares daily 0 / 1 / 1 / 2 / 3 with weekly 0 / 1 / 2 / 3 / 5. The smaller daily option raised High Priority offers from 6.85% to 18.51% over new careers and earnings by 0.33%. Weekly can cover more cancellations in concentrated shifts. Decide how much to protect early ratings versus rewarding each promotion. See the [aggregate results](allowances.csv) and [arithmetic check](check_allowances.py). The original higher daily comparison below remains separate. No native acceptance or gameplay change.
+
 **Decision boundary.** The owner accepted a shared benefits calculation and renderer. The [Perks handoff](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/ai/0.5.6-perks-integration.md) originally reviewed `testing/v0.5.5-dev.11` at [`54aaef742f2df8f1b29bb61f37e8b2b0d403a6b4`](https://github.com/diskondire/RydeME-Partner/tree/54aaef742f2df8f1b29bb61f37e8b2b0d403a6b4). The follow-up checked the design against dev.14. The [membership audit](../membership/README.md) owns the current numbers and proposed changes.
 
 ## Confirmed source findings
