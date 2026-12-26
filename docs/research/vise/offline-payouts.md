@@ -1,12 +1,12 @@
 # Offline fare payout comparison
 
-26 December 2026 · RydeME Partner v0.5.5-dev.14 · All 16 offline cases executed · **Migration on hold**
+26 December 2026 · RydeME Partner v0.5.5-dev.14 · All 16 offline cases executed · **Recommendation to defer migration**
 
 Source · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/commit/6872c28116b78c23337abf8daf023da16b013fd8)
 
 [VISE research](README.md) · [Contract review](payouts.md) · [Case counts](payout-cases.csv) · [Check totals](check_payouts.py)
 
-## Decision
+## Research recommendation
 
 **Keep the payout change on hold.** Replacing only the bank call with `VISE::_BANK_CREDIT` kept the existing wallet retry and full-fare accounting. In one capacity race the bank accepted $20 of a $63 fare and the ledger recorded $63. In an injected fault after a deposit, both unguarded paths added $63 to the bank and another $63 to the wallet. The receipt showed $63.
 
