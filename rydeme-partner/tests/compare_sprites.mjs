@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: '15d76d0cd96c8f1dae189d787e74fd7586ad899500803aed09637a681590814b',
+  phone: 'a67c1b6c735e023520ae92e47e2a20afc4bcf702b013795b7df9e5346d3d3f8b',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -78,8 +78,8 @@ for (const mode of Object.keys(reference)) {
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
   if (!baseline && mode==='phone') Object.assign(expected, {
-    sprites: 16166, glyphs: 13094,
-    hash: '78b0424dcc289dd086bd73d9db7a53f9a4bffad55a0f4cc0aa40880e9e9d6903'
+    sprites: 16202, glyphs: 13031,
+    hash: 'c0f0c4178d6a92b2294eeba1c1738f2370226b101d48d197f04be7dc88fe397d'
   })
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
@@ -144,10 +144,10 @@ if (!baseline) {
   const tools = capture('phone', ['--developer-sprites'])
   assert.deepEqual([...tools.frames.keys()], Array.from({length:25}, (_,i)=>String(i+52)))
   assert.deepEqual([...plain.frames.keys()], [...tools.frames.keys()])
-  assert.equal(plain.summary.hash, 'b025b8f35b09512e531fb24dbe9d816c88e5f330fe08d12683cd94359626b6fd')
-  assert.equal(tools.summary.hash, 'd2a7d371dc53cffcea67bd851648550f2e96921e524c07e1b0f801d7c59e9116')
+  assert.equal(plain.summary.hash, 'da8a9dede6683e152c620b9ebf306340459fd2265d6a729ec44db021d62fb02f')
+  assert.equal(tools.summary.hash, '770aa8b76926a347342589d377d68e3382f9177735fd59a57c5d0c03d8964d1d')
   const missing = capture('phone', ['--developer-sprites','--no-labels','--missing-menu'])
-  assert.equal(missing.summary.hash, '955d95fb2f0b8d0186d0fcc7624b314c92bab55deddd54896fd9c70be273f0fb')
+  assert.equal(missing.summary.hash, 'cd8a975b389af4965ac58d6984fd514eda335ac63abd5b650557695da2251a8b')
   assert.ok(!missing.counts.rdyeme_menu && !missing.counts[label] && missing.summary.peak < 480)
   const text = frame => frame.rows.filter(r=>!r.texture).map(r=>r.line)
   for (const [tag, frame] of tools.frames) {

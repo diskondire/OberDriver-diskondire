@@ -26,7 +26,12 @@ local standard,priority=premiumCount(74),premiumCount(75)
 check(standard>425 and standard<575 and priority>675 and priority<825,"Platinum priority within enabled services")
 open()
 Stats.now.rides=30 Stats.now.stars=3 Stats.now.reviews=3
-tabs(-1) selectRow() selectRow()
+tabs(-1)
+-- Navigate two additional rows between ticks to keep the passenger replay timing.
+keys[40]=true
+for _=1,2 do require("rydeme/ui/screen").tick() end
+table.clear(keys)
+move(40) selectRow()
 check(lines["Booking preferences"] and lines["Gold Partner"] and lines["Controls unlocked"],"partner preferences")
 selectRow()
 check(Group.draw("Premium XL",Stats.now,.99)=="Solo","group disabled")
@@ -39,7 +44,7 @@ selectRow() move(40) selectRow()
 check(Group.length(Stats.now)=="Short" and Group.length({rides=29})=="Any","distance gate")
 move(39)
 check(loaders["rydeme/storage/preferences"]().values.length=="Long","distance persisted")
-selectRow() back() back()
+selectRow() back() frame(.25)
 Stats.now.rides=0 Stats.now.stars=0 Stats.now.reviews=0
 back() close()
 cfg.groups.weights.Economy={0,100,0}

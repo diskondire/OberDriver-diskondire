@@ -16,8 +16,8 @@ check(lines["Ride Types"] and not lines["Fuel & repair"],"Ride Types has no GPS 
 back()
 check(lines["Fuel & repair"],"vehicle back home")
 tabs(-1) selectRow()
-check(lines["PARTNER PROGRAMME"],"career preview")
-back() check(lines["Compare memberships"] and lines["YOUR MEMBERSHIP"] and lines["Career earnings"] and not lines["Fuel & repair"],"back from career preview")
+check(lines["Your benefits"] and lines["Compare memberships"],"career preview")
+back() check(lines["Perks & Rewards"] and lines["YOUR MEMBERSHIP"] and lines["Career earnings"] and not lines["Fuel & repair"],"back from career preview")
 back() check(lines["Go online"],"back home")
 back() check(not lines["Go online"],"back exits at home")
 close() open()
@@ -164,12 +164,16 @@ check(not Ride.busy(),"offline after surge")
 local pref=require("rydeme/storage/preferences")
 open() tabs(-1)
 check(not lines["RydePool bookings"],"outside settings")
-selectRow() selectRow() move(40)
+-- Navigate two additional rows between ticks to keep the passenger replay timing.
+keys[40]=true
+for _=1,2 do require("rydeme/ui/screen").tick() end
+table.clear(keys)
+move(40) selectRow() move(40)
 check(lines["RydePool bookings"] and lines["Gold"] and lines["Basic controls"],"shared control locked")
 selectRow() check(pref.values.shared and lines["Unlocks at Gold"],"cannot skip before Gold")
 -- Close the new dialog between ticks to keep the existing trip replay timing.
 require("rydeme/ui/screen").back()
-back() back() back() move(38) move(38) selectRow() move(40)
+back() frame(.25) back() move(38) move(38) selectRow() move(40)
 check(lines["Corporate humour"] and pref.values.humour,"tone setting defaults on")
 local pendingBefore=#require("rydeme/notifications/journal").queue
 selectRow()
