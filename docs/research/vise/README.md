@@ -1,12 +1,16 @@
 # VISE capability research
 
-[Research register](../README.md) · Compatibility audit · **v0.5.5–v0.9.1** · Audit and payout review complete · gameplay checks open
+[Research register](../README.md) · Compatibility audit · **v0.5.5–v0.9.1** · Offline payout comparison complete · gameplay checks open
 
 RydeME source · tag `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
-Documentation target · `develop` at [`68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/commit/68e9c25612670279e050dd6ba8ca034f6a60628d). The script tree matched the historical dev.14 baseline at this checkpoint.
+Original documentation baseline · `develop` at [`68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/commit/68e9c25612670279e050dd6ba8ca034f6a60628d). The script tree matched the historical dev.14 baseline at this checkpoint.
+
+Offline payout comparison · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/commit/6872c28116b78c23337abf8daf023da16b013fd8) · 26 December 2026
 
 ## Executive summary
+
+**Keep payout migration on hold.** The [16-case mock comparison](offline-payouts.md) reproduced a $126 combined credit for a $63 fare after a simulated fault in both the current path and the minimal substitution. The guarded prototype failed 14 of 504 trials. Resolve attribution, silent resets, incomplete history and lost award checkpoints before a gameplay trial. [Case counts](payout-cases.csv) · [Aggregate checker](check_payouts.py)
 
 **Test spendability before expanding payouts.** The [payment review](payouts.md) found that a single settlement can attempt both a bank and a wallet write. A transaction credit can accept less than the fare. Both paths require explicit handling of uncertain outcomes. The incidence of blocked purchases in RydeME remains unknown.
 
