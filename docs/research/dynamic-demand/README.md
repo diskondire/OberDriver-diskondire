@@ -1,6 +1,12 @@
 # Dynamic Demand
 
-[Research register](../README.md) · Dispatch simulation · **v0.7.0** · Simulation complete · phased plan proposed
+[Research register](../README.md) · Dispatch simulation · **v0.7.0** · Moving simulation complete · detour and timing risks open
+
+**[Moving drivers and dispatcher timing](moving.md)** · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/tree/6872c28116b78c23337abf8daf023da16b013fd8) · 26 December 2026
+
+Across 1,368,576 offline evaluations, Static delivered the shortest mean pickups. In simulated shifts, Balanced averaged 866 m versus 857 m on Static and 993 m on Current. Both alternatives eliminated Standard-free sessions, while some contextual categories appeared in fewer sessions. Neither met the proposed six-offer gap target under longer detours. Keep alerts off pending evidence of a useful delivery window. [Moving aggregates](moving.csv) · [Comparison script](movement.py)
+
+## Earlier stationary study
 
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
@@ -8,7 +14,7 @@ RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d
 
 ## Executive summary
 
-**Balanced is the proposed next experiment.** It preserved ordinary offers and shortened pickups on a synthetic grid. Static achieved slightly shorter pickups. Balanced added more time-specific trips among contextual selections. Neither model has measured player earnings.
+**Balanced was the proposed next experiment.** It preserved ordinary offers and shortened pickups on a synthetic grid. Static achieved slightly shorter pickups. Balanced added more time-specific trips among contextual selections. Neither model has measured player earnings.
 
 Keep current fares and waits for the first comparison. Test whether the extra activity weighting earns its place against Static on moving routes. Start with passive advice for drivers already in a good area. Relocation added 750 m of empty driving on the first pickup on average.
 
