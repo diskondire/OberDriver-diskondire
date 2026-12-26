@@ -48,3 +48,24 @@ The lead also reported installing a four-file development overlay, verifying all
 Three distinct models passed Strict eligibility. The reviewer classified two outfits as casual and one as business, with no visible protective equipment. All three boarded, retained their observed outfits during travel and were dismissed after cancellation. The booking awarded $0.
 
 Count this as one cancelled booking. It supplies no completed-fare observation, independent proof of actor deletion, cross-purpose comparison or long-session estimate. Destination-routing delays were reported separately. Compare Business and Leisure next, include a normal completed trip and check appearance, retention, exit and cleanup at each stage. Broader acceptance remains open.
+
+## Native Strict checks across five purposes
+
+**26 December 2026 · Developer trial · Partial native evidence.** The first seven accepted bookings include the [first native booking](#first-native-booking) above. All 90 installed runtime hashes matched the deployment record for [`develop` at `8e61331fc873a9ca0f3786214690d6279507cf2a`](https://github.com/diskondire/RydeME-Partner/commit/8e61331fc873a9ca0f3786214690d6279507cf2a).
+
+| Booking purpose | Accepted | Requested looks by classification | Seats verified | Riders with an in-ride match |
+| --- | ---: | --- | ---: | ---: |
+| Residential commute | 1 | 2 casual, 1 business | 3 | 3 |
+| Hotel Transfer, resolved as Hospitality | 1 | 1 business | 1 | 1 |
+| Business | 1 | 2 business, 1 smart | 3 | 3 |
+| Leisure | 3 | 2 casual, 1 cancellation before selection | 2 | 1 |
+| Nightlife | 1 | 1 dressy | 1 | 1 |
+| **Total** | **7** | **10 distinct models** | **10** | **9** |
+
+For each booking and rider, compare the requested model and outfit with the installed purpose permissions, classification and equipment exclusions. Count each rider once per check, even when the game repeats a readback. All ten selections passed and matched the first, second and retained outfit checks before boarding. No held equipment appeared. One Leisure ride ended 4.5 seconds after seat verification with no in-ride sample. Only the first booking also had visual evidence in this review.
+
+Five bookings ended in driver cancellation after boarding. All nine affected riders had an outfit release and a dismissal on foot. The sixth cancellation preceded passenger selection. The log ended with the Nightlife rider aboard after three matching in-ride checks. The game was no longer running at follow-up. The cause and ride outcome are unknown. A normal settlement, exit and subsequent cleanup remain to be verified.
+
+**Dispatch and pickup.** Ten consecutive Business Group attempts failed before passenger selection. Eight found no destination candidate, one lacked a checked destination route and one lacked a checked pickup route. A later Business Group paired successfully. During that pickup, a path timeout and a position reserved for another rider ruled out two placement candidates. A wider search succeeded and all three boarded. Conditions varied across attempts, so these observations cannot isolate a specific filter or measure a general failure rate.
+
+**Still open.** This short sample cannot establish long-session variety, native Unrestricted parity, the 54 additional Stage C restrictions or complete actor cleanup. No phase 5 passenger appeared. Retain the earlier technical and visual exceptions for follow-up.
