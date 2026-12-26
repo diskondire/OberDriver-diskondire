@@ -18,7 +18,7 @@ Completion describes the research assignment. Product scope follows the [owner's
 
 | Report and assignment | Target · source | Status | Summary and confirmed findings | Open question | Recommended next action |
 | --- | --- | --- | --- | --- | --- |
-| [Independent implementation review](technical-review/README.md) ([raw](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/research/technical-review/README.md)) · Technical review | v0.5.5 · D14 + Develop | Review complete · P0 plan in progress | Review save, cash and rider safeguards before integration. Offline probes reproduced a stale reset and two credit attempts inside one settlement. | Can the host apply a credit and still return an ambiguous result? | Reproduce with controlled save changes and observe the actual balance delta. |
+| [Independent implementation review](technical-review/README.md) ([raw](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/research/technical-review/README.md)) · Technical review | v0.5.5 · D14 + Develop | Offline verification and P0 proposal complete · Six priority risks open | All 28 observations reproduced on Develop. One simulated settlement made two payments. All 30 ticket reuse attempts failed. | Can a native credit succeed with an ambiguous response? | Review the [P0 plan](technical-review/p0-plan.md) and verify actual balance changes and save ownership. |
 | [Career & Progression](career-progression/README.md) ([raw](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/research/career-progression/README.md)) · Career integration | v0.5.6 · D14 | Study complete · proposal under discussion | Use one calculation for Career and Developer. A simulated driver can progress beyond the tier selected in setup. | When should a new entitlement apply to an existing offer? | Agree on timing, locks and screens before adding actions. |
 | [Existing membership system](membership/README.md) ([raw](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/research/membership/README.md)) · Membership audit | v0.5.6 · D14 | Audit and daily simulations complete · Decision open | Rides set badges. In the [daily model](membership/daily-simulation.md), reserving one Diamond use for declines kept 97.6% reference coverage and reduced frequent-canceller coverage to 57.1%. | Can relief survive reload and remain isolated by profile? | Compare the weekly design under matched assumptions before selecting limits. |
 | [Contextual terminology](terminology/README.md) ([raw](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/research/terminology/README.md)) · Service and journey wording review | v0.5.6 · D14 | Source trace available · Native review partial | [Seven surfaces](terminology/surfaces.md) use different fields. Booking help and first-use guidance disagree on pickup counts. | What fits and remains clear across rendered screens? | Capture the same booking on each surface and review proposed wording. |
@@ -30,10 +30,14 @@ Completion describes the research assignment. Product scope follows the [owner's
 
 ## Supporting evidence and open work
 
-- The independent verification supplement and Career comparison are in preparation. [Developer diagnostics](technical-review/diagnostics-feasibility.md) completed Phase 0 with a mock bridge. Live control, focus, cancellation and cleanup remain unverified. Implementation is on hold.
+- [Independent develop verification](technical-review/develop-verification.md) covers all 21 findings, [ten payment outcomes](technical-review/settlement.csv) and the [offline probe](technical-review/settlement.mjs). [Developer diagnostics](technical-review/diagnostics-feasibility.md) completed Phase 0 with a mock bridge. Live control, focus, cancellation and cleanup remain unverified. Implementation is on hold.
 - [Historical passenger screening](npc-wardrobe/historical-screening.md) explains the change from 523 shortlisted pairs to 521 in the trial. A readback, an observed journey and a simulated match answer different questions.
 - The membership model uses daily limits. Career is evaluating weekly limits separately. The owner approved a shared benefits calculation and renderer. The proposed allowances remain open.
 - Public scripts state which results they reproduce. Aggregate checks recalculate published comparisons. The [Shuttle replay](shuttle/replay.py) simulates the published model. Raw experiments, game assets and private inputs remain local.
+
+## Work in progress at the publication checkpoint
+
+The [earlier status snapshot](https://github.com/diskondire/RydeME-Partner/blob/68e9c25612670279e050dd6ba8ca034f6a60628d/docs/research/README.md#work-in-progress-at-the-publication-checkpoint) records which investigations were underway before migration. See the table above for current status.
 
 ## Reading across assignments
 

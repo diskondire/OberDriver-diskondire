@@ -130,4 +130,4 @@ No game was launched or installation changed. Existing native evidence remains s
 3. Contrast a clean drop with stars before settlement, signed-out heat and subsequent manual recovery. Require a single interruption and no credit for the wanted drop.
 4. Obstruct intermediate exits, cancel with riders aboard, test repeated no-route Group recovery, and retain a pilot control. Verify actual seats, GPS, cleanup and payment together. Measure worker counts, memory and frame times over repeated trips.
 
-**Decision.** Keep stable integration on hold for R01–R06. Prioritize R07–R10 next, especially where a recovery change touches the same data. Track R11–R21 individually. Passing the offline suite does not close a native requirement.
+**Independent recommendation.** Keep stable integration on hold for R01–R06. Prioritize R07–R10 next, especially where a recovery change touches the same data. Track R11–R21 individually. Passing the offline suite does not close a native requirement.
