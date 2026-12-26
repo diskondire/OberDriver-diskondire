@@ -34,3 +34,7 @@ Use the [portable runner](https://github.com/diskondire/RydeME-Partner/blob/975a
 **Hypotheses and unverified APIs.** A real double credit requires a bank call that takes effect before returning an ambiguous failure. Host error timing, handle reuse and the cost of real frame calls remain unmeasured. See [VISE](../vise/README.md) for a separate purchase-compatibility concern.
 
 **Owner-approved decisions.** The [existing Group placement acceptance](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev10-wardrobe.md#L93-L105) stands. The suggested hold, priorities and fixes have no approval recorded here.
+
+## Related research
+
+[Developer diagnostics feasibility](diagnostics-feasibility.md) covers mock bridge checks, historical pickup evidence and open native tests. Implementation is on hold.
