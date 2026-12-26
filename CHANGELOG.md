@@ -1,8 +1,18 @@
 # RydeME Partner
 
-## 0.5.5-dev.14 · Unified Developer workspace
+## 0.5.5 · Contextual passengers and safer trip completion
 
-**Development only.** The published Windows release remains [v0.5.4](rydeme-partner/releases/v0.5.4/) at `17a1b16`. The v0.5.5 entries below describe testing checkpoints.
+[Release guide](rydeme-partner/releases/v0.5.5/) · Windows · GTA VI 1.0.2.1 · Full VISE 1.0.0 runner
+
+- Expanded the passenger catalogue to 521 models and 745 looks, including 224 alternate outfits on 70 models. Each profile rotates recent faces independently. Lucia and Jason retain nearby passenger fallback. Developer defaults to Strict.
+- Added optional passenger conversation and clearer vehicle names. Combined the Developer controls on Home and improved phone responsiveness for shifts, offers and cancellations.
+- Bound reset confirmation to the visible action, active driver and loaded save. Added a fresh wanted check before settlement.
+- Added bank headroom checks, a single submission, balance verification and persistent payment records. Removed the wallet retry. Unresolved claims block further payments and resets for that driver.
+- Group and RydePool check exits and remaining seats before advancing. Cleanup tracks passenger identity and limits retries.
+
+The [in-game checklist](docs/research/technical-review/p0-native.md) covers outstanding tests for input, payments, saves, safety holds, multi-stop exits and cleanup. The development checkpoints below preserve their original testing scope.
+
+## 0.5.5-dev.14 · Unified Developer workspace
 
 - Developer now opens Home with Overview, Scenario, Driver and Runtime. The compact scenario card and Diagnostics lead straight to the corresponding tab. The standalone Developer Tools submenu is retired. Career still handles profile switching. One dark palette covers the workspace, choices, Review and confirmations.
 - Preserved simulated records, saved choices, booking acceptance, ongoing dispatch, sign-in checks and edit locks. An unsupported restriction gets a neutral fallback unless it is the actual driver-seat instruction.

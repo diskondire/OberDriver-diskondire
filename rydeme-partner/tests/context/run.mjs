@@ -20,10 +20,13 @@ local function require(k)
 end
 local experiment = true
 `
+    let shipped = ""
     for (const [key,file] of files) {
       const s=read(file)
       vm.loadstring(s,file,true)
-      bundle+='loaders['+JSON.stringify(key)+'] = function()\n'+s+'\nend\n'
+      const entry='loaders['+JSON.stringify(key)+'] = function()\n'+s+'\nend\n'
+      if (key.startsWith('rydeme/pilot/')) shipped+=entry
+      else bundle+=entry
     }
     console.log(mode, files.size, 'modules compiled')
     const tests = ['modules','lost_close','prompt_retry','wanted','landing','flow','events','cornering','combined','journey','brand','phone','fallback','navigation04','focus04','launch07','combined09','system','foundation','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix','core','patience','cleanup','pavement','career','notification','performance','migration04','safety34','profiles','group','party','boarding','spawn','passenger_tasks','diversity','trio','chains','stops','immersion','vehicle_names','conversation']
@@ -34,7 +37,14 @@ local experiment = true
       const own=['chains','storage051','driving','messages','rolling','bike_d2','bike_mount','bike_place','bike_block','bike_fail','hotel','economy','trials','edges','integration','hotel_payment','rural','retry','purpose','airport','airport_ui','matrix'].includes(test)
       let fixture=own ? read('tests/context/roads.luau') : ''
       const pair=['group','party','boarding','spawn','trio','stops','wardrobe','placement49','stuck49'].includes(test)
-      if(test==='wardrobe') {
+      // Run the default wardrobe and import fixtures against the actual shipped pack.
+      // Legacy donor traces use their original provider and isolated synthetic world.
+      const legacy = ['RYDE_CITY_SIX','RYDE_PHASE_ONE','RYDE_TEST34','RYDE_SYNTHETIC'].some(k=>process.env[k]==='1')
+        || (process.env.RYDE_EXPANSION && !(process.env.RYDE_EXPANSION==='C' && process.env.RYDE_VARIETY==='1'))
+      const packaged = test==='modules' || (test==='wardrobe' && !legacy)
+      const setup = packaged ? 'local shippedCatalogue=true\n'+shipped :
+        'do local c=require("rydeme/core/config") c.wardrobePilot=false c.wardrobeTest34=false c.wardrobeExpansion="" end\n'
+      if(test==='wardrobe' && legacy) {
         const stage = process.env.RYDE_EXPANSION
         const local = process.env.RYDE_CITY_SIX === '1'
         if (stage) {
@@ -106,7 +116,7 @@ Group.capacity=function(car) return math.min(2,capacity(car)) end
         source += '\nreturn table.concat(traceRows,"\\n")'
       }
       const cpu=process.cpuUsage()
-      try { const result=await vm.loadstring(bundle+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)()
+      try { const result=await vm.loadstring(bundle+setup+'local firstUse='+(test==='navigation04')+'\nlocal freshProfile='+(['phone','migration04','navigation04','focus04','launch07','combined09'].includes(test))+'\n'+read('tests/mock.luau')+'\n'+fixture+'\n'+source,test,true)()
         if (trace) {
           const rows = result[0]
           const digest = createHash('sha256').update(rows).digest('hex')

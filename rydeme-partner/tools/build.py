@@ -57,7 +57,7 @@ def check_relocation(dev7, dev8):
 def runtime_data():
     """Read only reviewed runtime files. No installer, archive or game access."""
     names = (ROOT/"tools/runtime-files.txt").read_text(encoding="utf8").splitlines()
-    if len(names) != 82 or len({k.casefold() for k in names}) != len(names):
+    if len(names) != 90 or len({k.casefold() for k in names}) != len(names):
         raise ValueError("Duplicate or incomplete runtime inventory")
     folder = ROOT/"scripts"
     # User-editable template embedded separately by the installer.
@@ -66,7 +66,8 @@ def runtime_data():
         if not re.fullmatch(
             r"rdyeme_(?:partner|drivers)\.luau|lib/rydeme/(?!pilot/)[a-z]+/[a-z0-9_]+\.luau"
             r"|rydeme/media/(?:icons/|branding/)?rdyeme_[a-z]+\.png"
-            r"|licenses/rdyeme_(?:Inter|NotoSansCJK)-LICENSE\.txt", name
+            r"|lib/rydeme/pilot/(?:context|selector|phase3_01|phase4_02|phase_one_69|phase_two|phase_five)\.luau"
+            r"|licenses/rdyeme_(?:Inter|NotoSansCJK|Catalogue)-LICENSE\.txt", name
         ):
             raise ValueError(f"Unexpected package path: {name}")
         expected.add(source_file(name).relative_to(folder).as_posix())
@@ -82,6 +83,8 @@ def runtime_data():
     pictures = {k for k in data if k.endswith(".png")}
     refs = set()
     for k,v in data.items():
+        if k.startswith("lib/rydeme/pilot/") and len(v)>262144:
+            raise ValueError(f"Catalogue exceeds module size limit: {k}")
         if k.endswith(".luau"):
             refs.update(re.findall(r'"([^"]*?\.png)"',v.decode()))
     if refs != pictures or len(pictures)!=11:
@@ -145,6 +148,7 @@ def build(output):
     manifests[".rdyeme-0.5.4-dev.6.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.6.json").read_bytes())
     manifests[".rdyeme-0.5.4-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.7.json").read_bytes())
     check_relocation(manifests[".rdyeme-0.5.2-dev.7.json"], manifests[".rdyeme-0.5.2-dev.8.json"])
+    manifests[".rdyeme-0.5.4.json"] = json.loads((ROOT/"tools/baselines/0.5.4.json").read_bytes())
     data = runtime_data()
     with r1_archive() as archive:
         manifests[".rdyeme-0.5.1-R1.json"] = {

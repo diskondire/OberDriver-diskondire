@@ -1,4 +1,4 @@
--- Private catalogue and offline tests. No entity, dispatch RNG or game state dependencies.
+-- Passenger catalogue and offline tests. No entity, dispatch RNG or game state dependencies.
 local Selector = {}
 
 -- Match passengers/peds.luau job tiers and service tie-breaks.

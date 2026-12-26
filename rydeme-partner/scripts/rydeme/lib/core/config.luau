@@ -8,12 +8,12 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    -- Optional private catalogue for all profiles. Empty keeps the original 270 with Test34.
-    wardrobeExpansion = "",
-    wardrobeTest34 = false,
+    -- Stage C catalogue for all drivers. Only Developer exposes the unrestricted override.
+    wardrobeExpansion = "C",
+    wardrobeTest34 = true,
     wardrobePhaseOne = false,
-    wardrobePilot = false,
-    version = "0.5.5-dev.14",
+    wardrobePilot = true,
+    version = "0.5.5",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end

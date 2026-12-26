@@ -14,10 +14,9 @@ assert.deepEqual(new Set(scripts), expected, 'Unexpected Luau source layout')
 
 const source = scripts.map(name => fs.readFileSync('scripts/' + name, 'utf8')).join('\n')
 const imports = new Set(Array.from(source.matchAll(/\brequire\(\s*["'](rydeme\/[^"']+)["']\s*\)/g), m => m[1]))
-// Only these eight imports are supplied by the private Developer installation.
-for (const id of ['context', 'selector', 'phase1_01', 'phase_one_69', 'phase_two', 'phase_five', 'phase3_01', 'phase4_02']) {
-  imports.delete('rydeme/pilot/' + id)
-}
+// The retired six-look diagnostic remains outside the public runtime.
+imports.delete('rydeme/pilot/phase1_01')
+assert.deepEqual(fs.readFileSync('scripts/rydeme/lib/pilot/selector.luau'),fs.readFileSync('tools/wardrobe_selector.luau'))
 assert.deepEqual(imports, new Set(libraries.keys()), 'Library and import inventory differ')
 
 const pictures = new Set(files.filter(name => name.endsWith('.png')))
@@ -34,7 +33,7 @@ assert.equal(createHash('sha256').update(atlas).digest('hex'),
 const width = atlas.readUInt32BE(16), height = atlas.readUInt32BE(20)
 assert.ok(width * height * 4 <= 2 * 1024 * 1024 && width && height)
 assert.ok(source.includes('local LABEL_W, LABEL_H = '+width+', '+height))
-for (const notice of ['Inter', 'NotoSansCJK']) {
+for (const notice of ['Inter', 'NotoSansCJK', 'Catalogue']) {
   assert.ok(fs.statSync('scripts/licenses/rdyeme_' + notice + '-LICENSE.txt').size > 0)
 }
-console.log('Checked', scripts.length, 'Luau files,', pictures.size, 'pictures and two font notices')
+console.log('Checked', scripts.length, 'Luau files,', pictures.size, 'pictures and two font notices and catalogue notices')

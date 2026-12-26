@@ -23,13 +23,16 @@ class Inventory(unittest.TestCase):
 
     def test_current_files(self):
         files = build.runtime_data()
-        previous = receipt("0.5.4-dev.7")
+        previous = receipt("0.5.4")
         self.assertEqual(set(files), set(previous) | {
             "lib/rydeme/passengers/pilot.luau",
             "lib/rydeme/passengers/wardrobe.luau",
             "rydeme/media/rdyeme_labels.png",
+            "licenses/rdyeme_Catalogue-LICENSE.txt",
+            *("lib/rydeme/pilot/"+key+".luau" for key in
+              ("context","selector","phase3_01","phase4_02","phase_one_69","phase_two","phase_five")),
         })
-        self.assertEqual(sum(k.startswith("lib/rydeme/") for k in files), 67)
+        self.assertEqual(sum(k.startswith("lib/rydeme/") for k in files), 74)
         # dev.11 adds four vector icons to unused cells in the existing sheet.
         previous["rydeme/media/icons/rdyeme_menu.png"] = "8828dc0675727418af82730ccef2ce8056c27eff5c317449d3a281ce123ef77e"
         for name, digest in previous.items():
@@ -49,7 +52,7 @@ class Inventory(unittest.TestCase):
                 path.touch()
             with patch.object(build, "ROOT", root):
                 for bad in [names[:-1], names[:-1] + [names[0].upper()],
-                            names[:-1] + ["lib/rydeme/pilot/context.luau"]]:
+                            names[:-1] + ["lib/rydeme/pilot/unreviewed.luau"]]:
                     manifest.write_text("\n".join(bad))
                     with self.assertRaisesRegex(ValueError, "inventory|package path"):
                         build.runtime_data()

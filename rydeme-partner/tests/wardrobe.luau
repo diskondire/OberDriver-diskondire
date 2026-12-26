@@ -7,6 +7,9 @@ local helpers=loaded.vise_helpers
 local fare=loaded["rydeme/passengers/fare"]
 local previous=vise.native.call
 local trial=loaders["rydeme/pilot/phase3_01"]~=nil
+if shippedCatalogue then
+    check(config.wardrobePilot and trial and config.wardrobeTest34 and config.wardrobeExpansion=="C","shipped catalogue defaults")
+end
 config.wardrobeTest34=trial
 local stage=config.wardrobeExpansion
 local extra=({[""]=0,A=1,B=2,C=3})[stage]
@@ -40,6 +43,21 @@ if trial then
             phases[m.model]=m.phase
         end
     end
+end
+if shippedCatalogue then
+    local looks,heads,distinct,alternates=0,{},0,0
+    for _,m in data.models do
+        for i,look in m.looks do
+            check(look.family and table.find(look.pairs,look.family),"selected head belongs to outfit")
+            if i>1 then
+                check(look.verified and next(look.jobs) and m.phase~=5,"screened alternate")
+                alternates+=1
+            end
+            if not heads[look.family] then distinct+=1 heads[look.family]=true end
+            looks+=1
+        end
+    end
+    check(#data.models==521 and looks==745 and alternates==224 and distinct==397,"release catalogue coverage")
 end
 local expected,looksByModel={},{}
 for _,m in data.models do
@@ -1627,4 +1645,4 @@ check(not poll(j) and deleted==prior and next(world),"ambiguous arrival untouche
 clean()
 check(not start(job()),"unconfirmed cleanup blocks another pilot")
 unload("test")
-print(if trial then "Developer wardrobe "..total.." checks" elseif full then "Phase 1 checks" else "City Six checks",checks,"readbacks",samples)
+print(if trial then "All-profile wardrobe "..total.." checks" elseif full then "Phase 1 checks" else "City Six checks",checks,"readbacks",samples)

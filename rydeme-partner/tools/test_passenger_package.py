@@ -17,7 +17,7 @@ def snapshot(root):
 
 
 def verify(runner, prior=None):
-    assert json.loads((runner/"vise-bundle.json").read_bytes())["version"] == "0.9.8"
+    assert json.loads((runner/"vise-bundle.json").read_bytes())["version"] == "1.0.0"
     base = build.ROOT / "dist" / ("RydeME-Partner-" + build.VERSION)
     installer = Path(str(base)+".py")
     candidate = runpy.run_path(str(installer))
@@ -25,14 +25,10 @@ def verify(runner, prior=None):
     assert managed == build.runtime_data()
     with ZipFile(str(base)+".zip") as z:
         assert z.testzip() is None
-        assert len(set(n.casefold() for n in z.namelist())) == len(z.namelist()) == len(managed) + 47
+        assert len(set(n.casefold() for n in z.namelist())) == len(z.namelist()) == len(managed)
         assert all(n.startswith("scripts/") and ".." not in n and "\\" not in n for n in z.namelist())
         files = {n[8:]: z.read(n) for n in z.namelist()}
-    shared = {p.relative_to(runner/"scripts").as_posix(): p.read_bytes()
-              for p in (runner/"scripts/lib").rglob("*") if p.is_file()}
-    assert len(shared) == 45 and managed.items() <= files.items() and shared.items() <= files.items()
-    assert files["licenses/VISE.txt"] == (runner/"licenses/VISE.txt").read_bytes()
-    assert set(files) == set(shared) | set(managed) | {"licenses/VISE.txt", "licenses/RydeME-Partner.txt"}
+    assert files == managed, "The manual payload must leave VISE-owned scripts untouched"
     stable = build.ROOT/"releases/v0.5.2/RydeME-Partner-0.5.2.zip"
     assert hashlib.sha256(stable.read_bytes()).hexdigest() == "32fa508e79c05910ead8af841246be2774762faf276864c2155181f09cb30316"
 

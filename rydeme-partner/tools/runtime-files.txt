@@ -49,6 +49,13 @@ lib/rydeme/passengers/speech.luau
 lib/rydeme/passengers/voice.luau
 lib/rydeme/passengers/walk.luau
 lib/rydeme/passengers/wardrobe.luau
+lib/rydeme/pilot/context.luau
+lib/rydeme/pilot/phase3_01.luau
+lib/rydeme/pilot/phase4_02.luau
+lib/rydeme/pilot/phase_five.luau
+lib/rydeme/pilot/phase_one_69.luau
+lib/rydeme/pilot/phase_two.luau
+lib/rydeme/pilot/selector.luau
 lib/rydeme/rides/party.luau
 lib/rydeme/rides/ride.luau
 lib/rydeme/storage/preferences.luau
@@ -65,6 +72,7 @@ lib/rydeme/ui/text.luau
 lib/rydeme/vehicles/cabs.luau
 lib/rydeme/vehicles/seat.luau
 lib/rydeme/vehicles/vehicle_db.luau
+licenses/rdyeme_Catalogue-LICENSE.txt
 licenses/rdyeme_Inter-LICENSE.txt
 licenses/rdyeme_NotoSansCJK-LICENSE.txt
 rdyeme_drivers.luau

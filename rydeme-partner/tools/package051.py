@@ -22,20 +22,7 @@ def package():
                or (Path(k).parent.parent.as_posix()=="lib/rydeme"
                    and Path(k).suffix==".luau") for k in files)
     content = {"scripts/" + k: v for k, v in files.items()}
-    # Reuse only the verified shared libraries and licences from the R1 hotfix.
-    with build.r1_archive() as archive:
-        shared = {k:archive.read(k) for k in archive.namelist() if
-                  (k.startswith("scripts/lib/") and k.endswith(".luau") and not Path(k).name.startswith("rdyeme_"))
-                  or k in ("scripts/lib/ui_kit_atlas.png", "scripts/licenses/VISE.txt", "scripts/licenses/RydeME-Partner.txt")}
-        assert len(shared) == 47
-        if content.keys() & shared.keys():
-            raise ValueError("Shared files overlap the managed runtime")
-        content.update(shared)
-    # The other 44 library files and VISE notice match the Windows 0.9.8 runner.
-    comms = (root / "tools/vise-0.9.8/phone_comms.luau").read_bytes()
-    if build.digest(comms) != "e7725e50f019aeddd12a7e5b820fd47c9dedd5f8b1b07669f1a6d265be8f0b19":
-        raise ValueError("VISE library mismatch")
-    content["scripts/lib/phone_comms.luau"] = comms
+    # The runner owns shared VISE libraries. Never downgrade them on manual install.
     path = release / (name + ".zip")
     with zipfile.ZipFile(path, "w") as archive:
         for key, data in sorted(content.items()):
@@ -48,7 +35,9 @@ def package():
         game = Path(tmp)
         archive.extractall(game)
         scripts = game / "scripts"
-        assert (scripts / "lib/vise_helpers.luau").is_file()
+        for module in ("vise_helpers.luau", "game_ui.luau"):
+            with (scripts/"lib"/module).open("xb") as stream:
+                stream.write(b"runner-owned")
         assert build.VERSION in app["apply"](game, "2")
         assert not (scripts / ".data").exists()
         (scripts / ".data").mkdir()
