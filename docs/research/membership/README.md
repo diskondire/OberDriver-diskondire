@@ -1,10 +1,12 @@
 # Existing membership system
 
-[Research register](../README.md) · Membership audit · **v0.5.6** · Audit complete · simulation in progress
+[Research register](../README.md) · Membership audit · **v0.5.6** · Audit and offline comparisons complete · Owner decision pending
 
-RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+RydeME source · Former branch `testing/v0.5.5-dev.14`, preserved as tag `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
 **A promotion can coincide with fewer available trips.** Ride ten awards Silver, and a separate rating check starts when the driver also has a review. A driver can retain Diamond while losing premium service access, pickup grace and dispatch priority.
+
+**The [daily allowance simulations](daily-simulation.md) found a larger effect on ratings than earnings.** The proposed rules raised hourly earnings by 0.41% over a fresh career and added eight active minutes to reach Diamond. Reserving one Diamond use for a decline reduced frequent cancellers' protection from 74.5% to 57.1% while retaining 97.6% coverage under the reference behavior. These are modeled results. The [aggregate data](daily.csv) and [analysis script](compare.py) support independent checks.
 
 ## Confirmed source findings
 
@@ -42,8 +44,10 @@ Only the [shared benefits architecture](https://github.com/diskondire/RydeME-Par
 | Reduction after wanted clearance | 0% | 10% | 20% | 30% | 40% |
 | Result at a 60 s setting | 60 s | 54 s | 48 s | 42 s | 36 s |
 
-One proposal limits protection to an explicit, timely cancellation before first arrival or boarding, with no review, earnings or progress and a broken streak. Diamond could have two preference presets and spend one shared use on a streak-preserving decline once per day. The incident tier would set the hold, with a 15 s floor and no reduction to longer safety holds. The [Career alternative](../career-progression/README.md) proposes weekly limits and different Diamond benefits. The offline follow-up compares existing rules, the smaller daily proposal and the original daily allowances. Its results are pending.
+One proposal limits protection to an explicit, timely cancellation before first arrival or boarding, with no review, earnings or progress and a broken streak. Silver could restore normal Pool weighting. Diamond could have two preference presets and spend one shared use on a streak-preserving decline once per day. The incident tier would set the hold, with a 15 s floor and no reduction to longer safety holds. The [Career alternative](../career-progression/README.md) proposes weekly limits and different Diamond benefits. This study compared daily policies only.
 
-**Hypothesis.** Limited protection may soften the ride-ten transition but encourage selective cancellation. Neither effect has a measured frequency.
+**Recommendation for discussion.** Retain the ride thresholds and try two protected cancellations plus one dedicated decline at Diamond. The third use could never waive a cancellation. Retain the current fares and explain the ride-ten rating checks before promotion. The proposed relief may soften that transition or encourage selective cancellations. Actual frequencies remain unknown.
+
+**Compatibility.** Preserve existing rides, ratings, quotes, holds and profile boundaries. The charged cancellation total mixes voluntary, passenger and safety events, so it cannot establish an allowance balance. Career → Perks & Rewards and Developer Home → Driver → Preview Benefits must share one calculation and renderer. Preserve immediate tier selection. The visibly simulated preview reads live progress, never reseeds on entry and has no reward actions, writes or effect on dispatch.
 
 **Unverified APIs and recommended next action.** Establish reliable game-day, save and profile identity across reloads, interrupted writes, rollback and duplicate input before offering daily uses. Review the pending-offer conflict first. Preserve existing profiles and simulated isolation. No migration or grant is authorized here.
