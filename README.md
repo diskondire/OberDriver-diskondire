@@ -25,7 +25,7 @@ Check `vise.log` for `v0.5.6 loaded`. Start with a backed-up save. [In-game veri
 
 ## What's new in v0.5.6
 
-- **See what you’ve earned.** Open **Career → Perks & Rewards** to compare all five tiers and check how many protections remain. **Developer → Overview → Preview Benefits** shows simulated progress.
+- **See what you’ve earned.** Open **Career → Perks & Rewards** to compare all five tiers and check how many protections remain. **Developer → Driver → Preview Benefits** shows simulated progress.
 - **Cancel before pickup.** From Silver, an eligible early cancellation automatically uses one daily and one weekly allowance. The confirmation shows the consequence. A voluntary cancellation earns $0 and ends your streak. If either limit is reached, the ordinary review applies with no BuckMe or wallet deduction.
 - **Keep a streak at Diamond.** Once per game day, choose **Decline & keep streak** on the phone while you have a streak. An ordinary decline or expired request still ends it.
 - **Tune your requests.** Choose Reduced or Normal RydePool frequency at Silver. Gold adds Off and a trip length preference. Diamond adds two saved presets and an optional preferred trip purpose for Lucia and Jason.

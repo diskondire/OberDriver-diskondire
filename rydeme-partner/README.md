@@ -110,7 +110,7 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 
 ### Career details
 
-- Open **Career → Perks & Rewards** to inspect your tier, remaining uses and unlocks. In Developer, open **Overview → Preview Benefits** to check simulated eligibility.
+- Open **Career → Perks & Rewards** to inspect your tier, remaining uses and unlocks. In Developer, open **Driver → Preview Benefits** to check simulated eligibility.
 
 - Open **Milestones** to see membership progress and ride goals. Down shows booking performance and achievements. Up returns to goals. Select opens Booking preferences from either view.
 - Open **Safety history** from Career or choose **View suspension** on Home. The safety card shows whether dispatch is blocked, the next steps and any timer. A wanted-level cooldown starts when the wanted level clears. Down shows up to five incidents. Up returns to status. Back returns to the page you came from.

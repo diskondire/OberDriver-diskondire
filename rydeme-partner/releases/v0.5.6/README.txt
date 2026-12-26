@@ -32,7 +32,7 @@ An eligible early cancellation automatically uses one daily and one weekly
 allowance. It pays $0 and ends your streak. If protection runs out, normal
 reviews apply. No funds are deducted. At Diamond, choose Decline & keep
 streak on the phone once per game day when a streak is active.
-Developer > Overview > Preview Benefits shows simulated progress.
+Developer > Driver > Preview Benefits shows simulated progress.
 
 Use a backed-up save. Phone colours and controls, saved allowance resets,
 payment persistence and passenger cleanup still need in-game checks.
