@@ -6,6 +6,8 @@ RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d
 
 **Feasibility is conditional.** The app flow can reuse dispatch and settlement. A roadside hail adds a visible passenger before acceptance. The two unresolved requirements are reliable taxi identification and safe ownership of that passenger through cancellation.
 
+**[VISE v1.0.0 follow-up](vise-1.0.0.md) · 26 December 2026.** The tag includes fitted-kit and exact passenger lookups. Its first release attempt failed package verification after 252 offline tests passed. All 38 catalogue controls matched the earlier study. Cancellation, late arrival and reload can still break passenger ownership. The proposed hold remains a research recommendation.
+
 ## Owner-approved scope
 
 The [roadmap](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/ROADMAP.md#L18) calls for app bookings and random street hails. The [service brief](https://trello.com/c/wB45WV8z) describes taxi-only service at standard fare. A Solo-first design, exact eligibility rules, cutoff distances, stands, roof lights and metering remain proposals.

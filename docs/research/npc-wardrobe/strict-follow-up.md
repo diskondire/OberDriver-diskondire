@@ -40,3 +40,11 @@ The [historical native evidence](README.md#historical-native-gameplay-evidence) 
 The integration lead reported 65 passing suites and 11 matched passenger traces in each of the default, 270-look and Stage C configurations. The staged 521-look configuration passed 18,477 checks. The 120,000-booking replay matched both archived digests, including all 207,556 Unrestricted selections in order. Stage C permissions stayed unchanged. Strict withheld 59 looks, leaving 462 before trip filtering.
 
 The lead also reported installing a four-file development overlay, verifying all 90 runtime file hashes after monitoring resumed and rehearsing rollback. No game launch occurred during that handoff. Appearance, clothing persistence, boarding, exit, cleanup and repetition over long sessions still require native evidence. The handoff covered local testing only. Stable integration and release remain separate decisions.
+
+## First native booking
+
+**26 December 2026 · One Residential commute · Three passengers.** Following the [development handoff](#integration-and-local-test-handoff), the wardrobe reviewer compared a visual capture with eligibility, boarding, outfit and dismissal events for the same booking. The reported installation was the Strict overlay from [`develop` at `8e61331fc873a9ca0f3786214690d6279507cf2a`](https://github.com/diskondire/RydeME-Partner/commit/8e61331fc873a9ca0f3786214690d6279507cf2a). The observation did not independently establish a host revision.
+
+Three distinct models passed Strict eligibility. The reviewer classified two outfits as casual and one as business, with no visible protective equipment. All three boarded, retained their observed outfits during travel and were dismissed after cancellation. The booking awarded $0.
+
+Count this as one cancelled booking. It supplies no completed-fare observation, independent proof of actor deletion, cross-purpose comparison or long-session estimate. Destination-routing delays were reported separately. Compare Business and Leisure next, include a normal completed trip and check appearance, retention, exit and cleanup at each stage. Broader acceptance remains open.

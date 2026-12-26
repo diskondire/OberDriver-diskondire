@@ -4,7 +4,7 @@
 
 RydeME source · [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/tree/v0.5.5-dev.14) at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
 
-**[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The [integration handoff](strict-follow-up.md#integration-and-local-test-handoff) records offline checks, CI and a local installation. Gameplay acceptance and release remain open.
+**[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The [first native booking](strict-follow-up.md#first-native-booking) recorded three successful boardings and three dismissals after cancellation. The [integration handoff](strict-follow-up.md#integration-and-local-test-handoff) records offline checks, CI and a local installation. Gameplay acceptance and release remain open.
 
 **Keep evidence by stage.** The [earlier passenger screening](historical-screening.md) explains how the shortlist changed before the trial. A matching outfit readback can establish component equality. It leaves appearance, safe boarding, retention in motion and eventual cleanup to be checked separately.
 
@@ -46,7 +46,7 @@ These counts cover distinct active pairs across earlier builds. They overlap and
 | Settled, exited, outfit released and disappearance confirmed | 39 |
 | Explicit pair-specific visual acceptance located | 0 |
 
-[Session 50](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev10-wardrobe.md#L93-L105) seated nine riders across three Groups. Each booking was cancelled after boarding. Those observations cannot establish completed fares. No new native session ran for this audit.
+[Session 50](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev10-wardrobe.md#L93-L105) seated nine riders across three Groups. Each booking was cancelled after boarding. Those observations cannot establish completed fares. The original audit included no new native session. The later booking is recorded separately above.
 
 ## Hypotheses, unverified capabilities and next action
 
