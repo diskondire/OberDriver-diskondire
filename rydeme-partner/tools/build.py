@@ -149,6 +149,7 @@ def build(output):
     manifests[".rdyeme-0.5.4-dev.7.json"] = json.loads((ROOT/"tools/baselines/0.5.4-dev.7.json").read_bytes())
     check_relocation(manifests[".rdyeme-0.5.2-dev.7.json"], manifests[".rdyeme-0.5.2-dev.8.json"])
     manifests[".rdyeme-0.5.4.json"] = json.loads((ROOT/"tools/baselines/0.5.4.json").read_bytes())
+    manifests[".rdyeme-0.5.5.json"] = json.loads((ROOT/"tools/baselines/0.5.5.json").read_bytes())
     data = runtime_data()
     with r1_archive() as archive:
         manifests[".rdyeme-0.5.1-R1.json"] = {
