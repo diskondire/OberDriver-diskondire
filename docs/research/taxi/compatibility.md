@@ -2,7 +2,7 @@
 
 [Taxi Operations](README.md) · [Vehicle controls](vehicle-controls.csv) · [Offline catalogue check](check_controls.py)
 
-**Decision at the 26 December 2026 review.** For the existing Luau architecture, require a host that can return the pedestrian created by a specific request. VISE 0.9.10 lacks a verified path for this. Its existing vehicle reads could still identify a factory taxi. A direct fitted-kit getter is the preferred option. No minimum published host version or completed native RydeTaxi trial was established.
+**Recommendation from the 26 December 2026 review.** For the existing Luau architecture, require a host that can return the pedestrian created by a specific request. VISE 0.9.10 lacks a verified path for this. Its existing vehicle reads could still identify a factory taxi. A direct fitted-kit getter is the preferred option. No minimum published host version or completed native RydeTaxi trial was established.
 
 The approved scope covers app bookings and random roadside hails in taxis at the standard fare. The following assumes stock factory variants, one passenger per trip and a visible street rider before acceptance. The implementation and acceptance criteria remain proposals.
 

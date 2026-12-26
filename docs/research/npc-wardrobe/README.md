@@ -6,7 +6,7 @@ RydeME source · [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/
 
 **[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The local experiment has no new native acceptance or release approval.
 
-**Keep evidence by stage.** A matching outfit readback can establish component equality. It leaves appearance, safe boarding, retention in motion and eventual cleanup to be checked separately.
+**Keep evidence by stage.** The [earlier passenger screening](historical-screening.md) explains how the shortlist changed before the trial. A matching outfit readback can establish component equality. It leaves appearance, safe boarding, retention in motion and eventual cleanup to be checked separately.
 
 ## Owner-approved decisions and confirmed source findings
 
