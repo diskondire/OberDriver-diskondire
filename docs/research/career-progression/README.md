@@ -26,6 +26,8 @@ Use one calculation and renderer for **Career → Perks & Rewards** and **Develo
 
 ## Separate Career proposal for discussion
 
+The [offline balance study](balance.md) compares the weekly proposal with the same counts renewed daily. Across 256 matched new careers per policy, daily renewal raised High Priority offers from 6.85% to 32.97% and earnings by 0.33% over weekly. Both reached Diamond at a median of 178 offers. See the [aggregate evidence](balance.csv), [Diamond purpose comparisons](purposes.csv) and [independent arithmetic check](check_balance.py). These are discussion results with no native acceptance.
+
 The Career follow-up suggests protected cancellations **per game week** of 0, 1, 2, 3 and 5 from Bronze to Diamond. The original planning comparison used those amounts per day. The [membership proposal](../membership/README.md) uses a smaller daily schedule. The time window materially changes the allowance. Treat these as competing options.
 
 The Career proposal also suggests testing Diamond with two saved presets, 40 s pickup grace at a qualifying 4.50 rating and a chosen purpose at 2× relative weight, replacing any existing 1.4× boost for that purpose. It retains the existing thresholds and proposes the same 0–40% cooldown reductions as the membership proposal. No additional fare multiplier or owner approval is implied.
