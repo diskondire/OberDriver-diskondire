@@ -1,6 +1,6 @@
-# RydeME Partner v0.5.5
+# RydeME Partner v0.5.6
 
-[Release files and rollback](releases/v0.5.5/) · [Driver guide](#driver-guide) · [Driver profiles](#driver-profiles) · [Credits](#credits)
+[Release files and rollback](releases/v0.5.6/) · [Driver guide](#driver-guide) · [Driver profiles](#driver-profiles) · [Credits](#credits)
 
 Use **GTA VI 1.0.2.1 on Windows** with the full [VISE 1.0.0 runner](https://github.com/letilav0/VISE/releases/tag/v1.0.0). Install VISE separately. Partner depends on the shared helpers supplied with the runner.
 
@@ -12,20 +12,22 @@ For occasional passenger conversation, go offline and open **Settings → Config
 
 ## Known issues
 
+In-game checks remain open for phone button colour and focus, keyboard and controller input, allowance resets across reloads, wanted holds, payments and passenger cleanup. A passing offline test does not establish native behaviour.
+
 Paid rides require enough room in the bank for the entire payment. An early story save without bank access can prevent payment. Partner never retries a failed or uncertain deposit in the wallet. An **Unconfirmed** result can mean money moved even if records are incomplete. Stop paid driving, preserve the current story save and storage, and compare the bank balance, earnings and receipt. Avoid resetting the profile or replaying the payment. An unresolved claim can block paid rides and resets for that driver.
 
 Passenger spawning can cause a brief stutter. VISE Menu performance warnings remain under investigation. One pickup after a cinematic jump ended in a graphics driver crash. Its cause remains unknown. Native verification remains partial for payment persistence, controller input, outfit fit, blocked exits and passenger cleanup.
 
 ## Installation
 
-Download [RydeME-Partner-0.5.5.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.5/RydeME-Partner-0.5.5.zip), check it against [SHA256SUMS.txt](releases/v0.5.5/SHA256SUMS.txt) and extract outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder including hidden receipts, configuration and `.data`, plus the matching profiles and story saves.
+Download [RydeME-Partner-0.5.6.zip](releases/v0.5.6/RydeME-Partner-0.5.6.zip), check it against [SHA256SUMS.txt](releases/v0.5.6/SHA256SUMS.txt) and extract outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder including hidden receipts, configuration and `.data`, plus the matching profiles and story saves.
 
 Choose one installation method.
 
-- **Installer for upgrades or fresh installs.** Run `python RydeME-Partner-0.5.5.py`. Press **F**, select the root containing `vise-bundle.json` and `scripts`, then **1**. Reopen, select the same folder and press **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized Partner files or removes a fresh copy.
+- **Installer for upgrades or fresh installs.** Run `python RydeME-Partner-0.5.6.py`. Press **F**, select the root containing `vise-bundle.json` and `scripts`, then **1**. Reopen, select the same folder and press **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized Partner files or removes a fresh copy.
 - **Manual installation for fresh installs.** Merge the contents of `Manual Installation/scripts` into the game’s `scripts` folder. Skip identical files and stop on conflicts. For manual rollback remove only added files and restore backed-up scripts while retaining current data.
 
-Check for `v0.5.5 loaded` in `vise.log`. Keep the corresponding VISE runner available separately if you need to roll back.
+Check for `v0.5.6 loaded` in `vise.log`. Keep the corresponding VISE runner available separately if you need to roll back.
 
 The ZIP contains no player records, personal settings, receipts or saves. VISE creates `scripts/.data/rdyeme_drivers.json` locally with a snapshot of Lucia’s latest readable career totals and Jason’s totals if created. Developer test trips are excluded. A complete backup also needs your original saves and settings. Lucia’s progress still follows the story save. Jason’s progress, ride history and settings still use `scripts/.data/rdyeme_partner.json`. Keep both files and the story saves together. Never share your `.data` folder.
 
@@ -108,6 +110,8 @@ You can go online on foot. Offers start once you are driving an eligible vehicle
 
 ### Career details
 
+- Open **Career → Perks & Rewards** to inspect your tier, remaining uses and unlocks. In Developer, open **Overview → Preview Benefits** to check simulated eligibility.
+
 - Open **Milestones** to see membership progress and ride goals. Down shows booking performance and achievements. Up returns to goals. Select opens Booking preferences from either view.
 - Open **Safety history** from Career or choose **View suspension** on Home. The safety card shows whether dispatch is blocked, the next steps and any timer. A wanted-level cooldown starts when the wanted level clears. Down shows up to five incidents. Up returns to status. Back returns to the page you came from.
 
@@ -135,7 +139,7 @@ If fewer riders board, the original quote stays in place. Unneeded destinations 
 | RydeBlack | 90% | 10% | 0% |
 
 - These are selection weights when two seats are accessible. Only seats 0 through 2 are used. With a single reachable seat the offer is Solo. Two-door cars and small cargo vans stay Solo. No passengers are displaced to create space.
-- Choose **Career > Booking preferences**. Group requests can be disabled at any level. Silver (10 trips) halves the base RydePool weight. Gold (30 trips) unlocks the RydePool toggle and a trip length preference. Skipped RydePool weight goes to Group, or Solo when Group is disabled. The planner retries unavailable routes before showing an offer.
+- In **Career → Booking preferences**, Group is optional from Bronze. Silver starts with Reduced RydePool frequency and can switch to Normal. Gold adds Off and the trip length control. Route and vehicle checks still apply.
 - Short or Long triples the corresponding distance card count when the next route deck is drawn. Route availability and pickup distance can change the final distance. Any restores the standard mix. Platinum (75 trips) and Diamond (150) draw twice from enabled ride types and use the higher multiplier. This does not guarantee higher earnings. Ratings still affect dispatch and ride type access.
 - Default quotes start at $24 plus $14 per planned kilometre, scaled by service, demand up to 2x and your multiplier, with a $40 minimum. Add $6 per pickup kilometre beyond 500 m, capped at $18, and $6 for Group or $16 for RydePool. These extras do not surge. A nearby 3 km RydeGo Solo at 1x quotes $66.
 - Airport, nightlife, shopping and leisure favour Group. Business and commuting favour Solo.
@@ -155,20 +159,29 @@ If fewer riders board, the original quote stays in place. Unneeded destinations 
 
 ## Career rules
 
-Membership uses completed rides on the current save, including earlier versions. Standard Priority requires at least three reviews and a 4.20 rating. The membership discount reduces its three-second extra wait. High Priority starts at 4.80 and has no extra wait. Low Priority keeps seven extra seconds. Late Pickup Protection still requires 4.50.
+Completed bookings determine membership. Lucia’s totals follow the current story save. Jason’s follow his profile across saves. Developer uses a separate simulation. Standard priority needs three reviews and a 4.20 rating. High priority starts at 4.80 with no extra wait. Low priority keeps seven extra seconds. At every tier, one review and a rounded rating of at least 4.50 give 30 seconds of pickup grace.
 
-| Level | Completed trips | Seconds off Standard wait |
-| --- | ---: | ---: |
-| Bronze | 0 | 0 |
-| Silver | 10 | 1 |
-| Gold | 30 | 2 |
-| Platinum | 75 | 3 |
-| Diamond | 150 | 3 |
+| Tier | Completed bookings | Extra Standard wait | Protected cancellations per day / week | Default wait after stars clear |
+| --- | ---: | ---: | ---: | ---: |
+| Bronze | 0 | 3 s | 0 / 0 | 60 s |
+| Silver | 10 | 2 s | 1 / 1 | 54 s |
+| Gold | 30 | 1 s | 1 / 2 | 48 s |
+| Platinum | 75 | 0 s | 2 / 3 | 42 s |
+| Diamond | 150 | 0 s | 2 / 5 | 36 s |
+
+### Cancellation and decline protection
+
+- Review the confirmation before cancelling. Protection applies automatically only before the first pickup arrival, deadline, boarding or meter start, whichever happens first. Pickup grace and later Pool stops cannot extend it. Each use counts against both budgets and waives the review and cancellation count. You earn $0, lose your streak and wait for the next request as usual.
+- The first limit reached stops protection. Daily uses reset at game midnight and weekly uses at Monday midnight. Unused protection does not carry over. Promotions keep spent uses. If the balance cannot be verified, wait and check again.
+- Without protection, the normal cancellation counts and earns $0. The default review is two stars before boarding or one afterwards. No money comes out of BuckMe or the wallet. Passenger cancellations, technical failures and safety incidents never spend protection.
+- At Diamond, use **Decline & keep streak** on an unanswered phone offer once per game day while a streak is active. This counts as a decline and preserves the current streak without advancing it. It grants no fare, trip or goal credit. Ordinary declines and expiries end a streak. A withdrawn request costs no use.
+
+### Rewards and safety
 
 - Earn $100 on the fifth completed trip of an in-game day and $500 on the twentieth of a Monday–Sunday game week. Shift streaks also pay $50 at five and $150 at ten. Rewards can coincide on one ride. Each reward is included in the same payment as the fare. The initial weekly counter imports only the saved day's rides. No retroactive payments.
 - Request statistics begin with 0.2.3. Acceptance uses accepted, declined and expired offers. The cancellation rate counts driver cancellations, including safety and late-pickup terminations charged to the driver, divided by accepted jobs.
 - Achievements track the first fare, five consecutive jobs and 100 km. They carry no extra payment.
-- Clear your wanted level before going online. A wanted level during a normal shift stops dispatch and interrupts open jobs without a payout. Lose the stars, wait for the cooldown (60 unpaused seconds by default) and manually go online. Signing out or switching drivers preserves an existing penalty. Stars acquired while signed out cannot start or extend a suspension. The longer hold wins when penalties overlap.
+- Clear your wanted level before going online. A wanted level during a normal shift stops dispatch and interrupts open jobs without a payout. Lose the stars, wait for the unpaused cooldown based on your tier when the incident began and manually go online. Signing out or switching drivers preserves an existing penalty. Stars acquired while signed out cannot start or extend a suspension. The longer hold wins when penalties overlap.
 - With a rider aboard, a grounded inversion for at least 0.7 seconds triggers a two-minute suspension. A destroyed vehicle triggers three minutes. Both end the trip with one star and zero payment. Empty rollovers warn only. A second serious incident within 30 active minutes doubles the next hold, up to ten minutes. Wanted levels are separate.
 - Open Home > View suspension or Career > Safety history. The last five holds and remaining unpaused seconds use shared VISE storage across saves. Abrupt termination can replay up to five seconds of a hold. When storage fails, new events may last only until reload. A fast roll that lands on the wheels may be missed.
 - Test on a disposable save. Verify an empty rollover, a jump, a sustained occupied rollover, destruction and a second incident. Check one receipt, no money, pause and reload the timer, and confirm that going online again requires a manual selection.
@@ -188,15 +201,19 @@ See the [changelog](../CHANGELOG.md) for earlier releases and the [master specif
 
 ## Owner testing
 
-**0.5.5 · Windows · GTA VI 1.0.2.1 · VISE 1.0.0**. For routine development, follow the [local testing handoff](../docs/ai/local-codex-handoff.md#direct-development-deployment). The installer and ZIP procedures below apply to releases.
+- [ ] Verify daily and weekly limits, an exhausted cancellation with no debit, manual streak protection, save changes, clock rollback and Monday midnight. Check Lucia, Jason and Developer independently.
+
+**0.5.6 · Windows · GTA VI 1.0.2.1 · VISE 1.0.0**. For routine development, follow the [local testing handoff](../docs/ai/local-codex-handoff.md#direct-development-deployment). The installer and ZIP procedures below apply to releases.
 
 **Developer shifts** continue between bookings. Select Developer, set your test options and choose **Home → Start testing** in an eligible vehicle. Completing, declining, missing or cancelling a ride keeps you online for the next eligible request. Each booking still needs your acceptance. Temporary route failures retry automatically. Even with Instant timing, a decline leaves at least three seconds to choose **Stop testing** on Home. Test earnings remain simulated.
 
 ### Booking preferences
 
-Open **Career → Booking preferences**. Select a switch to change it. All drivers can choose Group bookings. Gold and higher can toggle RydePool and choose **Any**, **Short** or **Long** using Left, Right or Select. Trip length influences the next offer without guaranteeing a distance. Developer retains its test override.
+Open **Career → Booking preferences**. Select Group bookings to switch them on or off. From Silver, choose Reduced or Normal RydePool frequency. Gold adds Off and **Any**, **Short** or **Long** trip preferences. Changes affect future offers. A safety, save, vehicle or eligibility change can still withdraw a live request.
 
-Select a Gold lock to see the requirements. **Membership benefits** lists every tier. Press Up from Group to reach the information button, then Left for the back arrow. Select **Done** or press Back to return from a dialog.
+At Platinum and Diamond, a planning range of at least 7 km gives Airport transfer, Hospitality and Business 1.4 times their usual selection weight. Diamond lets Lucia and Jason save two presets per driver and optionally choose one of eight non-Standard purposes at twice its normal weight. This replaces any 1.4 boost for that purpose and keeps the others. These weights influence the mix of offers without multiplying fares, tips or rewards.
+
+Select **Membership benefits** to compare tiers. Back returns to the previous view. These earlier previews show the former control layout.
 
 | Bronze · basic controls | Gold · short trips selected |
 | --- | --- |
@@ -215,9 +232,9 @@ Use the managed installer to upgrade a recognized installation. A ZIP overlay ca
 Use these steps for managed release packages.
 
 1. Stop the settings watcher, close the game and launcher, then back up the full scripts directory including hidden receipts, `.data`, INI, companion and shared libraries. Back up VISE profiles and matching launcher story data separately. Verify the copy before continuing.
-2. Open `RydeME-Partner-0.5.5.py` from the extracted ZIP. Use **F** to select the game root and **1** to install. Reopen and select the same folder, then use **2** to verify. Stop on conflicts or edited scripts.
-3. Start the matching companion below if needed. Start the game normally and check for `v0.5.5 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
-4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the v0.5.5 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
+2. Open `RydeME-Partner-0.5.6.py` from the extracted ZIP. Use **F** to select the game root and **1** to install. Reopen and select the same folder, then use **2** to verify. Stop on conflicts or edited scripts.
+3. Start the matching companion below if needed. Start the game normally and check for `v0.5.6 loaded` in `vise.log`. Only one Partner entry and one snapshot listener should load. The phone splash, driver chooser, Settings and System Information use the version in [the runtime config](scripts/rydeme/lib/core/config.luau), installed at `scripts/lib/rydeme/core/config.luau`.
+4. For rollback, stop the watcher and close the game and launcher. Preserve the latest state first. Use **3** on the v0.5.6 installer to restore the previous scripts and receipt. Verify with **2** on the matching previous installer. For an earlier rollback, repeat with the installer matching each restored version. A clean install rolls back to no Partner scripts.
 5. Rollback retains current data. For older INI tools restore the backed-up legacy INI and matching companion files after saving newer edits. If rolling back to a build that expects sync metadata in `scripts/.data/`, check that `rydeme-ini.baseline` is there. Option **3** returns a migrated baseline automatically. For a baseline first created on dev.7, move it there with the game and watcher closed after checking for duplicates. The old listener can regenerate its own snapshot. Never restore an old career or save over new progress. For corruption, stop and compare the complete matching story and storage backups before recovery. Never replay a payment.
 
 ### Driver data
@@ -252,8 +269,8 @@ Run `python tools/sync.py "C:\Example\Game\scripts" --watch` once from this chec
 - [ ] Repeat the Downtown pickup with a parked car near the pavement. Check three distinct riders or safe reduction if all spots are blocked.
 - [ ] Test Group and RydePool with shared and separate drops. Check each turn, exit, final receipt, cancellation and no Developer cash.
 - [ ] Compare Ride Types at noon and night on foot and in a vehicle, with Daylight contrast on and off. Check Home and Activity.
-- [ ] On v0.5.5, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
-- [ ] In Career, check the membership shown, both switches, Gold locks, the three trip length choices and both dialogs. Reopen the page to verify saved preferences. Check that an existing offer keeps its original terms.
+- [ ] On v0.5.6, check the startup log for missing imports, confirm one phone registration, then open each tab and test a request. Verify dispatch, navigation, boarding, settlement and cleanup before and after a restart.
+- [ ] Check Perks & Rewards and Developer Preview Benefits, button colour, focus and Back on keyboard and controller. Try Reduced, Normal and Off, both Diamond presets and a preferred purpose. Confirm changes leave displayed quotes intact.
 - [ ] Open the app once. Check the version, chooser, totals, safety holds and System Information. Decline an offer, then explicitly accept one. Offers stay off native banners.
 - [ ] Complete and decline successive Developer rides without signing in again. Check that Stop testing stops new offers and the game balance stays unchanged.
 - [ ] In Developer, try Solo, simultaneous Group, both RydePool pickups, a blocked seat, a reduced group and a motorcycle. Check timed pickup guidance, waiting, walking, voice, boarding retries, exits, cancellation and cleanup. Try airport and hotel routes.

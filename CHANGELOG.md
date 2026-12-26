@@ -1,5 +1,18 @@
 # RydeME Partner
 
+## 0.5.6 · Career progression and membership benefits
+
+[Package guide](rydeme-partner/releases/v0.5.6/) · [Tier rules](rydeme-partner/README.md#career-rules) · Windows · GTA VI 1.0.2.1 · VISE 1.0.0
+
+- Added live Perks & Rewards and a simulated Developer preview. Both use the same five-tier rules.
+- Added daily and weekly cancellation protection, a separate manual Diamond decline and confirmation text for exhausted allowances. Recheck the driver, seats, wanted status and remaining uses before spending protection.
+- Expanded RydePool frequency options, added two Diamond presets and an optional preferred purpose, and kept displayed quotes independent of later preference changes.
+- Applied tier discounts to the wait after wanted stars clear. Preserved longer safety holds and separated simulation from normal drivers.
+- Clarified service descriptions and pickup counts. Added a short passenger reminder per pickup leg when the HUD has room.
+- Reconciled deductions on zero-net receipts and switched the passenger catalogue to static VISE imports.
+
+In-game checks remain open for phone button colour and focus, keyboard and controller input, allowance resets across reloads, wanted holds, payments and passenger cleanup. A passing offline test does not establish native behaviour.
+
 ## 0.5.5 · Contextual passengers and safer trip completion
 
 [Release guide](rydeme-partner/releases/v0.5.5/) · Windows · GTA VI 1.0.2.1 · Full VISE 1.0.0 runner

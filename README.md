@@ -2,9 +2,9 @@
 
 # RydeME Partner
 
-**Stable v0.5.5 · Windows · GTA VI 1.0.2.1 · VISE 1.0.0**
+**v0.5.6 · Career progression · Windows · GTA VI 1.0.2.1 · VISE 1.0.0**
 
-[Download RydeME-Partner-0.5.5.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.5/RydeME-Partner-0.5.5.zip) · [Release guide](rydeme-partner/releases/v0.5.5/) · [Repository ZIP](rydeme-partner/releases/v0.5.5/RydeME-Partner-0.5.5.zip) · [SHA-256](rydeme-partner/releases/v0.5.5/SHA256SUMS.txt)
+[v0.5.6 package guide](rydeme-partner/releases/v0.5.6/) · [GitHub releases](https://github.com/diskondire/RydeME-Partner/releases) · [Previous v0.5.5 download](rydeme-partner/releases/v0.5.5/)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
@@ -18,12 +18,23 @@ Install the full [VISE 1.0.0 runner](https://github.com/letilav0/VISE/releases/t
 
 Choose one installation method.
 
-- **Upgrade or fresh install** — Run `python RydeME-Partner-0.5.5.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`, then **1** to install. Reopen the installer and use **2** to verify the same folder. Keep the installer for rollback with **3**.
+- **Upgrade or fresh install** — Run `python RydeME-Partner-0.5.6.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`, then **1** to install. Reopen the installer and use **2** to verify the same folder. Keep the installer for rollback with **3**.
 - **Manual fresh install** — Merge the contents of `Manual Installation/scripts` into the game’s `scripts` folder. Skip identical files and stop on conflicts. Use your backup for manual rollback.
 
-Check `vise.log` for `v0.5.5 loaded`. Start with a backed-up save. [In-game verification](docs/research/technical-review/p0-native.md) remains partial, including payments across save slots and passenger cleanup.
+Check `vise.log` for `v0.5.6 loaded`. Start with a backed-up save. [In-game verification](docs/research/technical-review/p0-native.md) remains partial, including payments across save slots and passenger cleanup.
 
-## What's new in v0.5.5
+## What's new in v0.5.6
+
+- **See what you’ve earned.** Open **Career → Perks & Rewards** to compare all five tiers and check how many protections remain. **Developer → Overview → Preview Benefits** shows simulated progress.
+- **Cancel before pickup.** From Silver, an eligible early cancellation automatically uses one daily and one weekly allowance. The confirmation shows the consequence. A voluntary cancellation earns $0 and ends your streak. If either limit is reached, the ordinary review applies with no BuckMe or wallet deduction.
+- **Keep a streak at Diamond.** Once per game day, choose **Decline & keep streak** on the phone while you have a streak. An ordinary decline or expired request still ends it.
+- **Tune your requests.** Choose Reduced or Normal RydePool frequency at Silver. Gold adds Off and a trip length preference. Diamond adds two saved presets and an optional preferred trip purpose for Lucia and Jason.
+- **Plan around your tier.** Platinum and Diamond get extra weight for selected trip purposes when the planning range reaches 7 km. Your tier also determines the wait after wanted stars clear.
+- **Watch the pickup timer.** A waiting passenger can send one short HUD reminder per pickup. The existing clock still determines grace and deductions.
+
+[Compare tier limits and reset times](rydeme-partner/README.md#career-rules)
+
+## Returning from v0.5.5
 
 - **More passenger variety.** The catalogue includes 745 looks across 521 models. Lucia and Jason select riders to suit the trip, with nearby passengers as a fallback. Each driver keeps a separate recent passenger history to reduce repeats.
 - **Optional conversation.** Go offline and open **Settings → Configuration → Passenger conversation**. It starts off.
@@ -38,10 +49,10 @@ Before you accept a ride, check why the passenger is travelling and how many sto
 - **Hotel or airport?** You can take riders to and from hotels, motels, inns and resorts. Trips between accommodation and the airport count as airport transfers.
 - **Travelling together?** Group riders get in together, up to three riders. On RydePool, you collect them at separate stops and take them to a common destination or separate destinations.
 - **Taking the bike?** RydeBike offers solo trips on supported motorcycles with a free rear seat.
-- **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides at any level. Silver (10 trips) reduces RydePool offers. Gold (30 trips) lets you turn them off and choose Short, Long or Any.
+- **Prefer shorter trips?** Open **Career → Booking preferences**. You can turn off Group rides at any level. Silver (10 trips) lets you reduce RydePool offers. Gold (30 trips) lets you turn them off and choose Short, Long or Any.
 - **How far can you drive?** You start with a 7 km trip limit. After 10 trips and at least one review, your rating sets the limit. A rating of 4.80 or higher unlocks trips up to 10 km.
 - **What pays extra?** With default fares, Group adds $6 and RydePool adds $16. Driving more than 500 m to a pickup can add up to $18.
-- **Bonuses can stack.** Earn $50 at five rides in a shift and another $150 at ten. Your fifth ride of the in-game day pays a $100 bonus, and your twentieth of the week pays $500.
+- **Bonuses can stack.** Earn $50 at five consecutive rides in a shift and another $150 at ten. Your fifth ride of the in-game day pays a $100 bonus, and your twentieth of the week pays $500.
 
 ## Driver app
 
@@ -97,6 +108,8 @@ You can go online on foot. Requests start once you’re driving an eligible vehi
 Ride Types shows all seven services across three pages. In Activity, press Left or Right to switch between Rides, Earnings and Insights. You’ll find the Help Centre in both Career and Settings. Go offline before switching between Lucia and Jason.
 
 ### ⚠️ Known Issues
+
+In-game checks remain open for phone button colour and focus, keyboard and controller input, allowance resets across reloads, wanted holds, payments and passenger cleanup. A passing offline test does not establish native behaviour.
 
 - **A brief pause at pickup.** The game can stutter when a passenger appears, especially on your first pickup. We’re also looking into separate performance warnings from the VISE menu.
 - **RydeBike passengers can struggle to get on.** Stop within two metres. If the rider still can’t get on after five seconds, the mod can try seating them once. We still need to check that fallback in game and test more bikes.
