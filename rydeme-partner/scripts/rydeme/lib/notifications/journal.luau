@@ -374,15 +374,16 @@ function J.approach(s, arrived)
 end
 function J.net(s,gross,tip,stars)
     if not s then return gross,tip,stars,0,0 end
-    local late=math.floor(gross*s.late/100+0.5)
-    local damage=math.floor(gross*s.damage/100+0.5)
+    -- Round against the quote, then apply in receipt order up to the remaining fare.
+    local late=math.min(gross,math.floor(gross*s.late/100+0.5))
+    local damage=math.min(gross-late,math.floor(gross*s.damage/100+0.5))
     if s.damage>=25 then tip=0 end
     stars=math.min(stars,s.starCap or 5)
     if s.comfort and (not s.row or s.row.service~="Saver") then
         if s.comfort<50 then stars=math.min(stars,3) end
         if s.comfort<25 then stars=math.min(stars,2) end
     end
-    local fuel=math.floor(gross*(s.fuelFee or 0)/100+0.5)
+    local fuel=math.min(gross-late-damage,math.floor(gross*(s.fuelFee or 0)/100+0.5))
     return math.max(0,gross-late-damage-fuel),tip,stars,late,damage,fuel
 end
 function J.finish(s,status,reason,result,review,rating)
@@ -431,7 +432,8 @@ function J.finish(s,status,reason,result,review,rating)
         row.fuel=result.fuel or 0
         row.damage=result.damage
         row.stars=result.stars
-        row.gross=result.fare+row.late+row.damage+row.fuel
+        -- J.begin locked the quote. Retain assessed rates separately from applied dollars.
+        row.latePercent,row.damagePercent,row.fuelPercent=s.late,s.damage,s.fuelFee or 0
     end
     local stored=persist(row,false)
     if result and s.claim then

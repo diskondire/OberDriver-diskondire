@@ -1866,6 +1866,18 @@ local function milestones(a:number)
         Phone.rect(67,469,556,2,PILL,a)
         glyph("clock",82,505,29,GREY,a)
         label(109,505,"Standard Priority   /   "..discount.."s saved per wait",22,505,GREY,a)
+        local review=Guard.paymentReview
+        if review then
+            label(LEFT,599,"Payment unconfirmed",30,585,GOLD,a)
+            panel(639,286,"panel",a)
+            label(65,688,"Amount due",24,298,WHITE,a)
+            right(688,if review.due then Text.money(review.due) else "Unknown",25,249,GOLD,a)
+            label(65,742,"Goal bonus included",24,298,WHITE,a)
+            right(742,if review.bonus then Text.money(review.bonus) else "Unknown",25,249,GOLD,a)
+            label(65,811,"Paid trips and goals paused.",24,554,WHITE,a)
+            label(65,865,"Check bank and receipt. Do not retry.",23,554,GREY,a)
+            return
+        end
         label(LEFT,599,"Ride goals",31,340,WHITE,a)
         right(599,"Incentives",22,210,GREY,a)
         local function goal(y:number,title:string,icon:string,n:number,rule:any)
@@ -2393,7 +2405,9 @@ function M.select(toggle: () -> (), ready:boolean?)
         elseif cursor==8 then
             settingsOpen=true
             Help.open(true)
-        elseif cursor==7 and not submenu then submenu,achievementsOpen=true,false
+        elseif cursor==7 and not submenu then
+            submenu,achievementsOpen=true,false
+            Guard.paymentReview=Stats.paymentReview()
         elseif cursor==6 and not submenu then submenu,bookingRow=true,1
         elseif cursor==2 then
             if submenu and safetyHome then switchPage(1)

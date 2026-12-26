@@ -68,6 +68,7 @@ check(not Pay.finish(t,cab,0) and credits==1,"duplicate refused")
 local restart=loaders["rydeme/storage/stats"]()
 restart.tick()
 check(restart.now.accepted==3 and restart.now.daily==5 and restart.incentive()==0,"save and reload")
+s.rides=0 -- exercise the default Bronze hold
 local wanted=2
 H.get_wanted_level=function() return true,wanted end
 check(C.poll(true,true)=="wanted" and C.status()~=nil,"suspend")

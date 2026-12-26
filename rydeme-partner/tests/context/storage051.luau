@@ -164,6 +164,7 @@ vise.gameui.save_set=function() return true end
 check(not post(c) and stats.now.rides==4,"silent story loss restores local counters")
 stats,p,j=boot(true)
 check(stats.blocked() and stats.now.daily==4 and not reserve(),"posted claim blocks repeat daily bonus after lost counters")
+check(stats.paymentReview().due==163 and stats.paymentReview().bonus==100 and not stats.allowances(),"show paused amount and bonus without granting uses")
 stats,p,j=boot()
 vise.storage.set=function(k,v)
     if k=="pro_history_count" then return false end

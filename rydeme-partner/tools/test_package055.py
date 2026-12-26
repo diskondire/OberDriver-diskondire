@@ -18,7 +18,7 @@ def check():
     base = root / "dist" / ("RydeME-Partner-" + build.VERSION)
     app = runpy.run_path(str(base) + ".py")
     receipts, files = app["package"]()
-    assert files == build.runtime_data() and len(files) == 90
+    assert files == build.runtime_data() and len(files) == 91
     with ZipFile(str(base) + ".zip") as z:
         assert z.testzip() is None and len(z.namelist()) == len(files)
         assert {k:z.read("scripts/" + k) for k in files} == files

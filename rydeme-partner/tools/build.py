@@ -57,7 +57,7 @@ def check_relocation(dev7, dev8):
 def runtime_data():
     """Read only reviewed runtime files. No installer, archive or game access."""
     names = (ROOT/"tools/runtime-files.txt").read_text(encoding="utf8").splitlines()
-    if len(names) != 90 or len({k.casefold() for k in names}) != len(names):
+    if len(names) != 91 or len({k.casefold() for k in names}) != len(names):
         raise ValueError("Duplicate or incomplete runtime inventory")
     folder = ROOT/"scripts"
     # User-editable template embedded separately by the installer.
