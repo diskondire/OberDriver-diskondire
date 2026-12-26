@@ -1,4 +1,5 @@
 --!nonstrict
+local Career=require("rydeme/career/career")
 local Profiles=require("rydeme/career/profiles")
 -- Presentation changes immediately. Driving policy is copied into each job.
 local P={}
@@ -58,9 +59,26 @@ for _,list in {P.items,P.booking} do
         elseif type(v)=="boolean" then P.values[k]=v end
     end
 end
-local length=if ok and type(t)=="table" then t.length else nil
-P.values.length=if length=="Short" or length=="Long" then length else "Any"
+-- Keep the legacy shared boolean for upgrades and rollback. A missing
+-- frequency means Reduced once the tier permits it. Standard is never a choice.
+local purposes={"None","Airport transfer","Hospitality","Nightlife","Business","Shopping",
+    "Residential commute","Transport connection","Leisure"}
 local normal=P.values
+local function preset(v)
+    if type(v)~="table" or type(v.group)~="boolean" or type(v.shared)~="boolean"
+        or type(v.reduced)~="boolean" or not table.find(purposes,v.preferred)
+        or (v.length~="Any" and v.length~="Short" and v.length~="Long") then return false end
+    return {group=v.group,shared=v.shared,reduced=v.reduced,length=v.length,preferred=v.preferred}
+end
+local function setBooking(v)
+    normal.group=v.group~=false
+    normal.shared=v.shared~=false
+    normal.reduced=v.reduced~=false
+    normal.length=if v.length=="Short" or v.length=="Long" then v.length else "Any"
+    normal.preferred=if table.find(purposes,v.preferred) then v.preferred else "None"
+    normal.preset1,normal.preset2=preset(v.preset1),preset(v.preset2)
+end
+setBooking(if ok and type(t)=="table" then t else {})
 -- External changes are session overrides until closed-game synchronization.
 local underlying={}
 local applied={}
@@ -76,18 +94,16 @@ local function applyRules()
 end
 applyRules()
 local testing=nil
-local mainBooking={group=normal.group,shared=normal.shared,length=normal.length}
 local function snapshot()
-    return {group=normal.group,shared=normal.shared,length=normal.length}
+    local v=preset(normal)
+    v.preset1,v.preset2=preset(normal.preset1),preset(normal.preset2)
+    return v
 end
+local mainBooking=snapshot()
 local extraKey="rdyeme_second_preferences"
 local read,second=pcall(vise.storage.get,extraKey)
 local secondary=if read and type(second)=="table" then second else {}
-local function setBooking(v)
-    normal.group=v.group~=false
-    normal.shared=v.shared~=false
-    normal.length=if v.length=="Short" or v.length=="Long" then v.length else "Any"
-end
+P.bookingRevision=0
 local function save(global)
     if Profiles.dev() and not global then return true end
     local copy=table.clone(normal)
@@ -96,6 +112,7 @@ local function save(global)
         secondary=snapshot()
         local ok2,result=pcall(vise.storage.set,extraKey,secondary)
         if not ok2 or result~=true then return false end
+        if not global then return true end
         for k,v in mainBooking do copy[k]=v end
     elseif Profiles.id==1 then mainBooking=snapshot()
     else for k,v in mainBooking do copy[k]=v end end
@@ -103,6 +120,7 @@ local function save(global)
     return success and result==true
 end
 function P.switch(old,reset)
+    P.bookingRevision+=1
     if old==1 then mainBooking=snapshot() elseif old==2 then secondary=snapshot() end
     if reset then
         if old==3 then testing=nil
@@ -113,6 +131,7 @@ function P.switch(old,reset)
         if not testing then
             testing=table.clone(normal)
             testing.group,testing.shared,testing.length=true,true,"Any"
+            testing.reduced,testing.preferred,testing.preset1,testing.preset2=true,"None",false,false
         end
         P.values=testing
     else
@@ -141,17 +160,79 @@ function P.configure(i,direction)
     applyRules()
     return save(true)
 end
+function P.poolMode(stats)
+    local tier=Career.benefits(stats)
+    if not P.values.shared and (tier.poolOff or Profiles.dev()) then return "Off" end
+    return if tier.reducedPool and P.values.reduced then "Reduced" else "Normal"
+end
+function P.preferredPurpose(stats)
+    return if not Profiles.dev() and Career.benefits(stats).preferredPurpose then P.values.preferred else "None"
+end
+function P.purposeWeights(stats,limit)
+    if limit<7000 or not Career.benefits(stats).priorityPurposes then return false,"None" end
+    return true,P.preferredPurpose(stats)
+end
+local function blocked()
+    -- Delay imports until input. Ride and Offer depend on this module.
+    return require("rydeme/dispatch/offer").pending() or require("rydeme/rides/ride").on_ride()
+end
+local function cycle(values,current,direction)
+    return values[((table.find(values,current) or 1)-1+direction)%#values+1]
+end
+function P.changeBooking(i,direction,stats)
+    if blocked() then return false,"Booking active" end
+    local tier=Career.benefits(stats)
+    local v=P.values
+    if i==1 then v.group=not v.group
+    elseif i==2 and Profiles.dev() then v.shared=not v.shared
+    elseif i==2 and tier.reducedPool then
+        local modes=if tier.poolOff then {"Reduced","Off","Normal"} else {"Reduced","Normal"}
+        local mode=cycle(modes,P.poolMode(stats),direction)
+        v.shared=mode~="Off"
+        if v.shared then v.reduced=mode=="Reduced" end
+    elseif i==3 and (tier.lengthChoice or Profiles.dev()) then
+        v.length=cycle({"Any","Short","Long"},v.length,direction)
+    elseif i==7 and tier.preferredPurpose and not Profiles.dev() then
+        v.preferred=cycle(purposes,v.preferred,direction)
+    else return false,"Locked" end
+    P.bookingRevision+=1
+    return save()
+end
 function P.toggle(i,booking,direction)
     if not booking then return P.configure(i,1) end
-    if booking and i==3 then
-        local nextLength=if direction==-1 then {Any="Long",Long="Short",Short="Any"} else {Any="Short",Short="Long",Long="Any"}
-        P.values.length=nextLength[P.values.length]
-    else
-        local list=if booking then P.booking else P.items
-        local k=list[i][1]
-        P.values[k]=not P.values[k]
+    return P.changeBooking(i,direction or 1,require("rydeme/storage/stats").now)
+end
+local function canUse(slot,stats)
+    return not Profiles.dev() and (slot==1 or slot==2) and slot<=Career.benefits(stats).presets
+end
+function P.preset(slot,stats)
+    if not canUse(slot,stats) then return nil end
+    return preset(normal["preset"..slot]) or nil
+end
+function P.savePreset(slot,stats)
+    if not canUse(slot,stats) then return false,"Locked" end
+    if blocked() then return false,"Booking active" end
+    local k="preset"..slot
+    local old=normal[k]
+    normal[k]=preset(normal)
+    if save() then return true end
+    normal[k]=old
+    return false,"Preset not saved"
+end
+function P.recallPreset(slot,stats)
+    local v=P.preset(slot,stats)
+    if not v then return false,"Preset unavailable" end
+    if blocked() then return false,"Booking active" end
+    -- Only restore preference inputs. Current vehicle, route, service and
+    -- rating eligibility are independently checked by the next planner.
+    local before=preset(normal)
+    for k,value in v do normal[k]=value end
+    if not save() then
+        for k,value in before do normal[k]=value end
+        return false,"Preset not applied"
     end
-    return save()
+    P.bookingRevision+=1
+    return true
 end
 function P.label(k)
     if k=="chooseEveryOpen" then return P.values[k] and "Every open" or "Once per session" end
@@ -182,7 +263,7 @@ end
 function P.policy(name)
     local rule=rules[name] or rules.Comfort
     local p={}
-    for k,v in pairs(P.values) do p[k]=v end
+    for k,v in pairs(P.values) do if k~="preset1" and k~="preset2" then p[k]=v end end
     p.floor=rule[2]
     p.factor=rule[3]
     return table.freeze(p)

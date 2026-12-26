@@ -35,6 +35,11 @@ end
 
 -- Calibrate against completed offers, retaining the period and tile effects.
 local balance={1.75,1.05,0.75,1,0.94,1.1,0.8,1.05}
+function M.purposeWeight(p,id)
+    if not p.priority or id<1 or id>8 then return 1 end
+    if p.preferred==rules[id][1] then return 2 end
+    return if id==1 or id==2 or id==4 then 1.4 else 1
+end
 local function draw(p)
     if p.forced then return p.forced,p.direction=="Return" end
     if not p.used[9] and (p.specials>=3 or (p.attempt==0 and math.random(100)<=p.standardRate)) then
@@ -46,7 +51,7 @@ local function draw(p)
             if p.used[id] then continue end
             local rule=rules[id]
             local base=rule[4][p.period]*balance[id]
-            if p.priority and (id==1 or id==2 or id==4) then base*=1.4 end
+            base*=M.purposeWeight(p,id)
             if id==p.last then base*=0.45 end
             local forward=rule[5][p.period]/100
             if p.reverse then forward=1-forward end

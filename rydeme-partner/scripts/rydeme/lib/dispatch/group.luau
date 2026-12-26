@@ -14,7 +14,7 @@ end
 local Pref=require("rydeme/storage/preferences")
 local Career=require("rydeme/career/career")
 function M.sharedAllowed(s)
-    return (not Profiles.dev() and not Career.gold(s)) or Pref.values.shared
+    return Pref.poolMode(s)~="Off"
 end
 
 function M.allowed(kind,s)
@@ -26,7 +26,7 @@ end
 function M.length(s)
     local override=Profiles.value(5)
     if override and override~="Auto" then return override end
-    return if Profiles.dev() or Career.gold(s) then Pref.values.length else "Any"
+    return if Profiles.dev() or Career.benefits(s).lengthChoice then Pref.values.length else "Any"
 end
 
 function M.range(s)
@@ -46,7 +46,7 @@ function M.draw(name,s,roll,purpose)
     if forced=="Shared" and w[3]>0 and M.sharedAllowed(s) then return "Shared" end
     local shared=if M.sharedAllowed(s) and (name=="Saver" or name=="Economy" or name=="Economy XL") then w[3] else 0
     -- Move reduced shared demand to groups, or solo when groups are off.
-    if Career.silver(s) then shared*=0.5 end
+    if Pref.poolMode(s)=="Reduced" then shared*=0.5 end
     local group=if Pref.values.group then w[2]+w[3]-shared else 0
     local solo=w[1]+(if Pref.values.group then 0 else w[2]+w[3]-shared)
     if purpose==1 or purpose==3 or purpose==5 or purpose==8 then group*=1.25

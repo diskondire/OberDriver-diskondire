@@ -112,7 +112,7 @@ local function next_more(): number
 end
 local UNSEATED_LIMIT = 2
 local DEST_RETRY_WAIT = 3
-type Plan = { airport:string?, ratingRange:number?, maxRide:number?, kind: string?, via: Pick.Choice?, via3: Pick.Choice?, checked: boolean?, info: any?, quote: any?, pick: Pick.Choice, dest: Pick.Choice?, wide: boolean, wish: number, lo: number, hi: number,
+type Plan = { bookingRevision:number?, bookingTier:number?, airport:string?, ratingRange:number?, maxRide:number?, kind: string?, via: Pick.Choice?, via3: Pick.Choice?, checked: boolean?, info: any?, quote: any?, pick: Pick.Choice, dest: Pick.Choice?, wide: boolean, wish: number, lo: number, hi: number,
     floor: number?, done: boolean }
 -- After a decline the next offer waits (offer_at): hammering Decline must not spin through the town.
 -- `parting`: when the last ride ended at its stop, until the goodbye there is over.
@@ -318,6 +318,8 @@ local function own_house(p: Place): boolean
     return p.home == true and (p.label or 0) == 0
 end
 
+local BookingPref=require("rydeme/storage/preferences")
+local BookingCareer=require("rydeme/career/career")
 local lastLength="Any"
 local function draw_wish(limit:number): (Band, number)
     local length=Group.length(Stats.now)
@@ -371,11 +373,12 @@ local function plan_ride(from: Point)
     local p = Context.new(from,if ok and type(hour)=="number" then hour else 12,
         Donor.get()~=nil,kind,band.lo,band.hi,wish,airport,sh and sh.lastPurpose,sh and sh.lastPickup,sh and sh.lastDrop)
     p.quote=quote
+    p.bookingRevision,p.bookingTier=BookingPref.bookingRevision,BookingCareer.benefits(Stats.now).index
     if not p.airport then
         p.stopSeats=seats
         p.dropRange=Profiles.dropRange()
         p.ratingRange,p.maxRide,p.maxPickup=ratingRange,limit,approach
-        p.priority=require("rydeme/career/career").platinum(Stats.now) and limit>=7000
+        p.priority,p.preferred=BookingPref.purposeWeights(Stats.now,limit)
         if multi then
             p.party=function(id) return Group.draw(quote.name,Stats.now,roll,id) end
         end
@@ -488,8 +491,9 @@ local function offer(sh: Shift, p: Plan)
         log("smart dispatch skipped long detour")
         return
     end
-    if p.ratingRange and p.ratingRange~=Group.range(Stats.now) then
-        -- A prefetched trip may predate the review just received.
+    if p.bookingRevision~=BookingPref.bookingRevision or p.bookingTier~=BookingCareer.benefits(Stats.now).index
+        or (p.ratingRange and p.ratingRange~=Group.range(Stats.now)) then
+        -- Only unpublished plans can be replaced after a preference change or promotion.
         plan_cancel(p)
         sh.next_at=U.clock
         return
