@@ -13,7 +13,7 @@ for i=1,400 do
 end
 local o=Offer.peek()
 if not o then print(table.concat(logs," | ",math.max(1,#logs-10))) end
-check(o and o.info.purpose and o.info.rideId and o.info.pax==1 and o.info.heading:find(o.info.purpose),"offer")
+check(o and o.info.purpose and o.info.rideId and o.info.pax==1 and o.info.displayPurpose and o.info.heading:find(o.info.displayPurpose,1,true),"offer")
 pickup,dest=o.pickup,o.dest
 check(pickup.slot and dest.slot and pickup.slot~=dest.slot,"context stops")
 frame() buttons[1]=true frame() buttons[1]=false

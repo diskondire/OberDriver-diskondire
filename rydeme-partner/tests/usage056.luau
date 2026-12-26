@@ -10,10 +10,16 @@ check(not Stats.spendAllowance("cancel",fresh,function() return false end) and n
 check(spend(fresh) and not spend(fresh),"consume once")
 local saved=blobs[key]
 check(saved~=nil and not blobs["Ober Pro Stats"] and credits==0,"isolated save record")
+blobs[key]=nil
+check(not Stats.allowances(),"lost record is not a fresh account")
+blobs[key]=saved
 local once=assert(Stats.allowances())
 check(once.daily==1 and once.weekly==4 and once.declines==1,"one from each")
 check(Stats.spendAllowance("decline",once,yes) and not Stats.spendAllowance("decline",once,yes),"single decline")
 local story=blobs[key]
+blobs[key]=saved
+check(not Stats.allowances(),"regressed decline record rejected")
+blobs[key]=story
 assert(Stats.activate(2))
 Stats.now.rides=150
 check(not spend(once) and spend(Stats.allowances()) and blobs[key]==story,"Jason separate")
@@ -32,6 +38,17 @@ check(Stats.allowances().declines==0 and Stats.allowances().daily==1,"return to 
 blobs[key]="2:unknown"
 check(not Stats.allowances() and blobs[key]=="2:unknown","future schema preserved")
 blobs[key]=story
+check(Stats.activate(1,"reset") and Stats.allowances().daily==0 and blobs[key]=="1:empty","Lucia reset retires only this save")
+Stats.now.rides=150
+check(Stats.allowances().daily==2,"fresh career")
+assert(Stats.activate(2))
+local set=vise.storage.set
+vise.storage.set=function() return false end
+check(not spend(Stats.allowances()) and not Stats.allowances(),"Jason lost write")
+vise.storage.set=set
+check(Stats.activate(2,"reset") and Stats.allowances().daily==0,"verified Jason reset clears failed write latch")
+assert(Stats.activate(1))
+story=blobs[key]
 local b=Stats.allowances()
 vise.gameui.save_set=function() return true end
 check(not spend(b) and not Stats.allowances() and blobs[key]==story,"lost write pauses")

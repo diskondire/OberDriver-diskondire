@@ -49,7 +49,7 @@ local function see(...)
     for _,caption in {...} do check(words[caption],"missing "..caption) end
 end
 local available={daily=1,weekly=2,remaining=1,declines=1}
-Stats.allowances=function() return available,"Unavailable" end
+local actualBalance=Stats.allowances
 Pref.preferredPurpose=function(s) return if P.dev() then "None" else "Business" end
 Stats.tick()
 screen.show(true,false)
@@ -67,6 +67,7 @@ end
 watch()
 step("select")
 see("Perks & Rewards","Your benefits","Gold","33 to Platinum","1 today  /  2 this week","Active")
+Stats.allowances=function() return available,"Unavailable" end
 step("select") see("Compare tiers","Locked","Current","Included")
 for i,name in {"Bronze","Silver","Gold","Platinum","Diamond"} do
     if i>1 then down(1) end
@@ -110,7 +111,10 @@ vise.storage.set=set
 down(6) step("select") down(2) step("select") step("select")
 check(P.dev(),"Developer selected")
 P.choose(1,2) P.seed(Stats.now)
-Stats.now.rides=30
+check(Stats.now.rides==10,"start simulated Silver")
+for i=1,20 do check(Stats.add(3000,52,0,5,nil,240),"simulated completion "..i) end
+check(Stats.now.rides==30 and s.rides==150 and credits==0,"Gold without normal payout or progression")
+Stats.allowances=actualBalance
 step(39) step(39)
 down(3) see("Driver overrides","Preview Benefits")
 local beforeWrites=writes
@@ -122,6 +126,7 @@ step("RB") see("Simulated benefits")
 step("select") see("Compare tiers","Simulation only  /  Read-only")
 step("back") step("back") see("Driver overrides","Preview Benefits")
 step("select") see("Simulated benefits")
+Stats.allowances=function() return available,"Unavailable" end
 for _,rides in {0,10,30,75,150,999999} do
     Stats.now.rides=rides
     local tier=require("rydeme/career/career").benefits(Stats.now)
