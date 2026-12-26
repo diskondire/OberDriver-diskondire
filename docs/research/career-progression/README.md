@@ -2,7 +2,11 @@
 
 [Research register](../README.md) · Career integration · **v0.5.6** · Study complete · proposal under discussion
 
+**Later Diamond recommendation.** [Career and Membership jointly recommend D2](../membership/diamond.md), two protected cancellations per day within five per week plus one separate protected decline per day. The earlier hybrid study below used three per day within five per week and ordinary declines. Values await approval.
+
 RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+
+**Hybrid follow-up · 26 December 2026.** The [three-policy comparison](hybrid.md) tests daily 0 / 1 / 1 / 2 / 3 within weekly 0 / 1 / 2 / 3 / 5, with no decline protection. Hybrid changed career earnings by −0.015% versus weekly and limited same-day spending in 45.3% of Gold weeks. Decide whether limiting clustered cancellations justifies a second counter. [Aggregate results](hybrid.csv) and [arithmetic check](check_hybrid.py) are offline evidence only.
 
 **Follow-up · 26 December 2026.** The [smaller daily versus weekly study](allowances.md) compares daily 0 / 1 / 1 / 2 / 3 with weekly 0 / 1 / 2 / 3 / 5. The smaller daily option raised High Priority offers from 6.85% to 18.51% over new careers and earnings by 0.33%. Weekly can cover more cancellations in concentrated shifts. Decide how much to protect early ratings versus rewarding each promotion. See the [aggregate results](allowances.csv) and [arithmetic check](check_allowances.py). The original higher daily comparison below remains separate. No native acceptance or gameplay change.
 
