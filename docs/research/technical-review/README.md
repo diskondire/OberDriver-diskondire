@@ -4,7 +4,7 @@
 
 **Career handoff · v0.5.6** · [`develop` at 76f70b7ee7ae7bef952d06c05c9f5f1484f00f89](https://github.com/diskondire/RydeME-Partner/tree/76f70b7ee7ae7bef952d06c05c9f5f1484f00f89) · 26 December 2026
 
-Use the [shared acceptance matrix](career-acceptance.md) for Career, Membership, Technical Review and VISE responsibilities. A bank result of `-1` cannot prove that the bank refused the credit before writing. Keep a single R19 receipt correction and separate regression cases for missed and repeated rewards under R03. The next decision concerns how to handle unresolved awards. All six recommended release blockers remain open.
+Use the [shared acceptance matrix](career-acceptance.md) for Career, Membership, Technical Review and VISE responsibilities. A bank result of `-1` cannot prove that the bank refused the credit before writing. Keep a single R19 receipt correction and separate regression cases for missed and repeated rewards under R03. The next decision concerns how to handle unresolved awards. The [six fixes and native checklist](p0-native.md) supersede the baseline status below. Native acceptance remains open.
 
 **Consolidation verification** · [`develop` at 68e9c25612670279e050dd6ba8ca034f6a60628d](https://github.com/diskondire/RydeME-Partner/tree/68e9c25612670279e050dd6ba8ca034f6a60628d) · 26 December 2026
 
@@ -13,7 +13,7 @@ At this checkpoint the development package matched dev.14 exactly. All 195 suite
 A full simulated Solo ride requested $52 from the wallet after the bank had applied $52 and returned `-1`. The career recorded $52. All attempts to reuse the ticket failed. This confirms the second request under a controlled bank response. A duplicate credit in gameplay remains unverified.
 
 - [Independent develop verification](develop-verification.md) covers branch retention, test results, rendering limits, all 21 findings and outstanding native checks.
-- [P0 implementation plan](p0-plan.md) sets out proposed dependencies, corrections, regression tests and native acceptance for each blocker. No fix has been implemented or approved here.
+- [P0 implementation plan](p0-plan.md) sets out proposed dependencies, corrections, regression tests and native acceptance for each blocker. This historical proposal predates the development fixes.
 - [Offline payment probe](settlement.mjs) and [ten expected outcomes](settlement.csv) reproduce the baseline using only tracked fixtures and the existing test dependency. See [usage and limits](develop-verification.md#reproduce-the-offline-matrix).
 
 ## Original review baseline

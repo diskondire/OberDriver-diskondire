@@ -2,6 +2,12 @@
 
 [Research register](../README.md) · Membership audit · **v0.5.6** · Audit and offline comparisons complete · Owner decision pending
 
+**[Joint Diamond recommendation and matched comparison](diamond.md)** · 26 December 2026 · `develop` at [`094c0369667fc12ec5788ec4215ec42659475779`](https://github.com/diskondire/RydeME-Partner/tree/094c0369667fc12ec5788ec4215ec42659475779)
+
+Membership and Career recommend two cancellations per day within five per week and one separate, manually protected decline per day. At the same grace and dispatch settings, this earned 0.285% more per minute through streak awards than three daily cancellations without a protected decline. The third waiver helped most in a single long session. It also preserved more High Priority offers after repeated early cancellations. The report separates the cancellation comparison from the full packages and quantifies strategic selection. Values remain open for owner review.
+
+## Earlier comparisons
+
 **[Daily and weekly comparison and recommended v0.5.6 matrix](periods.md)** · 26 December 2026 · `develop` at [`6872c28116b78c23337abf8daf023da16b013fd8`](https://github.com/diskondire/RydeME-Partner/tree/6872c28116b78c23337abf8daf023da16b013fd8)
 
 **Recommendation for owner review.** Count each protected cancellation against both a daily maximum and a weekly budget. At Diamond, two per day within five per week covered 96.24% of eligible cancellations in the reference test and 25.65% in the frequent test. Keep one independent streak-preserving decline per day. The main trade-off is less protection at Silver and Gold. All values remain proposals. Native behavior and safe resets across saves remain unverified.
