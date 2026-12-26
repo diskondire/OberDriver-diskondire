@@ -1,6 +1,6 @@
 // Run from rydeme-partner. --baseline checks the original build without atlas support.
 // Pin the 33fc81f reference geometry and the optimized streams including UVs.
-// Stable removes the seven-character dev suffix on seven phone screens.
+// v0.5.6: service captions (3,12,13), Help counts (10,35), preferences and Diamond lock (38,39,41).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: 'a67c1b6c735e023520ae92e47e2a20afc4bcf702b013795b7df9e5346d3d3f8b',
+  phone: 'b1adef9e98fc3263694617162e71b7b471fbee178670a5c69722c238d5d2c15b',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -78,8 +78,8 @@ for (const mode of Object.keys(reference)) {
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
   if (!baseline && mode==='phone') Object.assign(expected, {
-    sprites: 16202, glyphs: 13031,
-    hash: 'c0f0c4178d6a92b2294eeba1c1738f2370226b101d48d197f04be7dc88fe397d'
+    sprites: 16187, glyphs: 13033,
+    hash: '67daa75406880a9c0c0f409ff091c4fe77354a44798531a9c4b1a732fbef3611'
   })
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
