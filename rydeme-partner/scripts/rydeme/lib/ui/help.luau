@@ -1,7 +1,18 @@
 --!nonstrict
 -- Native translation of rydeme-help-centre-v2.html. Keep text in the phone font atlas.
 local Phone=require("rydeme/ui/phone")
+local Config=require("rydeme/core/config")
 local H={}
+H.descriptions={
+    Moto="Motorcycle ride",Saver="Budget ride",Economy="Everyday ride",
+    ["Economy XL"]="Extra room",Premium="Premium ride",
+    ["Premium XL"]="Premium ride with extra room",Executive="Executive ride",
+}
+H.pool="2 or 3 pickups, up to 3 destinations."
+local services={}
+for _,service in Config.services do
+    table.insert(services,Config.rideName(service.name).." / "..H.descriptions[service.name])
+end
 local topics={
     {title="Getting started",icon="power",
         {"How do I start receiving rides?","Enter an eligible vehicle, select your preferred ride types and go online. We'll notify you when a booking becomes available."},
@@ -9,7 +20,8 @@ local topics={
     },
     {title="Rides and vehicles",icon="car",
         {"Why are some ride types locked?","Your vehicle, its condition and your rating affect access. Enable a lower ride type to rebuild your rating."},
-        {"Can I accept multiple passengers?","Some bookings include groups or multiple pickup locations. Check the booking details before accepting."},
+        {"Can I accept multiple passengers?","Group bookings have one pickup for 2 or 3 riders. RydePool has "..H.pool},
+        {"What do the ride types mean?",lines=services},
     },
     {title="Earnings and payments",icon="money",
         {"How are fares calculated?","Fares reflect distance, ride type and demand. Longer pickups, groups and RydePool pay extra. Reviews affect tips."},
@@ -48,11 +60,11 @@ function H.back()
 end
 function H.select()
     if row==0 then row=1
-    elseif row==3 then H.back()
+    elseif row==#topics[tile]+1 then H.back()
     else expanded=if expanded==row then 0 else row end
 end
 function H.move(dx,dy)
-    if row>0 then row=math.clamp(row+dy,1,3)
+    if row>0 then row=math.clamp(row+dy,1,#topics[tile]+1)
     elseif dy~=0 then
         if tile==7 and dy<0 then tile=5
         elseif tile+dy*2>0 then tile=math.min(7,tile+dy*2) end
@@ -77,7 +89,7 @@ local function wrap(text,width,size)
     return lines
 end
 for i,t in topics do
-    for n=1,2 do t[n].lines=wrap(t[n][2],552,25) end
+    for _,q in ipairs(t) do q.lines=q.lines or wrap(q[2],552,25) end
 end
 function H.draw(a,label,glyph)
     local function box(x,y,w,h,on,fill)
@@ -111,7 +123,7 @@ function H.draw(a,label,glyph)
             glyph("chevron",x+w-32,y+(if wide then 52 else 42),27,muted,a)
             local tx,ty=x+(if wide then 90 else 17),y+(if wide then 36 else 98)
             label(tx,ty,t.title,24,if wide then 435 else 264,white,a)
-            Phone.line(tx,ty+35,"2 questions","regular",21,muted,a,nil,"topics")
+            Phone.line(tx,ty+35,#t.." questions","regular",21,muted,a,nil,"topics")
         end
         return
     end
@@ -119,9 +131,9 @@ function H.draw(a,label,glyph)
     box(40,224,610,137,false,if tile==6 then {20,4,9} else accent)
     icon(t.icon,62,266)
     label(140,269,t.title,33,482,white,a)
-    Phone.line(140,316,"2 questions  /  Choose a question","regular",23,muted,a)
+    Phone.line(140,316,#t.." questions  /  Choose a question","regular",23,muted,a)
     local y=395
-    for i=1,2 do
+    for i=1,#t do
         local q=t[i]
         local h=if expanded==i then 120+35*#q.lines else 100
         box(40,y,610,h,row==i)
@@ -129,11 +141,11 @@ function H.draw(a,label,glyph)
         Phone.rect(595,y+48,24,4,purple,a)
         if expanded~=i then Phone.rect(605,y+38,4,24,purple,a)
         else
-            for j,line in q.lines do Phone.line(66,y+75+35*j,line,"regular",25,muted,a) end
+            for j,line in q.lines do Phone.line(66,y+75+35*j,line,"regular",Phone.fit(line,"regular",25,552),muted,a) end
         end
         y+=h+20
     end
-    box(40,y,610,84,row==3)
+    box(40,y,610,84,row==#t+1)
     glyph("back",84,y+42,30,purple,a)
     label(115,y+42,"All topics",26,460,white,a)
 end

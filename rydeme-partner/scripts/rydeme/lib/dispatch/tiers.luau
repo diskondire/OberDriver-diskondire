@@ -130,7 +130,7 @@ function M.classify(v: any): any
                 elseif v.usable < (if xl then Config.xlSeats else 3) then
                     why = if xl then "Needs " .. Config.xlSeats .. " seats" else "Needs 3 seats"
                 elseif xl and not (record and record.xl==true) then why = "Model not XL"
-                elseif level < need then why = "Higher tier" end
+                elseif level < need then why = "Requires a higher vehicle class" end
             end
         end
         why = why or Condition.restrict(v.condition,name) or Pref.lock(name,Stats.now)

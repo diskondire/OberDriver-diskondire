@@ -497,11 +497,6 @@ local function availability(a:number)
     glyph("chevron",192+w,376,22,WHITE,a)
 end
 
-local rideDescription:{[string]:string}={
-    Moto="Solo motorcycle rides",Saver="Affordable everyday rides",Economy="Comfortable everyday rides",
-    ["Economy XL"]="More room for your group", Premium="Extra comfort, higher fares",
-    ["Premium XL"]="Premium rides for groups",Executive="Executive travel",
-}
 local function badge(member:string,y:number,a:number)
     local light=member=="Gold" or member=="Platinum"
     local color=if member=="Gold" then GOLD elseif member=="Platinum" then GREY elseif member=="Bronze" then {7,4,3} else PILL
@@ -593,7 +588,7 @@ local function dashboard(a:number)
             Phone.drawing("car",105,y+48,84,84,GREY,a)
         end
         label(261,y+47,Config.rideName(row.name),28,285,WHITE,a,"rideType")
-        local desc=rideDescription[row.name] or ""
+        local desc=Help.descriptions[row.name] or ""
         Phone.line(261,y+90,desc,"regular",Phone.fit(desc,"regular",23,294),GREY,a)
         local state=if row.why then (if string.find(row.why,"Rating") then "Rating required" else "Vehicle required")
             elseif row.on then "Enabled" else "Available"
@@ -697,7 +692,7 @@ local function introduction(a:number)
     local rows={
         {"home","Set up your shift","Go online from Home to receive requests.","Driver updates show your latest status."},
         {"car","Choose ride types","A check mark shows an enabled ride type.","Drive an eligible vehicle with an accessible free seat."},
-        {"bell","Take a request","Accept on the phone or HUD within "..Config.window.." seconds.","Follow the route. RydePool has up to three pickups."},
+        {"bell","Take a request","Accept on the phone or HUD within "..Config.window.." seconds.","RydePool has "..Help.pool},
         {"star","Keep your rating","Wait for boarding and stop safely for the exit.","Late pickups and damage can reduce pay and ratings."},
     }
     for i,row in rows do
@@ -804,7 +799,7 @@ local function requestCard(info,remaining,a)
     local y=if footer then 311 else 329
     label(70,y,"Estimated fare",22,222,GREY,a)
     label(68,y+50,info.amount or "--",58,225,WHITE,a)
-    right(y+12,info.purpose or "",23,312,GREY,a)
+    right(y+12,info.displayPurpose or info.purpose or "",23,312,GREY,a)
     if #note<=24 then right(y+53,note,23,318,GOLD,a) end
     if footer then
         Phone.rect(65,393,560,2,PILL,a)
@@ -1960,7 +1955,7 @@ local function bookingHelp(a:number)
     end
     if info then
         item(388,"Group bookings","2 or 3 riders, up to 3 destinations.")
-        item(502,"RydePool bookings","Two pickups, one or two destinations.")
+        item(502,"RydePool bookings",Help.pool)
         item(616,"Trip length","Favours short, long or any distance.")
         label(78,694,"Preferences do not guarantee a specific trip.",24,535,GREY,a)
         label(78,774,"Changes apply to new requests only.",24,535,LILAC,a)

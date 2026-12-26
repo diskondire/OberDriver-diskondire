@@ -597,7 +597,8 @@ local function offer(sh: Shift, p: Plan)
     end
     log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
     card.purpose,card.context=p.purpose,Pilot.tripContext(p)
-    card.heading=rideName(quote.name).." / "..p.purpose
+    card.displayPurpose=p.displayPurpose or p.purpose
+    card.heading=rideName(quote.name).." / "..card.displayPurpose
     card.title=card.heading.."  $"..price
     card.test=Profiles.dev()
     card.minutes=math.max(1,math.ceil(Journey.estimate(length,demand)/60))

@@ -286,6 +286,14 @@ local function classify(p)
         arriving=b.tag==2, period=p.period, rule=p.id}
 end
 
+-- Display only. Keep the original purpose for dispatch and saved records.
+function M.displayPurpose(p)
+    local stay=p.context and p.context.accommodation
+    if stay and p.purpose==stay.." Transfer" then return stay.." transfer" end
+    if p.purpose=="Hospitality" then return "Hotels and lodging" end
+    return p.purpose
+end
+
 -- Each extension is optional. Keep the longest checked prefix on a miss.
 -- One live batch at most, inside the original 36 probe / 18 second budget.
 local function complete(p)
@@ -374,6 +382,7 @@ function M.tick(p,dt)
     if leg=="extension" then extend(p,c)
     elseif leg=="dest" then
         classify(p)
+        p.displayPurpose=M.displayPurpose(p)
         extend(p,c)
     elseif leg=="pick" and p.kind=="Shared" then
         begin(p,"via",c.result,pools[p.origin])
