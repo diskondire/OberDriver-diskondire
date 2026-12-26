@@ -4,10 +4,11 @@
 
 Choose a report below for its methods, results, evidence limits and decisions. The **raw** links open plain Markdown for use in chat. Follow the report's relative links within the same public folder. The [publication workflow](CONTRIBUTING.md) explains how to submit new evidence.
 
-### Source checkpoints
+## Source checkpoints
 
 - **D14** · Common study baseline, former branch `testing/v0.5.5-dev.14`, preserved as `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8).
 - **Develop** · Independent verification and diagnostics used `develop` at [`68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/tree/68e9c25612670279e050dd6ba8ca034f6a60628d). The production tree matched D14. Individual reports identify other baselines, host versions and unpublished experimental revisions.
+- **Strict follow-up** · The later [`develop` commit `8e61331fc873a9ca0f3786214690d6279507cf2a`](https://github.com/diskondire/RydeME-Partner/commit/8e61331fc873a9ca0f3786214690d6279507cf2a) contains the same `rydeme-partner` tree as the experimental revision in the [Strict comparison](npc-wardrobe/strict-follow-up.md). This gives readers a public source for the revised selector. The earlier independent verification covers the pre-change package. Native acceptance remains open.
 - **History** · [Initial publication](https://github.com/diskondire/RydeME-Partner/commit/9aecd6b5ad5194dabc31faaf371e869168dc9344) and [register before the folder migration](https://github.com/diskondire/RydeME-Partner/blob/68e9c25612670279e050dd6ba8ca034f6a60628d/docs/research/README.md). Use `develop` for current work.
 
 ## How to use the evidence
@@ -33,7 +34,21 @@ Completion describes the research assignment. Product scope follows the [owner's
 - [Independent develop verification](technical-review/develop-verification.md) covers all 21 findings, [ten payment outcomes](technical-review/settlement.csv) and the [offline probe](technical-review/settlement.mjs). [Developer diagnostics](technical-review/diagnostics-feasibility.md) completed Phase 0 with a mock bridge. Live control, focus, cancellation and cleanup remain unverified. Implementation is on hold.
 - [Historical passenger screening](npc-wardrobe/historical-screening.md) explains the change from 523 shortlisted pairs to 521 in the trial. A readback, an observed journey and a simulated match answer different questions.
 - The membership model uses daily limits. Career is evaluating weekly limits separately. The owner approved a shared benefits calculation and renderer. The proposed allowances remain open.
-- Public scripts state which results they reproduce. Aggregate checks recalculate published comparisons. The [Shuttle replay](shuttle/replay.py) simulates the published model. Raw experiments, game assets and private inputs remain local.
+- Follow-up studies are checking [Taxi ownership across reloads](taxi/compatibility.md), [VISE payment failure cases](vise/payouts.md), [membership reset periods](membership/README.md) and [demand with moving drivers](dynamic-demand/proposal.md). The links describe the baselines. These later results are pending.
+
+## Reproduce the published comparisons
+
+Open the method for the command, assumptions and expected results. The checks run offline, outside the production package. A successful check applies only to the scope in the last column.
+
+| Method | Public inputs or expected results | Standalone check | What it verifies |
+| --- | --- | --- | --- |
+| [Taxi controls](taxi/compatibility.md) | [Vehicle controls](taxi/vehicle-controls.csv) | [Python](taxi/check_controls.py) | Compares two pinned public catalogues against 38 variants. Requires local copies of the linked catalogues. |
+| [Shuttle economics](shuttle/economics.md) | [Comparisons](shuttle/comparison.csv) · [Sensitivity](shuttle/sensitivity.csv) | [Python](shuttle/replay.py) | Replays 62 comparisons and 26 sensitivity cases with the published seed. |
+| [Dynamic Demand](dynamic-demand/README.md) | [Grid results](dynamic-demand/aggregates.csv) | [Python](dynamic-demand/compare.py) | Recalculates seven policy and detour rows, including failed searches. |
+| [Technical verification](technical-review/develop-verification.md#reproduce-the-offline-matrix) | [Settlement outcomes](technical-review/settlement.csv) | [Node](technical-review/settlement.mjs) | Compares ten controlled cases against the reviewed Luau package and its mocks. |
+| [VISE](vise/README.md) | [Capability counts](vise/capabilities.csv) | [Python](vise/summarize.py) | Checks evidence and confidence counts for 63 assessments. |
+| [NPC Strict](npc-wardrobe/strict-follow-up.md) | [Selection counts](npc-wardrobe/strict-counts.csv) | [Python](npc-wardrobe/check_strict.py) | Recomputes rates across paired schedules, keeping the longer replay separate. |
+| [Membership](membership/daily-simulation.md) | [Daily results](membership/daily.csv) | [Python](membership/compare.py) | Recalculates pay, coverage and comparisons from the daily study. |
 
 ## Work in progress at the publication checkpoint
 
