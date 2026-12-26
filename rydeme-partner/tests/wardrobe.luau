@@ -41,8 +41,11 @@ if trial then
         end
     end
 end
-local expected={}
-for _,m in data.models do expected[m.model]=m.looks[1] end
+local expected,looksByModel={},{}
+for _,m in data.models do
+    expected[m.model]=m.looks[1]
+    looksByModel[m.model]=m.looks
+end
 local zero="0x0000000000000000"
 local player="player"
 local active,models,collections,items,world={},{},{},{},{}
@@ -86,8 +89,11 @@ vise.native.call=function(name,sig,a,b,c,d,...)
     elseif name=="STREAMING::HAS_MODEL_LOADED" then return mode~="model timeout"
     elseif name=="STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED" then assert(models[a]) models[a]=nil
     elseif name=="VISE::_REQUEST_MODEL_OUTFIT" then
-        assert(models[a] and b==expected[a].outfit)
-        active[a]=true
+        assert(models[a] and not active[a])
+        for _,look in looksByModel[a] do
+            if b==look.outfit then active[a]=look break end
+        end
+        assert(active[a],"unknown model/outfit pair")
         return a:sub(3)
     elseif name=="MISC::_RELEASE_OUTFIT_REQUEST" then
         local hash="0x"..a
@@ -162,7 +168,7 @@ vise.native.call=function(name,sig,a,b,c,d,...)
     elseif name=="INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED" then
         local w=assert(world[a])
         local parts=collections[tonumber(b)]
-        check(active[w.hash] and table.concat(parts)==table.concat(expected[w.hash].pairs),"ordered application")
+        check(active[w.hash] and table.concat(parts)==table.concat(active[w.hash].pairs),"ordered application")
         w.pairs,w.checks,applied[a]=table.clone(parts),0,U.clock
         return mode~="apply"
     elseif name=="ENTITY::PLACE_ENTITY_ON_GROUND_PROPERLY" then return true
@@ -196,7 +202,7 @@ profiles.dev=yes
 check(not start(job()),"off switch blocks Developer")
 profiles.dev=dev
 config.wardrobePilot=true
-check(not start(job()),"ordinary profile unchanged")
+if not trial then check(not start(job()),"legacy six and Phase One remain Developer only") end
 profiles.dev=yes
 if trial then profiles.cycle(12) end
 mission=true check(not start(job()),"mission guard") mission=false
@@ -348,6 +354,60 @@ local function acquire(j)
     check(active[world[j.fare].hash] and not next(models) and not next(collections) and not next(items),
         "one request per rider, temporary resources released")
     return j.fare
+end
+if trial then
+    local saved,original=pilot,profiles.id
+    local storage=vise.storage
+    local store,writes={},0
+    vise.storage={get=function(key) return store[key] end,set=function(key,value)
+        check(key=="rydeme_riders_v1_"..profiles.id,"cosmetic storage only")
+        store[key]=value
+        writes+=1
+        return true
+    end}
+    profiles.dev=dev
+    local first={}
+    for _,id in {1,2,3} do
+        profiles.select(id)
+        if id==3 then profiles.cycle(12) end
+        local key="rydeme_riders_v1_"..id
+        local recent={}
+        for i=1,16 do
+            -- Each acquisition reloads the module with the same session seed.
+            pilot=loaders["rydeme/passengers/pilot"]()
+            local one=job()
+            one.info.purpose="Business"
+            local before=writes
+            local rider=acquire(one)
+            local model=world[rider].hash
+            local rule=active[model].jobs or require("rydeme/pilot/context")[model].jobs
+            check(rule.Business and writes==before and pilot.strict()==(id==3),"profile context and no speculative writes")
+            check(not table.find(recent,model),"recent rider excluded across reload")
+            if i==1 then first[id]=model end
+            table.insert(recent,model)
+            if #recent>12 then table.remove(recent,1) end
+            check(pilot.reserve(rider,cab,1),"profile seat reserved")
+            seatOf[rider],occupants[1]=1,rider
+            check(pilot.confirm(one) and pilot.confirm(one,true),"boarding and settlement recheck")
+            check(writes==before+1 and not store[key]["13"] and store[key]["1"]==recent[1],"one bounded history update")
+            vacate(rider) pilot.dismiss(rider)
+            clean()
+        end
+    end
+    check(first[1]==first[2] and first[2]==first[3],"profiles have independent initial history")
+    profiles.cycle(12)
+    profiles.select(1)
+    pilot=loaders["rydeme/passengers/pilot"]()
+    local stale=job()
+    check(start(stale),"Lucia request")
+    profiles.select(2)
+    check(not poll(stale) and stale.phase=="pickup","profile change interrupts request")
+    pilot.cancel(stale)
+    clean()
+    profiles.select(original)
+    profiles.dev=yes
+    vise.storage=storage
+    pilot=saved
 end
 -- Matched acquisition with the entry's optional timing hook off and on.
 do
@@ -836,7 +896,7 @@ if trial then
         local builds,copies,distinctLists,distinctRows,draws=0,0,0,0,0
         local coverage,disabled={},{}
         local purpose
-        loaded[key]={new=function(models,enabled,allowed,seed,context,live,across,pending)
+        loaded[key]={new=function(models,enabled,allowed,seed,context,live,across,pending,history,jobPurpose)
             builds+=1
             if not lists[models] then lists[models]=true distinctLists+=1 end
             if purpose then
@@ -849,13 +909,19 @@ if trial then
             for _,m in data.models do
                 if purpose then
                     local rule=rules[m.model]
-                    if not rule.jobs[purpose] or rule.cue=="equipment" then continue end
+                    local match=rule.jobs[purpose]
+                    for i=2,#m.looks do match=match or m.looks[i].jobs[purpose] end
+                    if not match or rule.cue=="equipment" then continue end
                     m=table.clone(m)
                     m.style=rule.tag
                     m.strictCue=rule.cue
+                    m.jobs=rule.jobs
                 end
                 table.insert(expectedModels,m)
-                if not disabled[m.model] then permissions[m.model]={[m.preferred]=true} end
+                if not disabled[m.model] then
+                    permissions[m.model]={}
+                    for _,look in m.looks do permissions[m.model][look.outfit]=true end
+                end
             end
             check(#models==#expectedModels,"purpose index size")
             for i,m in expectedModels do
@@ -865,8 +931,8 @@ if trial then
             local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1,[2]=extra>=2,[5]=extra>=3},permissions,
                 521+Pick.session%1000000,false,coverage,true,function(m,info)
                     return rules[m.model].jobs[info.purpose]
-                end)
-            local actual=selector.new(models,enabled,allowed,seed,context,live,across,pending)
+                end,{ages=table.clone(history.ages),families=table.clone(history.families),heads=table.clone(history.heads)},purpose)
+            local actual=selector.new(models,enabled,allowed,seed,context,live,across,pending,history,jobPurpose)
             return function(info,a,b)
                 local control=assert(reference(info,a,b))
                 local choice=assert(actual(info,a,b))
@@ -926,7 +992,7 @@ if trial then
                 one.excludeModel,one.otherModel=ids[1],ids[2]
                 local rider=acquire(one)
                 local hash=world[rider].hash
-                check(rules[hash].jobs[purpose] and not table.find(ids,hash),"strict "..kind.." "..purpose)
+                check((active[hash].jobs or rules[hash].jobs)[purpose] and not table.find(ids,hash),"strict "..kind.." "..purpose)
                 check(rules[hash].cue~="equipment","Strict equipment hold")
                 table.insert(ids,hash)
                 pilot.dismiss(rider)
@@ -941,7 +1007,15 @@ if trial then
         check(start(lead),"group lead started")
         for _=1,5 do advance(0.03) pilot.poll(lead) end
         local count=0
-        for hash in active do count+=1 check(rules[hash].jobs.Business,"business preparation") end
+        local heads={}
+        for hash,look in active do
+            count+=1
+            check((look.jobs or rules[hash].jobs).Business,"business preparation")
+            if look.family then
+                check(not heads[look.family],"no shared head in prepared group")
+                heads[look.family]=true
+            end
+        end
         check(count==3 and created==before,"three concurrent outfit requests before creation")
         pilot.cancel(lead)
         clean()
@@ -1000,10 +1074,15 @@ if trial then
     mode="refused"
     check(start(business),"strict business request")
     local refused=logs[#logs]:match("model=(0x%x+)")
-    check(rules[refused].jobs.Business and not poll(business),"business model refused")
+    local permitted=false
+    for _,look in looksByModel[refused] do
+        if (look.jobs or rules[refused].jobs).Business then permitted=true end
+    end
+    check(permitted and not poll(business),"business model refused")
     mode=nil
     local replacement=acquire(business)
-    check(world[replacement].hash~=refused and rules[world[replacement].hash].jobs.Business,
+    local retryHash=world[replacement].hash
+    check(retryHash~=refused and (active[retryHash].jobs or rules[retryHash].jobs).Business,
         "only another business passenger can replace a failed business spawn")
     pilot.dismiss(replacement)
     clean()
@@ -1375,13 +1454,23 @@ do
 end
 
 -- An actual two-stop RydePool booking through the entry point, no early credit.
+local function switchDriver(id)
+    local old=profiles.id
+    check(Stats.activate(id),"activate test driver")
+    require("rydeme/career/career").switch(old,false)
+    require("rydeme/storage/preferences").switch(old,false)
+    Tiers.switch(old,false)
+    require("rydeme/notifications/journal").switch(old,false)
+end
 pilot=integrated
 if not citySix then
     if trial then profiles.cycle(12) end
     local firstLog=#logs+1
     profiles.dev=dev
     config.groups.weights.Economy={0,0,100}
-    ready() profiles.dev=yes take()
+    ready()
+    if trial then switchDriver(3) else profiles.dev=yes end
+    take()
     x=100
     loaded["rydeme/passengers/boarding"].side_of=function(_,ped)
         return if Ride.trip().first then "left" else "right",true
@@ -1426,6 +1515,29 @@ if not citySix then
         check(wanted>#order,"independent rider evidence "..rider.." missing stage "..wanted)
     end
     clean()
+end
+
+-- Exercise normal paid bookings through the same manager after Developer use.
+if trial then
+    profiles.dev=dev
+    for _,id in {1,2} do
+        switchDriver(id)
+        check(not pilot.strict(),"normal catalogue with donor fallback")
+        local prior,balance,rides=credits,money,Stats.now.rides
+        config.groups.weights.Economy={100,0,0}
+        ready() take()
+        x=100
+        runUntil(function() return Ride.trip() and Ride.trip().phase=="ride" end,"paid rider aboard",100)
+        local trip=Ride.trip()
+        check(pilot.tracked(trip.fare) and credits==prior and not trip.info.test,"paid catalogue rider")
+        for i=200,2100,100 do x=i frame() end
+        frame()
+        check(trip.record.closed and trip.record.row.total>0 and credits==prior+1
+            and money==balance+trip.record.row.total and Stats.now.rides==rides+1,"single paid catalogue settlement")
+        check(not Ride.on_ride() and not next(world),"paid passenger exit")
+        clean()
+    end
+    switchDriver(3)
 end
 
 -- No handle can be inferred from other occupants or an ambiguous scan.

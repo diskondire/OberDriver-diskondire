@@ -1,4 +1,4 @@
-"""Build local Developer preferred outfit purpose allowlists from NPC-Wardrobe preferred outfits."""
+"""Build local purpose allowlists from NPC-Wardrobe preferred outfits."""
 import argparse
 import csv
 import json
@@ -156,7 +156,14 @@ def pending_jobs(role, tag):
     return [purpose]
 
 
-def build(root, out, stage=None):
+def everyday_jobs(tag, cue, jobs):
+    """Ordinary trips share civilian looks. Never broaden a uniform or equipment hold."""
+    if tag in {"business","smart","dressy","casual","relaxed","outdoor","evening","beach"} and cue!="equipment":
+        return list(dict.fromkeys([*jobs, "Standard", "Shopping", COMMUTE, TRANSIT]))
+    return jobs
+
+
+def build(root, out, stage=None, variety=False):
     folder=root/"local/passenger-review"
     selected={r["key"]:phase(r["stage"],boolean(r["all_outfits_pass"],"all_outfits_pass"))
               for r in rows(folder/"offline/Offline-results.csv")}
@@ -181,6 +188,8 @@ def build(root, out, stage=None):
             check(look["evidence"] == "table only",row["key"],"unverified context evidence")
             jobs=pending_jobs(row["role"],tag)
         cue=strict_cue(look)
+        if variety and selected[row["key"]]!=5:
+            jobs=everyday_jobs(tag,cue,jobs)
         counts.update(jobs)
         if cue!="equipment":
             strict_counts.update(jobs)

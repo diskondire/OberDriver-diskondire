@@ -8,7 +8,7 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    -- Developer trial only. Empty keeps the original 270 when Test34 is enabled.
+    -- Optional private catalogue for all profiles. Empty keeps the original 270 with Test34.
     wardrobeExpansion = "",
     wardrobeTest34 = false,
     wardrobePhaseOne = false,

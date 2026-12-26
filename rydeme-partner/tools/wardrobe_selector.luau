@@ -1,4 +1,4 @@
--- Private Developer pilot and offline tests. No entity, dispatch RNG or game state dependencies.
+-- Private catalogue and offline tests. No entity, dispatch RNG or game state dependencies.
 local Selector = {}
 
 -- Match passengers/peds.luau job tiers and service tie-breaks.
@@ -32,10 +32,7 @@ local function strictWeight(style, cue, purpose, context, weight)
         return weight, if shift then 1.5 elseif origin == site or dest == site then 1 else 0.5
     end
     if style == "work uniform" then return weight, 0.5 end
-    if purpose == "Residential commute" and (style == "business" or style == "smart") then
-        local rush = (dest == 4 and period == 1) or (origin == 4 and period == 3)
-        return weight, if rush then 1.5 else 1
-    elseif purpose == "Nightlife" then
+    if purpose == "Nightlife" then
         local nightOut = (dest == 3 and period == 3) or (origin == 3 and period == 4)
         if cue == "evening" then return 10, if nightOut then 2 else 1.5 end
         if style == "evening" then return weight, 0.75 end
@@ -48,8 +45,6 @@ local function strictWeight(style, cue, purpose, context, weight)
             local active = cue == "athletic" and (origin == 8 or dest == 8)
             return weight, if not active then 0.25 elseif period == 4 then 0.5 else 1
         end
-    elseif purpose == "Shopping" and style == "relaxed" and cue == "ordinary" then
-        return 2, 1
     elseif purpose == "Hospitality" then
         -- Keep staff and guests in rotation without promoting every casual look.
         if style == "casual" then return weight, 1.5 end
@@ -61,12 +56,14 @@ local function strictWeight(style, cue, purpose, context, weight)
     return weight, 1
 end
 
+local everyday = {Standard=true, Shopping=true, ["Residential commute"]=true, ["Transport connection"]=true}
 local function priority(style, info, strictCue)
     local purpose = info.purpose
     local stay = info.context and info.context.accommodation
-    if stay and purpose ~= "Airport transfer" then
+    if stay and purpose ~= "Airport transfer" and (not strictCue or purpose ~= "Business") then
         purpose = if stay == "Resort" then "Resort" else "Hospitality"
     end
+    if strictCue and everyday[purpose] then return 1, 1, true end
     local profile = weights[purpose]
     local weight = profile and profile[style] or 0
     local factor = 1
@@ -100,10 +97,10 @@ local function validKey(value)
 end
 
 -- One entry per model, regardless of the number of approved alternatives.
-function Selector.new(models, enabled, allow, seed, requireContextMatch, coverage, acrossJobs, pending)
+function Selector.new(models, enabled, allow, seed, requireContextMatch, coverage, acrossJobs, pending, history, purpose)
     seed = seed or 521
     assert(seed % 1 == 0 and seed > 0 and seed < 2147483647, "invalid selector seed")
-    local pool, seen = {}, {}
+    local pool, seen, frequency = {}, {}, {}
     for _, model in ipairs(models) do
         local key, phase = model.model, model.phase
         local permissions = allow and allow[key]
@@ -122,17 +119,22 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
         end
         if looks[1] and looks[1].outfit == model.preferred then
             table.insert(pool, {model=model, looks=looks, cursor=0})
+            local primary = looks[1].family
+            if primary then frequency[primary] = (frequency[primary] or 0) + 1 end
         end
     end
 
     local last, lastPhase = nil, nil
+    local families = if history then history.families else {}
+    local ages = if history then history.ages else {}
     return function(info, exclude, other)
         info = info or {}
-        local best, index, rank, score = nil, nil, math.huge, math.huge
+        local best, index, rank, score, newest = nil, nil, math.huge, math.huge, math.huge
+        local firstFamily, secondFamily = families[exclude], families[other]
         for _, entry in ipairs(pool) do
             local model = entry.model
             if model.model == exclude or model.model == other then continue end
-            -- Rotate all enabled Developer cohorts equally. Context constraints
+            -- Rotate enabled cohorts equally. Context constraints
             -- remain independent of the coverage penalty.
             local trial = acrossJobs
             if trial then
@@ -141,14 +143,41 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
                 if model.phase==5 and (not pending or not pending(model,info)) then continue end
             end
             if not trial and entry.cursor == 0 and not fits(model, entry.looks[1], info) then continue end
-            local nextIndex = nil
+            local nextIndex, age, used = nil, math.huge, math.huge
+            local cursor = if trial and coverage then coverage[model.model] or 0 else entry.cursor
             for offset = 1, #entry.looks do
-                local i = (entry.cursor + offset - 1) % #entry.looks + 1
-                if (trial and entry.looks[i].outfit==model.preferred) or
-                    (not trial and fits(model, entry.looks[i], info)) then nextIndex = i break end
+                local i = (cursor + offset - 1) % #entry.looks + 1
+                local look = entry.looks[i]
+                if not trial then
+                    if fits(model, look, info) then nextIndex, age = i, 0 break end
+                    continue
+                end
+                if i == 1 then
+                    if purpose and not model.jobs[purpose] then continue end
+                elseif not look.verified or model.phase==5
+                    or (look.screen~="everyday" and not (model.phase==3 and look.screen=="sport" and info.purpose=="Leisure"))
+                    or (purpose and not look.jobs[purpose]) then continue end
+                local family = look.family
+                if family and (family == firstFamily or family == secondFamily) then continue end
+                local recent = math.max(ages[model.model] or 0, ages[family] or 0)
+                -- Prefer a new head when the same model has multiple approved looks.
+                local visits = if family and history then (history.heads[family] or 0) else 0
+                local repeats = visits * 2 + (if frequency[family] then 1 else 0)
+                if recent < age or (recent == age and repeats < used) then
+                    nextIndex, age, used = i, recent, repeats
+                end
+                if age == 0 and used == 0 then break end
             end
             if not nextIndex then continue end
-            local tier, weight, fitsContext = priority(model.style, info, model.strictCue)
+            -- Use each available model once before repeating it just to avoid a
+            -- similar head. A recently boarded model stays behind fresh models.
+            if trial and coverage then
+                age += 13 * cursor
+                if ages[model.model] then age += 1000000 end
+            end
+            local chosen = entry.looks[nextIndex]
+            local tier, weight, fitsContext = priority(if purpose then chosen.tag or model.style else model.style,
+                info, if purpose then chosen.cue or model.strictCue else model.strictCue)
             -- A named profile accepts direct and related styles. A service
             -- bonus cannot make an unrelated style eligible for that profile.
             -- General Phase 1 civilians without a style are neutral alternatives.
@@ -157,6 +186,9 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
                 tier,weight,fitsContext=2,1,true
             end
             if requireContextMatch and not fitsContext then continue end
+            if history and chosen.family then
+                weight /= (frequency[chosen.family] or 1) * (1 + (history.heads[chosen.family] or 0))
+            end
             if trial then
                 if info.context and info.context.passengerRole==model.role then tier=1 end
                 if lastPhase==model.phase then tier+=3 end
@@ -165,8 +197,9 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
             if model.model == last then tier += 0.5 end
             seed = (seed * 48271) % 2147483647
             local draw = -math.log(seed / 2147483647) / weight
-            if tier < rank or (tier == rank and draw < score) then
-                best, index, rank, score = entry, nextIndex, tier, draw
+            -- A small eligible pool may run out of fresh faces. Reuse the oldest first.
+            if age < newest or (age == newest and (tier < rank or (tier == rank and draw < score))) then
+                best, index, rank, score, newest = entry, nextIndex, tier, draw, age
             end
         end
         if not best then return nil end
@@ -175,7 +208,12 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
         lastPhase = best.model.phase
         if coverage then coverage[last]=(coverage[last] or 0)+1 end
         local look = best.looks[index]
-        return {model=last, phase=lastPhase, outfit=look.outfit, pairs=table.clone(look.pairs)}
+        if history then
+            families[last] = look.family
+            if look.family then history.heads[look.family] = (history.heads[look.family] or 0) + 1 end
+        end
+        return {model=last, phase=lastPhase, outfit=look.outfit, family=look.family, tag=look.tag,
+            pairs=table.clone(look.pairs)}
     end
 end
 

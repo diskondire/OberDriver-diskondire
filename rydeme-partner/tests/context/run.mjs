@@ -40,9 +40,11 @@ local experiment = true
         if (stage) {
           if (!/^[ABC]$/.test(stage) || local || process.env.RYDE_TEST34==='1' || process.env.RYDE_PHASE_ONE==='1')
             throw Error('Use a single supported expansion stage')
-          const dir = 'dist/wardrobe/expansion_'+stage.toLowerCase()+'/'
+          const variety = process.env.RYDE_VARIETY === '1'
+          if (variety && stage !== 'C') throw Error('Variety requires stage C')
+          const dir = variety ? 'dist/wardrobe/variety_c/' : 'dist/wardrobe/expansion_'+stage.toLowerCase()+'/'
           fixture+='require("rydeme/core/config").wardrobeExpansion="'+stage+'"\nrequire("rydeme/core/config").wardrobeTest34=true\n'
-          fixture+=module('context','dist/wardrobe/context_'+stage.toLowerCase()+'/context.luau')
+          fixture+=module('context',variety ? dir+'context.luau' : 'dist/wardrobe/context_'+stage.toLowerCase()+'/context.luau')
           const ids = ['phase3_01','phase4_02','phase_one_69']
           if (stage !== 'A') ids.push('phase_two')
           if (stage === 'C') ids.push('phase_five')

@@ -1,5 +1,6 @@
 import unittest
-from classify_wardrobe import appearance, JOBS, pending_jobs, strict_cue
+from classify_wardrobe import appearance, JOBS, pending_jobs, strict_cue, everyday_jobs
+from variety_wardrobe import alternate_jobs
 
 
 def classify(garments, role="Retail staff", name="shopkeeper"):
@@ -7,6 +8,26 @@ def classify(garments, role="Retail staff", name="shopkeeper"):
 
 
 class OutfitRules(unittest.TestCase):
+    def test_general_trips_share_civilians_without_broadening_specials(self):
+        jobs = everyday_jobs("outdoor","ordinary",JOBS["outdoor"])
+        self.assertTrue({"Standard","Residential commute","Shopping","Transport connection"} <= set(jobs))
+        self.assertFalse({"Business","Nightlife"} & set(jobs))
+        for tag in ("work uniform","bar uniform","sport","marine gear"):
+            self.assertEqual(everyday_jobs(tag,"ordinary",JOBS[tag]), JOBS[tag])
+        self.assertEqual(everyday_jobs("casual","equipment",[]), [])
+
+    def test_alternate_requires_exact_identity_and_independent_special_permission(self):
+        row = dict(model="civilian", role="Ambient civilian")
+        look = dict(key="first",outfit="A",screen="everyday",evidence="match",garments="Dress Shirt 1 | Dress Pants 1")
+        candidate = dict(look,tag="business",cue="ordinary",witness="sample",shared_jobs=["Business","Standard"])
+        self.assertNotIn("Business",alternate_jobs(row,look,candidate,{("second","A","Business")}))
+        self.assertIn("Business",alternate_jobs(row,look,candidate,{("first","A","Business")}))
+        for change in ({"key":"second"},{"outfit":"B"},{"witness":""},{"tag":"evening"}):
+            with self.assertRaises(ValueError):
+                alternate_jobs(row,look,dict(candidate,**change),set())
+        with self.assertRaises(ValueError):
+            alternate_jobs(row,dict(look,evidence="table only"),candidate,set())
+
     def test_strict_cues_use_actual_garments(self):
         def cue(items):
             return strict_cue(dict(garments=items))

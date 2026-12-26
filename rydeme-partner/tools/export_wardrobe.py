@@ -73,7 +73,13 @@ def encode(model):
              f'style="{model["style"]}",preferred={model["preferred"]},looks={{ -- vise-validate: model-hash\n']
     for look in model["looks"]:
         parts = ",".join(f'"{pair}"' for pair in look["pairs"])
-        lines.append(f'{{outfit={look["outfit"]},screen="{look["screen"]}",pairs={{{parts}}}}}, -- vise-validate: ignore\n')
+        metadata = ""
+        if "family" in look:
+            metadata = f'family={json.dumps(look["family"])},'
+        if look.get("verified") is True:
+            jobs = ",".join(f'[{json.dumps(job)}]=true' for job in look["jobs"])
+            metadata += f'verified=true,tag={json.dumps(look["tag"])},cue={json.dumps(look["cue"])},jobs={{{jobs}}},'
+        lines.append(f'{{outfit={look["outfit"]},screen="{look["screen"]}",{metadata}pairs={{{parts}}}}}, -- vise-validate: ignore\n')
     return allow, "".join(lines) + "}},\n"
 
 

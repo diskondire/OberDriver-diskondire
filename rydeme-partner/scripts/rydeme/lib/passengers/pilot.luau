@@ -1,5 +1,5 @@
 --!nonstrict
--- RydeME 0.5.5-dev.10 wardrobe. Only a normal booking on the Developer profile can opt in.
+-- Optional local catalogue. Paid drivers use contextual selection with donor fallback.
 local Config = require("rydeme/core/config")
 local Profiles = require("rydeme/career/profiles")
 local H = require("vise_helpers")
@@ -20,7 +20,7 @@ local unavailable=Config.wardrobeTest34 and stage==nil
 if unavailable then
     U.log("Wardrobe unavailable: unknown expansion stage")
 elseif Config.wardrobePilot and Config.wardrobeTest34 then
-    U.log("Developer default Strict / appearance rules / "..totals[stage+1].." preferred looks")
+    U.log("Wardrobe all profiles / contextual selection / "..totals[stage+1].." models")
 elseif Config.wardrobePilot and Config.wardrobePhaseOne then
     U.log("Phase 1 enabled for Developer rides only / 69 preferred looks")
 end
@@ -28,13 +28,58 @@ end
 -- Jobs change between Pool stops. The ticket and each individual rider survive the change.
 local requests, draining, blocked = {}, {}, {}
 local attempted = setmetatable({}, {__mode="k"})
-local pickPurpose,classification
+local pickPurpose,classification,pickProfile
 local pick, recover
 local pendingExit,nextExit=0,math.huge
 local EXIT_LIMIT=3 -- one full Group awaiting handoff
--- One allowlisted outfit per model. Keep a failure out of subsequent draws
+-- Keep a failed model out of subsequent draws
 -- for this script session, including across save loads. Never change the donor pool.
-local coverage={}
+local histories,legacyCoverage={},{}
+local function profile()
+    return if Profiles.dev() then 3 else Profiles.id
+end
+-- Cosmetic history never shares a record with career progress or receipts.
+local function historyFor(id,index)
+    if histories[id] then return histories[id] end
+    local h={key="rydeme_riders_v1_"..id,coverage={},heads={},recent={},families=table.clone(index.families),ages={}}
+    histories[id]=h
+    if not vise.storage then return h end
+    local ok,saved=pcall(vise.storage.get,h.key)
+    if ok and type(saved)=="table" then
+        for i=1,12 do
+            local key=saved[tostring(i)]
+            if type(key)=="string" and index.permissions[key] then
+                local family=saved["f"..i]
+                if type(family)~="string" or #family~=18 then family=index.families[key] end
+                table.insert(h.recent,{model=key,family=family})
+                h.ages[key]=#h.recent
+                if family then h.ages[family]=#h.recent end
+            end
+        end
+    end
+    return h
+end
+
+local function remember(r)
+    local h=r.history
+    if not h then return end
+    if #h.recent==12 then table.remove(h.recent,1) end
+    table.insert(h.recent,{model=r.look.model,family=r.look.family})
+    table.clear(h.ages)
+    local saved={}
+    for i,row in ipairs(h.recent) do
+        saved[tostring(i)],saved["f"..i]=row.model,row.family
+        h.ages[row.model]=i
+        if row.family then h.ages[row.family]=i end
+    end
+    if vise.storage and not h.sessionOnly then
+        local ok,written=pcall(vise.storage.set,h.key,saved)
+        if not ok or written~=true then
+            h.sessionOnly=true
+            U.log("Passenger history unavailable / session only")
+        end
+    end
+end
 local rejected={}
 local function reject(r,reason)
     rejected[r.look.model]=true
@@ -42,7 +87,7 @@ local function reject(r,reason)
     W.event(r,"disabled for session / "..reason)
 end
 local function enabled()
-    if Config.wardrobePilot~=true or not Profiles.dev() or not vise.gameui then return false end
+    if Config.wardrobePilot~=true or not (Profiles.dev() or Config.wardrobeTest34==true) or not vise.gameui then return false end
     local ok,mission=pcall(vise.gameui.mission_flag)
     return ok and mission==false
 end
@@ -52,10 +97,16 @@ function Pilot.strict()
         and Profiles.value(12)~="Unrestricted"
 end
 
+-- Strict also forbids street fallback. Only the Developer diagnostic has that veto.
+local function contextual()
+    return Config.wardrobePilot==true and Config.wardrobeTest34==true
+        and (not Profiles.dev() or Pilot.strict())
+end
+
 -- Use the same primary endpoints as dispatch classification. Preserve resolved
 -- lodging and airport context, including any intermediate pickups.
 function Pilot.tripContext(plan)
-    if plan.context or not Pilot.strict() then return plan.context end
+    if plan.context or not contextual() then return plan.context end
     return {pickup=plan.pick.result.tag,dropoff=plan.dest.result.tag,period=plan.period}
 end
 
@@ -67,20 +118,28 @@ local function bookingPurpose(info)
     return purpose
 end
 
--- Only the Developer trial reuses catalogue data. Its modules are fixed for
+-- All profiles share immutable catalogue data. Its modules are fixed for
 -- the life of the script. Never cache a draw, selector cursor or rejection.
 local trialIndex
 local function catalogue(trial,full)
     if trial and trialIndex then return trialIndex end
-    local models,phases,permissions={},{},{}
+    local models,phases,permissions,families={},{},{},{}
     local function add(data,phase,count)
         assert(#data.models==count,"incorrect pilot size")
         phases[phase]=true
         for _,m in ipairs(data.models) do
             local look=m.looks[1]
-            assert(not permissions[m.model] and m.phase==phase and #m.looks==1 and m.preferred==look.outfit
+            assert(not permissions[m.model] and m.phase==phase and m.preferred==look.outfit
                 and (look.screen=="everyday" or ((phase==3 or phase==5) and look.screen=="sport"))
                 and data.allow[m.model][m.preferred]==true,"invalid pilot")
+            for i=2,#m.looks do
+                local alt=m.looks[i]
+                assert(trial and phase~=5 and alt.verified==true and type(alt.jobs)=="table"
+                    and (alt.screen=="everyday" or (phase==3 and alt.screen=="sport" and alt.jobs.Leisure))
+                    and alt.cue~="equipment"
+                    and data.allow[m.model][alt.outfit]==true,"invalid alternate")
+            end
+            families[m.model]=look.family
             permissions[m.model]=data.allow[m.model]
             table.insert(models,m)
         end
@@ -96,7 +155,8 @@ local function catalogue(trial,full)
     else
         add(require("rydeme/pilot/phase1_01"),1,6)
     end
-    local index={models=table.freeze(models),phases=table.freeze(phases),permissions=table.freeze(permissions)}
+    local index={models=table.freeze(models),phases=table.freeze(phases),permissions=table.freeze(permissions),
+        families=table.freeze(families)}
     if trial then
         index.jobs,index.styled={},{}
         trialIndex=index
@@ -111,7 +171,13 @@ local function eligible(index,purpose,rules)
     for _,m in ipairs(index.models) do
         local rule=rules[m.model]
         assert(rule and rule.outfit==m.preferred,"missing preferred outfit classification")
-        if not rule.jobs[purpose] then continue end
+        local matches=rule.jobs[purpose]
+        if not matches then
+            for i=2,#m.looks do
+                if m.looks[i].jobs[purpose] then matches=true break end
+            end
+        end
+        if not matches then continue end
         -- No verified worksite or water-access endpoints exist in the current
         -- planner. Keep these outfits out of Strict even after coverage rotates.
         if rule.cue=="equipment" or rule.tag=="marine gear" then continue end
@@ -121,6 +187,7 @@ local function eligible(index,purpose,rules)
             local row=table.clone(m)
             row.style=rule.tag
             row.strictCue=rule.cue
+            row.jobs=rule.jobs
             index.styled[m.model]=table.freeze(row)
         end
         table.insert(models,index.styled[m.model])
@@ -130,14 +197,16 @@ local function eligible(index,purpose,rules)
 end
 
 local function prepareSelector(j)
-    local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
-    if not pick or pickPurpose~=purpose then
+    local purpose=if contextual() then bookingPurpose(j.info) else nil
+    local id=profile()
+    if not pick or pickPurpose~=purpose or pickProfile~=id then
         local rules=if purpose then require("rydeme/pilot/context") else nil
         W.supported()
         local trial=Config.wardrobeTest34==true
         local full=Config.wardrobePhaseOne==true
         local selector=require("rydeme/pilot/selector")
         local index=catalogue(trial,full)
+        local history=if trial then historyFor(id,index) else nil
         local models=eligible(index,purpose,rules)
         local allowed={}
         for _,m in ipairs(models) do
@@ -157,8 +226,8 @@ local function prepareSelector(j)
             end
         end
         pick=selector.new(models,index.phases,allowed,521+session%1000000,not trial,
-            if full or trial then coverage else nil,trial,pending)
-        pickPurpose,classification=purpose,rules
+            if trial then history.coverage elseif full then legacyCoverage else nil,trial,pending,history,purpose)
+        pickPurpose,classification,pickProfile=purpose,rules,id
     end
 end
 
@@ -169,7 +238,7 @@ if Config.wardrobeTest34 and stage and stage>=2 then table.insert(warmModules,"r
 if Config.wardrobeTest34 and stage and stage>=3 then table.insert(warmModules,"rydeme/pilot/phase_five") end
 local warmIndex=1
 function Pilot.preload(offer)
-    if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 or not Profiles.dev() then return end
+    if unavailable or not Config.wardrobePilot or not Config.wardrobeTest34 then return end
     local name=warmModules[warmIndex]
     if not name and not (offer and offer.info) then return end
     local start=vise.time.clock()
@@ -178,7 +247,7 @@ function Pilot.preload(offer)
         ok,err=pcall(require,name)
         warmIndex+=1
     else
-        if pick and pickPurpose==(if Pilot.strict() then bookingPurpose(offer.info) else nil) then return end
+        if pick and pickProfile==profile() and pickPurpose==(if contextual() then bookingPurpose(offer.info) else nil) then return end
         ok,err=pcall(prepareSelector,offer)
     end
     if U.perf then U.perf(if name then "preload" else "eligibility",start,vise.time.clock()) end
@@ -246,7 +315,7 @@ local function warmGroup(j,lead)
     if not second or blocked[second.model] then return end
     local third=pick(j.info,lead.look.model,second.model)
     if not third or blocked[third.model] then return end
-    batch={ticket=j.ticket,cab=j.cab,player=lead.player,purpose=pickPurpose,jobPurpose=bookingPurpose(j.info),slots={},cursor=2}
+    batch={ticket=j.ticket,cab=j.cab,player=lead.player,profile=lead.profile,purpose=pickPurpose,jobPurpose=bookingPurpose(j.info),slots={},cursor=2}
     for i,look in {second,third} do
         batch.slots[i+1]={look=look,ticket=j.ticket,ordinal=i+1,stage="model",
             started=lead.started,progress=U.clock,deadline=lead.started+4}
@@ -269,7 +338,7 @@ end
 local function warmTick()
     if not batch then return end
     local t=vise.time.clock()
-    if unavailable or pendingExit>=EXIT_LIMIT or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
+    if unavailable or batch.profile~=profile() or pendingExit>=EXIT_LIMIT or W.hasReleases() or not enabled() or drainingUnsafe() or H.player_ped()~=batch.player
         or H.current_vehicle(batch.player)~=batch.cab then dropBatch() return end
     -- Both companions age even though only one advances per tick.
     for _,slot in batch.slots do resume(slot,t) end
@@ -295,8 +364,11 @@ end
 local function takeWarm(j,ordinal)
     if not batch then return end
     local r=batch.slots[ordinal]
-    local purpose=if Pilot.strict() then bookingPurpose(j.info) else nil
-    if not r or j.ticket~=batch.ticket or j.cab~=batch.cab or purpose~=batch.purpose
+    local purpose=if contextual() then bookingPurpose(j.info) else nil
+    local families=histories[batch.profile].families
+    local family=r and r.look.family
+    if not r or j.ticket~=batch.ticket or j.cab~=batch.cab or purpose~=batch.purpose or batch.profile~=profile()
+        or (family and (family==families[j.excludeModel] or family==families[j.otherModel]))
         or (r.look.phase==5 and bookingPurpose(j.info)~=batch.jobPurpose)
         or vise.time.clock()>=r.deadline or rejected[r.look.model] or blocked[r.look.model]
         or r.look.model==j.excludeModel or r.look.model==j.otherModel then
@@ -336,6 +408,8 @@ function Pilot.begin(j,prepare,heading)
     local point=prepare(j)
     local t=vise.time.clock()
     local r=warm or {look=look,ticket=j.ticket,ordinal=ordinal,started=t,progress=U.clock,deadline=t+4,stage="model"}
+    r.profile=profile()
+    if Config.wardrobeTest34 then r.history=histories[r.profile] end
     r.player,r.cab,r.point,r.heading=driver,j.cab,point,heading(j,point)
     requests[j]=r
     if warm then
@@ -347,7 +421,7 @@ function Pilot.begin(j,prepare,heading)
         if not prepared then dropBatch() W.event(r,"preparation skipped: "..tostring(err)) end
     end
     j.phase,j.timer="find",0
-    W.event(requests[j],"request heap_kib="..heap.." components="..#look.pairs.." context="..(pickPurpose or "Unrestricted").." class="..(if classification then classification[look.model].tag else "any"))
+    W.event(requests[j],"request heap_kib="..heap.." components="..#look.pairs.." context="..(pickPurpose or "Unrestricted").." class="..(if classification then look.tag or classification[look.model].tag else "any").." profile="..r.profile)
     return true
 end
 
@@ -427,7 +501,7 @@ function Pilot.poll(j)
     if not r then return false end
     local advanced,interruption=false,nil
     local ok,ped=pcall(function()
-        assert(j.phase=="find" and j.ticket==r.ticket and j.cab==r.cab and enabled(),"interrupted")
+        assert(j.phase=="find" and j.ticket==r.ticket and j.cab==r.cab and r.profile==profile() and enabled(),"interrupted")
         assert(H.player_ped()==r.player and H.current_vehicle(r.player)==r.cab and U.exists(r.cab),"vehicle changed")
         if r.stage=="create" then
             interruption=distanceInterruption(j,r)
@@ -452,7 +526,7 @@ function Pilot.poll(j)
         end
         return result
     end)
-    local fallback=if pickPurpose then " context retry" else " donor fallback"
+    local fallback=if Pilot.strict() then " context retry" else " donor fallback"
     if interruption then
         W.event(r,interruption..fallback)
         Pilot.cancel(j)
@@ -541,6 +615,7 @@ function Pilot.confirm(j,settling)
         if not r.boarded then
             W.event(r,"seat verified seat="..r.seat)
             r.boarded=true
+            remember(r)
             -- One delayed stability sample per rider. Detailed diagnostics
             -- optionally continue sampling every five seconds.
             r.nextCheck=U.clock+5

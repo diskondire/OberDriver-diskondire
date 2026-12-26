@@ -88,8 +88,7 @@ do
     assert(not timeSensitive(resort,guest.model,beach.model),"both passenger exclusions still apply")
 end
 
--- Reuse the selector across endpoints, with a shared service and phase.
--- Only ordinary relaxed clothing joins the casual Shopping tier.
+-- Ordinary trips do not impose a clothing preference on the broad civilian pool.
 do
     local ordinary, tourist, city = table.clone(a),table.clone(b),table.clone(c)
     ordinary.style,ordinary.strictCue="relaxed","ordinary"
@@ -99,7 +98,7 @@ do
     local draw=Selector.new({ordinary,tourist,city},enabled,allow,125,false,nil,true)
     local seen={}
     for _=1,8 do seen[draw(trip).model]=true end
-    assert(seen[city.model] and seen[ordinary.model] and not seen[tourist.model])
+    assert(seen[city.model] and seen[ordinary.model] and seen[tourist.model])
     assert(draw(trip,ordinary.model,city.model).model==tourist.model,"summer cue is a preference only")
 
     local office=table.clone(a)
@@ -114,9 +113,41 @@ do
         return chosen
     end
     office.style="business"
-    assert(wins(6,4,1)>wins(4,6,1) and wins(6,4,3)<wins(4,6,3),"office commute changes direction")
+    assert(wins(6,4,1)==wins(4,6,1) and wins(6,4,3)==wins(4,6,3),"commute stays broad")
     office.strictCue,city.strictCue=nil,nil
     assert(wins(6,4,1)==wins(4,6,1),"ordinary model rows ignore Strict cues")
+end
+
+-- Independent head and model histories, exact permission per outfit, one draw per model.
+do
+    local one,two,three = model(11,1,"casual"),model(12,1,"casual"),model(13,1,"casual")
+    local permissions = {}
+    for _,m in {one,two,three} do
+        permissions[m.model]={[m.preferred]=true}
+        m.jobs={Standard=true}
+        m.looks[1].family="shared"
+    end
+    three.looks[1].family="other"
+    local history={ages={},families={},heads={}}
+    local function selectFor(pool,purpose)
+        return Selector.new(pool,enabled,permissions,42,false,{},true,nil,history,purpose)
+    end
+    local draw=selectFor({one,two},"Standard")
+    local first=draw(standard)
+    assert(not draw(standard,first.model),"second model sharing the first head is excluded")
+    history.ages.shared=3
+    assert(selectFor({one,two,three},"Standard")(standard).model==three.model)
+    history.ages[three.model]=6
+    assert(selectFor({one,three},"Standard")(standard).model==one.model,"oldest eligible face when all recent")
+    local alt={outfit=2,verified=true,screen="everyday",pairs={one.model},family="new",jobs={Business=true}}
+    table.insert(one.looks,alt)
+    assert(not selectFor({one},"Business")(work),"unlisted outfit")
+    permissions[one.model][2]=true
+    local business=selectFor({one},"Business")
+    assert(business(work).outfit==2 and business(work).outfit==2,"a casual preferred look cannot stand in for business")
+    assert(selectFor({one},"Standard")(standard).outfit==one.preferred,"alternate keeps its own permissions")
+    alt.verified=false
+    assert(not selectFor({one},"Business")(work),"unverified alternate")
 end
 
 -- The job wins over service. Only equivalent ranks avoid the previous model.
