@@ -13,11 +13,52 @@ math.randomseed(521)
 local j=accepted()
 runUntil(function() return j.phase=="wait" end,"passenger ready",18)
 check(not Ride.cancelPreview(j).covered,"Bronze has no protection")
+occupants[0]="X"
+check(not Ride.driverCancel(j) and not j.record.closed and Stats.now.cancelled==0,"Bronze blocked instead of ordinary penalty")
+occupants[0]=nil
 Stats.now.rides=150
 local s=Stats.now
 local initial=Ride.cancelPreview(j)
 check(initial.covered and initial.balance.remaining==2,"Diamond starts at two")
 local read=Stats.allowances
+local function blocked(message)
+    local preview=Ride.cancelPreview(j)
+    check(preview and preview.blocked and not preview.covered,message.." preview")
+    check(not Ride.driverCancel(j,initial) and not j.record.closed and read().remaining==2
+        and s.cancelled==0 and s.reviews==0,message.." confirmation")
+end
+occupants[0],occupants[1],occupants[2]="X","Y","Z"
+check(Group.capacity(j.cab)==0,"unrelated riders filled the cab")
+blocked("occupied vehicle")
+occupants[1],occupants[2]=nil,nil
+blocked("unrelated occupant with spare seats")
+occupants[0]=nil
+local helpers=loaded.vise_helpers
+local wanted,vehicle=helpers.get_wanted_level,helpers.current_vehicle
+helpers.get_wanted_level=function() return true,2 end
+blocked("new wanted level")
+helpers.get_wanted_level=function() return false,0 end
+blocked("unknown wanted level")
+helpers.get_wanted_level=wanted
+helpers.current_vehicle=function() return "another cab" end
+blocked("cab changed")
+helpers.current_vehicle=vehicle
+local debit=Stats.spendAllowance
+Stats.spendAllowance=function(kind,balance,validate)
+    occupants[2]="X"
+    local ok=debit(kind,balance,validate)
+    occupants[2]=nil
+    return ok
+end
+check(not Ride.driverCancel(j,initial) and read().remaining==2,"seat changed during debit")
+Stats.spendAllowance=function(kind,balance,validate)
+    helpers.get_wanted_level=function() return true,2 end
+    local ok=debit(kind,balance,validate)
+    helpers.get_wanted_level=wanted
+    return ok
+end
+check(not Ride.driverCancel(j,initial) and read().remaining==2,"wanted during debit")
+Stats.spendAllowance=debit
 Stats.allowances=function() return nil,"storage" end
 check(Ride.cancelPreview(j).blocked and not Ride.driverCancel(j,initial),"unknown storage pauses action")
 Stats.allowances=read
@@ -52,7 +93,8 @@ j=Ride.trip()
 check(j and j.ticket.pair,"preserved visible offer")
 x=100
 runUntil(function() return Ride.trip() and Ride.trip().first end,"first pickup",100)
-check(not Ride.cancelPreview(Ride.trip()).covered,"Pool timer reset cannot restore protection")
+local aboard=Ride.cancelPreview(Ride.trip())
+check(not aboard.covered and not aboard.blocked and aboard.stars==1,"our Pool rider permits ordinary cancellation only")
 for i=200,600,100 do x=i frame() end
 runUntil(function() return Ride.trip() and Ride.trip().phase=="ride" end,"second boarding",100)
 for i=700,2100,100 do x=i frame() end
@@ -72,6 +114,15 @@ ready()
 c=Offer.peek()
 local snapshot=Ride.declineBalance(c)
 check(snapshot and snapshot.declines==1,"technical failure preserves streak")
+helpers.get_wanted_level=function() return false,0 end
+check(not Ride.declineBalance(c),"cannot preview a protected decline with unreadable heat")
+Offer.respond(c,"keep",snapshot)
+frame()
+helpers.get_wanted_level=wanted
+check(not Offer.pending() and read().declines==1 and s.declined==0,"unknown heat cannot spend a decline")
+ready()
+c=Offer.peek()
+snapshot=Ride.declineBalance(c)
 occupants[1],occupants[2]="X","Y"
 Offer.respond(c,"keep",snapshot)
 frame()

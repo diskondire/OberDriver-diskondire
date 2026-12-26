@@ -617,10 +617,32 @@ local function offer(sh: Shift, p: Plan)
     Offer.start(card.title .. "~n~" .. route, q, d, card)
 end
 
+-- Fresh samples for driver-initiated actions, independent of the background
+-- safety poll. A missing wanted-level read cannot authorize a benefit.
+local function driverClear():boolean
+    return not Career.status() and Career.canSignIn(H.player_ped())==true
+end
+
+-- A different ride may have filled even one seat since the offer was issued.
+-- A spare seat elsewhere is not proof the vehicle is empty.
+local function readyForPickup(cab:string,count:number):boolean
+    if not Seat.inside or not Seat.sits or current_cab()~=cab or not exists(cab) then return false end
+    local v=Cabs.inspect(cab)
+    if v.reason or v.free<count or (count>1 and Group.capacity(cab)<count) then return false end
+    local indices=Cabs.indices(cab)
+    for i=1,v.seats do
+        local index=indices[i] or i-1
+        local ok,free=call("VEHICLE::IS_VEHICLE_SEAT_FREE","h,i32->b",cab,index)
+        if not ok or free~=true then return false end
+    end
+    return true
+end
+
 function M.declineBalance(c:any):any?
     local sh=shift
     if not sh or not sh.offered or sh.streak<=0 or not c or c~=Offer.peek() or not c.started
         or Career.benefits(Stats.now).declines==0 then return nil end
+    if not driverClear() or not readyForPickup(sh.cab,c.info.pax or 1) then return nil end
     return Stats.allowances()
 end
 
@@ -643,9 +665,11 @@ local function validateOffer(answer:string,balance:any):string?
     if (answer=="accept" or answer=="keep" or sh.streak>0) and not validOffer(sh,p) then return "withdraw" end
     if answer=="keep" then
         local c=Offer.peek()
+        if not driverClear() or not readyForPickup(sh.cab,p.info.pax or 1) then return "withdraw" end
         if not c or sh.streak<=0 or not balance or not Stats.spendAllowance("decline",balance,function()
             return Offer.peek()==c and c.info==p.info and sh.streak>0 and Profiles.epoch==sh.offerEpoch
                 and Stats.current(sh.offerGeneration) and validOffer(sh,p)
+                and readyForPickup(sh.cab,p.info.pax or 1) and driverClear()
         end) then
             if c and c.keep then c.protectionFailed=true end
             Journal.notify("Protection unavailable","Review the current offer")
@@ -1897,9 +1921,11 @@ end
 function M.cancelPreview(j:any):any?
     if U.paused() or M.cancelReason(j) or j.record.closed or dismissed then return nil end
     local early=beforePickup(j)
-    local balance,blocked=nil,false
-    if early and Career.benefits(Stats.now).daily>0 then
-        balance=Stats.allowances()
+    -- Only the first approach expects an empty cab. A Pool leg with our own
+    -- party aboard remains an ordinary cancellation, never a protected one.
+    local balance,blocked=nil,not driverClear()
+    if not blocked and early and Career.benefits(Stats.now).daily>0 then
+        if readyForPickup(j.cab,j.info.pax or 1) then balance=Stats.allowances() end
         blocked=balance==nil
     end
     local covered=balance~=nil and balance.remaining>0
@@ -1913,9 +1939,13 @@ function M.driverCancel(j:any,expected:any?):boolean
     if expected and (expected.ticket~=c.ticket or expected.phase~=c.phase or expected.early~=c.early
         or expected.blocked or expected.stars~=c.stars or expected.covered~=c.covered
         or ((expected.balance or c.balance) and not Stats.sameAllowance(c.balance,expected.balance))) then return false end
+    -- Even with no benefit to spend (including Bronze), do not apply an
+    -- ordinary review to a pickup the current vehicle cannot serve.
+    if not c.covered and not j.boarded and not j.first and not j.boardingAt and not j.record.arrived
+        and not readyForPickup(j.cab,j.info.pax or 1) then return false end
     if not Pay.driverCancel(j.ticket,j.boarded==true,if c.covered then c.balance else nil,function()
         return not U.paused() and not dismissed and not M.cancelReason(j) and not j.record.closed
-            and j.ticket==c.ticket and beforePickup(j)
+            and j.ticket==c.ticket and beforePickup(j) and readyForPickup(j.cab,j.info.pax or 1) and driverClear()
     end) then return false end
     Journal.finish(j.record,if c.covered then "Protected cancellation" else "Driver cancelled",
         if c.covered then "No review" elseif j.boarded then "After boarding" else "Before boarding",nil,c.stars,Stats.rating())
