@@ -753,8 +753,7 @@ local function report(a: number)
     else Phone.menu("driver"..Profiles.id,LEFT,279,84,104,nil,a) end
     label(147,306,Profiles.name(),28,266,WHITE,a)
     label(147,351,"Your driving career",21,280,GREY,a)
-    local tier=1
-    for i,rule in Config.career.levels do if s.rides>=rule[2] then tier=i end end
+    local tier=Career.benefits(s).index
     local nextLevel=Config.career.levels[tier+1]
     local fill=if member=="Gold" then {13,8,5} elseif member=="Platinum" then {10,8,13} else {3,2,5}
     local tone=if member=="Gold" then GOLD elseif member=="Platinum" then WHITE else GREY
@@ -1850,8 +1849,7 @@ local function milestones(a:number)
     end
     if not achievementsOpen then
         local member,_,discount=Career.membership(s)
-        local tier=1
-        for i,rule in c.levels do if s.rides>=rule[2] then tier=i end end
+        local tier=Career.benefits(s).index
         local tone=tierColors[tier]
         local nextRule=c.levels[tier+1]
         local left=if nextRule then nextRule[2]-s.rides else 0

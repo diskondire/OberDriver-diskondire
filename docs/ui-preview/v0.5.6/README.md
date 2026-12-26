@@ -1,6 +1,6 @@
 # v0.5.6 approved benefits mockups
 
-**Owner approved both screens. Implementation is on hold during v0.5.5 UAT.** Route decisions, evidence and conflicts through the [v0.5.6 coordinator](../../ai/MASTER-COORDINATION.md#v056-coordination). The owner retains final approval.
+**Owner approved both screens. The owner authorized implementation on develop after v0.5.5 shipped.** Route decisions, evidence and conflicts through the [v0.5.6 coordinator](../../ai/MASTER-COORDINATION.md#v056-coordination). The owner retains final approval.
 
 [Download the standalone HTML](https://raw.githubusercontent.com/diskondire/RydeME-Partner/develop/docs/ui-preview/v0.5.6/index.html) and open the saved file in a browser. The [source](index.html) embeds the two dev.14 UI references. No installation or game connection is needed.
 

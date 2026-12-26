@@ -6,24 +6,38 @@ local C=require("rydeme/core/config").career
 local P=require("rydeme/career/profiles")
 local M={}
 
-function M.gold(s)
-    return s.rides>=C.levels[3][2]
+-- Immutable policy shared by dispatch and both benefits views. Limits are
+-- capacities, never remaining balances. Reading a tier must not seed or save it.
+local tiers={}
+for i,level in C.levels do
+    local nextLevel=C.levels[i+1]
+    tiers[i]=table.freeze({
+        index=i, name=level[1], minimum=level[2], discount=level[3],
+        nextName=nextLevel and nextLevel[1], nextMinimum=nextLevel and nextLevel[2],
+        daily=({0,1,1,2,2})[i], weekly=({0,1,2,3,5})[i],
+        declines=if i==5 then 1 else 0, holdPercent=(i-1)*10,
+        reducedPool=i>=2, poolOff=i>=3, lengthChoice=i>=3,
+        secondDraw=i>=4, priorityPurposes=i>=4,
+        presets=if i==5 then 2 else 0, preferredPurpose=i==5,
+    })
 end
 
-function M.silver(s)
-    return s.rides>=C.levels[2][2]
+function M.benefits(s)
+    for i=#tiers,2,-1 do
+        if s.rides>=tiers[i].minimum then return tiers[i] end
+    end
+    return tiers[1]
 end
-function M.platinum(s)
-    return s.rides>=C.levels[4][2]
-end
+
+function M.gold(s) return M.benefits(s).lengthChoice end
+function M.silver(s) return M.benefits(s).reducedPool end
+function M.platinum(s) return M.benefits(s).secondDraw end
 
 function M.membership(s)
-    local i=1
-    while C.levels[i+1] and s.rides>=C.levels[i+1][2] do i+=1 end
-    local level=C.levels[i]
-    local nextLevel=C.levels[i+1]
-    local goal=if nextLevel then string.format("%d more %s to %s",nextLevel[2]-s.rides,if nextLevel[2]==s.rides+1 then "trip" else "trips",nextLevel[1]) else "Top membership reached"
-    return level[1],goal,level[3]
+    local tier=M.benefits(s)
+    local left=if tier.nextMinimum then tier.nextMinimum-s.rides else 0
+    local goal=if left>0 then string.format("%d more %s to %s",left,if left==1 then "trip" else "trips",tier.nextName) else "Top membership reached"
+    return tier.name,goal,tier.discount
 end
 
 -- VISE clock months start at zero. Day zero is Monday, 1 January 1.
