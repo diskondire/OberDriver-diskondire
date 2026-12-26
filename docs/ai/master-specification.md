@@ -18,6 +18,8 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 ## v0.5.6 integration architecture
 
+The [owner review sheet](0.5.6-owner-review.md) collects the proposed rules, UI choices and acceptance checks. All twelve decisions remain open.
+
 The owner accepted the [Perks & Rewards integration architecture](0.5.6-perks-integration.md). Normal Career and the read-only Developer preview will share membership rules and a benefits renderer. Developer retains direct tier selection and simulation isolation. Membership rules and UI designs still require approval before implementation. Native dev.11 acceptance and independent implementation review remain pending.
 
 ## dev.13 Home and profile switching
