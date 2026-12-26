@@ -8,7 +8,10 @@ local seen={}
 local function expect(words)
     check(seen[words],"expected HUD text "..words)
 end
-vise.gameui.picture_load=function(path,name) return name end
+vise.gameui.picture_load=function(path,name)
+    if name=="rdyeme_labels" and noLabels then return nil end
+    return name
+end
 vise.native.call=function(name,sig,...)
     if name=="GRAPHICS::GET_ACTUAL_SCREEN_RESOLUTION" then
         local a,b=...
@@ -41,7 +44,9 @@ Draw.line=function(x,y,text,...)
     check(not string.find(text,"via game prompts",1,true) and not string.find(text,"Accept / Decline",1,true)
         and not string.find(text,"Open phone",1,true) and not string.find(text,"or phone",1,true),"no answer hint")
     seen[text]=true
-    return originalLine(x,y,text,...)
+    local width=originalLine(x,y,text,...)
+    if record then print("TEXT "..phase.." "..text) end
+    return width
 end
 local words="RydePlus XL  Est. $88"
 local card={title=words,pickup="JDM International",destination="Frogswater",near="1.1 km",far="1.5 km"}
@@ -221,6 +226,15 @@ local function stage(tag,title,value)
     if value then expect(value) end
 end
 stage("pickup","Head to pickup","1:42")
+for i,name in {"First pickup","Second pickup","Third pickup"} do
+    s.row.via,s.row.via3="Stop B","Stop C"
+    s.pickupStart,s.thirdPickup=if i>1 then 1 else nil,i==3
+    calls=0
+    table.clear(seen)
+    N.events(trip)
+    expect(name)
+end
+s.row.via,s.row.via3,s.pickupStart,s.thirdPickup=nil,nil,nil,nil
 local services=require("rydeme/economy/services")
 services.active={waiting=true}
 stage("repair","Awaiting repair","1:42")
@@ -312,14 +326,14 @@ message("offline","Unable to start","Check vehicle eligibility",true)
 local C=require("rydeme/career/career")
 local H=require("vise_helpers")
 H.get_wanted_level=function() return true,2 end
-C.poll(true)
+C.poll(true,true)
 message("wanted","Dispatch suspended","Lose your wanted level",true)
 H.get_wanted_level=function() return true,0 end
-C.poll(true)
+C.poll(true,true)
 message("cooldown","Dispatch suspended",C.status(),true)
 expect("1:00")
 U.clock+=61
-C.poll(true)
+C.poll(true,true)
 message("clear","Suspension ended","Go online when ready")
 C.suspend("Vehicle destroyed")
 message("destroyed","Vehicle destroyed",C.status(),true)

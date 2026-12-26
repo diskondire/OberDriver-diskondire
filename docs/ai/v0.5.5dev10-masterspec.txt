@@ -1,0 +1,138 @@
+RydeME Partner v0.5.5-dev.10 | NPC-Wardrobe integration
+
+HISTORICAL WARDROBE PLAN · 25 December 2026
+For current decisions use docs/ai/master-specification.md and
+docs/testing/0.5.5-dev10-wardrobe.md. After audit closure the owner authorized
+Stages A–C for Developer testing only. The 521 preferred looks include 54
+table-only Phase 5 entries. Both exceptional pairs stay excluded.
+The original Session D instructions below describe baseline e4aad3b.
+A–C complete. The owner authorized testing phases 3 and 4 together across
+Developer jobs only, superseding the original sequence for this trial.
+Phase 1 is parked. Phases 2 and 5 remain closed. No promotion is implied.
+Read docs/testing/0.5.5-dev10-wardrobe.md first for the installed overrides,
+coverage and recovery notes. Hotel Transfer placement and Shuttle boarding
+are owner-resolved. Reopen only with regression evidence.
+Keep the original phase requirements below for future promotion decisions.
+Master specification for multiple sessions
+
+ORIGINAL SESSION SEQUENCE
+Work on one assigned session at a time. The original default was A. Read the common rules,
+the assigned section and its referenced inputs. Use the last handoff to resume.
+The branch hosting this document does not determine the implementation branch.
+Confirm the active refactoring checkout, branch, HEAD and local changes first.
+
+COMMON RULES
+Use NPC-Wardrobe exclusively for new passenger data, SDK exports, appearance
+techniques and evidence. The former experiment worktree was deleted. Never
+restore it, read its branch or depend on sibling research folders or archives.
+
+Read-only source W = the separate NPC-Wardrobe checkout
+Private repo https://github.com/diskondire/NPC-Wardrobe
+Baseline e761440a72bb16f0025b6f6572810ce2cf537753
+P = W\local\passenger-review
+Research target GTA VI 1.0.2.1 and VISE 0.9.7. Verify the target before native
+use. A Git clone alone lacks local inputs. If anything required is missing,
+report the exact path and continue independent work. Never invent records.
+
+Keep existing ride state, mission safeguards, UI, settings, economy, progression
+and saves intact. Keep the existing RydeME provider as the default and rollback.
+Keep raw evidence, bulk data and diagnostic scripts out of RydeME Git. Preserve
+credits and check W\NOTICES.md and redistribution terms before distribution.
+No release, installer, ZIP or unrelated changes. Never edit NPC-Wardrobe here.
+
+A | FIRST SESSION — OFFLINE CATALOGUE AND PHASE TESTS
+Find the existing selection and spawn boundaries and the project's test tools.
+Implement a small offline validator in RydeME's development tooling. Reuse the
+existing SDK and conventions. No runtime edits, deployment or native testing.
+
+Read W\sdk\README.md and P\offline\HANDOFF.md as needed. Join the following
+inputs by model key, then by model key plus outfit ID for individual looks.
+  P\Ride-test-shortlist.csv       eligible models, role and preferred look
+  P\offline\Offline-results.csv   stage, preferred evidence and all_outfits_pass
+  P\Outfit-assessment.csv         screen and evidence for each look
+  W\local\combined               SDK catalogue and ordered component pairs
+Use P\Model-assessment.csv for discrepancies. Filter outfits to the shortlist
+before counting. Accept everyday or sport with evidence other than "differs".
+Reject unknown screen/evidence values. Cross-check preferred IDs and flags.
+Use sdk.export.make_records(db, key, outfit=oid) to resolve preferred records.
+Preserve 64-bit IDs as hex strings and pair order and multiplicity. Reject
+missing keys, duplicate identities, mismatched models and malformed pairs.
+
+Activation phase     Offline filter                  Added     Total
+1 General exact      stage 1, all_outfits_pass=True     69        69
+2 General exact      stage 1, all_outfits_pass=False   128       197
+3 Context exact      stage 3                          198       395
+4 General table only stage 2                           73       468
+5 Context pending    stage 4                           55       523
+
+Parse CSV booleans explicitly. Offline stages and activation phases differ.
+Require disjoint phases covering 523 unique models with 523 eligible preferred
+looks, 8,413 eligible combinations and 3,846 exclusions. All looks pass for
+154 models. The other 369 need filtering. Historical exact matches describe
+395 preferred looks only. No passenger has a verified ride from this screen.
+
+Test phase boundaries, malformed records, wrong-model outfits and excluded
+looks. Use synthetic fixtures for committed tests and run the real-data check
+locally. Report drift without changing eligibility to force expected counts.
+STOP after the validation result and a proposed provider insertion point.
+
+B | EXPORT AND SELECT OFFLINE
+Build on A. Generate compact local development modules for a small, named
+phase 1 pilot. Support all five phases in the exporter. Keep model selection
+separate from spawning. Filter by enabled phase, explicit pilot allowlist,
+journey context and approved outfits. Preserve weighting and limit repetition.
+Use the preferred look first. Every choice must return model key, outfit ID
+and ordered pairs, even for the 154 models with no excluded looks. Never use
+a random default outfit. Test determinism with a fixed seed and empty pools.
+Do not widen selection to the other 754 assessed models or excluded outfits.
+
+Support all 8,413 combinations at build time. Bundle only required records.
+No runtime Python, external repos, raw dumps or network. The existing 14
+Luau shards cover preferred looks across all stages. Do not load them all.
+Enforce the 262,144-byte watcher limit per file and validate round trips.
+STOP after export and selector tests. No live activation.
+
+C | PHASE 1 DEVELOPMENT PILOT
+Read W\docs\consolidation.md and W\docs\checkpoint.md. Inspect only relevant
+parts of W\local\F21.luau, especially snapshot, same, releaseAll and the
+request/application logic. Reuse the owned-entity path behind a reversible
+development switch. Exclude automatic trial startup and mission overrides.
+
+Stream asynchronously with bounded timeouts. Hold the model-specific request
+through creation, collection application and two full item/variant multiset
+comparisons. Start with checks near 250 and 500 ms and measure in-game.
+An empty reported outfit ID alone does not establish failure. Recheck after
+release and during a ride. On mismatch, timeout or interruption, clean up
+owned resources, bound retries and return to a known-good candidate or the
+existing provider. Do not adopt unrelated occupants or accept random clothing.
+
+Use existing passenger lifecycle logic. Reserve seats per vehicle and rider.
+Verify ownership, actual vehicle and occupied seat before starting a fare.
+Handle stale callbacks, lost seats, vehicle changes, cancellations, reloads
+and failed exits. Dismiss while stopped and confirm exit before release.
+Never delete or evict unrelated occupants. Test failure paths offline first.
+STOP with the small pilot ready for controlled native tests. No phase expansion.
+
+D | NATIVE VALIDATION AND EXPANSION — REPEAT PER COHORT
+Measure baseline versus pilot spawn latency, frame hitches, VM headroom and
+cleanup over repeated rides. Verify visual fit, stable appearance, navigation,
+boarding, seating, exit and dismissal. Exercise RydePool with independent
+requests and seats, sequential pickups, changed drop-off order, failed entry
+and cancellation. Check save/reload, fares, payouts and progression. Run the
+existing regression suite and Luau validation for each applicable change.
+
+Record evidence separately for model creation, outfit application and actual
+ride completion. Promote only verified combinations. Keep failures disabled.
+Expand within phase 1 before advancing one phase at a time. Phase 2 requires
+strict filtering. Map phases 3 and 5 to existing role, off-duty or sport trips.
+Phases 4 and 5 need new native appearance checks. Phase 5 includes 54 table-only
+looks and one separately documented outfit with a historical hair
+colour difference. Investigate it separately without weakening validation.
+Do not unlock beachwear, uniforms, gear or other excluded looks by context.
+STOP after each cohort with failures, evidence and the next proposed gate.
+
+END EVERY SESSION
+Return a short handoff with branch/HEAD, changes, checks run and results,
+active phase and pilot size, unresolved risks and one next task. Distinguish
+offline checks from native observations. Omit repeated background, raw logs
+and catalogue dumps. Reference files and failures by path or key.

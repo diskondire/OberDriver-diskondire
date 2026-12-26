@@ -307,4 +307,8 @@ function M.release_all()
     held = {}
 end
 
+function M.forget_world()
+    table.clear(held)
+end
+
 return M

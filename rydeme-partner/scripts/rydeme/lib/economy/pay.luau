@@ -20,6 +20,8 @@ local DAMAGE_ALL = 0.3
 -- The token is never serialized. A hot reload starts offline with no payable trip.
 local active: any = nil
 local serial = 0
+local settling=false
+local Career=require("rydeme/career/career")
 
 function M.estimate(meters: number, rate: number): number
     return math.max(fares.minimum,math.floor((fares.base + meters / 1000 * fares.perKm) * rate * fares.multiplier + 0.5))
@@ -46,7 +48,7 @@ end
 function M.accept(cab: string, quote: any, meters: number, premium: number?, pair: boolean?, extra:number?, offered:number?): any
     local surge=premium or 1
     if not (surge>=1 and surge<=require("rydeme/core/config").demand.cap) then return nil end
-    if active or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
+    if settling or active or Stats.blocked() or meters <= 0 or not (quote.rate > 0 and quote.rate <= 100) then return nil end
     local supplement=extra or 0
     if supplement%1~=0 or supplement<0 or supplement>34 then return nil end
     local gross=M.estimate(meters,quote.rate*surge)+supplement
@@ -131,36 +133,17 @@ local function amounts(r: any): (number, number, number)
 end
 
 -- The pay goes to the bank account (the shared account the pay app's income notice stands for).
-local BANK, WALLET = 0x545AA73A, 0x96F2DE61
-
--- Books `amount` to the player's BuckMe account; before the story opens it (no account item: -1) as cash in hand.
--- False when VISE lacks VISE::_ADD_CASH or neither is found; second, whether it went to the cash in hand.
-local function credit(amount: number): (boolean, boolean)
-    local n = math.floor(amount + 0.5)
-    local ok, balance = call("VISE::_ADD_CASH", "u32,i64->i64", BANK, n)
-    if not ok then
-        log("pay not booked: no VISE::_ADD_CASH")
-        return false, false
-    end
-    if type(balance) == "number" and balance >= 0 then
-        log(string.format("pay booked: %d, bank %d", n, balance))
-        return true, false
-    end
-    -- Only a definite refusal permits a second bucket. An ambiguous return may have paid.
-    if balance ~= -1 then
-        log("ambiguous bank response, no retry")
-        return false, false
-    end
-    local okw, cash = call("VISE::_ADD_CASH", "u32,i64->i64", WALLET, n)
-    if okw and type(cash) == "number" and cash >= 0 then
-        log(string.format("pay booked: %d, paid in cash (no BuckMe account), cash %d", n, cash))
-        return true, true
-    end
-    log(string.format("pay not booked: bank %s, cash %s", tostring(balance), tostring(if okw then cash else "?")))
-    return false, false
+local BANK = 0x545AA73A
+local LIMIT = 999999999
+-- Zero reads the exact stack used by the write. Combined bank balances can
+-- include a different stack. A negative return can follow a successful write.
+local function balance():number?
+    local ok,n=call("VISE::_ADD_CASH","u32,i64->i64",BANK,0)
+    if ok and type(n)=="number" and n>=0 and n<=LIMIT and n%1==0 then return n end
+    return nil
 end
 
-function M.finish(ticket: any, cab: string, area: number, record: any?, pairReady: boolean?, run:number?): any
+local function finish(ticket:any,cab:string,area:number,record:any?,pairReady:boolean?,run:number?,validate:(()->boolean)?)
     local r = active
     if not r or r.ticket ~= ticket or not r.started or ticket.cab ~= cab or (ticket.pair and not pairReady) then
         log("settlement refused: stale, cancelled or unboarded trip")
@@ -193,18 +176,56 @@ function M.finish(ticket: any, cab: string, area: number, record: any?, pairRead
     local meters=if record and record.serviceMeters then math.min(ticket.meters,record.serviceMeters) else ticket.meters
     local distanceBonus=M.distanceBonus(meters,ticket.rate,fare/gross)
     local total=fare+tip+reward+incentive+distanceBonus
-    local paid,cash=false,false
+    if not (total>=0 and total<=LIMIT and total%1==0) then return nil end
+    local claim=nil
     if ticket.simulated then
+        if not P.dev() or (validate and not validate()) then return nil end
         log("TEST MODE simulated $"..total.." / no credit")
-        paid=true
     else
-        paid,cash=credit(total)
+        local before=0
+        if total>0 then
+            local ok,room=call("VISE::_BANK_ROOM","->i64")
+            local n=balance()
+            if not (ok and type(room)=="number" and room%1==0 and room>=total and room<=LIMIT
+                and n and n+total<=LIMIT) then return nil,"Bank capacity unavailable" end
+            before=n
+        end
+        claim=Stats.reserve(ticket,record,total,day,incentive,"bank")
+        if not claim then return nil,"Payment records unavailable" end
+        if (validate and not validate()) or (record and (record.pull or record.closed or (record.pendingDrops or 0)>0))
+            or not Stats.ready(claim) then
+            Stats.abort(claim)
+            return nil,"Trip verification failed"
+        end
+        local reason=Career.paymentGate()
+        if reason then
+            Stats.abort(claim)
+            return nil,reason
+        end
+        if total>0 then
+            local ok,result=call("VISE::_ADD_CASH","u32,i64->i64",BANK,total)
+            local after=balance()
+            local exact=ok and result==before+total and after==result
+            if not Stats.confirm(claim,if exact then total else nil,exact) then return nil end
+        elseif not Stats.confirm(claim,0,true) then return nil end
     end
-    if not paid then log("unconfirmed payment #" .. ticket.id .. ", no retry") return nil end
-    Stats.add(meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil)
+    local saved=Stats.add(meters,total,area,stars,day,if record and record.start then U.clock-record.start else nil,claim)
+    if claim and not saved then return nil end
     if incentive>0 then log("partner bonus included $"..incentive) end
     log(string.format("settled #%d %s x%.2f, risky %.1fs", ticket.id, ticket.name, ticket.rate, r.risky))
-    return { distanceBonus=distanceBonus, fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = cash, stars = stars, late = late, damage = damage }
+    return { distanceBonus=distanceBonus, fuel=fuel, simulated=ticket.simulated, fare = fare, tip = tip, reward = reward, incentive = incentive, cash = false, stars = stars, late = late, damage = damage }
+end
+
+function M.finish(ticket:any,cab:string,area:number,record:any?,pairReady:boolean?,run:number?,validate:(()->boolean)?):(any,string?)
+    if settling then return nil,nil end
+    settling=true
+    local ok,result,reason=pcall(finish,ticket,cab,area,record,pairReady,run,validate)
+    settling=false
+    if not ok then
+        log("settlement interrupted, no retry: "..tostring(result))
+        return nil,nil
+    end
+    return result,reason
 end
 
 return M

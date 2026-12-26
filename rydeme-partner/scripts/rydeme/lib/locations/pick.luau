@@ -763,4 +763,8 @@ function M.contextChoice(from,lists,leg,wish,floor,limit,approach)
     return c
 end
 
+function M.forget_world()
+    table.clear(live)
+end
+
 return M

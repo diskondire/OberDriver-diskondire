@@ -27,6 +27,8 @@ local FACES = (Glyphs.faces :: any) :: { [string]: Face }
 local loaded = false
 
 local rt, rt_was, phone: string?, linked, drawn = -1, -1, nil, false, 0
+local attempts, retryAt, binding = 0, 0, 0
+local submitted, probeAt, reportsOriginal = false, 0, false
 
 local function load(path: string, name: string, w: number, h: number)
     local g = (vise :: any).gameui
@@ -40,6 +42,134 @@ local function load(path: string, name: string, w: number, h: number)
         log(string.format("phone screen: picture %s not loaded: %s", name, tostring(if ok then err else key)))
     end
 end
+
+type LabelGroup = { face:string, size:number, align:string, scale:number, words:{[string]:{number}} }
+-- BEGIN label artwork (tools/label_art.ps1)
+local LABEL_W, LABEL_H = 1024, 512
+local LABELS: {[string]: LabelGroup} = {
+    action = { face="semibold", size=24, align="left", scale=1, words={
+        ["Total paid"] = {124,416,107,24,-1,-10},
+        ["Fuel & repair"] = {692,388,137,24,-1,-10},
+        ["Ride activity"] = {833,388,136,24,-1,-10},
+        ["Return to normal dispatch"] = {407,388,281,24,-1,-10},
+    }},
+    caption = { face="semibold", size=22, align="left", scale=1, words={
+        ["Driver updates"] = {853,416,147,22,-1,-9},
+        ["View ride performance"] = {235,416,228,22,-1,-9},
+        ["Dispatch & protection"] = {467,416,217,22,-1,-9},
+    }},
+    detail = { face="semibold", size=23, align="left", scale=1, words={
+        ["Restrictions and recent incidents."] = {319,444,348,20,-1,-10},
+        ["Your progress and driving goals."] = {633,358,332,24,-1,-10},
+        ["Move up or down to view each benefit."] = {2,388,401,24,-1,-10},
+        ["Current vehicle"] = {404,470,160,20,-1,-10},
+        ["Go online to receive rides"] = {671,444,263,20,-1,-10},
+        ["Vehicle condition"] = {220,470,180,20,-1,-10},
+    }},
+    durations = { face="medium", size=19, align="center", scale=1, words={
+        ["Pickup"] = {644,470,64,20,-32,-8},
+        ["Boarding"] = {938,444,84,20,-42,-8},
+        ["Total"] = {973,388,46,16,-23,-8},
+    }},
+    fare = { face="semibold", size=26, align="left", scale=1, words={
+        ["Fare breakdown"] = {124,444,191,21,-1,-10},
+    }},
+    heading = { face="bold", size=16, align="left", scale=2, words={
+        ["Head to pickup"] = {513,158,224,32,-1,-13},
+        ["Pickup due soon"] = {263,158,246,32,-1,-13},
+        ["Pickup grace period"] = {612,86,296,32,-1,-13},
+        ["Late pickup"] = {2,194,174,32,-1,-13},
+        ["First pickup"] = {741,158,176,32,-1,-13},
+        ["Second pickup"] = {454,44,222,33,-1,-14},
+        ["Third pickup"] = {835,122,187,32,-1,-13},
+        ["Passenger boarding"] = {311,86,297,32,-1,-13},
+        ["Passengers boarding"] = {680,44,314,32,-1,-13},
+        ["At pickup"] = {180,194,142,32,-1,-13},
+        ["Passenger comfort"] = {2,122,284,32,-1,-13},
+        ["Booking accepted"] = {290,122,269,32,-1,-13},
+        ["Booking declined"] = {2,158,257,32,-1,-13},
+        ["Fuel stop"] = {326,194,138,32,-1,-13},
+        ["Drop-off"] = {468,194,129,32,-1,-13},
+        ["Ride cancelled"] = {408,328,218,26,-1,-13},
+        ["Dispatch suspended"] = {2,86,305,32,-1,-13},
+        ["Vehicle destroyed"] = {563,122,268,32,-1,-13},
+    }},
+    history = { face="semibold", size=26, align="left", scale=1, words={
+        ["RydeBike"] = {127,296,113,27,-1,-11},
+        ["RydeLite"] = {244,296,106,27,-1,-11},
+        ["RydeGo"] = {926,194,96,27,-1,-11},
+        ["RydeXL"] = {911,328,94,26,-1,-10},
+        ["RydePlus"] = {119,358,112,26,-1,-10},
+        ["RydePlus XL"] = {630,328,151,26,-1,-10},
+        ["RydeBlack"] = {882,296,128,26,-1,-10},
+        ["RydePool"] = {2,358,113,26,-1,-10},
+    }},
+    intro = { face="regular", size=24, align="left", scale=1, words={
+        ["Choose a driver profile to continue."] = {2,328,402,26,-1,-11},
+        ["Choose the types of rides you want to accept."] = {354,296,524,26,-1,-11},
+        ["Your rides, earnings and progress."] = {235,358,394,25,-1,-10},
+    }},
+    metric = { face="semibold", size=21, align="left", scale=1, words={
+        ["Passenger rating"] = {688,416,161,22,-1,-9},
+    }},
+    offer = { face="bold", size=19, align="left", scale=2, words={
+        ["RydeBike"] = {596,2,168,38,-1,-16},
+        ["RydeLite"] = {2,44,158,38,-1,-16},
+        ["RydeGo"] = {164,44,142,38,-1,-16},
+        ["RydeXL"] = {310,44,140,38,-1,-16},
+        ["RydePlus"] = {768,2,167,38,-1,-16},
+        ["RydePlus XL"] = {2,2,223,38,-1,-16},
+        ["RydeBlack"] = {229,2,190,38,-1,-16},
+        ["RydePool"] = {423,2,169,38,-1,-16},
+    }},
+    preferences = { face="semibold", size=29, align="left", scale=1, words={
+        ["Booking preferences"] = {2,230,273,29,-1,-12},
+    }},
+    request = { face="semibold", size=29, align="left", scale=1, words={
+        ["RydeBike"] = {597,230,126,29,-1,-12},
+        ["RydeLite"] = {127,263,118,29,-1,-12},
+        ["RydeGo"] = {912,86,107,29,-1,-12},
+        ["RydeXL"] = {367,263,105,29,-1,-12},
+        ["RydePlus"] = {857,230,125,29,-1,-12},
+        ["RydePlus XL"] = {279,230,168,29,-1,-12},
+        ["RydeBlack"] = {451,230,142,29,-1,-12},
+        ["RydePool"] = {727,230,126,29,-1,-12},
+    }},
+    result = { face="semibold", size=19, align="left", scale=1, words={
+        ["Passenger rating"] = {712,470,146,19,-1,-8},
+        ["Comfort"] = {930,470,73,16,-1,-8},
+    }},
+    rideType = { face="semibold", size=28, align="left", scale=1, words={
+        ["RydeBike"] = {2,263,121,29,-1,-12},
+        ["RydeLite"] = {249,263,114,29,-1,-12},
+        ["RydeGo"] = {476,263,103,29,-1,-12},
+        ["RydeXL"] = {921,158,101,28,-1,-11},
+        ["RydePlus"] = {2,296,121,28,-1,-11},
+        ["RydePlus XL"] = {583,263,162,28,-1,-11},
+        ["RydeBlack"] = {749,263,137,28,-1,-11},
+        ["RydePool"] = {890,263,122,28,-1,-11},
+    }},
+    safety = { face="semibold", size=30, align="left", scale=1, words={
+        ["How to return to driving"] = {601,194,321,31,-1,-13},
+    }},
+    section = { face="semibold", size=20, align="left", scale=1, words={
+        ["PARTNER PROGRAMME"] = {2,494,226,16,-1,-8},
+        ["Go online when eligible."] = {2,470,214,20,-1,-8},
+    }},
+    simulation = { face="semibold", size=13, align="left", scale=2, words={
+        ["No payout"] = {785,328,122,26,-1,-11},
+    }},
+    tabs = { face="semibold", size=23, align="center", scale=1, words={
+        ["Home"] = {862,470,64,19,-32,-9},
+        ["Ride Types"] = {2,416,118,24,-59,-10},
+        ["Activity"] = {939,2,82,24,-41,-10},
+        ["Career"] = {568,470,72,20,-36,-10},
+    }},
+    topics = { face="regular", size=21, align="left", scale=1, words={
+        ["2 questions"] = {2,444,118,22,-1,-9},
+    }},
+}
+-- END label artwork
 
 -- Once, on the game's script thread.
 function M.load()
@@ -55,6 +185,7 @@ function M.load()
     load("rydeme/media/icons/rdyeme_ui.png", "rdyeme_ui", 1024, 1024)
     load("rydeme/media/branding/rdyeme_mark.png", "rdyeme_mark", 1254, 1254)
     load("rydeme/media/icons/rdyeme_menu.png", "rdyeme_menu", 1536, 1632)
+    load("rydeme/media/rdyeme_labels.png", "rdyeme_labels", LABEL_W, LABEL_H)
 end
 
 function M.ready(): boolean
@@ -63,7 +194,7 @@ end
 
 local function find_phone(me: string): string?
     local okm, model = call("MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED", "h->u32", me)
-    if not okm then
+    if not okm or model == nil then
         return nil
     end
     local hands = { "ENTITY::_GET_ENTITY_ATTACHED_TO_PED_RIGHT_HAND", "ENTITY::_GET_ENTITY_ATTACHED_TO_PED_LEFT_HAND" }
@@ -79,16 +210,49 @@ local function find_phone(me: string): string?
     return nil
 end
 
+local function target(p: string): number?
+    local ok, id = call("HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", p, 0)
+    return if ok and type(id) == "number" and id >= 0 then id else nil
+end
+
+-- Recheck the device at the point of input. A phone or target can change
+-- between the last paint and the next UI message, even with a reused ID.
+function M.binding(me: string?): number?
+    local p = phone
+    -- Immediately after frame(), attach() has already checked the player's hand.
+    if not linked or not p or (me and find_phone(me) ~= p) then return nil end
+    if target(p) ~= rt then return nil end
+    return binding
+end
+
+-- Some VISE builds leave the original target ID visible after a successful
+-- submission. Recheck the actual handset and target at each trip action.
+-- This is deliberately separate from verified binding for reset and delete.
+function M.tripSurface(me: string?): boolean
+    local p = phone
+    if not me or not p or not submitted or linked or not reportsOriginal or find_phone(me) ~= p then return false end
+    local live = target(p)
+    return live == rt_was or live == rt
+end
+
 -- The phone's display back to the game, our surface released.
 function M.detach()
     if rt >= 0 then
-        if linked and phone ~= nil and vise.native.handle_valid(phone :: string) and rt_was >= 0 then
-            call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
-                phone, 0, rt_was)
+        -- A failed bind may have taken effect. Never overwrite another owner's target.
+        if attempts > 0 and phone ~= nil and vise.native.handle_valid(phone :: string) and rt_was >= 0 then
+            local current = target(phone :: string)
+            -- Cancel a delayed update before freeing its surface, even when
+            -- the phone still reports its original display.
+            if current == rt or (submitted and not linked and current == rt_was) then
+                call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
+                    phone, 0, rt_was)
+            end
         end
         call("GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt)
     end
     rt, rt_was, phone, linked, drawn = -1, -1, nil, false, 0
+    attempts, retryAt = 0, 0
+    submitted, probeAt, reportsOriginal = false, 0, false
 end
 
 -- A surface ready to draw into for the phone in the hand; false when there is no phone in a hand.
@@ -101,35 +265,76 @@ local function attach(me: string): boolean
         M.detach()
     end
     if rt < 0 then
+        local was = target(p)
+        if was == nil then return false end
         local ok, id = call("GRAPHICS::_ALLOCATE_RENDER_TARGET", "i32,i32,i32,b->i32", M.W, M.H, 28, false)
-        if not ok or type(id) ~= "number" or id < 0 then
+        if not ok or type(id) ~= "number" or id <= 0 or id == was then
             return false
         end
         rt, phone, linked, drawn = id, p, false, 0
-        local okw, was = call("HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", p, 0)
-        rt_was = if okw and type(was) == "number" then was else -1
+        rt_was = was
     end
     return true
 end
 
--- Draws a frame with `paint` into the phone's display; false when there is none to draw into.
-function M.frame(me: string, paint: () -> ()): boolean
+-- A submission may take effect before the target query reflects it. Keep
+-- painting every frame, but grant a binding only after positive readback.
+-- The second result only reports a completed paint on a submitted surface.
+-- It cannot authorize a booking or a destructive profile action.
+function M.frame(me: string, paint: () -> ()): (boolean, boolean)
     if not M.ready() or not attach(me) then
-        return false
+        M.detach()
+        return false, false
     end
-    call("HUD::SET_TEXT_RENDER_ID", "i32->", rt)
+    -- A rejected submission cannot show any pixels. Avoid redrawing a
+    -- disconnected surface after a throw or a change of owner.
+    if not submitted and (attempts >= 3 or U.clock < retryAt) then return false, false end
+    if not call("HUD::SET_TEXT_RENDER_ID", "i32->", rt) then
+        call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
+        return false, false
+    end
     local ok, err = pcall(paint)
-    call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
+    local restored = call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
     if not ok then
         log("phone screen: " .. tostring(err))
-        return false
+        return false, false
     end
-    drawn += 1
-    if not linked and drawn >= WARM then
-        call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
+    if not restored then return false, false end
+    if not linked then
+        drawn += 1
+        if drawn < WARM or U.clock < probeAt then return false, submitted and reportsOriginal end
+        local current = target(phone :: string)
+        reportsOriginal = current == rt_was
+        if submitted and current == rt then
+            log("phone screen: delayed target confirmed")
+        else
+            -- Check again one frame after submission, then at the retry deadline.
+            -- Once retries run out, only poll for late confirmation twice a second.
+            if attempts >= 3 or U.clock < retryAt then
+                probeAt = if attempts >= 3 then U.clock + 0.5 else retryAt
+                return false, submitted and reportsOriginal
+            end
+            attempts += 1
+            retryAt = U.clock + 0.25
+            if current ~= rt_was then
+                probeAt = retryAt
+                if attempts == 1 then log("phone screen: original target changed before bind") end
+                return false, false
+            end
+            local okBind = call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
+            submitted = submitted or okBind
+            local actual = if okBind then target(phone :: string) else nil
+            reportsOriginal = actual == rt_was
+            if actual ~= rt then
+                if attempts == 1 then log("phone screen: awaiting target confirmation") end
+                if attempts == 3 then log("phone screen: target unconfirmed, bind retries stopped") end
+                return false, submitted and reportsOriginal
+            end
+        end
         linked = true
+        binding += 1
     end
-    return true
+    return true, true
 end
 
 -- ---- drawing, in surface pixels (690 x 1206, y down) ----
@@ -211,9 +416,10 @@ for i,name in {"home","car","activity","career","settings","bell","star","clock"
     "pin","money","flag","wrench","help","info","back","close","play","pause","comfort","bike"} do
     MENU[name] = {704+(i-1)%12*64,math.floor((i-1)/12)*64,64,64}
 end
-for i,name in {"calendar","week","warning"} do
+for i,name in {"calendar","week","warning","bolt","plane","seat"} do
     MENU[name]={416+(i-1)*64,1380,64,64}
 end
+MENU.reset={1472,0,64,64}
 for i,name in {"tier1","tier2","tier3","tier4","tier5","safe","wanted","timed"} do
     MENU[name]={1424,1280+(i-1)*43,108,40}
 end
@@ -458,7 +664,21 @@ local CAP = 0.727 -- the height of Inter's capitals, in parts of the size
 
 -- Text whose capitals have their middle at `cy`.
 function M.line(x: number, cy: number, s: string, face: string, size: number, c: Colour, a: number?,
-    align: string?): number
+    align: string?, group: string?): number
+    -- Opt in at static call sites only. A different fit, face, alignment or translation
+    -- takes the full glyph path. Keep the measured advance independent of the ink box.
+    if group and pics.rdyeme_labels then
+        local spec = LABELS[group]
+        if spec and face == spec.face and size == spec.size and (align or "left") == spec.align then
+            local b = spec.words[s]
+            if b then
+                local p, k = pics.rdyeme_labels, spec.scale
+                sprite(p, x+b[5]/k, cy+b[6]/k, b[3]/k, b[4]/k, c, a or 1,
+                    b[1]/p.w, b[2]/p.h, (b[1]+b[3])/p.w, (b[2]+b[4])/p.h)
+                return M.width(s, face, size)
+            end
+        end
+    end
     local f = FACES[face]
     return M.text(x, cy + size * CAP / 2 - f.ascent * size / f.px, s, face, size, c, a, align)
 end

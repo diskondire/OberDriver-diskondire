@@ -50,8 +50,8 @@ const svg = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3
 <rect x="1100" y="1490" width="40" height="60" fill="#11101a"/>
 <g id="sunset" clip-path="url(#screen)"><use xlink:href="#city" transform="translate(-57 0) scale(.78515625)"/><rect width="690" height="1206" fill="url(#shade)"/></g>`]
 tiles.forEach((name,i)=>{
-  const x=i<36?704+i%12*64:416+(i-36)*64
-  const y=i<36?Math.floor(i/12)*64:1380
+  const x=name==='reset'?1472:i<36?704+i%12*64:416+(i-36)*64
+  const y=name==='reset'?0:i<36?Math.floor(i/12)*64:1380
   const shape = details[name] ?? icon(name).replace(/^<svg[^>]+>|<\/svg>$/g,'')
   svg.push(`<g id="${name}" fill="none" stroke="#fff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"
     transform="translate(${x+2} ${y+2}) scale(2.5)">${shape}</g>`)

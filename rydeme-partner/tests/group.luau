@@ -58,8 +58,9 @@ local b=first()
 occupants[0]="X" occupants[1]="Y" approach()
 runUntil(function() return b.reduced end,"recover after seat loss",150)
 check(b.record.row.riders==1 and b.ticket.gross==21,"recovery keeps quote")
+check(not releases.A and releases.B==1,"missing companion released in original world")
 gen+=1 frame()
-check(b.record.row.stars==0 and releases.A==1 and releases.B==1,"seat loss cleanup")
+check(b.record.row.stars==0 and not releases.A and releases.B==1 and not Ride.busy(),"load forgets remaining passenger")
 local c=both()
 for i=700,2000,100 do x=i frame() end
 vacate("A") x=2100
@@ -88,7 +89,8 @@ check(not Ride.on_ride() and hold.record.row.status=="Damage cancellation" and r
 health=1
 local e=both()
 gen+=1 frame()
-check(not Ride.on_ride() and releases.A==1 and releases.B==1 and credits==1,"save change")
+check(not Ride.on_ride() and not releases.A and not releases.B and credits==1,"save change never commands old riders")
+check(e.record.closed and not Pay.finish(e.ticket,cab,0,e.record,true) and credits==1,"generation change blocks settlement")
 local f=both()
 unload("test")
 check(not Ride.busy() and releases.A==1 and releases.B==1 and credits==1,"unload both")

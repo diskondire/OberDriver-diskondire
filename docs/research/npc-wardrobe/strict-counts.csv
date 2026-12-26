@@ -1,0 +1,7 @@
+schedule,policy_version,bookings,session_size,seats,strong,permissive,repeated,work_uniform,life_vest,equipment,models_seen
+balanced,baseline,60000,100,116779,91278,105889,2692,0,143,143,429
+balanced,revised,60000,100,116779,97567,107075,2745,0,0,0,427
+weighted,baseline,60000,100,90777,70601,84740,1312,0,0,0,423
+weighted,revised,60000,100,90777,75630,85174,1403,0,0,0,424
+weighted_long,baseline,60000,500,90777,57679,74503,35301,4973,71,4558,521
+weighted_long,revised,60000,500,90777,62467,78119,38054,909,0,0,462

@@ -94,7 +94,7 @@ local function trip()
 end
 local t=trip()
 mode="wallet" local r=Pay.finish(t,cab,1)
-check(r.cash and r.tip==11 and r.fare==21,"cash fallback and tip")
+check(not r and credits==8,"unverified bank cannot authorize a wallet fallback")
 mode="bank" t=trip() health=0.6
 r=Pay.finish(t,cab,1)
 check(r.tip==0 and r.stars==3,"damage")
@@ -108,7 +108,7 @@ for _,failure in {"error","ambiguous","none"} do
 end
 mode="bank"
 t=trip() Pay.cancel(t,true) Pay.cancel(t,true)
-check(not Pay.finish(t,cab,1) and credits==before and Stats.now.reviews==12,"cancel once")
+check(not Pay.finish(t,cab,1) and credits==before and Stats.now.reviews==11,"cancel once")
 local fresh=trip()
 check(not Pay.finish(t,cab,1) and not Pay.finish(fresh,"different",1),"wrong cab or stale")
 gen+=1 check(not Pay.finish(fresh,cab,1) and credits==before,"generation changed")
@@ -116,7 +116,7 @@ status="not_read" Stats.tick() local w=writes Stats.streak(300)
 check(writes==w,"protected unread save")
 status=nil gen+=1 Stats.tick()
 failedWrites=true t=trip()
-check(Pay.finish(t,cab,1) and not Pay.finish(t,cab,1) and credits==before+1,"save write failure")
+check(not Pay.finish(t,cab,1) and not Pay.finish(t,cab,1) and credits==before,"failed preflight prevents submission")
 local v={model=xl,class=2,doors=6,usable=6,free=3,bike=false}
 local mark=os.clock()
 for i=1,10000 do Tiers.classify(v) end

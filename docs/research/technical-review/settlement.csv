@@ -1,0 +1,11 @@
+scenario,bank_request,wallet_request,bank_delta,wallet_delta,recorded,receipt,repeat_successes
+normal,52,0,52,0,52,Completed,0
+missing-bank,52,52,0,52,52,Completed,0
+applied-minus-one,52,52,52,52,52,Completed,0
+both-refused,52,52,0,0,0,Unconfirmed,0
+bank-throws,52,0,0,0,0,Unconfirmed,0
+applied-throws,52,0,52,0,0,Unconfirmed,0
+nil-result,52,0,0,0,0,Unconfirmed,0
+cap-one-dollar,52,0,1,0,52,Completed,0
+cap-full,52,0,0,0,52,Completed,0
+applied-wallet-refused,52,52,52,0,0,Unconfirmed,0

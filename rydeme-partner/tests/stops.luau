@@ -118,6 +118,36 @@ drive(1800) drive(1400)
 done(j,2,4)
 pay.tiers={{5000,5},{8000,8}}
 local before=credits
+-- The host may report outside while a seat is unreadable or still occupied.
+-- Neither the route nor the receipt may advance until both sources agree.
+do
+    j=start(true,2)
+    waitAtExit=true
+    drive(2100)
+    local slot,original,pending=seatOf.A,vise.native.call,j.record.pendingDrops
+    local thrown,signature=0,false
+    vise.native.call=function(name,sig,a,b,c,d,e,...)
+        if name=="PED::IS_PED_IN_VEHICLE" and a=="A" then
+            signature=sig=="h,h,b,b,b->b" and b==cab and c==false and d==false and e==false
+            return false
+        end
+        if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" and b==slot then thrown+=1 error("seat unavailable") end
+        return original(name,sig,a,b,c,d,e,...)
+    end
+    frame()
+    check(thrown>0 and signature and j.exiting=="A" and j.first=="A" and j.stopIndex==1
+        and j.record.pendingDrops==pending and not releases.A and target==dest,"unreadable seat freezes drop")
+    vise.native.call=original
+    vacate("A") occupants[slot]="visitor"
+    frame(.2)
+    check(j.exiting=="A" and target==dest and not releases.A,"replacement occupant blocks exit proof")
+    occupants[slot]=nil
+    frame(.2) frame(.2)
+    check(not j.exiting and j.stopIndex==2 and target==park and releases.A==1
+        and j.record.pendingDrops==pending-1 and credits==before,"delayed exit advances once")
+    check(Ride.driverCancel(j),"stop fixture closed")
+    waitAtExit=false
+end
 j=start(true,2)
 waitAtExit=true
 drive(2100) frame()
@@ -133,6 +163,15 @@ j=start(false,3)
 drive(2100)
 vacate("C") frame()
 check(not Ride.on_ride() and credits==before,"remaining rider lost")
+-- Both survivors still sit, but changing seats invalidates the frozen roster.
+j=start(false,3)
+drive(2100)
+local lead,other=j.fare,j.third
+local x1,x2=seatOf[lead],seatOf[other]
+seatOf[lead],seatOf[other]=x2,x1
+occupants[x1],occupants[x2]=other,lead
+frame()
+check(not Ride.on_ride() and credits==before and j.stopIndex==1,"survivor seat swap interrupts without credit")
 triple=true
 for drops=1,3 do
     j=start(true,drops)

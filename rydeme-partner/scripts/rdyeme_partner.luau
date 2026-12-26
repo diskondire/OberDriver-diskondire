@@ -1,4 +1,5 @@
 --!strict
+-- Phone input hotfix: handle current offers and trip controls on a freshly submitted phone display.
 -- RydeME Partner: drive fares in any road vehicle; the phone app signs the driver in and out.
 
 local Services = require("rydeme/economy/services")
@@ -19,6 +20,7 @@ local Marks = require("rydeme/locations/marks")
 local Fare = require("rydeme/passengers/fare")
 local Voice = require("rydeme/passengers/voice")
 local Donor = require("rydeme/passengers/donor")
+local Pilot = require("rydeme/passengers/pilot")
 local Doors = require("rydeme/locations/doors")
 local Prompt = require("rydeme/ui/prompt")
 local Line = require("rydeme/ui/line")
@@ -50,19 +52,22 @@ local function on_mission(): boolean
     return ok and on == true
 end
 
-local function refusal(): string?
-    Career.poll(true)
+local function refusal(preview:boolean?): string?
+    if Stats.blocked() then return "Payment records unavailable" end
     local hold=Career.status()
     if hold then return hold end
-    if on_mission() then return Text.get(Text.UNAVAILABLE_NOW) end
+    if on_mission() then return if preview then "Mission in progress" else Text.get(Text.UNAVAILABLE_NOW) end
+    local ped = H.player_ped()
+    local clear=Career.canSignIn(ped)
+    if clear==nil then return if preview then "Wanted status unavailable" else Text.get(Text.UNAVAILABLE_NOW) end
+    if not clear then return "Lose your wanted level" end
     -- Developer presets need an eligible cab at sign-in.
     if not Profiles.dev() then return nil end
-    local ped = H.player_ped()
     local veh = if ped ~= nil then H.current_vehicle(ped) else nil
     if veh == nil or not Ride.at_wheel() then
         return Text.get(Text.DRIVER_SEAT)
     end
-    return Tiers.check(veh).reason
+    return Tiers.check(veh,preview).reason
 end
 
 -- Always allow inspection. Only the shift button starts work.
@@ -109,6 +114,13 @@ local function go_offline(why: string, text: string?, failed: boolean?)
     elseif text ~= nil then
         Line.note(text)
     end
+end
+
+local function wanted_offline()
+    local trip=Ride.trip()
+    if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
+    go_offline("Wanted level",if trip then Ride.offline_text() else nil)
+    Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
 end
 
 local function seat_tick(dt: number)
@@ -224,23 +236,97 @@ local function guard_tick()
         end
         player_model = model
     end
+    return ped
 end
 
 App.init({
     ready = function(): boolean
         return ready
     end,
-    refusal = refusal,
+    restriction = function() return refusal(true) end,
+    pending = function() return ready and start_at==nil and not Ride.on_shift() end,
     toggle = toggle_ready,
     closed = phone_closed,
 })
 
+-- Detailed Developer diagnostics. Fixed stage names, eight bins per doubling
+-- from 1 us to ~65 s. Quantiles are bin ceilings, maximum is measured.
+local histograms: {[string]: {bins: {number}, n: number, peak: number}} = {}
+local frames = 0
+local lastFinish: number? = nil
+local function sample(name: string, start: number, finish: number)
+    local ms = math.max(0, (finish-start)*1000)
+    local h = histograms[name]
+    if not h then
+        h = {bins=table.create(209,0), n=0, peak=0}
+        histograms[name] = h
+    end
+    local i = math.clamp(1+math.ceil(8*math.log(math.max(1,ms*1000),2)),1,209)
+    h.bins[i] += 1
+    h.peak = math.max(h.peak,ms)
+    h.n += 1
+end
+
+local function percentile(bins: {number}, rank: number, peak: number): number
+    for i,n in ipairs(bins) do
+        rank -= n
+        if rank <= 0 then return math.min(peak,if i==209 then peak else 2^((i-1)/8)/1000) end
+    end
+    return peak
+end
+
+local function flushStages()
+    if frames==0 then return end
+    for name,h in histograms do
+        if h.n==0 then continue end
+        log(string.format("stage %s n=%d ms p50<=%.4f p95<=%.4f p99<=%.4f max=%.4f",
+            name,h.n,percentile(h.bins,h.n*.5,h.peak),percentile(h.bins,h.n*.95,h.peak),
+            percentile(h.bins,h.n*.99,h.peak),h.peak))
+        for i=1,#h.bins do h.bins[i]=0 end
+        h.n,h.peak = 0,0
+    end
+    frames = 0
+end
+
+-- Developer driving only. Aggregate elapsed callback time, without logging every frame.
+local samples,elapsed,peak,slow,gap=0,0,0,0,0
+local peakSetup,peakPassengers,peakVoice,peakRide,peakTail=0,0,0,0,0
+-- A long interval can precede a short callback. Keep those timings separate.
+local previousStart,previousEnd,previousTicket,lastSpike=0,0,-1,-10
+local previousPhase="none"
+local function flushDrive()
+    if samples==0 then return end
+    log(string.format("drive perf ticks=%d avg_ms=%.3f peak_ms=%.3f over_2ms=%d max_dt_ms=%.1f peaks_ms setup=%.3f pilot_fare=%.3f voice=%.3f ride=%.3f tail=%.3f",
+        samples,elapsed/samples,peak,slow,gap,peakSetup,peakPassengers,peakVoice,peakRide,peakTail))
+    samples,elapsed,peak,slow,gap=0,0,0,0,0
+    peakSetup,peakPassengers,peakVoice,peakRide,peakTail=0,0,0,0,0
+end
+
 vise.on_tick(function(dt)
     if not vise.native.available() then
+        U.perf,lastFinish=nil,nil
+        previousTicket=-1
         return
     end
     -- Paused: the world stands, so does our logic (a seat check would read "not sitting"); an offer holds itself.
     local held = U.paused()
+    if held then Pilot.pause() end
+    local detailed=not held and Profiles.value(11)=="Detailed"
+    U.perf=if detailed then sample else nil
+    if not detailed then
+        lastFinish=nil
+        if not held then flushStages() end
+    end
+    local observed=if not held then Ride.trip() else nil
+    if observed and not Profiles.dev() then observed=nil end
+    local measure=observed~=nil
+    local driving=measure and Ride.fare_aboard()
+    local beginTick=if measure or detailed then vise.time.clock() else 0
+    local ticket=if observed and observed.ticket then observed.ticket.id else -1
+    local phase=if observed then observed.phase or "unknown" else "none"
+    local continuous=measure and ticket~=-1 and ticket==previousTicket
+    previousTicket=-1 -- early returns, including teleport waits, break the interval
+    if not driving and samples>0 then flushDrive() end
     if not held then
         U.clock += dt
     end
@@ -254,6 +340,7 @@ vise.on_tick(function(dt)
     if Stats.tick() then
         -- The old world's blips and prompts went with the load; no waiting line is said into the new one. The load
         -- can show in the very tick the player is moved: that move is the load's, nothing waits on it.
+        Pick.forget_world()
         if survey.started then survey.stop() end
         jump_until = nil
         last_at = nil
@@ -264,8 +351,8 @@ vise.on_tick(function(dt)
         Journal.clearMessages()
         Prompt.forget()
         Voice.clear()
+        Ride.forget_world()
         go_offline("a save was loaded", nil)
-        require("rydeme/passengers/cleanup").reset()
         Pick.forget_marks()
     end
     if not survey.finished then survey.tick(dt,held,ready or Ride.busy() or on_mission()) end
@@ -278,10 +365,12 @@ vise.on_tick(function(dt)
     end
     if jump_until ~= nil then
         if U.clock < jump_until and ours then
+            U.perf,lastFinish=nil,nil
             App.tick()
             return
         end
         jump_until = nil
+        Pilot.recheck()
         log("no save was loaded: on as usual")
     end
     if not held then
@@ -296,17 +385,18 @@ vise.on_tick(function(dt)
             if Ride.safety(incident) then
                 Career.suspend(incident)
                 go_offline(incident,Ride.offline_text(),true)
-                Journal.notify(incident,Career.status() or "Dispatch suspended",true)
+                Journal.notify(incident,if Profiles.dev() then "Test ended / No cooldown" else Career.status() or "Dispatch suspended",true)
             elseif not trip or not trip.boarded then
                 Journal.notify("Rollover warning","Drive carefully  /  No penalty",true)
             end
         end
-        local change=Career.poll(false)
-        if change=="wanted" and (ready or Ride.busy()) then
-            local trip=Ride.trip()
-            if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
-            go_offline("Wanted level",Ride.offline_text())
-            Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
+    end
+    -- A mission or protagonist transition ends work before sampling the new world.
+    local player=guard_tick()
+    if not held then
+        local change=Career.poll(ready,false,player)
+        if change=="wanted" then
+            wanted_offline()
         elseif change=="cooldown" then
             local status=Career.status() or "Dispatch suspended"
             Journal.notify("Dispatch suspended",status,true,nil,"cooldown",status:match("(%d+:%d+)$"))
@@ -314,8 +404,9 @@ vise.on_tick(function(dt)
             Journal.notify("Suspension ended","Go online when ready",false,nil,"suspension_ended")
         end
     end
-    guard_tick()
+    local appStart=if detailed then vise.time.clock() else 0
     App.tick()
+    if detailed then sample("app",appStart,vise.time.clock()) end
     seat_tick(if held then 0 else dt)
     sat = Seat.inside and Ride.cab() ~= nil
     ready_tick()
@@ -323,11 +414,21 @@ vise.on_tick(function(dt)
     if held then
         return
     end
+    local setup=if measure then vise.time.clock() else 0
+    if Ride.on_shift() and not Ride.on_ride() then Pilot.preload(Offer.peek()) end
+    Pilot.tick()
+    local fareStart=if detailed then vise.time.clock() else 0
     Fare.tick(dt)
+    if detailed then sample("fare",fareStart,vise.time.clock()) end
+    local passengers=if measure then vise.time.clock() else 0
     Voice.tick()
+    local voice=if measure then vise.time.clock() else 0
     Ride.ride_tick(dt)
+    local ride=if measure then vise.time.clock() else 0
     local dismissed = Ride.dismissal()
-    if dismissed ~= nil then
+    if dismissed=="Wanted level" then
+        wanted_offline()
+    elseif dismissed ~= nil then
         go_offline(dismissed, Text.get(Text.SIGNED_OUT), true)
     end
     Doors.tick(dt)
@@ -338,12 +439,51 @@ vise.on_tick(function(dt)
         noticeFault = true
         log("Notification error: " .. tostring(err))
     end
+    local finish=if measure or detailed then vise.time.clock() else 0
+    if detailed then
+        U.perf=nil
+        if lastFinish then sample("between_ticks",lastFinish,beginTick) end
+        lastFinish=finish
+        sample(if driving then "driving" elseif observed then "trip" else "idle",beginTick,finish)
+        frames+=1
+        if frames>=600 then flushStages() end
+    end
+    if measure then
+        local ms=(finish-beginTick)*1000
+        local wall=if continuous then (beginTick-previousStart)*1000 else 0
+        local prior=if continuous then (previousEnd-previousStart)*1000 else 0
+        local between=if continuous then (beginTick-previousEnd)*1000 else 0
+        -- No new native calls. A normal tick does no string formatting.
+        if (ms>=5 or (continuous and (wall>=50 or dt>=0.05)))
+            and (beginTick-lastSpike>=1 or ((ms>=16 or wall>=150) and beginTick-lastSpike>=0.25)) then
+            lastSpike=beginTick
+            log(string.format("tick gap #%d %s>%s aboard=%s dt_ms=%.1f wall_ms=%.1f prior_ms=%.3f between_ms=%.1f current_ms=%.3f setup=%.3f pilot_fare=%.3f voice=%.3f ride=%.3f tail=%.3f",
+                ticket,if continuous then previousPhase else "start",phase,tostring(driving),
+                dt*1000,wall,prior,between,ms,(setup-beginTick)*1000,(passengers-setup)*1000,
+                (voice-passengers)*1000,(ride-voice)*1000,(finish-ride)*1000))
+        end
+        previousStart,previousEnd,previousTicket,previousPhase=beginTick,finish,ticket,phase
+        if not driving then return end
+        samples+=1
+        elapsed+=ms
+        peak=math.max(peak,ms)
+        if ms>2 then slow+=1 end
+        gap=math.max(gap,dt*1000)
+        peakSetup=math.max(peakSetup,(setup-beginTick)*1000)
+        peakPassengers=math.max(peakPassengers,(passengers-setup)*1000)
+        peakVoice=math.max(peakVoice,(voice-passengers)*1000)
+        peakRide=math.max(peakRide,(ride-voice)*1000)
+        peakTail=math.max(peakTail,(finish-ride)*1000)
+        if samples>=600 then flushDrive() end
+    end
 end)
 
 vise.on_unload(function(_reason)
+    flushStages()
     log("unload: discard any unsettled booking")
     pcall(Career.flush)
     pcall(Ride.stop_shift, nil)
+    pcall(Pilot.unload)
     pcall(survey.stop)
     pcall(Pick.release_routes)
     Services.stop(true)

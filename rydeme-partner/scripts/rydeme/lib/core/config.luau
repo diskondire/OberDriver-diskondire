@@ -8,7 +8,12 @@ local labels: {[string]: string} = {
 return {
     -- Only the offline migration harness enables this before loading modules.
     unifiedFixture = false,
-    version = "0.5.4",
+    -- Stage C catalogue for all drivers. Only Developer exposes the unrestricted override.
+    wardrobeExpansion = "C",
+    wardrobeTest34 = true,
+    wardrobePhaseOne = false,
+    wardrobePilot = true,
+    version = "0.5.5",
     title = "RydeME Partner",
     rideName = function(id: string?): string
         if not id then return "--" end

@@ -5,6 +5,8 @@ local H = require("vise_helpers")
 
 local M = {}
 M.clock = 0
+-- Installed by the entry script only during Detailed Developer ticks.
+M.perf = nil :: ((string, number, number) -> ())?
 
 type Point = { x: number, y: number, z: number }
 
@@ -104,14 +106,14 @@ end
 
 -- No tick comes in the pause menu or the map, so paused() never sees them: the real clock tells afterwards.
 -- Long frames are no standstill.
-local STOOD_MIN = 1.5
+M.STOOD_MIN = 1.5
 local real_last: number? = nil
 M.stood = 0
 local function real_tick()
     local now = vise.time.clock()
     local gap = if real_last ~= nil then now - (real_last :: number) else 0
     real_last = now
-    M.stood = if gap >= STOOD_MIN then gap else 0
+    M.stood = if gap >= M.STOOD_MIN then gap else 0
 end
 
 M.call = call

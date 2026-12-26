@@ -211,4 +211,8 @@ function M.busy(ped: string): string?
     return if okf and fleeing == true then "fleeing" else nil
 end
 
+function M.forget_world()
+    table.clear(minds)
+end
+
 return M

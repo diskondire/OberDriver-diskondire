@@ -15,5 +15,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts
-      - run: npm test
+      - run: npm ci --ignore-scripts --omit=dev
+      - name: Check tracked documentation, source and package inventories
+        run: |
+          python3 -B ../docs/check_links.py
+          node tests/inventory.mjs
+          python3 -B tools/test_inventory.py
+      - name: Run offline suites and verify all passenger traces
+        env:
+          RYDE_TRACE: verify
+        run: npm test
+      - name: Check synthetic wardrobe fixtures
+        run: |
+          python3 -B -m unittest discover -s tools -p "test_*wardrobe.py"
+          node tools/test_wardrobe.mjs
+      - name: Check phone and HUD sprite budgets
+        shell: bash
+        run: |
+          node tests/run.mjs --phone-sprites | tail -n 1
+          node tests/run.mjs --hud-sprites | tail -n 1
+          node tests/compare_sprites.mjs

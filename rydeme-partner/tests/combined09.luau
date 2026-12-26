@@ -39,7 +39,18 @@ press(39)
 for i=1,3 do press(38) end
 press("select","Confirm") press("back")
 check(Config.fares.base==25,"cancel restore")
-press("select") press("select")
+-- This suite uses the simulated display in world.luau. The profile suite
+-- covers the real phone binding and independent target readback.
+local held,binding=true,1
+phoneDraw.binding=function() return binding end
+vise.input.is_down=function(k) return k==13 and held end
+vise.input.pad_is_down=function() return false end
+press("select") frame(.25) press("select")
+check(Config.fares.base==25,"held Select cannot restore defaults")
+held=false
+press("select") frame(.25) binding=2 press("select")
+check(Config.fares.base==25,"global reset rejected on replacement display")
+press("select") frame(.25) press("select")
 check(Config.fares.base==24 and Pref.values.group,"confirmed restore")
 press("back") press("back","Go online")
 selectRow() close()

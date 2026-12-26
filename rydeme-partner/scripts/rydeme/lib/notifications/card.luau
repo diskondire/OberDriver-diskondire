@@ -32,8 +32,8 @@ local function scale(ratio:number):number
     return math.min(math.clamp(Config.cardScale,0.7,1.6),1080*ratio/(W+24))
 end
 
-local function line(x:number,y:number,text:string,face:string,size:number,room:number,color:Draw.Colour,right:boolean?)
-    Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left")
+local function line(x:number,y:number,text:string,face:string,size:number,room:number,color:Draw.Colour,right:boolean?,group:string?)
+    Draw.line(x,y,text,face,Draw.fit(text,face,size,room),color,1,if right then "right" else "left",group)
 end
 
 -- Measure once per offer. UTF-8 boundaries keep accented and CJK names intact.
@@ -98,7 +98,7 @@ function M.prepare(info:any): any
     if (info.distanceBonus or 0)>0 then table.insert(notes,"Dist max $"..info.distanceBonus) end
     c.note=if #notes>0 then table.concat(notes," / ") else nil
 
-    -- Native text costs one sprite per visible glyph. Reserve the fixed art,
+    -- Always budget the original heading glyphs, even with a mask. Reserve the fixed art,
     -- countdown, quote and distances before allocating the route's share.
     local remaining=153-(if c.note then 13 else 11)-ink(c.heading)-ink(c.riders)-ink(c.amount or "--")-ink(c.label)
         -ink(c.eta)-ink(c.badge or "")-ink(c.note or "")-ink(info.near)-ink(info.far)-ink("Est.")
@@ -164,7 +164,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         local x,y=anchor(sw,sh,c.height)
         Draw.hudArt(x,y,W,c.height,0,0,W,H,RAW)
         Draw.menu(if c.rideId=="Moto" then "bike" else "car",x+11,y+8,24,24,colors[PURPLE],1)
-        line(x+43,y+20,c.heading,"bold",19,140,colors[PURPLE])
+        line(x+43,y+20,c.heading,"bold",19,140,colors[PURPLE],false,"offer")
         line(x+246,y+20,c.riders,"medium",13,56,LIGHT,true)
         line(x+292,y+20,math.ceil(left).."s","bold",18,42,accent,true)
         Draw.rect(x+11,y+39,282,3,TRACK)
@@ -189,7 +189,7 @@ function M.draw(card:any,left:number,duration:number):boolean
         if c.note then
             Draw.rect(x+11,y+c.height-38,282,1,TRACK)
             Draw.menu("money",x+12,y+c.height-28,18,18,colors[AMBER],1)
-            line(x+38,y+c.height-19,c.note,"semibold",13,253,colors[AMBER])
+            line(x+38,y+c.height-19,c.note,"semibold",13,253,colors[AMBER],false,"simulation")
         end
     end)
     if not ok then U.log("booking card failed, using objective: "..tostring(why)) end
@@ -206,7 +206,7 @@ local function panel(x:number,y:number,title:string,detail:string,icon:number,to
         room-=math.min(92,Draw.width(value,"bold",size))+9
         line(x+292,y+34,value,"bold",size,92,accent,true)
     end
-    line(x+57,y+(if progress then 18 elseif detail=="" then 34 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE)
+    line(x+57,y+(if progress then 18 elseif detail=="" then 34 else 24),title,"bold",16,room,if icon==icons.money then accent else WHITE,false,"heading")
     line(x+57,y+(if progress then 38 else 45),detail,"medium",13,room,LIGHT)
     if progress then
         Draw.rect(x+57,y+54,room,3,TRACK)

@@ -40,7 +40,7 @@ local told = -1
 export type Turn = { who: string, ped: string, context: number | { number }, to: string?, hand: boolean?, gap: number?,
     after: number?, out: string?, or_else: { Turn }? }
 type Talk = { name: string, turns: { Turn }, at: number, phase: string, since: number, begun: number?, quiet: number,
-    asked: number, plays: number }
+    asked: number, plays: number, checkAt: number?, guard: (() -> boolean)?, opener: ((boolean) -> ())? }
 local talk: Talk? = nil
 local TALK_GAP, QUIET, BLIND, LINE_MAX = 0.6, 0.25, 3.0, 9
 
@@ -100,11 +100,11 @@ function M.say(ped: string?, context: number | { number }, delay: number?, to: s
     end
 end
 
-function M.talk(name: string, turns: { Turn })
+function M.talk(name: string, turns: { Turn }, guard: (() -> boolean)?, opener: ((boolean) -> ())?)
     if talk ~= nil then
         log(string.format("talk %s: dropped at line %d of %d for the talk %s", talk.name, talk.at, #talk.turns, name))
     end
-    talk = { name = name, turns = turns, at = 1, phase = "wait", since = U.clock, quiet = -1, asked = 0, plays = 0 }
+    talk = { name = name, turns = turns, at = 1, phase = "wait", since = U.clock, quiet = -1, asked = 0, plays = 0, guard = guard, opener = opener }
 end
 
 local function next_turn(t: Talk)
@@ -146,8 +146,12 @@ local function talk_tick()
         if U.clock - t.since < (if t.at == 1 then 0 else turn.gap or TALK_GAP) or U.clock < (turn.after or 0) then
             return
         end
+        -- Fail closed at the actual playback boundary, including the response.
+        if t.guard and (#queue>0 or not t.guard()) then talk=nil return end
         local said = play(turn.ped, turn.context, turn.to, turn.hand)
+        if t.at==1 and t.opener then t.opener(said~=nil) end
         if said == nil then
+            if t.guard then talk=nil return end -- never answer a missing opener
             local rest = turn.or_else
             log(string.format("talk %s: line %d of %d, the %s: refused%s", t.name, t.at, #t.turns, turn.who,
                 if rest ~= nil then ", the other lines instead" else ""))
@@ -178,12 +182,25 @@ local function talk_tick()
         -- `plays` is the full joaat of the line the game made of the request
         log(string.format("talk %s: line %d of %d, the %s: asked %08X, plays %08X, %.1f s%s", t.name, t.at, #t.turns, turn.who, t.asked,
             t.plays, waited, if t.begun == nil then " (no reader saw it)" else ""))
+        if t.guard and (t.begun==nil or heard) then talk=nil return end
         next_turn(t)
     end
 end
 
-function M.tick()
+function M.stopAmbient()
+    if talk and talk.guard then talk=nil end
+end
+
+-- Ambient turns run only after the current frame's ride/safety decisions.
+function M.ambientTick()
+    local t=talk
+    if not t or not t.guard or U.clock<(t.checkAt or 0) then return end
+    t.checkAt=U.clock+0.08
     talk_tick()
+end
+
+function M.tick()
+    if not talk or not talk.guard then talk_tick() end
     local i = 1
     while i <= #queue do
         local line = queue[i]

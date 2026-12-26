@@ -103,20 +103,22 @@ function M.start(ped: string, to: Point, radius: number, straight: boolean?, ris
     return ok
 end
 
-function M.tick(ped: string, dt: number): (string, boolean)
+-- The last value marks a sustained native NO_ROUTE only. A stalled or
+-- timed-out walk retains its normal recovery allowance even on the mesh.
+function M.tick(ped: string, dt: number, arrivalSlack: number?): (string, boolean, boolean)
     local w = walks[ped]
     if w == nil then
-        return "none", false
+        return "none", false, false
     end
     w.t += dt
     local p = position(ped)
     if p == nil then
-        return "walking", w.nav
+        return "walking", w.nav, false
     end
     local d = if w.rise ~= nil then dist3(p, w.to) else distance(p, w.to)
-    if distance(p, w.to) <= w.radius + 0.8 and math.abs(p.z - w.to.z) < (w.rise or THERE_RISE) then
+    if distance(p, w.to) <= w.radius + (arrivalSlack or 0.8) and math.abs(p.z - w.to.z) < (w.rise or THERE_RISE) then
         walks[ped] = nil
-        return "there", w.nav
+        return "there", w.nav, false
     end
     -- the game's scripts give up on a nav mesh walk once it reports "no route" (2)
     if w.nav then
@@ -125,7 +127,7 @@ function M.tick(ped: string, dt: number): (string, boolean)
         if w.noroute >= NOROUTE_SECONDS then
             walks[ped] = nil
             log(string.format("nav mesh walk has no route (%.1f m short after %.0f s)", d, w.t))
-            return "stuck", true
+            return "stuck", true, true
         end
     end
     if d < w.best - 0.5 then
@@ -150,16 +152,16 @@ function M.tick(ped: string, dt: number): (string, boolean)
             log(string.format("nav mesh walk halted %.1f m short after %.0f s: asked again from here", d, w.t))
             w.since, w.still, w.best, w.asked_at = 0, 0, d, d
             w.limit = w.t + 10 + d * 2
-            return "walking", true
+            return "walking", true, false
         end
     end
     local stall = if w.asked then STALL_ASKED else STALL_SECONDS
     if (w.since > stall and w.still > stall) or w.t > w.limit then
         walks[ped] = nil
         log(string.format("%s walk stuck %.1f m short after %.0f s", if w.nav then "nav mesh" else "straight", d, w.t))
-        return "stuck", w.nav
+        return "stuck", w.nav, false
     end
-    return "walking", w.nav
+    return "walking", w.nav, false
 end
 
 function M.forget(ped: string)
@@ -197,6 +199,10 @@ function M.door_spot(door: Point, outside: Point?): (Point?, string)
         end
     end
     return nil, table.concat(missed, ", ")
+end
+
+function M.forget_world()
+    table.clear(walks)
 end
 
 return M

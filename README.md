@@ -2,39 +2,34 @@
 
 # RydeME Partner
 
-**Stable v0.5.4 · Windows · VISE 0.9.8**
+**Stable v0.5.5 · Windows · GTA VI 1.0.2.1 · VISE 1.0.0**
 
-[Download RydeME-Partner-0.5.4.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.4/RydeME-Partner-0.5.4.zip) · [Release notes](https://github.com/diskondire/RydeME-Partner/releases/tag/v0.5.4) · [Repository ZIP](rydeme-partner/releases/v0.5.4/RydeME-Partner-0.5.4.zip) · [SHA-256](rydeme-partner/releases/v0.5.4/SHA256SUMS.txt)
+[Download RydeME-Partner-0.5.5.zip](https://github.com/diskondire/RydeME-Partner/releases/download/v0.5.5/RydeME-Partner-0.5.5.zip) · [Release guide](rydeme-partner/releases/v0.5.5/) · [Repository ZIP](rydeme-partner/releases/v0.5.5/RydeME-Partner-0.5.5.zip) · [SHA-256](rydeme-partner/releases/v0.5.5/SHA256SUMS.txt)
 
 RydeME Partner is an independent ride-hailing career mod for GTA VI. Choose the requests you want, pick up riders in Leonida and build your reputation as a driver.
 
-[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [v0.5.4 release guide](rydeme-partner/releases/v0.5.4/) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md) · [Changelog](CHANGELOG.md)
+[Installation and rollback](rydeme-partner/README.md#installation) · [Driver guide](rydeme-partner/README.md#driver-guide) · [Changelog](CHANGELOG.md) · [Research register](docs/research/README.md) · [Master coordination](docs/ai/MASTER-COORDINATION.md) · [Master specification](docs/ai/master-specification.md)
 
 [Trello board](https://trello.com/b/7eM3HZRl/gta6-rdyme-partner) · [Roadmap](rydeme-partner/ROADMAP.md) · [Earlier performance tests](docs/testing/performance-vise-0.9.5.md) · [Historical UI notification previews](docs/screenshots/0.4/hud/) · [Historical group ride preview](docs/screenshots/0.4/group-ride.png) · [Historical driver chooser preview](docs/screenshots/0.4/career-drivers.png)
 
 ## Installation
 
-The following instructions cover the published v0.5.4 ZIP.
+Install the full [VISE 1.0.0 runner](https://github.com/letilav0/VISE/releases/tag/v1.0.0) separately. Partner relies on its shared helpers. Verify the ZIP against the SHA-256 file, then extract it outside the game folder. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves.
 
-Use **GTA VI 1.0.2.1 on Windows** and the full **VISE 0.9.8** runner. Extract `RydeME-Partner-0.5.4.zip` outside the game. Close the game, launcher and settings watcher. Back up the entire `scripts` folder, including hidden receipts, configuration and `.data`, plus your profiles and story saves. Choose one method.
+Choose one installation method.
 
-1. **Python installer** (recommended for upgrades). Run `python RydeME-Partner-0.5.4.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`. Check the folder, then press **1**. Reopen, select the same folder and use **2** to verify. Keep the installer. With the game and watcher closed, **3** restores the previous recognized installation or uninstalls a fresh copy.
-2. **Manual installation** (fresh installs only). Copy `Manual Installation/scripts` into the game root. Merge folders, skip identical shared files and stop on conflicts. For manual rollback use your backup. Preserve your latest data and remove only files added by the ZIP.
+- **Upgrade or fresh install** — Run `python RydeME-Partner-0.5.5.py` from the extracted folder. Press **F** to select the game root containing `vise-bundle.json` and `scripts`, then **1** to install. Reopen the installer and use **2** to verify the same folder. Keep the installer for rollback with **3**.
+- **Manual fresh install** — Merge the contents of `Manual Installation/scripts` into the game’s `scripts` folder. Skip identical files and stop on conflicts. Use your backup for manual rollback.
 
-Start the game and look for `v0.5.4 loaded` in `vise.log`. The optional settings companion and message template are in `Optional/`. See `README.txt` in the ZIP.
+Check `vise.log` for `v0.5.5 loaded`. Start with a backed-up save. [In-game verification](docs/research/technical-review/p0-native.md) remains partial, including payments across save slots and passenger cleanup.
 
-## What's new in v0.5.4
+## What's new in v0.5.5
 
-- **Multi-stop Group and RydePool journeys:** Group carries two or three riders from one pickup to up to three destinations. RydePool collects two or three riders separately and supports shared or individual destinations. Each booking retains one quote, one final payment and one review.
-- **Passenger behaviour:** Wider pavement searches help third-rider placement; staggered spawning, distinct boarding approaches, varied passenger models and accessible-building entry improve pickup handling. RydePool guidance identifies the next rider and stop, including the third passenger. An initial missed spawn check retries on the next tick.
-- **Booking HUD and phone:** The compact HUD organizes fare, booking type, ETA and countdown, wraps long names and summarizes intermediate stops when needed. The phone shows the complete route and explicit Decline / Accept ride choices.
-- **Activity and receipts:** Browse three rides per page, inspect route receipts with up to six stops, and open Ride performance for timing, comfort, driving, tips and deductions. Earnings includes ride summaries and driving insights; older missing measurements remain blank or dashed.
-- **Career:** Driver benefits, booking preferences and support are grouped together, with eligibility and dispatch timing displayed in the benefits views.
-- **Visual polish:** Softer Ride Types vehicle-image and highlight tints retain the original artwork.
-- **Compatibility:** Targets GTA VI 1.0.2.1 on Windows with VISE 0.9.8; job GPS routing preserves personal waypoints. The combined release ZIP includes Python-assisted upgrades and manual fresh installation.
-- **Developer testing:** Route filters cover three-pickup RydePool bookings with one, two or three destinations; simulated bookings do not pay real money.
-
-Long-distance fare incentives remain disabled pending approval of rates and balancing. Full native route, boarding, exit and visual checks remain open; see the [stable v0.5.4 verification record](docs/testing/0.5.4-evidence.md).
+- **More passenger variety.** The catalogue includes 745 looks across 521 models. Lucia and Jason select riders to suit the trip, with nearby passengers as a fallback. Each driver keeps a separate recent passenger history to reduce repeats.
+- **Optional conversation.** Go offline and open **Settings → Configuration → Passenger conversation**. It starts off.
+- **Driver controls.** Developer Home brings Overview, Scenario, Driver and Runtime together. Developer earnings remain simulated. Profile resets require a fresh confirmation for the same driver and save.
+- **Multi-stop rides.** Group and RydePool check who has left and who remains seated before continuing. Wanted status is checked again before payment.
+- **Payment safeguards.** Paid rides use a single bank submission with no wallet retry. An unavailable or full bank can prevent payment. If you see **Unconfirmed**, stop paid driving, preserve your saves and check your balance, receipt and earnings. An unresolved payment can block new paid jobs and resets for that driver.
 
 ## Booking and reward rules
 
@@ -124,6 +119,8 @@ These videos show earlier builds. Some screens and controls have changed since r
 When reporting a bug, include your game and mod versions, what you were doing, what you expected and what happened instead.
 
 ## Project files
+
+Work on `develop` for development, testing, research and documentation. Stable public releases use `main`. See [branches and checkpoints](docs/ai/MASTER-COORDINATION.md#branches-and-checkpoints).
 
 [Game scripts](rydeme-partner/scripts/) | [Tests](rydeme-partner/tests/) | [Build tools](rydeme-partner/tools/) | [Release archive](rydeme-partner/releases/) | [Documentation and agent handoffs](docs/README.md)
 

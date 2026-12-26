@@ -238,18 +238,41 @@ local function store(k, v)
 end
 local function persist(row, first)
     local n = row.id
-    if P.dev() then memory[n]=row return end
+    if P.dev() then memory[n]=row return true end
     local k = key(n)
     if first and writable and get(k) ~= nil then writable = false end
-    if not store(k,row) or (first and not store(head,{n=n})) then
+    if not store(k,table.clone(row)) or (first and not store(head,{n=n})) then
         writable = false
         memory[n] = row
         J.notify("History storage unavailable","New receipts are session only",true)
+        return false
     end
+    return true
+end
+
+-- A missing index after the first row write must not reopen paid intake
+-- on restart. Never infer a successful deposit from the receipt itself.
+function J.indexed(state,ticket)
+    if P.dev() then return true end
+    if not writable then return false end
+    local meta=get(head)
+    if not writable or not (meta==nil and J.count==0 or type(meta)=="table" and meta.n==J.count)
+        or get(key(J.count+1))~=nil or not writable then return false end
+    if J.count==0 then return state==nil end
+    local row=get(key(J.count))
+    if not writable or type(row)~="table" or row.id~=J.count or type(row.status)~="string" then return false end
+    if not state then return true end
+    return state.row.id==J.count and state.ticket==ticket and row.status=="Interrupted"
+        and row.gross==ticket.gross and row.date==state.row.date
 end
 function J.read(n)
     local row = memory[n] or (not P.dev() and get(key(n)))
     if type(row) ~= "table" or row.id ~= n or type(row.status) ~= "string" then return nil end
+    if n==J.count and row.status=="Completed" and require("rydeme/storage/stats").unresolved(n) then
+        row=table.clone(row)
+        row.status="Unconfirmed"
+        row.reason="Check payment and history"
+    end
     return row
 end
 local function clock(field)
@@ -277,6 +300,7 @@ function J.begin(ticket, info, meters,stars,reviews)
         surge=ticket.surge or 1, bonus=info.bonus or 0, demand=info.demand or "", extra=info.extra or 0,
         tip=0, late=0, damage=0, stars=0, duration=0, wait=0, limit=limit}
     local state={policy=Pref.policy(ticket.name),graceTime=J.grace(stars or 0,reviews or 0),cancelTime=C.cancelAfter,row=row, start=U.clock, left=limit, late=0, damage=0}
+    state.ticket=ticket
     row.grace=state.graceTime
     persist(row,true)
     J.notify("Booking accepted","Head to "..info.pickup)
@@ -363,6 +387,8 @@ function J.net(s,gross,tip,stars)
 end
 function J.finish(s,status,reason,result,review,rating)
     if not s or s.closed then return end
+    if s.claim and (P.id~=s.claim.owner or P.epoch~=s.claim.epoch or P.revision(P.id)~=s.claim.revision
+        or s.row.id~=s.claim.receipt or s.row.id~=J.count) then return false end
     s.closed=true
     local row=s.row
     if s.comfort then row.comfort=math.floor(s.comfort) end
@@ -407,7 +433,20 @@ function J.finish(s,status,reason,result,review,rating)
         row.stars=result.stars
         row.gross=result.fare+row.late+row.damage+row.fuel
     end
-    persist(row,false)
+    local stored=persist(row,false)
+    if result and s.claim then
+        local receipt=if stored then get(key(row.id)) else nil
+        if not (type(receipt)=="table" and receipt.id==s.claim.receipt and receipt.status=="Completed"
+            and receipt.total==s.claim.due and J.indexed() and require("rydeme/storage/stats").complete(s.claim)) then
+            -- A confirmed money movement is not permission to reconstruct
+            -- an incomplete archive. Keep the claim and surface the error.
+            row.status="Unconfirmed"
+            row.reason="Check payment and history"
+            memory[row.id]=row
+            J.notify(row.status,row.reason,true)
+            return false
+        end
+    end
     local detail=reason
     if result then
         local fees=row.late+row.damage+row.fuel
@@ -431,6 +470,7 @@ function J.finish(s,status,reason,result,review,rating)
     if row.stars>0 then
         J.notify("Driver rating",if result then "Passenger review" else "Cancellation rating",false,row.stars.." / 5")
     end
+    return true
 end
 function J.advice(r)
     if r.status=="Damage cancellation" or (r.loss or 0)>=1 then return "Leave more space to avoid collisions" end

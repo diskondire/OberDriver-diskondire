@@ -47,7 +47,13 @@ vise.events={on=function(k,f) events[k]=f end,emit=function(k,v)
 end}
 Pref.listen()
 local packet={settings={},messages={waiting={"Hi","There","Hello"}}}
-for _,item in Pref.items do packet.settings[item[1]]={old=item[3],value=item[3]} end
+local iniCount=0
+for _,item in Pref.items do
+    if item[1]=="smallTalk" then continue end
+    packet.settings[item[1]]={old=item[3],value=item[3]}
+    iniCount+=1
+end
+check(iniCount==27 and Pref.configure(#Pref.items,1) and Pref.values.smallTalk,"existing companion schema")
 packet.settings.baseFare.value=70
 packet.settings.window.value=60
 packet.settings.cancelBefore.value=4
@@ -59,6 +65,7 @@ Pref.refresh(10,true)
 check(quote==pay.estimate(1000,1) and config.window==30 and S.cancelStars(false)==2,"active quote frozen")
 Pref.refresh(11,false)
 check(pay.estimate(1000,1)==84 and config.window==60 and S.cancelStars(false)==4,"future quotes")
+check(Pref.values.smallTalk,"companion preserves phone-only setting")
 check(Pref.lastReload=="11s into session" and config.version==expectedVersion,"diagnostics")
 local sample={info={kind="Solo"},phase="wait"}
 math.randomseed(77)
@@ -80,6 +87,7 @@ Pref.reload() Pref.refresh(12,false)
 check(Pref.status=="Invalid configuration" and Pref.messages.waiting[1]=="Hi","placeholder validation")
 packet.messages={waiting={""}}
 Pref.reload() Pref.refresh(20,false)
+check(Pref.values.smallTalk,"companion preserves phone-only setting")
 check(Pref.lastReload=="11s into session" and Pref.messages.waiting[1]=="Hi","bad edit")
 packet.messages={waiting={"New"}}
 Pref.reload() Pref.refresh(21,false)

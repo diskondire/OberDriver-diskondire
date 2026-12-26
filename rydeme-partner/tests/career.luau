@@ -47,15 +47,15 @@ restart.tick()
 check(restart.now.accepted==3 and restart.now.daily==5 and restart.incentive()==0,"save and reload")
 local wanted=2
 H.get_wanted_level=function() return true,wanted end
-check(C.poll(true)=="wanted" and C.status()~=nil,"suspend")
+check(C.poll(true,true)=="wanted" and C.status()~=nil,"suspend")
 U.clock+=100
 check(C.poll(false)==nil and C.status()~=nil,"wait until cleared")
 wanted=0
-check(C.poll(true)=="cooldown" and C.status():find("01:00"),"countdown")
+check(C.poll(true,true)=="cooldown" and C.status():find("01:00"),"countdown")
 U.clock+=59
 check(C.status():find("00:01")~=nil,"remaining")
-wanted=1 C.poll(true)
-wanted=0 C.poll(true)
+wanted=1 C.poll(true,true)
+wanted=0 C.poll(true,true)
 check(C.status():find("01:00")~=nil,"renewed wanted restarts timer")
 U.clock+=60
 check(C.poll(false)=="clear" and not C.status(),"eligible again")
@@ -65,7 +65,7 @@ C.suspend("Vehicle destroyed")
 C.suspend("Vehicle destroyed")
 C.suspend("Vehicle destroyed")
 check(C.status():find("10:00"),"suspensions capped")
-wanted=1 C.poll(true) wanted=0 C.poll(true)
+wanted=1 C.poll(true,true) wanted=0 C.poll(true,true)
 check(C.status():find("10:00"),"wanted cannot shorten suspension")
-U.clock+=1801 C.poll(true) C.suspend("Rollover")
+U.clock+=1801 C.poll(true,true) C.suspend("Rollover")
 check(C.status():find("02:00") and #C.history()==5,"repeat expires and history stays bounded")

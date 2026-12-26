@@ -6,6 +6,11 @@ local U=require("rydeme/core/util")
 local config=require("rydeme/core/config").groups
 local M={}
 
+-- Dispatch and the last pre-creation check must agree on the pickup boundary.
+function M.pickupRange(kind)
+    return if kind=="Group" then config.approach else 150
+end
+
 local Pref=require("rydeme/storage/preferences")
 local Career=require("rydeme/career/career")
 function M.sharedAllowed(s)
@@ -65,10 +70,18 @@ function M.eligible(cab)
     return M.capacity(cab)>=2
 end
 
-function M.seat(cab,ped)
+-- Only Pilot.watch supplies observations. Skip an earlier occupied slot
+-- known to hold someone else. Always read the reserved slot and any
+-- potential match fresh. Unreadable and empty seats give no evidence.
+local empty=string.rep("\0",16)
+function M.seat(cab,ped,observed,reserved)
     if not ped then return nil end
     for _,i in Cabs.indices(cab) do
+        if observed and i~=reserved and observed[i] and observed[i]~=ped then continue end
         local ok,who=U.call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",cab,i)
+        if observed then
+            observed[i]=if ok and type(who)=="string" and #who==16 and who~=empty then who else nil
+        end
         if ok and who==ped then return i end
     end
     return nil
@@ -85,11 +98,11 @@ local function seated(cab,ped)
     return ok and inSeat==true
 end
 
-function M.confirmed(cab,ped)
+function M.confirmed(cab,ped,observed,reserved)
     if not ped or not U.exists(ped) then return nil end
     local ok,dead=U.call("PED::IS_PED_DEAD_OR_DYING","h,b->b",ped,true)
     if not ok or dead~=false or not seated(cab,ped) then return nil end
-    return M.seat(cab,ped)
+    return M.seat(cab,ped,observed,reserved)
 end
 
 -- Check real handles again at settlement, independently of the periodic checks.

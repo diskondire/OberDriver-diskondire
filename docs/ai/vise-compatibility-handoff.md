@@ -1,5 +1,7 @@
 # VISE compatibility agent handoff
 
+Use `develop` by default. Record reviewed findings in [research](../research/README.md) with exact host and source revisions.
+
 Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specification](master-specification.md). These govern active work; this handoff defines role-specific responsibilities only.
 
 ## Responsibilities

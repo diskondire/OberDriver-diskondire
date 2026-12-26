@@ -2,6 +2,7 @@ local P=require("rydeme/career/profiles")
 local Pref=require("rydeme/storage/preferences")
 local J=require("rydeme/notifications/journal")
 kv.pro_trip_1={id=1,service="Comfort",rate=1.6,stars=5,status="Completed",total=34}
+kv.pro_history_count={n=1}
 J.count=1
 local title
 local attempts=0

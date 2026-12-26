@@ -29,7 +29,7 @@ end
 loaded["rydeme/locations/nav"].read=function()
     return "found",{points={routeFrom,routeTo},length=U.distance(routeFrom,routeTo)}
 end
-loaded["rydeme/passengers/fare"].release=function(p) releases[p]=(releases[p] or 0)+1 vacate(p) end
+loaded["rydeme/passengers/fare"].release=function(p) require("rydeme/passengers/cleanup").handoff(p,false) releases[p]=(releases[p] or 0)+1 vacate(p) end
 loaded["rydeme/passengers/exit"].start=function(p)
     exits[p]=(exits[p] or 0)+1
     if not (p=="A" and waitAtExit) then vacate(p) end
@@ -57,7 +57,9 @@ end
 vise.native.call=function(name,sig,a,b,c,d,...)
     if name=="MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD" then buffer.writef32(d,0,0) return true end
     if name=="VEHICLE::IS_VEHICLE_SEAT_FREE" then return not occupants[b] end
-    if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==-1 then "player" else occupants[b] end
+    if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==-1 then "player" else occupants[b] or string.rep("\0",16) end
+    if name=="PED::IS_PED_IN_ANY_VEHICLE" then return seatOf[a]~=nil end
+    if name=="PED::GET_VEHICLE_PED_IS_USING" then return if seatOf[a] then "cab" else string.rep("\0",16) end
     if name=="VISE::_CREATE_PED" then
         if denySpawn then return 0 end
         table.insert(roster,if #roster==0 then "A" elseif #roster==1 then "B" else "C")

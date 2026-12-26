@@ -3,6 +3,7 @@
 -- where the seats have no link they get out on their own side.
 
 local U = require("rydeme/core/util")
+local Cleanup = require("rydeme/passengers/cleanup")
 local Board = require("rydeme/passengers/boarding")
 local Cabs = require("rydeme/vehicles/cabs")
 local call, log = U.call, U.log
@@ -25,6 +26,9 @@ local function seat_of(fare: string): number?
 end
 
 local function leave(fare: string, cab: string)
+    local r=Cleanup.guard(fare)
+    if r then Cleanup.request(r) return end
+    if not Cleanup.owner(fare) then return end
     call("TASK::TASK_LEAVE_VEHICLE", "h,h,i32,u64,u64,u64,i32->", fare, cab, 0, 0, 0, 0, 0)
 end
 
@@ -54,6 +58,9 @@ function M.start(fare: string, cab: string, goal: Point?, traffic: number?)
         log(string.format("the goal is on the cab's %s, the fare sits on the other side: %s (traffic %d)", NAMES[over],
             if does then "slides over" else "gets out there", traffic or 1))
         if does then
+            local r=Cleanup.guard(fare)
+            if not r or not Cleanup.stopped(r) or Cleanup.location(fare,cab)~="occupied" then return end
+            r.slide=over
             call("TASK::TASK_SHUFFLE_TO_NEXT_VEHICLE_SEAT", "h,h,i32->", fare, cab, over)
             slides[fare] = { cab = cab, seat = over, from = seat :: number, t = 0 }
             return
@@ -83,6 +90,10 @@ end
 
 function M.forget(fare: string)
     slides[fare] = nil
+end
+
+function M.forget_world()
+    table.clear(slides)
 end
 
 return M

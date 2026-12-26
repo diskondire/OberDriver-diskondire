@@ -47,15 +47,25 @@ function M.tick(cab: string, dt: number, group: boolean?)
     end
 end
 
-function M.get(exclude: string?, other: string?): string?
-    local fallback=nil
+function M.get(exclude: string?, other: string?, info:any?): (string?,number)
+    local best:string?=nil
+    local rank=99
     for _,h in held do
         if valid(h) then
-            if h.model~=exclude and h.model~=other then return h.ped end
-            fallback=h.ped
+            -- Dispatch only asks whether any donor is available.
+            if not info and not exclude and not other then return h.ped,3 end
+            local candidate=Peds.matchRank(h.model,info,exclude,other)
+            if candidate<rank then best,rank=h.ped,candidate end
         end
     end
-    return fallback
+    return best,rank
+end
+
+function M.holds(ped: string): boolean
+    for _, h in held do
+        if h.ped==ped then return true end
+    end
+    return false
 end
 
 function M.release(ped: string?)
@@ -65,6 +75,11 @@ function M.release(ped: string?)
             wait=0
         end
     end
+end
+
+function M.forget_world()
+    table.clear(held)
+    wait = 0
 end
 
 return M

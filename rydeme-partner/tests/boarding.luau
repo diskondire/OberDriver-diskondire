@@ -12,6 +12,8 @@ local board=loaders["rydeme/passengers/boarding"]()
 loaded["rydeme/passengers/boarding"].groupRoute=board.groupRoute
 loaded["rydeme/passengers/boarding"].atDoor=board.atDoor
 loaded["rydeme/passengers/boarding"].seen_from=board.seen_from
+loaded["rydeme/passengers/boarding"].groupDoor=board.groupDoor
+loaded["rydeme/passengers/boarding"].groupDistance=board.groupDistance
 local positions,paths,goals,orders={},{},{},{}
 local heading=1
 local stuck=nil
@@ -65,7 +67,11 @@ for _,h in {1,-1} do
                 goals[rider]={x=x-side*h*2,y=0,z=0}
             end
             runUntil(function() return j.phase=="ride" end,"route",330)
-            local pair=case=="rear" or case=="front"
+            local pair=case=="rear" or case=="front" or case=="moved"
+            if case=="moved" then
+                local rerouted=if j.doorRetry then paths.A else paths.B
+                check(#rerouted==4 and rerouted[2].y*h < -3 and rerouted[3].y*h < -3,"retry crosses behind cab")
+            end
             check(#orders==(if pair then 2 else 1),"entry count "..case)
             for _,o in orders do
                 check(o.correct and o.seat==reserved[o.ped] and o.seat>=0,"door and reservation")
@@ -124,3 +130,32 @@ for _,mode in {"direct","rolling","early handoff","too fast","too far"} do
     check(credits==count,"one payout")
 end
 print("Total door pickups with approach checks",count,checks)
+
+do
+    local cars=require("rydeme/vehicles/cabs")
+    local reach=cars.frontReach
+    cars.frontReach=function() return 1.6 end
+    heading=1
+    local door=board.groupDoor(cab,0)
+    check(door.precise and door.goal.r==1.6,"target cached front entry")
+    positions.probe={x=x+1.6,y=door.goal.f-0.85}
+    check(not board.atDoor(cab,"probe",0),"keep walking past the pillar")
+    positions.probe.y=door.goal.f-0.3
+    check(board.atDoor(cab,"probe",0),"hand off near front entry")
+    check(board.groupDistance({r=1.6,f=door.goal.f},door)==0,"already at door")
+    positions.probe={x=x-3,y=0}
+    local start=board.seen_from(cab,positions.probe)
+    local path=board.groupRoute(cab,"probe",0)
+    local actual=0
+    local prev=positions.probe
+    for _,pt in path do actual+=U.distance(prev,pt) prev=pt end
+    check(#path==3 and math.abs(board.groupDistance(start,door)-actual)<0.001,"cost follows actual walk")
+    cars.frontReach=reach
+    local offset=cars.doorOffset
+    cars.doorOffset=function() return -0.10 end
+    local rear=board.groupDoor(cab,2)
+    positions.probe={x=x+rear.goal.r,y=rear.goal.f+0.5}
+    check(board.atDoor(cab,"probe",2),"short rear offset stays behind pillar over full completion radius")
+    cars.doorOffset=offset
+    print("Door geometry and routing checks",checks)
+end

@@ -31,7 +31,7 @@ for (const line of stream.split(/\r?\n/)) {
     frames[idx].push(`<text x="${key}" y="${round(y+size*.3635)}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" textLength="${round(width)}" lengthAdjust="spacingAndGlyphs" fill="${color([r,g,b])}" opacity="${a}">${escape(words.join(' '))}</text>`)
     continue
   }
-  if (op!=='SPRITE'||key==='rdyeme_glyphs') continue
+  if (op!=='SPRITE'||key==='rdyeme_glyphs'||key==='rdyeme_labels') continue
   const [cx,cy,pw,ph,r,g,b,a,u,v,u2,v2]=values.map(Number)
   const x=round((cx-pw/2)*690),y=round((cy-ph/2)*1206),w=round(pw*690),h=round(ph*1206)
   const area=`x="${x}" y="${y}" width="${w}" height="${h}"`

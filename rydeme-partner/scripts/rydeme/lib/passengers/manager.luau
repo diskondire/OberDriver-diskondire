@@ -2,7 +2,9 @@
 -- Passenger acquisition, seat tasks and release. The ride owns the job and its deadlines.
 -- As in dev.1, VISE queues creation and the subsequent model scan is heuristic.
 local Group = require("rydeme/dispatch/group")
+local Pilot = require("rydeme/passengers/pilot")
 local H = require("vise_helpers")
+local Passers = require("rydeme/passengers/passers")
 local Peds = require("rydeme/passengers/peds")
 local Cabs = require("rydeme/vehicles/cabs")
 local Board = require("rydeme/passengers/boarding")
@@ -24,7 +26,7 @@ type Point = { x: number, y: number, z: number }
 local call, log, handle_buffer = U.call, U.log, U.handle_buffer
 local distance, position, speed, exists, model_of = U.distance, U.position, U.speed, U.exists, U.model_of
 local PASSENGER_DOORS = Fare.PASSENGER_DOORS
-M.SPAWN_RANGE = 150
+M.SPAWN_RANGE = Group.pickupRange("Solo")
 M.RETRY_EVERY = 2
 local FIND_LIMIT = 5
 local SPAWN_TRIES = 3
@@ -35,9 +37,24 @@ local SEAT_LEFT, SEAT_RIGHT = { 1, 2, 0 }, { 2, 1, 0 }
 local PCF_DISABLE_PANIC_IN_VEHICLE = 69
 local PCF_DONT_CLOSE_VEHICLE_DOOR = 546
 
--- A spawned ped is invisible and unclothed until it takes the outfit of a ped of its model.
-local function dress(fare: string, model: string?, source: string?, near: Point): boolean
-    local src = source
+local function candidate(j: Job, ped: string, born: Point): boolean
+    return ped~=j.source and ped~=j.first and ped~=j.third and ped~=j.sibling and not Donor.holds(ped)
+        and not Cleanup.guard(ped) and Peds.ours(ped,j.model :: string,born)
+end
+
+-- nil means ownership became uncertain, so even failed dressing cannot authorize deletion.
+local function apply(j: Job, fare: string, born: Point, coll: number): boolean?
+    if not candidate(j,fare,born) then return nil end
+    local ok, done = call("MISC::_FORCE_APPLY_OUTFIT_AND_OVERRIDES_FROM_COLLECTION_TO_PED",
+        "u32,u64,h,u64,u64,u32->b", coll, 0, fare, 0, 0, 0)
+    if ok and done==true then return true end
+    if not candidate(j,fare,born) then return nil end
+    local fallback, applied = call("MISC::_FORCE_APPLY_OUTFIT_FROM_COLLECTION_TO_PED", "u32,u64,h,u32->b", coll, 0, fare, 0)
+    return fallback and applied==true
+end
+
+local function dress(j: Job, fare: string, born: Point, near: Point): boolean?
+    local src,model = j.source,j.model
     if src == nil or not exists(src) or model_of(src) ~= model then
         src = nil
         for _, p in Peds.walkers(near.x, near.y, near.z, M.SPAWN_RANGE) do
@@ -52,7 +69,7 @@ local function dress(fare: string, model: string?, source: string?, near: Point)
         return false
     end
     local okr, coll = call("MISC::_REQUEST_OUTFIT_COLLECTION", "->u32")
-    if not okr or bit32.band(coll :: number, 0xFFFF) == 0xFFFF then
+    if not okr or type(coll)~="number" or bit32.band(coll :: number, 0xFFFF) == 0xFFFF then
         log("no outfit collection")
         return false
     end
@@ -60,19 +77,8 @@ local function dress(fare: string, model: string?, source: string?, near: Point)
     if not okc or not copied then
         okc, copied = call("MISC::_COPY_PED_OUTFIT_TO_COLLECTION", "h,u32->b", src, coll)
     end
-    local applied = false
-    if okc and copied then
-        local oka, a = call("MISC::_FORCE_APPLY_OUTFIT_AND_OVERRIDES_FROM_COLLECTION_TO_PED",
-            "u32,u64,h,u64,u64,u32->b", coll, 0, fare, 0, 0, 0)
-        applied = oka and a == true
-        if not applied then
-            local okb, b = call("MISC::_FORCE_APPLY_OUTFIT_FROM_COLLECTION_TO_PED", "u32,u64,h,u32->b", coll, 0, fare, 0)
-            applied = okb and b == true
-        end
-    end
+    local applied = if okc and copied then apply(j,fare,born,coll) else false
     call("MISC::_RELEASE_OUTFIT_COLLECTION", "u32->", coll)
-    call("ENTITY::RESET_ENTITY_ALPHA", "h->", fare)
-    call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", fare, true)
     log(string.format("outfit copied=%s applied=%s", tostring(copied), tostring(applied)))
     return applied
 end
@@ -96,7 +102,6 @@ local function befriend(ped: string)
 end
 
 local function take_fare(j: Job, ped: string, how: string)
-    Cleanup.forget(ped)
     Peds.served(ped,j.model)
     j.fare = ped
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
@@ -118,6 +123,7 @@ local function take_fare(j: Job, ped: string, how: string)
         Journal.passenger(j)
     end
     local model = model_of(ped)
+    Cleanup.claim(ped,j.cab,model,j.ticket)
     local fp = position(ped)
     log(string.format("fare %s (model %s, %s, %.0f m from the spot), waits: %s", how, tostring(model),
         Peds.describe(ped), if fp ~= nil and spot ~= nil then distance(fp, spot) else -1, how_wait))
@@ -137,46 +143,62 @@ local function street_heading(j: Job, at: Point): number
     return math.deg(math.atan2(-dx, dy)) % 360
 end
 
+local function prepare_spawn(j: Job): Point
+    local spot = j.spot :: Point
+    local cab_at = position(j.cab)
+    if not j.spawn_decided then
+        j.spawn_decided = true
+        if (j.variant == "door" or j.variant == "porch") and j.door_at ~= nil then
+            if Nav.visible(j.door_at :: Point, 1.5) then
+                log("the door is in view: the fare waits at the street instead")
+                j.variant = "street"
+            else
+                j.spawn_at = j.door_at
+                j.porch = j.variant == "porch"
+            end
+        end
+    end
+    if not j.ordinal and j.spawn_at == nil and cab_at ~= nil and distance(cab_at, spot) < Spot.SPAWN_GAP then
+        j.spawn_at = Spot.away_spawn(spot, cab_at, j.door_at)
+    end
+    return j.spawn_at or spot
+end
+
 function M.make_fare(j: Job): boolean
+    if Cleanup.full() then log("Passenger exits pending / acquisition deferred") return false end
+    if Pilot.begin(j, prepare_spawn, street_heading) then return true end
+    -- A generic street donor cannot prove a match to the preferred outfit.
+    if Pilot.strict() then
+        log("Strict passenger unavailable / "..tostring(j.info.purpose))
+        return false
+    end
     local began=vise.time.clock()
     local spot = j.spot :: Point
-    local source = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
-    if source == nil then
+    local source,rank = Peds.passer_by(spot.x, spot.y, spot.z, SOURCE_RANGE,nil,j.excludeModel,j.info,j.otherModel)
+    if not source or (rank and rank>1) then
         local ped = H.player_ped()
         local here = if ped ~= nil then position(ped) else nil
         if here ~= nil and distance(here,spot)>5 then
-            source = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info and j.info.context,j.otherModel)
+            local nearby,otherRank = Peds.passer_by(here.x, here.y, here.z, SOURCE_RANGE,nil,j.excludeModel,j.info,j.otherModel)
+            if nearby and (not source or otherRank<rank) then source,rank=nearby,otherRank end
         end
     end
-    if source == nil then
-        source = Donor.get(j.excludeModel,j.otherModel)
-        if source ~= nil then
+    if not source or (rank and rank>1) then
+        local held,heldRank=Donor.get(j.excludeModel,j.otherModel,j.info)
+        if held and (not source or heldRank<rank) then
+            source,rank=held,heldRank
             log("outfit from the donor held on the way")
         end
     end
     if not source and j.ordinal and exists(j.first) then source=j.first end
     local model = if source ~= nil then model_of(source) else nil
-    if source ~= nil and model ~= nil and j.tries < SPAWN_TRIES then
+    if source ~= nil and model ~= nil and not Pilot.blocked(model) and j.tries < SPAWN_TRIES then
         j.source = source
-        local cab_at = position(j.cab)
-        if not j.spawn_decided then
-            j.spawn_decided = true
-            if (j.variant == "door" or j.variant == "porch") and j.door_at ~= nil then
-                if Nav.visible(j.door_at :: Point, 1.5) then
-                    log("the door is in view: the fare waits at the street instead")
-                    j.variant = "street"
-                else
-                    j.spawn_at = j.door_at
-                    j.porch = j.variant == "porch"
-                end
-            end
-        end
-        if not j.ordinal and j.spawn_at == nil and cab_at ~= nil and distance(cab_at, spot) < Spot.SPAWN_GAP then
-            j.spawn_at = Spot.away_spawn(spot, cab_at, j.door_at)
-        end
+        local born = prepare_spawn(j)
         local before: { [string]: boolean } = {}
-        local born = j.spawn_at or spot
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, model) do
+        local initial=Peds.of_model(born.x,born.y,born.z,8,model)
+        if not initial then return false end
+        for _, p in initial do
             before[p] = true
         end
         j.before = before
@@ -184,10 +206,17 @@ function M.make_fare(j: Job): boolean
         local submitted=vise.time.clock()
         local okc, queued = call("VISE::_CREATE_PED", "u64,v3,f32->i32", model, born.x, born.y, born.z,heading)
         local returned=vise.time.clock()
+        if U.perf then
+            U.perf("donor_prep",began,submitted)
+            U.perf("donor_create",submitted,returned)
+        end
         log(string.format("spawn #%d %s rider=%d attempt=%d prep=%.2fms create_ped=%.2fms queued=%s",
             j.ticket.id, (j.info and j.info.kind) or "Solo", j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), j.tries+1,
             (submitted-began)*1000, (returned-submitted)*1000, tostring(queued)))
         if okc and queued == 1 then
+            log(string.format("passenger selection #%d purpose=%s style=%s match=%s",j.ticket.id,
+                (j.info and j.info.purpose) or "Standard",Passers[model] or "unknown",
+                if not rank then "unknown" elseif rank<2 then "direct" elseif rank<3 then "related" elseif rank<4 then "generic" else "reuse"))
             j.spawnQueuedAt = returned
             j.model = model
             j.phase = "find"
@@ -198,6 +227,7 @@ function M.make_fare(j: Job): boolean
                 j.tries))
             return true
         end
+        if not okc or queued~=0 then Pilot.quarantine(model) end
         log("spawn refused, model " .. model)
     end
     if not j.nobody_said then
@@ -209,11 +239,21 @@ function M.make_fare(j: Job): boolean
     return false
 end
 
-function M.find_spawn(j: Job)
+local function unresolved(j: Job)
+    Pilot.quarantine(j.model)
+    j.before,j.phase,j.timer=nil,"pickup",-M.RETRY_EVERY
+end
+
+function M.find_spawn(j: Job): boolean?
+    local handled, rider, fallback = Pilot.poll(j)
+    if handled then
+        if rider then take_fare(j,rider,"spawned") end
+        return fallback
+    end
     if j.phase == "find" then
         -- A queued Pool rider can miss the first frame. Allow one extra
         -- check on the following tick, then resume the 100 ms backoff.
-        if U.clock<(j.nextLookup or 0) then return end
+        if U.clock<(j.nextLookup or 0) then return nil end
         local checks=(j.spawnChecks or 0)+1
         j.spawnChecks=checks
         j.nextLookup=if checks==1 and j.info and j.info.kind=="Shared" then U.clock else U.clock+0.1
@@ -222,40 +262,48 @@ function M.find_spawn(j: Job)
         local spot = j.spot :: Point
         local born = j.spawn_at or spot
         local ped_found: string? = nil
-        for _, p in Peds.of_model(born.x, born.y, born.z, 8, j.model :: string) do
-            if p~=j.first and p~=j.sibling and not (j.before :: { [string]: boolean })[p] and Peds.ours(p) then
-                ped_found = p
-                break
-            end
+        if j.timer>FIND_LIMIT then unresolved(j) return nil end
+        local arrivals=Peds.of_model(born.x,born.y,born.z,8,j.model :: string)
+        if not arrivals then unresolved(j) return nil end
+        for _, p in arrivals do
+            if (j.before :: { [string]: boolean })[p] then continue end
+            if ped_found then unresolved(j) return nil end
+            ped_found=p
         end
         if ped_found ~= nil then
+            if not candidate(j,ped_found,born) then unresolved(j) return nil end
             local found=vise.time.clock()
             log("spawn found: " .. Peds.describe(ped_found))
             local beforeDress=vise.time.clock()
-            local dressed=dress(ped_found :: string, j.model, j.source, spot)
+            local dressed=dress(j,ped_found,born,spot)
             local afterDress=vise.time.clock()
+            if U.perf then
+                U.perf("donor_lookup",lookup,found)
+                U.perf("donor_dress",beforeDress,afterDress)
+            end
             -- The gap includes intervening frames. Only lookup and outfit
             -- are synchronous samples, separate from the submission above.
             log(string.format("spawn ready #%d rider=%d gap=%.2fms lookup=%.2fms outfit=%.2fms dressed=%s checks=%d first_check=%.2fms",
                 j.ticket.id, j.ordinal or (if j.third then 3 elseif j.first then 2 else 1), (lookup-(j.spawnQueuedAt or lookup))*1000,
                 (found-lookup)*1000, (afterDress-beforeDress)*1000, tostring(dressed),checks,j.firstCheckMs or 0))
+            if dressed==nil or not candidate(j,ped_found,born) then unresolved(j) return nil end
+            j.before=nil
             if dressed then
+                call("ENTITY::RESET_ENTITY_ALPHA", "h->", ped_found)
+                call("ENTITY::SET_ENTITY_VISIBLE", "h,b->", ped_found, true)
                 Donor.release(j.source)
                 take_fare(j, ped_found :: string, "spawned")
-                return
+                return nil
             end
-            call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string))
+            if not call("ENTITY::DELETE_ENTITY", "buf->", handle_buffer(ped_found :: string)) then
+                Pilot.quarantine(j.model)
+            end
             j.phase = "pickup"
             j.timer = -M.RETRY_EVERY
-            return
+            return nil
         end
-        if j.timer > FIND_LIMIT then
-            log("spawned fare not found near the spot")
-            j.phase = "pickup"
-            j.timer = 0
-        end
-        return
     end
+    return nil
 end
 
 -- Right of the forward vector: seat 2.
@@ -307,7 +355,7 @@ function M.enter(j: Job, fare: string, cab: string, seat: number?)
     j.on_seat = 0
     j.timer = 0
     -- A bike has no doors: the fare mounts from their own side.
-    if not Group.available(cab,s,j.firstSeat) then
+    if not Group.available(cab,s,j.firstSeat) or not Pilot.reserve(fare,cab,s) then
         j.no_way=true
         log("reserved seat became unavailable")
         return
@@ -383,12 +431,14 @@ function M.keep_seated(fare: string)
 end
 
 function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, angry: boolean?, own: boolean?)
+    Pilot.cancel(j)
     -- First rider stays owned by this job until the shared exit or any interruption.
     local function releaseCompanion(first: string)
+        if Pilot.dismiss(first,j) then return end
         Board.forget(first)
         Walk.forget(first)
         Exit.forget(first)
-        if exists(first) then
+        if Cleanup.guard(first) or exists(first) then
             Fare.release(first,if exists(j.cab) then j.cab else nil,j.door_after,j.yard_after,j.home_after,j.no_way_after,j.phase~="leave")
         else
             Fare.lost(first)
@@ -396,7 +446,8 @@ function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, 
     end
     if j.first then releaseCompanion(j.first) j.first=nil end
     if j.third then releaseCompanion(j.third) j.third=nil end
-    if failed and not fled and j.fare ~= nil then
+    if j.fare and Pilot.dismiss(j.fare,j) then return end
+    if failed and not fled and j.fare ~= nil and Cleanup.matches(j.fare,j.cab,j.ticket) then
         Conversation.cancel(j.fare, angry)
     end
     if j.fare ~= nil then

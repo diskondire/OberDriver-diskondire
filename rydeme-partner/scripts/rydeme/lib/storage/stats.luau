@@ -28,6 +28,9 @@ local save_gen: number? = nil
 -- VISE did not read our blob at this load (first asked for after the load began): the save keeps its old totals and
 -- this session's rides are only counted here.
 local not_read = false
+-- Exact primary bytes last observed in this generation. The generation alone
+-- cannot detect a cleared story blob or identify a particular save slot.
+local observed: string? = nil
 
 -- A save keeps at most 4096 bytes of ours: the areas with the fewest rides are left out past AREAS_BYTES.
 local AREAS_BYTES = 3330
@@ -190,6 +193,23 @@ local function snapshot()
     if not ok then U.log("Driver snapshot skipped: invalid or unavailable source") end
 end
 
+local function sameStory():boolean
+    if save_gen==nil or not_read then return false end
+    local g=gameui()
+    if not g or not g.save_get then return false end
+    local ok,gen,data,why=pcall(g.save_get,BLOB)
+    return ok and gen==save_gen and why~="not_read" and (unified or data==observed)
+end
+
+local function profileMatches(payload:string?):boolean
+    local ok,raw=pcall(vise.storage.get,"rdyeme_profiles_v1")
+    if not ok or (raw~=nil and type(raw)~="table") then return false end
+    if not raw then return not unified and P.id==1 and P.revision(1)==0 end
+    if (raw["rev"..P.id] or 0)~=P.revision(P.id) then return false end
+    if P.id==2 then return raw.created==true and raw.stats==payload end
+    return not unified or raw.lucia==payload
+end
+
 local function save()
     local s = M.now
     if P.dev() then return true end
@@ -203,17 +223,25 @@ local function save()
         return done
     end
     if P.id==2 then
-        local done=P.update({stats=text_of(s)})
+        -- Reject unknown nested schemas before an offer or review can replace them.
+        if not pcall(summary,P.secondary(),2) or not profileMatches(P.secondary()) then return false end
+        local payload=text_of(s)
+        local done=P.update({stats=payload}) and profileMatches(payload)
         if done then snapshot() else U.log("Jason storage unavailable") end
         return done
     end
     local g = gameui()
-    if save_gen == nil or not_read or g == nil or g.save_set == nil then
-        return
+    if not sameStory() or g == nil or g.save_set == nil then
+        return false
     end
     local payload=text_of(s)
     local ok, done, err = pcall(g.save_set, BLOB, save_gen, payload)
-    if ok and done==true then lucia=payload snapshot() end
+    if ok and done==true then
+        observed=payload
+        if not sameStory() then return false end
+        lucia=payload
+        snapshot()
+    end
     if not (ok and done) then
         U.log("stats not handed to the save: " .. tostring(if ok then err else done))
     end
@@ -226,6 +254,7 @@ function M.activate(id:number,action:string?):boolean
     local reset=action=="reset" or action=="delete"
     if action=="delete" and old~=2 then return false end
     if reset and old~=3 then
+        if M.blocked() or not sameStory() then return false end
         local blank=empty()
         local revision=P.revision(old)
         local changes:any={["rev"..old]=revision+1}
@@ -276,6 +305,7 @@ function M.storageStatus():string
     if storageFailed then return "Write failed" end
     if unified then return "Unified fixture" end
     if not P.readable() or not_read then return "Read error" end
+    if M.blocked() then return "Payment unresolved" end
     return if save_gen then "Story + VISE" else "Waiting for save"
 end
 
@@ -309,6 +339,124 @@ function M.incentive(): (number,number)
     local day=game_day()
     local _,_,reward=Career.progress(M.now,day)
     return if save_gen and not not_read then reward else 0,day
+end
+
+-- One durable intent per normal driver, outside the story blob. Never infer
+-- non-payment from a missing receipt. Only a verified terminal marker permits
+-- another settlement. An interrupted operation is evidence, not a retry queue.
+local pending:{[number]:any}={}
+local function claimKey(id:number):string
+    return "rdyeme_settlement_v1_"..id
+end
+
+local function previous():number?
+    local ok,c=pcall(vise.storage.get,claimKey(P.id))
+    if not ok then return nil end
+    if c==nil then return 0 end
+    if type(c)~="table" or c.version~=1 or c.owner~=P.id or type(c.serial)~="number"
+        or c.serial%1~=0 or c.serial<1 or c.serial>=2147483647
+        or type(c.revision)~="number" or type(c.receipt)~="number" or type(c.due)~="number"
+        or (c.phase~="done" and c.phase~="aborted")
+        or c.phase=="done" and (c.accepted~=c.due or c.posted~=true or c.stats~=true) then return nil end
+    return c.serial
+end
+
+function M.blocked():boolean
+    if P.dev() then return false end
+    return pending[P.id]~=nil or previous()==nil or storageFailed or not P.readable()
+        or not require("rydeme/notifications/journal").indexed()
+end
+
+-- An interrupted final marker can leave a completed-looking last row.
+-- Expose it as unresolved without altering the original evidence.
+function M.unresolved(receipt:number):boolean
+    if P.dev() then return false end
+    local ok,c=pcall(vise.storage.get,claimKey(P.id))
+    return not ok or type(c)=="table" and c.receipt==receipt and c.revision==P.revision(P.id)
+        and c.phase~="done" and c.phase~="aborted"
+end
+
+local function recorded(c:any):boolean
+    local ok,read=pcall(vise.storage.get,claimKey(c.owner))
+    if not ok or type(read)~="table" then return false end
+    for k,v in c do if read[k]~=v then return false end end
+    return true
+end
+
+local function write(c:any,phase:string):boolean
+    c.phase=phase
+    local ok,done=pcall(vise.storage.set,claimKey(c.owner),table.clone(c))
+    return ok and done==true and recorded(c)
+end
+
+local function owner(c:any):boolean
+    return c==pending[P.id] and P.id==c.owner and P.epoch==c.epoch and P.revision(c.owner)==c.revision
+        and c.generation==save_gen and sameStory()
+end
+
+local function checkpoint():boolean
+    local expected=text_of(M.now)
+    if P.id==1 and not unified then return observed==expected and profileMatches(nil) end
+    return profileMatches(expected)
+end
+
+function M.ready(c:any):boolean
+    return c~=nil and c.phase=="reserved" and require("rydeme/notifications/journal").indexed()
+        and owner(c) and recorded(c) and checkpoint()
+        and game_day()==c.day and M.now.rides==c.rides and M.now.money==c.money
+        and M.now.daily==c.daily and M.now.weekly==c.weekly
+end
+
+function M.abort(c:any):boolean
+    -- This is only called when no money call was made.
+    if not c or c~=pending[c.owner] or c.phase~="reserved" or not recorded(c) then return false end
+    if not write(c,"aborted") then return false end
+    pending[c.owner]=nil
+    return true
+end
+
+function M.reserve(ticket:any,record:any,total:number,day:number,incentive:number,route:string?):any
+    if P.dev() or ticket.simulated or ticket.epoch~=P.epoch or ticket.generation~=save_gen
+        or M.blocked() or not sameStory() or not profileMatches(if P.id==2 then P.secondary() elseif unified then P.primary() else nil)
+        or total<0 or total%1~=0 then return nil end
+    local serial=previous()
+    local s=M.now
+    local d,w,bonus,week=Career.progress(s,day)
+    if not serial or week==0 or day<s.goalDay or week<s.week or incentive<bonus then return nil end
+    local receipt=if record and record.row then record.row.id else nil
+    if receipt and not require("rydeme/notifications/journal").indexed(record,ticket) then return nil end
+    local c:any={version=1,serial=serial+1,owner=P.id,revision=P.revision(P.id),epoch=P.epoch,
+        generation=save_gen,scope=if unified then "fixture" elseif P.id==1 then "story" else "partner",
+        ticket=ticket.id,receipt=receipt or 0,route=route or "bank",quote=ticket.gross,due=total,
+        rides=s.rides,money=s.money,goalDay=s.goalDay,week=s.week,daily=s.daily,weekly=s.weekly,
+        day=day,nextWeek=week,nextDaily=d+1,nextWeekly=w+1,incentive=incentive,
+        accepted=-1,posted=false,stats=false}
+    pending[c.owner]=c
+    -- Test the actual storage paths before crossing the irreversible money boundary.
+    if not save() or not owner(c) or not checkpoint() or not write(c,"reserved") then
+        pending[c.owner]=nil
+        return nil
+    end
+    if not M.ready(c) then M.abort(c) return nil end
+    if receipt then record.claim=c end
+    return c
+end
+
+function M.confirm(c:any,accepted:number?,posted:boolean):boolean
+    if not c or c~=pending[c.owner] or c.phase~="reserved" or not recorded(c) then return false end
+    local exact=owner(c) and checkpoint() and accepted==c.due and posted
+    c.accepted=if accepted and accepted>=0 and accepted%1==0 then accepted else -1
+    c.posted=posted==true
+    return write(c,if exact then "posted" else "uncertain") and exact
+end
+
+function M.complete(c:any):boolean
+    if not c or c.phase~="recorded" or not owner(c) or not recorded(c) or not checkpoint() then return false end
+    local s=M.now
+    if s.rides~=c.rides+1 or s.money~=c.money+c.due or s.goalDay~=c.day or s.daily~=c.nextDaily
+        or s.week~=c.nextWeek or s.weekly~=c.nextWeekly or not write(c,"done") then return false end
+    pending[c.owner]=nil
+    return true
 end
 
 function M.dispatch(): (string, number)
@@ -354,8 +502,14 @@ function M.failed()
     save()
 end
 
-function M.add(meters: number, money: number, area_label: number, stars: number, settledDay: number?, seconds: number?)
+function M.add(meters: number, money: number, area_label: number, stars: number, settledDay: number?, seconds: number?, claim:any?):boolean
+    if claim then
+        if claim.phase~="posted" or money~=claim.due or settledDay~=claim.day or not owner(claim)
+            or not recorded(claim) or not checkpoint() then return false end
+    elseif not P.dev() and (pending[P.id]~=nil or previous()==nil) then return false end
     local s = M.now
+    local before=if claim then table.clone(s) else nil
+    if before then before.areas=table.clone(s.areas) end
     s.stars += stars
     s.reviews += 1
     U.log(string.format("review %d stars, average %s", stars, M.rating()))
@@ -374,7 +528,16 @@ function M.add(meters: number, money: number, area_label: number, stars: number,
     if area_label ~= 0 then
         s.areas[area_label] = (s.areas[area_label] or 0) + 1
     end
-    save()
+    local saved=save()
+    if not claim then return saved==true end
+    if not saved or not owner(claim) or not checkpoint() then
+        if before then for k,v in before do (s::any)[k]=v end end
+        M.last="Unconfirmed / Check payment records"
+        return false
+    end
+    claim.stats=true
+    if not write(claim,"recorded") then return false end
+    return claim.receipt~=0 or M.complete(claim)
 end
 
 -- The shift's run of rides in a row now: a new best is kept.
@@ -419,6 +582,7 @@ function M.tick(): boolean
         return false
     end
     local first = save_gen == nil
+    observed=if type(data)=="string" then data else nil
     if unified then
         -- Keep the generation guard for real cash, never import another save's career.
         save_gen=gen

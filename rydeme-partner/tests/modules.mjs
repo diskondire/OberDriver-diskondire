@@ -10,6 +10,6 @@ export function modules() {
     if (files.has(key)) throw Error('Duplicate module '+key)
     files.set(key,base+'/'+path)
   }
-  if (files.size!==65) throw Error('Unexpected module count')
+  if (files.size!==74) throw Error('Unexpected module count')
   return files
 }

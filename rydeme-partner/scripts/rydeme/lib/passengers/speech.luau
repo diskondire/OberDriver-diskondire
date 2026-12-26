@@ -136,6 +136,103 @@ function M.greet(j: Job, fare: string)
     end
 end
 
+-- One short exchange at most. Use an independent sequence and skip the
+-- next eligible trip after an attempt, since we have only one proven opener.
+local skipNext=false
+local sequence=0
+function M.plan(j:any, direct:number)
+    local s=j.record
+    if not s.policy or not s.policy.smallTalk or direct<1000 or j.ticket.name=="Moto" then return end
+    if skipNext then skipNext=false log("journey chat: resting after playback") return end
+    sequence+=1
+    s.chat={initial=direct, threshold=0.30+((sequence*17)%26)/100, check=U.clock+15}
+    log(string.format("journey chat: planned %.0f-70%% of %.0fm",100*s.chat.threshold,direct))
+end
+
+local function waiting(chat:any, reason:string)
+    if chat.reason~=reason and U.clock>=(chat.reportAt or 0) then
+        log("journey chat: waiting / "..reason)
+        chat.reason,chat.reportAt=reason,U.clock+5
+    end
+end
+
+local function blocker(j:any, driver:string):string?
+    local phone=vise.gameui and vise.gameui.phone
+    if not phone or not phone.is_open then return "phone API" end
+    local ok,open=pcall(phone.is_open)
+    if not ok or open~=false then return "phone open" end
+    local known,busy=call("AUDIO::_IS_ANY_SCRIPTED_CONVERSATION_ONGOING","b->b",false)
+    if not known or busy~=false then return "scripted conversation" end
+    local visible,prompt=call("HUD::_UI_PROMPT_GET_ACTIVE_PROMPT_TEXT","->u64")
+    if not visible or (prompt~=0 and not (type(prompt)=="string" and prompt:match("^0[xX]0+$"))) then return "active prompt" end
+    local valid,mission=call("HUD::_UI_IS_MISSION_HUD_TRACKER_PROMPT_VISIBLE","->b")
+    if not valid or mission~=false then return "mission prompt" end
+    for _,ped in {driver,j.fare,j.first,j.third} do
+        if not U.exists(ped) then return "missing participant" end
+        local seated,inside=call("PED::IS_PED_SITTING_IN_VEHICLE","h,h->b",ped,j.cab)
+        if not seated or inside~=true then return "not seated" end
+        local read,state=call("MOBILE::_GET_MOBILE_PHONE_STATE_FOR_PED","h->i32",ped)
+        if not read or type(state)~="number" or (state>=0 and state<0x80000000) then return "mobile phone" end
+        local heard,speaking=call("AUDIO::IS_ANY_SPEECH_PLAYING","h->b",ped)
+        if not heard or speaking~=false then return "other speech" end
+    end
+    return nil
+end
+
+function M.travel(j:any, toStop:number, velocity:number, driving:boolean)
+    local s=j.record
+    local chat=s.chat
+    if not chat then return end
+    local fraction=1-(toStop+(j.straightTail or 0))/chat.initial
+    if s.closed or s.pull or fraction>0.70 or j.phase~="ride" or j.exiting then
+        if not chat.started then log("journey chat: window ended / "..(chat.reason or "no safe opening")) end
+        Voice.stopAmbient()
+        s.chat=nil
+        return
+    end
+    local safe=driving and velocity>=3 and velocity<40 and toStop>120 and fraction>=chat.threshold
+        and not j.phone_kept and not j.phone_out and not s.fuelLeft and not j.missing
+        and not j.verifyAt and not s.turnLocked and (s.fast or 0)==0 and (s.turn or 0)==0
+        and U.clock>=(s.hitUntil or 0) and U.clock>=(s.feedbackUntil or 0)
+        and (j.unseated or 0)==0 and s.policy.smallTalk
+    if not safe then
+        if chat.started then Voice.stopAmbient() s.chat=nil
+        elseif fraction>=chat.threshold and U.clock>=chat.check then
+            waiting(chat,if j.phone_kept or j.phone_out then "passenger phone" else "driving or safety")
+        end
+        return
+    end
+    if chat.started or U.clock<chat.check or Voice.busy() then return end
+    chat.check=U.clock+3
+    local driver=H.player_ped()
+    if not driver or not j.fare then return end
+    local fare=j.fare
+    local companion=if j.info.kind=="Group" then j.first else nil
+    local other=companion or driver
+    local turns:{Turn}={
+        {who="fare",ped=fare,context=Voice.FARE_ASKS,to=other},
+        {who=if companion then "fare" else "driver",ped=other,to=fare,
+            context=if companion then Voice.FARE_AGREES else Voice.DRIVER_ANSWERS},
+    }
+    Voice.talk("journey",turns,function()
+        if s.chat~=chat or s.closed or s.pull or j.phase~="ride" or j.exiting or j.fare~=fare
+            or (companion and j.first~=companion) or H.player_ped()~=driver then return false end
+        local reason=blocker(j,driver)
+        if reason then waiting(chat,reason) return false end
+        return true
+    end,function(accepted:boolean)
+        -- A blocked turn never reaches playback. Allow another check after three seconds.
+        if accepted then
+            chat.started=true
+            skipNext=true
+            log("journey chat: opener accepted")
+        else
+            s.chat=nil
+            log("journey chat: voice refused opener")
+        end
+    end)
+end
+
 function M.goodbye(fare: string, fare_price: number, tip: number)
     local driver = H.player_ped()
     local turns: { Turn } = { { who = "fare", ped = fare, context = Voice.FARE_BYE, to = driver, hand = true, out = fare } }

@@ -1,6 +1,6 @@
 # RydeME Partner documentation
 
-Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). Check the actual development ref and runtime version before using any build-specific evidence.
+Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). The current development build is [v0.5.5-dev.14](testing/0.5.5-dev14.md). Developer Home contains Overview, Scenario, Driver and Runtime. Use `develop` for development, testing, research and documentation. Reserve `main` for owner-approved stable releases. See [checkpoint tags](ai/MASTER-COORDINATION.md#branches-and-checkpoints). Check the actual development ref and runtime version before using any build-specific evidence.
 
 ## Document responsibilities
 
@@ -13,20 +13,26 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | [Changelog](../CHANGELOG.md) | Completed changes and version history |
 | [GitHub Releases](https://github.com/diskondire/RydeME-Partner/releases) | Published builds and distribution |
 | Testing records | Build-specific verification, performance and runtime evidence |
-| [Research register](research/README.md) | Assignment status, source snapshots, evidence, proposals and open feasibility questions |
+| [Research register](research/README.md) | Topic reports, methods, evidence, open questions and [publication workflow](research/CONTRIBUTING.md) |
 | History | Superseded requirements, design decisions and prior handoffs |
 
-The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) is a public-facing entry point to Trello and the current specification, not a second feature backlog.
+The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) records the owner-approved release families and names and links to Trello and the current specification, not a second feature backlog.
 
 ## Active handoffs
 
+- [v0.5.6 Perks & Rewards and Developer preservation](ai/0.5.6-perks-integration.md) — architecture accepted, membership rules and UI design pending
+- [dev.10 closed optimization audit and remaining evidence limits](testing/0.5.5-dev10-optimization-report.md) and [action plan](testing/0.5.5-dev10-action-plan.md)
 - [Local development and testing](ai/local-codex-handoff.md)
-- [UI/UX](ai/ui-ux-agent-handoff.md)
+- [UI/UX and approved HTML-to-native workflow](ai/ui-ux-agent-handoff.md#html-to-native-workflow)
 - [VISE compatibility](ai/vise-compatibility-handoff.md)
 - [Trello](ai/trello-agent-handoff.md)
 
 ## Evidence and history
 
+- [Unified workspace tests and owner checklist](testing/0.5.5-dev14.md) and [development provenance](../CHANGELOG.md)
+- [dev.13 contrast and profile switching](testing/0.5.5-dev13.md), [dev.12 dashboard](testing/0.5.5-dev12.md) and [dev.11 controls and wanted incidents](testing/0.5.5-dev11.md). The separate Tools route is historical.
+- [Classification and vehicle labels](testing/0.5.5-dev1-evidence.md), [521-look trial and Session 50 acceptance](testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance)
+- [Original audit](testing/0.5.5-dev10-audit.md), [Phase 3 acceptance](testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) and [Phase 4 implementation and gameplay checklist](ai/0.5.5-dev10-phase4-handoff.md)
 - [Current verification and open checks](ai/master-specification.md#open-checks)
 - [Journey expansion and visual checks](testing/0.5.4-dev1-evidence.md)
 - [Passenger expansion and VISE 0.9.8 verification](testing/0.5.3-dev1-evidence.md)
