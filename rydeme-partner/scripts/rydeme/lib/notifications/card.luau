@@ -8,6 +8,8 @@ local Pref = require("rydeme/storage/preferences")
 local Services = require("rydeme/economy/services")
 local Journal = require("rydeme/notifications/journal")
 local Career = require("rydeme/career/career")
+local Profiles = require("rydeme/career/profiles")
+local Stats = require("rydeme/storage/stats")
 local M = {}
 local W,H = 304,180
 local RAW,WHITE,LIGHT,MUTED = {255,255,255},{247,244,255},{224,217,234},{195,182,214}
@@ -299,14 +301,27 @@ function M.events(j:any,offer:any?)
     if tracker and event and event.title=="At pickup" and not event.warning then
         if j.phase=="board" or j.tracker then event=nil else tracker=false end
     end
+    local prompt=s and s.pickupPrompt
+    if prompt then
+        local waiting=j.phase=="pickup" or j.phase=="find" or j.phase=="wait"
+        local validTime=if prompt.late then -s.left>s.graceTime and -s.left<s.graceTime+s.cancelTime
+            else s.left>=0 and s.left<=30
+        if not timing or not waiting or j.exiting or pull or fuel or event or offer or not validTime
+            or U.clock>=prompt.untilAt or not j.ticket or j.ticket~=s.ticket
+            or j.ticket.epoch~=Profiles.epoch or j.ticket.generation~=Stats.generation() then
+            s.pickupPrompt=nil
+            prompt=nil
+        end
+    end
     local live=pull or fuel or timing or tracker or comfort or journey
     if not live and not event then return end
     if U.clock>=refreshAt then ratio,refreshAt=aspect(),U.clock+3 end
     local ok=Draw.on_screen(ratio,scale(ratio),function(sw:number,sh:number)
-        local offset=if live and event then 76 elseif offer and offer.up and offer.card then offer.card.info.height+8 else 0
+        local offset=if live and (event or prompt) then 76 elseif offer and offer.up and offer.card then offer.card.info.height+8 else 0
         local x,top=anchor(sw,sh,68+offset)
         local y=top+offset
-        if event then notice(x,top,event) end
+        if event then notice(x,top,event)
+        elseif prompt then panel(x,top,prompt.title,prompt.detail,icons.users,PURPLE) end
         if pull then
             panel(x,y,"Ride cancelled","Pull over for a safe exit",icons.warn,RED)
         elseif fuel then
@@ -354,6 +369,11 @@ function M.events(j:any,offer:any?)
                 if onTime then icons.route else icons.clock,if onTime then GREEN else AMBER)
         end
     end)
+    -- Only a successful HUD pass consumes this leg's one reminder. Keep the
+    -- longer-lived text fallback for the timer and urgent information alone.
+    if prompt then
+        if ok then s.pickupPromptShown=true else s.pickupPrompt=nil end
+    end
     if not ok and U.clock>=fallbackTick then
         fallbackTick=U.clock+3
         local msg=if pull then "Pull over safely" elseif fuel then "Fuel stop "..clockText(s.fuelLeft)
