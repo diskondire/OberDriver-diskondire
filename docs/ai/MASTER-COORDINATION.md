@@ -20,6 +20,14 @@ The development line starts at the former dev.14 tip. Each row preserves the exa
 | `v0.5.5-dev.13` | [`4eabd4c33b2c46edd6b2d52ced48fe4882f8fc78`](https://github.com/diskondire/RydeME-Partner/commit/4eabd4c33b2c46edd6b2d52ced48fe4882f8fc78) | [Passed](https://github.com/diskondire/RydeME-Partner/actions/runs/51820558632) |
 | `v0.5.5-dev.14` | [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/commit/975a1103502b9b006243120f53b14f5d8d2e96c8) | [Passed](https://github.com/diskondire/RydeME-Partner/actions/runs/51823520841) |
 
+## v0.5.6 coordination
+
+The owner designated **RydeME Partner Central Publication and Coordination** as the main point of contact for v0.5.6. Route agent findings, scope questions, dependencies and proposed changes through this coordinator for consolidation and owner review. The owner retains final say. This assignment is specific to v0.5.6.
+
+**Implementation hold.** Both [benefits mockups](../ui-preview/v0.5.6/README.md) and the [design decisions](0.5.6-owner-review.md) are approved. Continue authorized v0.5.5 UAT and independent research without interruption. No v0.5.6 runtime work, deployment or integration until the owner confirms that UAT is complete and authorizes implementation. Release and main remain separate owner decisions.
+
+Career and Membership maintain the benefits evidence. UI Design maintains the approved reference. Technical Review verifies risks independently. VISE and Diagnostics report capability limits. Planning and Trello track scope and status. Development takes responsibility for implementation only on assignment. Other workstreams should flag shared dependencies through the coordinator.
+
 ## Development baseline
 
 [Dev.14](../testing/0.5.5-dev14.md) follows [dev.13](../testing/0.5.5-dev13.md). The owner authorized one Developer workspace on Home. Keep Overview, Scenario, Driver and Runtime under the same footer. Native contrast, input and gameplay checks remain open. Review the [independent findings](../research/technical-review/README.md) before integration.

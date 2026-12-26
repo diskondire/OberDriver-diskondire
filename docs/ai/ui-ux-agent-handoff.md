@@ -12,7 +12,7 @@ Replay `-Landing` for Overview and the Runtime shortcut, then `-Developer` for c
 
 ## v0.5.6 planning
 
-Follow the [owner decisions](0.5.6-owner-review.md), especially 07–09, and the [integration architecture](0.5.6-perks-integration.md). The layout direction, service wording and late-pickup messaging policy are approved. Preview Benefits stays read-only under Driver. For item 02, show which limit is exhausted, the next reset, the applicable review, streak loss and zero earnings before confirmation. State that no funds will be deducted. Review mockups before production UI work. No implementation authorization is implied.
+Follow the [owner decisions](0.5.6-owner-review.md), especially 07–09, and the [integration architecture](0.5.6-perks-integration.md). The layout direction, service wording and late-pickup messaging policy are approved. Preview Benefits stays read-only under Driver. For item 02, show which limit is exhausted, the next reset, the applicable review, streak loss and zero earnings before confirmation. State that no funds will be deducted. Use [both approved mockups](../ui-preview/v0.5.6/README.md). Route changes through [Central Coordination](MASTER-COORDINATION.md#v056-coordination). No implementation authorization is implied.
 
 ## Responsibilities
 
