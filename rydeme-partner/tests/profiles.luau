@@ -6,7 +6,9 @@ local Pref=require("rydeme/storage/preferences")
 local surface=loaders["rydeme/ui/phone"]()
 surface.load()
 phoneDraw.frame,phoneDraw.detach,phoneDraw.binding=surface.frame,surface.detach,surface.binding
+phoneDraw.tripSurface=surface.tripSurface
 local handset,target,linkFault,links="phone-a",7,nil,0
+local restores=0
 local heldKey,heldPad=false,false
 vise.input.is_down=function(k) return k==13 and heldKey end
 vise.input.pad_is_down=function(k) return k=="A" and heldPad end
@@ -24,6 +26,7 @@ vise.native.call=function(n,sig,a,b,c,...)
             if linkFault=="throw" then error("bind failure") end
             if linkFault=="wrong" then return 1 end
         end
+        if c==7 then restores+=1 end
         target=c
         return 1
     end
@@ -44,8 +47,51 @@ do
             check(not surface.frame("player",noop) and not surface.binding("player"),"no visible frame on "..fault)
         end
         check(links==3 and target==7,"bounded bind retries, original display retained")
+        check(surface.tripSurface("player")== (fault=="wrong"),"only a submitted trip surface can accept actions")
+        target=9
+        check(not surface.tripSurface("player"),"third party target cannot authorize trip input")
+        target=7
+        handset="phone-b"
+        check(not surface.tripSurface("player"),"reject changed handset on trip input")
+        handset="phone-a"
         surface.detach()
     end
+    -- A successful submission can still report the old target. Keep the
+    -- framebuffer current while waiting, without authorizing a reset.
+    linkFault,links="wrong",0
+    local paints=0
+    local function paint() paints+=1 end
+    for i=1,32 do
+        U.clock+=.04
+        check(not surface.frame("player",paint) and not surface.binding("player"),"unverified display stays untrusted")
+        check(paints==i,"paint continues between retries and beyond the third submission")
+    end
+    check(links==3,"unconfirmed display does not spin on bind")
+    target=5
+    for i=1,18 do U.clock+=.04 surface.frame("player",paint) end
+    check(surface.binding("player") and links==3,"late readback recovers without another update")
+    surface.detach()
+    check(target==7,"late bind restores the original display")
+    links=0
+    for i=1,3 do U.clock+=.04 surface.frame("player",paint) end
+    target=5
+    U.clock+=.04
+    check(surface.frame("player",paint) and surface.binding("player") and links==1,"next-frame readback avoids duplicate submission")
+    surface.detach()
+    local before=restores
+    for i=1,3 do U.clock+=.04 surface.frame("player",paint) end
+    surface.detach()
+    check(restores==before+1 and target==7,"close during delayed bind reasserts the original display")
+    for i=1,3 do U.clock+=.04 surface.frame("player",paint) end
+    target=9
+    for i=1,4 do
+        U.clock+=.04
+        local verified,painted=surface.frame("player",paint)
+        check(not verified and not painted,"foreign target stays ineligible between probes")
+    end
+    surface.detach()
+    check(restores==before+1 and target==9,"unconfirmed close leaves a replacement display alone")
+    target=7
     linkFault=nil
     check(not surface.frame("player",noop) and not surface.frame("player",noop),"two warm-up frames")
     check(surface.frame("player",noop) and surface.binding("player"),"third frame independently verified")
@@ -68,8 +114,24 @@ do
         check(Stats.now==main and main.money==123 and P.revision(1)==rev and writes==count,reason)
         close() open()
     end
-    reviewLucia()
     local drawLine=phoneDraw.line
+    phoneDraw.line=function() error("dropped Home frame") end
+    frame(.3)
+    phoneDraw.line=drawLine
+    table.clear(lines) selectRow()
+    check(lines["You're Offline"] and not lines["You're Online"],"failed paint cannot start a shift")
+    close()
+    linkFault,links="wrong",0
+    open()
+    for i=1,20 do frame(.04) end
+    table.clear(lines) selectRow()
+    check(lines["You're Online"] and links==3 and not surface.binding("player"),"pending readback still paints shift change")
+    frame(.6) table.clear(lines) selectRow()
+    check(lines["You're Offline"],"sign-out repaints without reopening")
+    reviewLucia() selectRow() move(40) selectRow()
+    linkFault=nil
+    safe("unconfirmed paint cannot authorize a reset")
+    reviewLucia()
     local failures=0
     phoneDraw.line=function() failures+=1 error("lost paint") end
     frame(.3) selectRow() move(40) selectRow()
@@ -248,9 +310,15 @@ check(lines["Ride in progress"] and lines["Open booking"] and Ride.trip(),"activ
 move(40) selectRow()
 check(lines["Active booking / edits locked"],"ride locks tools")
 back() move(38) selectRow()
+-- Exercise the real submitted-but-unconfirmed handset on a live booking.
+surface.detach()
+linkFault="wrong"
+for i=1,12 do frame(.1) end
+check(not surface.binding("player") and surface.tripSurface("player"),"trip is on the reported original display")
 move(40) selectRow()
 check(lines["Confirm cancellation"] and Ride.trip(),"explicit cancellation required")
 move(40) selectRow() close()
+linkFault=nil
 check(not Ride.trip() and credits==0,"cancel test job without payout")
 local fifth=replacement(fourth,"cancellation")
 Offer.respond(fifth,"decline") frame()

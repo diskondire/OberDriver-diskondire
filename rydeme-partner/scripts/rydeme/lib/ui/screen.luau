@@ -130,7 +130,7 @@ type Consent = {
     action:string, driver:number, epoch:number, revision:number, generation:number,
     binding:number, first:boolean, painted:boolean, armed:boolean,
 }
-local Guard={pending=nil :: Consent?}
+local Guard={pending=nil :: Consent?,shiftUntil=0,actionFrame=false}
 
 local Dev={
     tab=0,review=false,sheet=-1,choice=1,
@@ -148,12 +148,16 @@ function Guard.invalidate()
     if Dev.sheet==13 then Dev.choice=2 end
 end
 
-function Guard.binding(afterPaint:boolean):number?
+function Guard.phoneOpen():boolean
     local api=(vise :: any).gameui
     local phone=api and api.phone
-    if not phone or not phone.is_open then return nil end
+    if not phone or not phone.is_open then return false end
     local ok,open=pcall(phone.is_open)
-    if not ok or open~=true then return nil end
+    return ok and open==true
+end
+
+function Guard.binding(afterPaint:boolean):number?
+    if not Guard.phoneOpen() then return nil end
     if afterPaint then return Phone.binding(nil) end
     local me=H.player_ped()
     return if me then Phone.binding(me) else nil
@@ -238,6 +242,7 @@ end
 
 function M.show(open: boolean, online: boolean)
     if open and not view.open then
+        Guard.shiftUntil,Guard.actionFrame=0,false
         history = false
         view.opened_at = if firstLaunch then U.clock else U.clock-SPLASH-FADE
         firstLaunch=false
@@ -2307,7 +2312,14 @@ end
 -- Menu model shared with the phone event handler. Select is consumed once.
 function M.select(toggle: () -> (), ready:boolean?)
     if not view.open or U.clock < nextPress or U.paused() then return end
-    if current() ~= shown or (shown and not rendered) then return end
+    if current() ~= shown then return end
+    if shown and not rendered then
+        -- Only the current booking may use a painted, submitted surface.
+        -- Recheck the handset on both cancellation presses. bookingSelect
+        -- still enforces the stop, phase and explicit second choice.
+        if not Guard.actionFrame or not Guard.phoneOpen() then return end
+        if shown~=Offer.peek() and (shown~=Ride.trip() or not Phone.tripSurface(H.player_ped())) then return end
+    end
     nextPress = U.clock + 0.2
     if firstGuide and not welcome and not shown and not settingsOpen then
         if skipGuide and not confirmSkip then skipGuide=false return end
@@ -2358,6 +2370,15 @@ function M.select(toggle: () -> (), ready:boolean?)
         elseif Profiles.dev() and view.online then Dev.stopping,Dev.stopYes=true,false
         elseif Profiles.dev() and Services.active then Services.stop()
         else
+            -- Repeated Select events can outpace the phone's visible status.
+            -- Only the Home shift card needs a quiet gap before reversing it.
+            if not Guard.actionFrame then
+                U.log("phone screen: shift tap ignored without a completed frame")
+                return
+            end
+            local repeatShift=U.clock<Guard.shiftUntil
+            Guard.shiftUntil=U.clock+0.45
+            if repeatShift then return end
             toggle()
             Dev.probeAt=0
         end
@@ -2602,10 +2623,12 @@ function M.tick()
     local c=Guard.pending
     if c then c.painted,c.armed=false,false end
     if not me then
-        rendered=false
+        rendered,Guard.actionFrame=false,false
         Phone.detach()
     else
-        rendered=Phone.frame(me,paint)==true
+        local verified,painted=Phone.frame(me,paint)
+        rendered=verified==true
+        Guard.actionFrame=rendered or painted==true
     end
     if c and Guard.pending==c then
         if not Guard.valid(c,true) then Guard.invalidate() return end

@@ -28,6 +28,7 @@ local loaded = false
 
 local rt, rt_was, phone: string?, linked, drawn = -1, -1, nil, false, 0
 local attempts, retryAt, binding = 0, 0, 0
+local submitted, probeAt, reportsOriginal = false, 0, false
 
 local function load(path: string, name: string, w: number, h: number)
     local g = (vise :: any).gameui
@@ -224,19 +225,34 @@ function M.binding(me: string?): number?
     return binding
 end
 
+-- Some VISE builds leave the original target ID visible after a successful
+-- submission. Recheck the actual handset and target at each trip action.
+-- This is deliberately separate from verified binding for reset and delete.
+function M.tripSurface(me: string?): boolean
+    local p = phone
+    if not me or not p or not submitted or linked or not reportsOriginal or find_phone(me) ~= p then return false end
+    local live = target(p)
+    return live == rt_was or live == rt
+end
+
 -- The phone's display back to the game, our surface released.
 function M.detach()
     if rt >= 0 then
         -- A failed bind may have taken effect. Never overwrite another owner's target.
-        if attempts > 0 and phone ~= nil and vise.native.handle_valid(phone :: string)
-            and target(phone :: string) == rt and rt_was >= 0 then
-            call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
-                phone, 0, rt_was)
+        if attempts > 0 and phone ~= nil and vise.native.handle_valid(phone :: string) and rt_was >= 0 then
+            local current = target(phone :: string)
+            -- Cancel a delayed update before freeing its surface, even when
+            -- the phone still reports its original display.
+            if current == rt or (submitted and not linked and current == rt_was) then
+                call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
+                    phone, 0, rt_was)
+            end
         end
         call("GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt)
     end
     rt, rt_was, phone, linked, drawn = -1, -1, nil, false, 0
     attempts, retryAt = 0, 0
+    submitted, probeAt, reportsOriginal = false, 0, false
 end
 
 -- A surface ready to draw into for the phone in the hand; false when there is no phone in a hand.
@@ -261,41 +277,64 @@ local function attach(me: string): boolean
     return true
 end
 
--- Warm-up and failed submissions are not visible frames. Keep the surface
--- across warm-up and bound retries to this phone session.
-function M.frame(me: string, paint: () -> ()): boolean
+-- A submission may take effect before the target query reflects it. Keep
+-- painting every frame, but grant a binding only after positive readback.
+-- The second result only reports a completed paint on a submitted surface.
+-- It cannot authorize a booking or a destructive profile action.
+function M.frame(me: string, paint: () -> ()): (boolean, boolean)
     if not M.ready() or not attach(me) then
         M.detach()
-        return false
+        return false, false
     end
-    if not linked and (attempts >= 3 or U.clock < retryAt) then return false end
+    -- A rejected submission cannot show any pixels. Avoid redrawing a
+    -- disconnected surface after a throw or a change of owner.
+    if not submitted and (attempts >= 3 or U.clock < retryAt) then return false, false end
     if not call("HUD::SET_TEXT_RENDER_ID", "i32->", rt) then
         call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
-        return false
+        return false, false
     end
     local ok, err = pcall(paint)
     local restored = call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
     if not ok then
         log("phone screen: " .. tostring(err))
-        return false
+        return false, false
     end
-    if not restored then return false end
+    if not restored then return false, false end
     if not linked then
         drawn += 1
-        if drawn < WARM then return false end
-        attempts += 1
+        if drawn < WARM or U.clock < probeAt then return false, submitted and reportsOriginal end
         local current = target(phone :: string)
-        if current ~= rt_was and current ~= rt then return false end
-        -- The update returns a constant on this build. Verify the attachment separately.
-        local bound = call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
-        if not bound or target(phone :: string) ~= rt then
+        reportsOriginal = current == rt_was
+        if submitted and current == rt then
+            log("phone screen: delayed target confirmed")
+        else
+            -- Check again one frame after submission, then at the retry deadline.
+            -- Once retries run out, only poll for late confirmation twice a second.
+            if attempts >= 3 or U.clock < retryAt then
+                probeAt = if attempts >= 3 then U.clock + 0.5 else retryAt
+                return false, submitted and reportsOriginal
+            end
+            attempts += 1
             retryAt = U.clock + 0.25
-            return false
+            if current ~= rt_was then
+                probeAt = retryAt
+                if attempts == 1 then log("phone screen: original target changed before bind") end
+                return false, false
+            end
+            local okBind = call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
+            submitted = submitted or okBind
+            local actual = if okBind then target(phone :: string) else nil
+            reportsOriginal = actual == rt_was
+            if actual ~= rt then
+                if attempts == 1 then log("phone screen: awaiting target confirmation") end
+                if attempts == 3 then log("phone screen: target unconfirmed, bind retries stopped") end
+                return false, submitted and reportsOriginal
+            end
         end
         linked = true
         binding += 1
     end
-    return true
+    return true, true
 end
 
 -- ---- drawing, in surface pixels (690 x 1206, y down) ----
