@@ -2,9 +2,17 @@
 
 [Research register](../README.md) · RydeVan and RydeBus feasibility · **v0.6.1** · Study complete · native trials pending
 
-RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+Historical source · `testing/v0.5.5-dev.14`, preserved as tag `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+
+Research baseline · `develop` at [`68e9c25612670279e050dd6ba8ca034f6a60628d`](https://github.com/diskondire/RydeME-Partner/commit/68e9c25612670279e050dd6ba8ca034f6a60628d). The folder migration at `0d843575820d3964ff18bf96e68f241429954d19` preserved the study.
+
+## Executive summary
 
 **Start with four, then five riders in the Vapid Shuttle.** Rental Bus is the leading larger-vehicle candidate. Published seat counts and successful task calls cannot certify a passenger journey.
+
+At the proposed capped fares, Van 5 earned **98.3%** of a three-rider XL Group's simulated net per minute and Bus 6 earned **86.0%**. Better access to eligible return work brought the bus to parity in the model. Measure legal return demand and complete-party dwell before setting fares.
+
+[Full comparison and methods](economics.md) · [62 comparisons](comparison.csv) · [26 sensitivity cases](sensitivity.csv) · [Independent replay](replay.py)
 
 ## Owner-approved scope and confirmed source findings
 
@@ -18,11 +26,23 @@ The [roadmap](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b00
 
 Two [parked trials](https://github.com/diskondire/RydeME-Partner/issues/2) showed simultaneous occupants in seats 0–4 and natural exits. Entry commands were staggered. In an empty-cabin control, riders assigned to 6 and 5 failed to enter for 30 s despite free, non-warp flags. Reassigned to 4 and 3, they entered in 6.5 and 5.9 s. The evidence weakens a crowding explanation.
 
+| Vapid Shuttle position | Parked observations across two trials | Separate empty-cabin control |
+| --- | --- | --- |
+| Passenger IDs 0–4 | 10 of 10 entries and exits, 5.1–7.3 s in and 2.0–4.0 s out | Lower targets 3 and 4 remained usable |
+| Passenger ID 5 | Two accepted commands, zero seated | No movement, then 3 in 5.9 s |
+| Passenger ID 6 | Two accepted commands, zero seated | No movement, then 4 in 6.5 s |
+
+The vehicle reported eight model seats and seven passenger positions. Both failed control targets showed 0.00 m movement and sampled intent −3 until reassignment at 31 s. The cause remains open. The parked trials spaced entry requests by at least 3.5 or 4 s and exits by 2.5 s. The second recording ended on unload after the fifth exit, leaving final cleanup unconfirmed.
+
 [Session 43](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev10-session43.md) documented a three-rider Developer Group journey with simulated payment outside the proposed airport–hotel pairs. No four-, five- or six-plus-rider full transfer is certified. The follow-up harness covers a parked census, individual seat probes and a five-rider out-and-back test. The simulated return case exercised five Rental Bus riders. It provides no native seat evidence.
+
+That journey monitored doors 1, 2 and 3 for seats 0, 1 and 2 respectively. Seat 1 approached around the rear. Only door 3 recorded a timed opening, 2.79 s after the command. Physical assignments for the other positions remain unverified. Confirm entry-point coordinates, occupant identity and actual doorway use separately on each body. A shared stair may serialize several bus seats.
 
 ## Offline harness verification
 
 The isolated harness passed 36 deterministic scenarios using Node 24.18.0 and luau-web 1.5.1, plus one idle-host test. Static validation against VISE v0.9.10 and game profile 1.0.2.1 covered six files and 84 native name occurrences with zero warnings or errors. Reproduce with simulated clocks, seat loss, delayed arrivals, partial groups, cancellation, blocked exits and an ambiguous bystander. Treat missing evidence as incomplete and a successful lower-seat control as a failure for the original seat. These checks cannot certify entry geometry, native timing or real vehicle capacity.
+
+The five-person outbound and return scenarios used different simulated vehicles. The 16-rider case exercised a software bound. The idle-host test checked that no rider creation or entry occurred without operator input. No native run or deployment of the new harness is claimed. The [economic replay](replay.py) checks financial aggregates only.
 
 ## Offline economics and reproducible assumptions
 
@@ -47,3 +67,8 @@ At 1× demand apply the rate to $24 + $14 per paid km, round and enforce a $40 f
 ## Hypotheses, unverified APIs and recommendation
 
 Improving legal return availability may matter more than a fare increase. Seat flags may reflect positions without usable entry paths. The cause of the 5/6 failures is unresolved. Verify natural entry, independent occupant reads, retention in motion, safe arrival, exit and cleanup in both directions. Record lower-seat recoveries separately from failed higher seats. Compare observed net per minute against XL before pricing. Keep service eligibility open until a specific configuration passes the full test.
+
+1. **Reject ineligible endpoints** before offering a trip and again before boarding. Survey each direction, curb level, turning clearance, waiting area and exit path. Never substitute a residence when a route fails.
+2. **Probe each candidate seat** after two stationary censuses. Treat `IS_VEHICLE_SEAT_FREE`, `IS_SEAT_WARP_ONLY` and `_GET_ENTRY_POINT_POSITION` as observations. Check `GET_PED_IN_VEHICLE_SEAT`, in-vehicle and sitting state twice at least 0.2 s apart, then hold the whole party for five seconds. Compare serial, spaced and same-tick commands. Watch actual crossings and record wrong-door attempts.
+3. **Qualify the complete journey** with the same driver, vehicle and riders. Check every assigned occupant through travel, a stopped arrival, one simulated receipt, natural exit, clearance, resource release and an empty-cabin retest. Fail incomplete parties and failed exits even after a receipt. Test cancellations, moving vehicles and late or ambiguous actor arrivals without taking ownership of bystanders. Measure frame time, native calls, memory and outstanding actors over repeated bookings.
+4. **Escalate one rider at a time.** Survey Rental Bus independently. Require six distinct riders through an entire natural transfer before treating a configuration as a RydeBus candidate. All proposed gates and fare changes remain subject to owner review.
