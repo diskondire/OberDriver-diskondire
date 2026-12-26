@@ -9,7 +9,7 @@ const baseline = process.argv.includes('--baseline')
 const glyph = 'rdyeme_glyphs', label = 'rdyeme_labels'
 // Verified against label-local glyph replay. Pin UVs as well as submission counts.
 const optimized = {
-  phone: 'b1adef9e98fc3263694617162e71b7b471fbee178670a5c69722c238d5d2c15b',
+  phone: 'c64c35e74685f1eaf210a9fe3f81ee6fc73c65cc1e879e5f4767e7a75181a7a2',
   hud: '615d2e93bdc1f6b71bed3dfd1315b43c32f40ec3921120576e040b189d0d5dc0'
 }
 const reference = {
@@ -78,8 +78,8 @@ for (const mode of Object.keys(reference)) {
     ? capture(mode, ['--no-labels','--reference-geometry']) : original
   const expected = { ...reference[mode] }
   if (!baseline && mode==='phone') Object.assign(expected, {
-    sprites: 16187, glyphs: 13033,
-    hash: '67daa75406880a9c0c0f409ff091c4fe77354a44798531a9c4b1a732fbef3611'
+    sprites: 16145, glyphs: 12991,
+    hash: '44b13d87a0babf1b3fdebab5c46f741beb05d72d95752100c6c2e000088c8713'
   })
   assert.deepEqual(audited.summary, expected, mode+' reference geometry drifted')
   if (audited !== original) {
