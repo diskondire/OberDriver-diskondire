@@ -27,7 +27,7 @@ local function start(t,kind)
     local c={id=serial,started=t,clock=t,riders={},phase="Survey",kind=kind,calls=0,ticks=0,peakCalls=0}
     trial=c
     c.log=function(event,fields) log(c,c.clock,event,fields) end
-    c.log("begin","kind="..kind.." version=061")
+    c.log("begin","kind="..kind.." version=061 placement=shuttle_xy")
     local pin=base
     base=nil
     assert(vise.native.available(),"native_bridge_unavailable")
@@ -55,7 +55,7 @@ local function finish(c,result,reason,unresolved)
     local why=tostring(reason):match("([^:]+)$") or tostring(reason)
     status=result.." / "..why:gsub("_"," "):sub(1,38)
     if blocked then status="UNRESOLVED  |  stop tests and inspect log" end
-    if result=="CENSUS" then status="Checked. Confirm a clear bay." end
+    if result=="CENSUS" then status="Check 3 m clear on spawn side." end
     Line.note("RydeVans / "..status)
     trial=nil
 end

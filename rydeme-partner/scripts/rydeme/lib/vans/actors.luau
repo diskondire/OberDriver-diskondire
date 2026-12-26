@@ -154,7 +154,8 @@ function A.prepare(r,v,t,log)
         if not loaded(a) then return end
         r.appearance=a -- borrowed from collection
         local q=r.point
-        assert(call("PATH::IS_POINT_ON_ROAD","v3->b",q.x,q.y,q.z)==false,"road")
+        -- The operator confirmed this strip. A road flag can cover a clear
+        -- parking bay, so check live pedestrians and vehicles at creation.
         r.before=assert(scan(r,8,1),"pre_scan")
         for p in r.before do assert(P.distance(N.pos(p),q)>1.15,"ped_at_spawn") end
         local _,vehicles=scan(r,1.25,2)

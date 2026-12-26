@@ -1643,7 +1643,7 @@ function Dev.vanPanel(a:number)
         {"Test",if modeId==2 then "Parked" else "Journey"},
         {"Route",if modeId==2 then "Stay here" elseif route==1 then "VCIA lower to Banner" else "Banner to VCIA lower"},
         {"Passengers",tostring(n)},
-        {"Pavement",if side==1 then "Right" else "Left"},
+        {"Spawn side",if side==1 then "Right" else "Left"},
         {if v.active() then (if v.canUnload() then "Exit clear / Unload" else "Test in progress") else "Check seats",""},
         {if v.active() then "Cancel test" elseif v.ready() then "Bay clear / Start test" else "Check seats first",""},
     }

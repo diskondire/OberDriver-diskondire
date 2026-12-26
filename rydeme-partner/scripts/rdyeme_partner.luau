@@ -508,3 +508,4 @@ end)
 
 Pick.load_saved()
 vise.log(string.format("[%s] v%s loaded (armaku base 0.5.0), session %d", Text.TITLE, require("rydeme/core/config").version, Pick.session))
+vise.log("[RydeME Partner] RydeVans placement=shuttle_xy")

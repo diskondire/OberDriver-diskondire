@@ -109,31 +109,32 @@ function N.portal(p,v,s)
     return if dist<0.5 or dist>12 or math.abs(q.z-a.z)>3 then "implausible" else N.xyz(q)
 end
 
--- Pre-plan distinct on-pavement points, alongside the parked vehicle.
+-- Developer-only, manually cleared bay. Keep X/Y relative to the Shuttle
+-- instead of snapping several riders to the same pedestrian navmesh node.
 function N.staging(base,o,n)
+    assert(o.bayClear==true,"bay_clearance_required")
     local lo,hi=buffer.create(16),buffer.create(16)
     call("MISC::GET_MODEL_DIMENSIONS","u64,buf,buf->",base.model,lo,hi)
     local width=math.max(math.abs(buffer.readf32(lo,0)),math.abs(buffer.readf32(hi,0)))
     assert(width>=0.65 and width<=3,"vehicle_width")
     local planned={}
-    local function separated(q)
-        for _,other in planned do if P.distance(q,other)<1.45 then return false end end
-        return true
-    end
+    local z,normal=buffer.create(4),buffer.create(16)
     local function attempt(side,y,extra)
         local aim=N.offset(base.v,side*(width+extra),y,0)
-        local out=buffer.create(16)
-        if call("PATH::GET_SAFE_COORD_FOR_PED","v3,b,buf,i32->b",aim.x,aim.y,aim.z,true,out,13)~=true then return end
-        local q=point(buffer.readf32(out,0),buffer.readf32(out,4),buffer.readf32(out,8))
-        if math.abs(q.z-aim.z)>1.6 or P.distance(q,aim)>1.25 or not separated(q) then return end
-        if call("PATH::IS_POINT_ON_ROAD","v3->b",q.x,q.y,q.z)==false then return q end
+        if call("MISC::GET_GROUND_Z_AND_NORMAL_FOR_3D_COORD","v3,buf,buf->b",
+            aim.x,aim.y,aim.z+2.5,z,normal)~=true then return end
+        local height=buffer.readf32(z,0)
+        if not (math.abs(height-aim.z)<=1.6) then return end
+        local q=point(aim.x,aim.y,height)
+        for _,other in planned do if P.distance(q,other)<1.45 then return end end
+        return q
     end
     for i=1,n do
         local side=P.side(o,i)
         local index=if o.side==3 then math.ceil(i/2) else i
         local y=(if index%2==0 then 1 else -1)*math.floor(index/2)*1.95
-        local q=attempt(side,y,2.75) or attempt(side,y,3.9) or attempt(side,y+0.65,2.4)
-        assert(q,"no_safe_pavement_"..i)
+        local q=attempt(side,y,2.0) or attempt(side,y,2.6) or attempt(side,y,1.6)
+        assert(q,"no_level_ground_"..i)
         planned[i]=q
     end
     return planned
