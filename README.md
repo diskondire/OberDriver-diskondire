@@ -2,6 +2,8 @@
 
 # RydeME Partner
 
+All agents work from `develop`. See the [research register](docs/research/README.md) and [development checkpoints](docs/ai/MASTER-COORDINATION.md#branches-and-checkpoints). Stable public releases use `main`.
+
 **Development v0.5.5-dev.14** brings Overview, Scenario, Driver and Runtime together in [Developer Home](docs/testing/0.5.5-dev14.md). The 521-look passenger trial remains local to Developer testing. See the [optimization results and outstanding checks](docs/testing/0.5.5-dev10-optimization-report.md).
 
 **Stable v0.5.4 · Windows · VISE 0.9.8**

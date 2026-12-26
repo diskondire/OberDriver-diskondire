@@ -1,5 +1,7 @@
 # Trello agent handoff
 
+Use `develop` by default. Link cards to the [research register](../research/README.md) on that branch and distinguish open research from approved work.
+
 Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specification](master-specification.md). These govern active work; this handoff defines role-specific responsibilities only.
 
 ## Responsibilities

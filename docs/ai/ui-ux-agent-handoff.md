@@ -1,5 +1,7 @@
 # UI/UX agent handoff
 
+Use `develop` by default. Check [research evidence](../research/README.md) and approved designs separately.
+
 Start with [Master Coordination](MASTER-COORDINATION.md) and the [Master Specification](master-specification.md). This handoff defines the standing workflow for all Codex agents implementing approved UI.
 
 ## Developer Home · dev.14

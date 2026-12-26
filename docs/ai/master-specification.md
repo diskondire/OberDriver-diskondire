@@ -1,8 +1,14 @@
 # RydeME Partner master specification
 
+## Repository policy
+
+The owner designated `develop` as the default for every agent on 26 December 2026. Combine development, testing, documentation and research there. Keep `main` unchanged for stable public releases until the owner explicitly approves integration and release. Do not create a separate testing branch.
+
+The starting source is tag `v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/commit/975a1103502b9b006243120f53b14f5d8d2e96c8). See [checkpoint tags and rollback](MASTER-COORDINATION.md#branches-and-checkpoints) for the earlier tips. Use the current `develop` commit for new work. Prior branch names identify historical evidence. The [research register](../research/README.md) separates verified findings, proposals and owner decisions. Its publication changes no gameplay rules.
+
 ## Unified Developer workspace
 
-On `testing/v0.5.5-dev.14`, Developer opens [Home → Overview](../testing/0.5.5-dev14.md). Keep the four global footer destinations. The internal tabs share a header, simulation status, resolved tier, dark palette, Review and controller navigation. Scenario retains presets, booking and route filters. Driver retains simulated membership and rating. Runtime retains timing, diagnostics, both passenger policies and a reset that defaults to Cancel. The old standalone Tools route is retired.
+At the dev.14 checkpoint, Developer opens [Home → Overview](../testing/0.5.5-dev14.md). Keep the four global footer destinations. The internal tabs share a header, simulation status, resolved tier, dark palette, Review and controller navigation. Scenario retains presets, booking and route filters. Driver retains simulated membership and rating. Runtime retains timing, diagnostics, both passenger policies and a reset that defaults to Cancel. The old standalone Tools route is retired.
 
 Always use the live start gate. An unavailable reason must never imply a different specific violation. Pending sign-in still waits for phone closure. Require explicit acceptance and keep dispatch running between requests. Online work, pending offers, trips and service navigation lock edits, including an open selection sheet. Incoming work takes priority over the workspace. Keep simulated earnings, overrides, receipts and ordinary saves isolated.
 
@@ -46,7 +52,7 @@ Use this file for current decisions across development, UI, planning, compatibil
 
 The owner formally accepted optimization Phase 3 on the [dev.10 baseline `33fc81f`](../testing/0.5.5-dev10-wardrobe.md#accepted-development-baseline--session-46) subject to the save/reload waiver. Keep the original 270 eligible Developer looks (198 contextual and 72 general), Strict selection, exact verification and all ownership safeguards. 3B remains deferred upstream. [VISE #483](https://github.com/letilav0/VISE/issues/483) is closed. The [Phase 4 implementation](0.5.5-dev10-phase4-handoff.md) uses the full 2 MiB atlas budget. Runtime `fd408f9` retained the accepted `0f61183` UI and was tested on GTA VI 1.0.2.1 with VISE 0.9.10. The owner accepted Phase 4 in Session 48. The [optimization audit](../testing/0.5.5-dev10-optimization-report.md) is closed. The Session D wardrobe trial uses separate phase numbers.
 
-**0.5.5-dev.14** on `testing/v0.5.5-dev.14` inherits the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
+The **0.5.5-dev.14** checkpoint inherits the finalized v0.5.4 UI and passenger fixes from `17a1b16`. See [integration and offline checks](../testing/0.5.5-dev1-evidence.md). Use incremental deployment after regression testing. Preserve the stable receipt and player data.
 
 - The [Session 49 Group hotfix](../testing/0.5.5-dev10-wardrobe.md#session-49-group-hotfix) remains in the current source. The owner [accepted Group spawning in Session 50](../testing/0.5.5-dev10-wardrobe.md#session-50-spawning-acceptance). Stuck-passenger recovery remains unverified in game. Plan rider 3 independently on approach, revalidate safe placement and keep the 1.5-second creation gap and five-second stopped placement window. Retry a confirmed no-route walk once on the same seat. Only allow partial boarding recovery from 12 stopped seconds with a confirmed rider and repeated route failure for every remaining rider. Keep the normal 25 seconds for ongoing boarding and other delays.
 - Prioritize safe direct matches, then related styles, then generic civilians. Compare available models near the pickup, driver and held donors. Ride Type influences selection within a tier. Of 417 models, 329 have style labels, 50 remain unknown and 38 are excluded. Preserve search bounds, group diversity, fallback and dispatch rules. Keep inferred outfit hints separate from live verification.
@@ -127,7 +133,7 @@ See the [dev.9 testing record](../testing/0.5.2-dev9-evidence.md) for the offlin
 
 | Area | What remains |
 | --- | --- |
-| dev.14 workspace | [Owner checklist](../testing/0.5.5-dev14.md#native-acceptance) covers brightness, controls, profile switches, pending offers, session isolation and earlier wanted checks. Independent review remains open. |
+| dev.14 workspace | [Owner checklist](../testing/0.5.5-dev14.md#native-acceptance) covers brightness, controls, profile switches, pending offers, session isolation and earlier wanted checks. The [independent review](../research/technical-review.md) is complete. Its findings remain open for disposition. |
 | dev.10 wardrobe | [Observe repeated navigation failure and the conditional 12-second recovery](../testing/0.5.5-dev10-wardrobe.md#next-native-check) in future gameplay. Expanded pilot fit, timing, VM headroom, cleanup and settlement remain open. |
 | dev.10 Phase 4 | [Session 48](../testing/0.5.5-dev10-optimization-report.md#session-48) records acceptance and outstanding evidence limits. Long offer still exceeds the proposed target. |
 | dev.10 recovery | Save/reload was waived for Phase 3 and remains unverified. Offline recovery exercises do not establish native recovery. |

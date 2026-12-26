@@ -1,6 +1,6 @@
 # RydeME Partner documentation
 
-Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). The current development build is [v0.5.5-dev.14](testing/0.5.5-dev14.md). Developer Home contains Overview, Scenario, Driver and Runtime. The former `testing/v0.5.5-dev.5` branch is retired. `main` remains stable. Check the actual development ref and runtime version before using any build-specific evidence.
+Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Specification](ai/master-specification.md). The current development build is [v0.5.5-dev.14](testing/0.5.5-dev14.md). Developer Home contains Overview, Scenario, Driver and Runtime. Use `develop` for development, testing, research and documentation. Reserve `main` for owner-approved stable releases. See [checkpoint tags](ai/MASTER-COORDINATION.md#branches-and-checkpoints). Check the actual development ref and runtime version before using any build-specific evidence.
 
 ## Document responsibilities
 
@@ -13,6 +13,7 @@ Start with [Master Coordination](ai/MASTER-COORDINATION.md) and the [Master Spec
 | [Changelog](../CHANGELOG.md) | Completed changes and version history |
 | [GitHub Releases](https://github.com/diskondire/RydeME-Partner/releases) | Published builds and distribution |
 | Testing records | Build-specific verification, performance and runtime evidence |
+| [Research register](research/README.md) | Assignment status, source snapshots, evidence, proposals and open feasibility questions |
 | History | Superseded requirements, design decisions and prior handoffs |
 
 The [driver guide](../rydeme-partner/README.md) explains player and owner testing procedures. The [roadmap](../rydeme-partner/ROADMAP.md) records the owner-approved release families and names and links to Trello and the current specification, not a second feature backlog.
