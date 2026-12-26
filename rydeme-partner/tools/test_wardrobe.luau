@@ -65,6 +65,60 @@ e.looks[1].screen = "sport"
 assert(gated(leisure).outfit==e.preferred and gated(leisure).outfit==e.preferred)
 assert(not gated(work) and gated(leisure).model==e.model and not gated(standard))
 
+-- Same purpose, different context. A cached selector must observe the next trip.
+do
+    local guest, beach = table.clone(a), table.clone(b)
+    guest.style, beach.style = "relaxed", "beach"
+    local resort = {purpose="Resort Transfer",context={accommodation="Resort",pickup=6,dropoff=2,period=2}}
+    local function selector()
+        return Selector.new({guest,beach},enabled,allow,1771,false,nil,true)
+    end
+    local broad=selector()
+    for _=1,20 do assert(broad(resort).model==beach.model) end
+    guest.strictCue,beach.strictCue="ordinary","summer"
+    local strict=selector()
+    assert(strict(resort).model~=strict(resort).model,"everyday resort guest can rotate with beachwear")
+    guest.style,guest.strictCue="dressy","evening"
+    local timeSensitive=selector()
+    assert(timeSensitive(resort).model==beach.model)
+    resort.context.period=3
+    assert(timeSensitive(resort).model==guest.model,"evening guests on a cached resort selector")
+    resort.context.period=nil
+    assert(timeSensitive(resort).model==beach.model,"missing period keeps base priorities")
+    assert(not timeSensitive(resort,guest.model,beach.model),"both passenger exclusions still apply")
+end
+
+-- Reuse the selector across endpoints, with a shared service and phase.
+-- Only ordinary relaxed clothing joins the casual Shopping tier.
+do
+    local ordinary, tourist, city = table.clone(a),table.clone(b),table.clone(c)
+    ordinary.style,ordinary.strictCue="relaxed","ordinary"
+    tourist.style,tourist.strictCue="relaxed","summer"
+    city.strictCue="ordinary"
+    local trip={purpose="Shopping",context={pickup=6,dropoff=5,period=2}}
+    local draw=Selector.new({ordinary,tourist,city},enabled,allow,125,false,nil,true)
+    local seen={}
+    for _=1,8 do seen[draw(trip).model]=true end
+    assert(seen[city.model] and seen[ordinary.model] and not seen[tourist.model])
+    assert(draw(trip,ordinary.model,city.model).model==tourist.model,"summer cue is a preference only")
+
+    local office=table.clone(a)
+    office.strictCue="ordinary"
+    local function wins(origin,dest,period)
+        local chosen=0
+        local info={purpose="Residential commute",context={pickup=origin,dropoff=dest,period=period}}
+        for i=1,100 do
+            local choose=Selector.new({office,city},enabled,allow,i*7193,false,nil,true)
+            if choose(info).model==office.model then chosen+=1 end
+        end
+        return chosen
+    end
+    office.style="business"
+    assert(wins(6,4,1)>wins(4,6,1) and wins(6,4,3)<wins(4,6,3),"office commute changes direction")
+    office.strictCue,city.strictCue=nil,nil
+    assert(wins(6,4,1)==wins(4,6,1),"ordinary model rows ignore Strict cues")
+end
+
 -- The job wins over service. Only equivalent ranks avoid the previous model.
 local direct = pick({a,c})
 for i=1,10 do assert(direct(work).model == a.model) end

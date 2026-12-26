@@ -36,9 +36,30 @@ JOBS = {
 }
 
 
+def garments(look):
+    return {re.sub(r" \d+$", "", x.lower()) for x in look["garments"].split(" | ")}
+
+
+def strict_cue(look):
+    """Use named items on this exact outfit. Job permissions remain independent."""
+    items = garments(look)
+    if items & {"life vest", "hi-vis vest", "safety helmet", "medical coat", "covers shoes",
+                "chemical gloves", "disposable gloves", "work gloves"}:
+        return "equipment"
+    if items & {"sports tank top", "sports shorts", "track shorts", "track pants",
+                "track jacket", "sports goggles", "motocross boots", "sport suit"}:
+        return "athletic"
+    if items & {"mini dress", "cocktail dress", "wrap dress", "jumpsuit dress",
+                "blouson dress", "tube skirt", "corset bodice", "bustier bodice"}:
+        return "evening"
+    if items & {"flip-flops shoes", "sandals shoes", "sun dress", "neck towel", "bucket hat"}:
+        return "summer"
+    return "ordinary"
+
+
 def appearance(row, look):
     role, name = row["role"], row["model"]
-    g = {re.sub(r" \d+$", "", x.lower()) for x in look["garments"].split(" | ")}
+    g = garments(look)
     def has(*items):
         return not g.isdisjoint(items)
 
@@ -146,6 +167,7 @@ def build(root, out, stage=None):
     audit=[]
     lines=["-- NPC-Wardrobe local Developer purpose rules","return {"]
     counts=Counter()
+    strict_counts=Counter()
     for look in rows(folder/"Outfit-assessment.csv"):
         row=shortlist.get(look["key"])
         if not row or look["outfit"]!=row["preferred_id"]:
@@ -158,12 +180,15 @@ def build(root, out, stage=None):
         if selected[row["key"]] == 5:
             check(look["evidence"] == "table only",row["key"],"unverified context evidence")
             jobs=pending_jobs(row["role"],tag)
+        cue=strict_cue(look)
         counts.update(jobs)
+        if cue!="equipment":
+            strict_counts.update(jobs)
         audit.append(dict(model=row["model"],key=row["key"],phase=selected[row["key"]],outfit=look["outfit"],
                           previous=old,role=row["role"],cues=look["cues"],garments=look["garments"],
-                          classification=tag,purposes=" | ".join(jobs)))
+                          classification=tag,strict_cue=cue,purposes=" | ".join(jobs)))
         allowed=",".join("["+json.dumps(job)+"]=true" for job in jobs)
-        lines.append('["'+row["key"]+'"]={outfit='+look["outfit"]+',tag='+json.dumps(tag)+',jobs={'+allowed+'}}, -- vise-validate: model-hash')
+        lines.append('["'+row["key"]+'"]={outfit='+look["outfit"]+',tag='+json.dumps(tag)+',jobs={'+allowed+'},cue='+json.dumps(cue)+'}, -- vise-validate: model-hash')
     check(len(audit)==len({r["key"] for r in audit}),folder,"duplicate preferred outfit")
     if stage:
         check(len(audit)==len(selected) and {r["key"] for r in audit}==set(selected),folder,"incomplete rules")
@@ -174,6 +199,8 @@ def build(root, out, stage=None):
               if "uniform" in row["classification"] or row["classification"]=="marine gear"),
           folder,"uniform in Business")
     check(len(counts)==10 and min(counts.values())>=3,folder,"insufficient eligible riders")
+    check(strict_counts.keys()==counts.keys() and min(strict_counts.values())>=3,
+          folder,"insufficient Strict riders after equipment filter")
     out.mkdir(parents=True,exist_ok=True)
     data=("\n".join(lines)+"\n}\n").encode()
     path=out/"context.luau"

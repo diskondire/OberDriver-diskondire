@@ -52,6 +52,13 @@ function Pilot.strict()
         and Profiles.value(12)~="Unrestricted"
 end
 
+-- Use the same primary endpoints as dispatch classification. Preserve resolved
+-- lodging and airport context, including any intermediate pickups.
+function Pilot.tripContext(plan)
+    if plan.context or not Pilot.strict() then return plan.context end
+    return {pickup=plan.pick.result.tag,dropoff=plan.dest.result.tag,period=plan.period}
+end
+
 local function bookingPurpose(info)
     local purpose=info.purpose or "Standard"
     if purpose=="Airport transfer" or purpose=="Business" then return purpose end
@@ -105,11 +112,15 @@ local function eligible(index,purpose,rules)
         local rule=rules[m.model]
         assert(rule and rule.outfit==m.preferred,"missing preferred outfit classification")
         if not rule.jobs[purpose] then continue end
+        -- No verified worksite or water-access endpoints exist in the current
+        -- planner. Keep these outfits out of Strict even after coverage rotates.
+        if rule.cue=="equipment" or rule.tag=="marine gear" then continue end
         -- Share one immutable contextual row across purposes. Keep the
         -- original style for Unrestricted and the original catalogue order.
         if not index.styled[m.model] then
             local row=table.clone(m)
             row.style=rule.tag
+            row.strictCue=rule.cue
             index.styled[m.model]=table.freeze(row)
         end
         table.insert(models,index.styled[m.model])

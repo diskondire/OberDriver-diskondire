@@ -1,5 +1,5 @@
 import unittest
-from classify_wardrobe import appearance, JOBS, pending_jobs
+from classify_wardrobe import appearance, JOBS, pending_jobs, strict_cue
 
 
 def classify(garments, role="Retail staff", name="shopkeeper"):
@@ -7,6 +7,18 @@ def classify(garments, role="Retail staff", name="shopkeeper"):
 
 
 class OutfitRules(unittest.TestCase):
+    def test_strict_cues_use_actual_garments(self):
+        def cue(items):
+            return strict_cue(dict(garments=items))
+        for item in ("Hi-Vis Vest", "Safety Helmet", "Medical Coat", "Work Gloves",
+                     "Chemical Gloves", "Disposable Gloves", "Covers Shoes", "Life Vest"):
+            self.assertEqual(cue(f"Mini Dress 1 | {item} 2 | Sports Shorts 3"), "equipment")
+        for item in ("Duty Shirt", "Work Shorts", "Bow Tie", "Polo T-Shirt", "Sports Watch", "Casual Gloves"):
+            self.assertEqual(cue(item+" 12"), "ordinary")
+        self.assertEqual(cue("Cocktail Dress 2 | Courts Shoes 3"), "evening")
+        self.assertEqual(cue("Sports Shorts 9"), "athletic")
+        self.assertEqual(cue("Sun Dress 1 | Sandals Shoes 2"), "summer")
+
     def test_occupation_does_not_determine_suitability(self):
         for role in ("Retail staff", "Office worker", "Vehicle operator", "Hotel staff"):
             self.assertEqual(classify("Suit Jacket 2 | Dress Shirt 1 | Dress Pants 1",role),"business")

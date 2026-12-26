@@ -804,8 +804,21 @@ local p
 if trial then
     local rules=require("rydeme/pilot/context")
     check(not pilot.strict(),"unrestricted opt in")
+    local plan={pick={result={tag=6}},dest={result={tag=4}},period=1}
+    check(pilot.tripContext(plan)==nil,"unrestricted preserves ordinary context")
     profiles.cycle(12)
     check(pilot.strict(),"strict default")
+    local trip=pilot.tripContext(plan)
+    check(trip.pickup==6 and trip.dropoff==4 and trip.period==1 and not plan.context,
+        "Strict forwards endpoint direction and time without changing the plan")
+    plan.context={accommodation="Hotel",pickup=1,via=2,dropoff=6,period=4}
+    check(pilot.tripContext(plan)==plan.context,"retain resolved stay and airport precedence")
+    local held=0
+    for _,rule in rules do
+        check(rule.cue~=nil and (rule.tag~="marine gear" or rule.cue=="equipment"),"generated Strict cue")
+        if rule.cue=="equipment" then held+=1 end
+    end
+    if stage=="C" then check(held==59,"Stage C retains 54 protective and 5 marine pairs for Unrestricted") end
     config.wardrobeExpansion="invalid"
     local invalid=loaders["rydeme/passengers/pilot"]()
     check(invalid.strict() and not invalid.begin(job(),nil,nil),"bad stage fails closed without losing Strict")
@@ -833,16 +846,17 @@ if trial then
             for _,m in data.models do
                 if purpose then
                     local rule=rules[m.model]
-                    if not rule.jobs[purpose] then continue end
+                    if not rule.jobs[purpose] or rule.cue=="equipment" then continue end
                     m=table.clone(m)
                     m.style=rule.tag
+                    m.strictCue=rule.cue
                 end
                 table.insert(expectedModels,m)
                 if not disabled[m.model] then permissions[m.model]={[m.preferred]=true} end
             end
             check(#models==#expectedModels,"purpose index size")
             for i,m in expectedModels do
-                assert(models[i].model==m.model and models[i].style==m.style
+                assert(models[i].model==m.model and models[i].style==m.style and models[i].strictCue==m.strictCue
                     and (allowed[m.model]~=nil)==(permissions[m.model]~=nil),"ordered eligibility and rejection")
             end
             local reference=selector.new(expectedModels,{[3]=true,[4]=true,[1]=extra>=1,[2]=extra>=2,[5]=extra>=3},permissions,
@@ -872,6 +886,7 @@ if trial then
                 for i=1,3 do
                     local one=job()
                     one.info.purpose=purpose or "Business"
+                    one.info.context={pickup=6,dropoff=4,period=i}
                     one.info.rideId=({"Saver","Executive","Premium"})[i]
                     one.excludeModel,one.otherModel=ids[1],ids[2]
                     check(start(one),"seeded purpose change")
@@ -909,6 +924,7 @@ if trial then
                 local rider=acquire(one)
                 local hash=world[rider].hash
                 check(rules[hash].jobs[purpose] and not table.find(ids,hash),"strict "..kind.." "..purpose)
+                check(rules[hash].cue~="equipment","Strict equipment hold")
                 table.insert(ids,hash)
                 pilot.dismiss(rider)
                 clean()

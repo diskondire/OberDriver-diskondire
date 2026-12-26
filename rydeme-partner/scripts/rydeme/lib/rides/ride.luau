@@ -596,7 +596,7 @@ local function offer(sh: Shift, p: Plan)
         route=route.."~n~"..note
     end
     log(string.format("quote %s $%d + $%d surge %.2fx stop +%ds",quote.name,base,price-base,demand.rate,extra))
-    card.purpose,card.context=p.purpose,p.context
+    card.purpose,card.context=p.purpose,Pilot.tripContext(p)
     card.heading=rideName(quote.name).." / "..p.purpose
     card.title=card.heading.."  $"..price
     card.test=Profiles.dev()

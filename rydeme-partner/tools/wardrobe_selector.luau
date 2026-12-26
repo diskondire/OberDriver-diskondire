@@ -14,7 +14,54 @@ local weights = {
     Leisure={sport=6,beach=6,outdoor=7,marine=7,arts=6,club=6,visitor=4,casual=3},
 }
 
-local function priority(style, info)
+-- Only the Strict purpose index carries these cues. Read the current trip on
+-- every draw, since consecutive jobs can reuse the same purpose selector.
+local staffSite = {
+    ["flight uniform"]=1, ["service uniform"]=2, ["bar uniform"]=3,
+    ["retail uniform"]=5, ["transport uniform"]=7, ["venue uniform"]=8,
+}
+
+local function strictWeight(style, cue, purpose, context, weight)
+    local origin, dest, period = context.pickup, context.dropoff, context.period
+    if not origin or not dest or not period then return weight, 1 end
+    local evening = period == 3 or period == 4
+    local site = staffSite[style]
+    if site then
+        -- A nearby venue can support an employee trip. Keep the guest tier ahead.
+        local shift = (dest == site and period == 1) or (origin == site and evening)
+        return weight, if shift then 1.5 elseif origin == site or dest == site then 1 else 0.5
+    end
+    if style == "work uniform" then return weight, 0.5 end
+    if purpose == "Residential commute" and (style == "business" or style == "smart") then
+        local rush = (dest == 4 and period == 1) or (origin == 4 and period == 3)
+        return weight, if rush then 1.5 else 1
+    elseif purpose == "Nightlife" then
+        local nightOut = (dest == 3 and period == 3) or (origin == 3 and period == 4)
+        if cue == "evening" then return 10, if nightOut then 2 else 1.5 end
+        if style == "evening" then return weight, 0.75 end
+    elseif purpose == "Resort" then
+        if style == "relaxed" then return 6, 1 end
+        if evening and (style == "evening" or style == "dressy") then return 6, 1 end
+    elseif purpose == "Leisure" then
+        if style == "casual" then return 6, 1 end
+        if style == "sport" then
+            local active = cue == "athletic" and (origin == 8 or dest == 8)
+            return weight, if not active then 0.25 elseif period == 4 then 0.5 else 1
+        end
+    elseif purpose == "Shopping" and style == "relaxed" and cue == "ordinary" then
+        return 2, 1
+    elseif purpose == "Hospitality" then
+        -- Keep staff and guests in rotation without promoting every casual look.
+        if style == "casual" then return weight, 1.5 end
+        if evening and cue == "evening" then return weight, 2 end
+    end
+    if style == "beach" then
+        return weight, if cue == "summer" and period ~= 4 then 1 else 0.5
+    end
+    return weight, 1
+end
+
+local function priority(style, info, strictCue)
     local purpose = info.purpose
     local stay = info.context and info.context.accommodation
     if stay and purpose ~= "Airport transfer" then
@@ -22,6 +69,10 @@ local function priority(style, info)
     end
     local profile = weights[purpose]
     local weight = profile and profile[style] or 0
+    local factor = 1
+    if strictCue and info.context then
+        weight, factor = strictWeight(style, strictCue, purpose, info.context, weight)
+    end
     local service = info.rideId
     local boost = 1
     if service == "Executive" or service == "Premium" or service == "Premium XL" then
@@ -32,7 +83,7 @@ local function priority(style, info)
         boost = 2
     end
     local rank = if weight >= 6 or (not profile and boost > 1) then 1 elseif weight > 0 then 2 else 3
-    return rank, math.max(1, weight) * boost, profile == nil or weight > 0
+    return rank, math.max(1, weight) * boost * factor, profile == nil or weight > 0
 end
 
 local function fits(model, look, info)
@@ -97,7 +148,7 @@ function Selector.new(models, enabled, allow, seed, requireContextMatch, coverag
                     (not trial and fits(model, entry.looks[i], info)) then nextIndex = i break end
             end
             if not nextIndex then continue end
-            local tier, weight, fitsContext = priority(model.style, info)
+            local tier, weight, fitsContext = priority(model.style, info, model.strictCue)
             -- A named profile accepts direct and related styles. A service
             -- bonus cannot make an unrelated style eligible for that profile.
             -- General Phase 1 civilians without a style are neutral alternatives.
