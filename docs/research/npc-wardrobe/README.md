@@ -1,8 +1,10 @@
 # NPC contextual intelligence and wardrobe
 
-[Research register](../README.md) · Passenger and wardrobe research · **v0.5.5** · Audit complete · Strict follow-up in progress
+[Research register](../README.md) · Passenger and wardrobe research · **v0.5.5** · Strict follow-up verified offline · Native acceptance pending
 
-RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+RydeME source · [`v0.5.5-dev.14`](https://github.com/diskondire/RydeME-Partner/tree/v0.5.5-dev.14) at [`975a1103502b9b006243120f53b14f5d8d2e96c8`](https://github.com/diskondire/RydeME-Partner/tree/975a1103502b9b006243120f53b14f5d8d2e96c8) · 26 December 2026
+
+**[Completed Strict comparison](strict-follow-up.md).** Across 120,000 simulated bookings, strong contextual fit rose from 77.99% to 83.45% of passenger selections. All 207,556 Unrestricted choices stayed identical. Longer sessions exposed a tradeoff. Withholding distinctive equipment reduced unsupported appearances but increased repeat selections from 38.89% to 41.92%. The local experiment has no new native acceptance or release approval.
 
 **Keep evidence by stage.** A matching outfit readback can establish component equality. It leaves appearance, safe boarding, retention in motion and eventual cleanup to be checked separately.
 
@@ -10,9 +12,9 @@ RydeME source · `testing/v0.5.5-dev.14` at [`975a1103502b9b006243120f53b14f5d8d
 
 [Developer Stages A–C](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/docs/testing/0.5.5-dev10-wardrobe.md) cover 521 preferred model–outfit pairs for testing. Two exclusions remain. The owner accepted the Group placement fix on the evidence from Session 50. The owner subsequently authorized a Strict-only improvement and comparison, preserving Unrestricted and Stage C. Broader adoption, scoring acceptance and stuck-passenger recovery remain open.
 
-The [pilot](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/passengers/pilot.luau), [selector](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/passengers/peds.luau) and [wardrobe checks](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/passengers/wardrobe.luau) distinguish technical eligibility, purpose and readback. Strict uses a purpose-specific pool. Unrestricted can draw from the original 467 while still enforcing the 54 later contextual restrictions. Previous use adds eight rank units, compared with a two-unit style range. Rotation can therefore outweigh style in longer sessions. The catalogue review covered 21,463 model–outfit combinations across 1,651 models. Those counts describe the inventory, far beyond the active trial.
+The [pilot](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/passengers/pilot.luau), [trial selector](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/tools/wardrobe_selector.luau) and [wardrobe checks](https://github.com/diskondire/RydeME-Partner/blob/975a1103502b9b006243120f53b14f5d8d2e96c8/rydeme-partner/scripts/rydeme/lib/passengers/wardrobe.luau) distinguish technical eligibility, purpose and readback. Strict uses a purpose-specific pool. Unrestricted can draw from the original 467 while still enforcing the 54 later contextual restrictions. Previous use adds eight rank units, compared with a two-unit style range. Rotation can therefore outweigh style in longer sessions. The catalogue review covered 21,463 model–outfit combinations across 1,651 models. Those counts describe the inventory, far beyond the active trial.
 
-## Offline design and results
+## Original offline design and results
 
 Generate 120,000 opportunities with seed 12,262,026, multiplier 48,271 and modulus 2,147,483,647. Half balance 10 purposes × 3 party types × 4 periods × 2 directions × 2 length classes × 125. The other half use weighted demand with uniform hours, a 0.45 repeat factor, 6% Standard branch, one-in-twelve direction reversal and Silver-style Pool weighting. Use periods 06–10, 11–16, 17–21 and 22–05. Group has two or three riders equally often in expectation. Pool has a third pickup with probability one third.
 
@@ -29,7 +31,7 @@ Start 100-booking sessions at 44,317 + 997 × zero-based session index. Use 521 
 
 Bounded scoring uses a context score clipped to −3 through +3, adjusts rank and weights and penalizes recent use. The gain of 9.44 percentage points had an approximate paired session interval of 9.22–9.66. A more permissive rubric reduced the gain to 1.62 points. Hospitality uniforms rose from 152 to 1,625 of 9,103 seats. Scoring and evaluation share cues, limiting independence.
 
-Regroup the weighted schedule into 120 sessions of 500. Under current Strict, work uniforms rose from zero to 4,973 selections (5.48%). Continuity, seed resets and history all change together. A narrow equipment guard reduced that share to 0.93% and life vests from 71 to zero, while repeats rose from 38.89% to 43.11%. These results describe the baseline study. A separate Strict-only follow-up and a paired rerun of the schedule are in progress.
+Regroup the weighted schedule into 120 sessions of 500. Under current Strict, work uniforms rose from zero to 4,973 selections (5.48%). Continuity, seed resets and history all change together. A narrow equipment guard reduced that share to 0.93% and life vests from 71 to zero, while repeats rose from 38.89% to 43.11%. These results describe the baseline study. The [follow-up](strict-follow-up.md) used a different weighting rule. See its [aggregate counts](strict-counts.csv) and [arithmetic check](check_strict.py).
 
 ## Historical native gameplay evidence
 
