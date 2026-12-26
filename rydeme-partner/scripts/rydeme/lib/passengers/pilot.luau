@@ -483,6 +483,7 @@ function Pilot.poll(j)
 end
 
 function Pilot.reserve(ped,cab,index)
+    if not Cleanup.reserve(ped,cab,index) then return false end
     local r=Cleanup.owner(ped)
     if not r then return true end
     -- The reservation lives on the owner, including while an exit is pending.

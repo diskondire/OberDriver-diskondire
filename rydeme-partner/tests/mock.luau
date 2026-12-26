@@ -26,6 +26,8 @@ local natives = {}
 local words, promptLabels = {}, {}
 local function native(name,sig,a,b,c,d)
     natives[name] = (natives[name] or 0)+1
+    if name=="ENTITY::DOES_ENTITY_EXIST" and (a=="cab" or a=="rider" or a=="A" or a=="B" or a=="C") then return true end
+    if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" and (a=="rider" or a=="A" or a=="B" or a=="C") then return true end
     if name=="ENTITY::GET_ENTITY_MODEL" then return if a=="cab" then model else "human"
     elseif name=="VEHICLE::_GET_NUM_AVAILABLE_VEHICLE_SEATS" then error("legacy vehicle fixture")
     elseif name=="VEHICLE::GET_VEHICLE_CLASS" then return class
@@ -48,10 +50,14 @@ local function native(name,sig,a,b,c,d)
     elseif name=="VISE::_SET_TEXT_LABEL" then words[a]=b return true
     elseif name=="VISE::_CLEAR_TEXT_LABEL" then words[a]=nil return true
     elseif name=="HUD::UI_PROMPT_SET_TEXT" then promptLabels[a]=b%0x100000000
+    elseif name=="VISE::_BANK_ROOM" then
+        assert(sig=="->i64")
+        return if mode=="wallet" then -1 else 999999999-money
     elseif name=="VISE::_ADD_CASH" then
         if mode=="error" then error("unavailable") end
         if mode=="ambiguous" then return nil end
         if mode=="none" or (mode=="wallet" and a==0x545AA73A) then return -1 end
+        if b==0 then return money end
         credits+=1
         money+=b
         if reenter then reenter() end

@@ -21,7 +21,7 @@ local Pick=stub({session=1,RIDE_MIN=500,RIDE_MAX=7000,
     destination_choice=function() return {done=true,result=dest,length=2000,starts={pickup}} end})
 loaded["rydeme/locations/pick"]=Pick
 loaded.game_ui=stub()
-loaded["rydeme/passengers/fare"]=stub({DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
+loaded["rydeme/passengers/fare"]=stub({release=function(ped) require("rydeme/passengers/cleanup").handoff(ped,false) end,DANGER_EVERY=0.2,on_foot=function() return 0 end,wait=function() return "waiting" end,unwait=yes})
 loaded["rydeme/passengers/boarding"]=stub({side_of=function() return "right",true end})
 loaded["rydeme/locations/spot"]=stub({UPPER_FLOOR=4,SPAWN_GAP=0,settle=function(j) j.spot=pickup j.door_done=true return "done" end})
 loaded["rydeme/passengers/peds"]=stub({passer_by=function() return "donor" end, of_model=function() return if spawned then {"rider"} else {} end,

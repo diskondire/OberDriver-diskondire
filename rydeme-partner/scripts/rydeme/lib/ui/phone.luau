@@ -27,6 +27,7 @@ local FACES = (Glyphs.faces :: any) :: { [string]: Face }
 local loaded = false
 
 local rt, rt_was, phone: string?, linked, drawn = -1, -1, nil, false, 0
+local attempts, retryAt, binding = 0, 0, 0
 
 local function load(path: string, name: string, w: number, h: number)
     local g = (vise :: any).gameui
@@ -192,7 +193,7 @@ end
 
 local function find_phone(me: string): string?
     local okm, model = call("MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED", "h->u32", me)
-    if not okm then
+    if not okm or model == nil then
         return nil
     end
     local hands = { "ENTITY::_GET_ENTITY_ATTACHED_TO_PED_RIGHT_HAND", "ENTITY::_GET_ENTITY_ATTACHED_TO_PED_LEFT_HAND" }
@@ -208,16 +209,34 @@ local function find_phone(me: string): string?
     return nil
 end
 
+local function target(p: string): number?
+    local ok, id = call("HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", p, 0)
+    return if ok and type(id) == "number" and id >= 0 then id else nil
+end
+
+-- Recheck the device at the point of input. A phone or target can change
+-- between the last paint and the next UI message, even with a reused ID.
+function M.binding(me: string?): number?
+    local p = phone
+    -- Immediately after frame(), attach() has already checked the player's hand.
+    if not linked or not p or (me and find_phone(me) ~= p) then return nil end
+    if target(p) ~= rt then return nil end
+    return binding
+end
+
 -- The phone's display back to the game, our surface released.
 function M.detach()
     if rt >= 0 then
-        if linked and phone ~= nil and vise.native.handle_valid(phone :: string) and rt_was >= 0 then
+        -- A failed bind may have taken effect. Never overwrite another owner's target.
+        if attempts > 0 and phone ~= nil and vise.native.handle_valid(phone :: string)
+            and target(phone :: string) == rt and rt_was >= 0 then
             call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
                 phone, 0, rt_was)
         end
         call("GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt)
     end
     rt, rt_was, phone, linked, drawn = -1, -1, nil, false, 0
+    attempts, retryAt = 0, 0
 end
 
 -- A surface ready to draw into for the phone in the hand; false when there is no phone in a hand.
@@ -230,33 +249,51 @@ local function attach(me: string): boolean
         M.detach()
     end
     if rt < 0 then
+        local was = target(p)
+        if was == nil then return false end
         local ok, id = call("GRAPHICS::_ALLOCATE_RENDER_TARGET", "i32,i32,i32,b->i32", M.W, M.H, 28, false)
-        if not ok or type(id) ~= "number" or id < 0 then
+        if not ok or type(id) ~= "number" or id <= 0 or id == was then
             return false
         end
         rt, phone, linked, drawn = id, p, false, 0
-        local okw, was = call("HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", p, 0)
-        rt_was = if okw and type(was) == "number" then was else -1
+        rt_was = was
     end
     return true
 end
 
--- Draws a frame with `paint` into the phone's display; false when there is none to draw into.
+-- Warm-up and failed submissions are not visible frames. Keep the surface
+-- across warm-up and bound retries to this phone session.
 function M.frame(me: string, paint: () -> ()): boolean
     if not M.ready() or not attach(me) then
+        M.detach()
         return false
     end
-    call("HUD::SET_TEXT_RENDER_ID", "i32->", rt)
+    if not linked and (attempts >= 3 or U.clock < retryAt) then return false end
+    if not call("HUD::SET_TEXT_RENDER_ID", "i32->", rt) then
+        call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
+        return false
+    end
     local ok, err = pcall(paint)
-    call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
+    local restored = call("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
     if not ok then
         log("phone screen: " .. tostring(err))
         return false
     end
-    drawn += 1
-    if not linked and drawn >= WARM then
-        call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
+    if not restored then return false end
+    if not linked then
+        drawn += 1
+        if drawn < WARM then return false end
+        attempts += 1
+        local current = target(phone :: string)
+        if current ~= rt_was and current ~= rt then return false end
+        -- The update returns a constant on this build. Verify the attachment separately.
+        local bound = call("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", phone, 0, rt) -- vise-validate: ignore
+        if not bound or target(phone :: string) ~= rt then
+            retryAt = U.clock + 0.25
+            return false
+        end
         linked = true
+        binding += 1
     end
     return true
 end

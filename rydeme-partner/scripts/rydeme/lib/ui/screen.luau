@@ -124,6 +124,14 @@ local confirmPhase = ""
 local shown: any = nil
 local rendered = false
 
+-- UI events arrive before the next draw. Only the last fully painted choice
+-- on this phone, driver and save can authorize a destructive Select.
+type Consent = {
+    action:string, driver:number, epoch:number, revision:number, generation:number,
+    binding:number, first:boolean, painted:boolean, armed:boolean,
+}
+local Guard={pending=nil :: Consent?}
+
 local Dev={
     tab=0,review=false,sheet=-1,choice=1,
     homeReturn=0,stopping=false,stopYes=false,probeAt=0,
@@ -133,7 +141,58 @@ function M.bindDispatch(reason:(() -> string?)?,pending:(() -> boolean)?)
     Dev.probe,Dev.pendingStart=reason,pending
 end
 
+function Guard.invalidate()
+    Guard.pending=nil
+    restoring=false
+    if mode=="reset" or mode=="delete" then focus=1 end
+    if Dev.sheet==13 then Dev.choice=2 end
+end
+
+function Guard.binding(afterPaint:boolean):number?
+    local api=(vise :: any).gameui
+    local phone=api and api.phone
+    if not phone or not phone.is_open then return nil end
+    local ok,open=pcall(phone.is_open)
+    if not ok or open~=true then return nil end
+    if afterPaint then return Phone.binding(nil) end
+    local me=H.player_ped()
+    return if me then Phone.binding(me) else nil
+end
+
+function Guard.valid(c:Consent,afterPaint:boolean):boolean
+    -- Check the durable claim and journal at both edges, not on every idle
+    -- dialog frame. A trip, offer, changed save or lost display disarms it.
+    return view.open and rendered and not view.online and not Ride.busy() and not Offer.pending()
+        and not Services.active and not U.paused() and c.driver==Profiles.id and c.epoch==Profiles.epoch
+        and c.revision==Profiles.revision(c.driver) and c.generation==Stats.generation()
+        and Guard.binding(afterPaint)==c.binding and Stats.current(c.generation)
+        and ((afterPaint and not c.first) or not Stats.blocked())
+end
+
+function Guard.begin(action:string)
+    Guard.pending=nil
+    local gen=Stats.generation()
+    local bound=if rendered then Guard.binding(false) else nil
+    if gen==nil or bound==nil then return end
+    Guard.pending={action=action,driver=Profiles.id,epoch=Profiles.epoch,revision=Profiles.revision(Profiles.id),
+        generation=gen,binding=bound,first=true,painted=false,armed=false}
+end
+
+function Guard.markChoice(action:string,a:number)
+    local c=Guard.pending
+    if c and c.action==action and a>=1 then c.painted=true end
+end
+
+function Guard.consume(action:string):boolean
+    local c=Guard.pending
+    Guard.pending=nil
+    if c and c.action==action and c.armed and Guard.valid(c,false) then return true end
+    Guard.invalidate()
+    return false
+end
+
 local function switchPage(n: number)
+    Guard.pending=nil
     Dev.homeReturn,Dev.stopping,Dev.stopYes=0,false,false
     Dev.restriction,Dev.probeAt=nil,0
     safetyHome,safetyLog,achievementsOpen=false,false,false
@@ -197,6 +256,7 @@ function M.show(open: boolean, online: boolean)
         refresh(true)
     end
     if not open or online~=view.online then
+        Guard.invalidate()
         Dev.stopping,Dev.stopYes=false,false
         Dev.restriction,Dev.probeAt=nil,0
     end
@@ -313,7 +373,9 @@ local function settings(a: number)
             local state=if item[5] then (if item[8]=="$" then "$"..value else value..item[8]) else Pref.label(item[1])
             if on and item[5] then state="<  "..state.."  >" end
             Phone.line(623,y,state,"semibold",Phone.fit(state,"semibold",25,225),if on then GREEN else WHITE,a,"right")
-        elseif restoring and on then right(y,"Confirm",24,200,PINK,a)
+        elseif restoring and on then
+            right(y,"Confirm",24,200,PINK,a)
+            Guard.markChoice("defaults",a)
         else glyph("chevron",615,y,28,WHITE,a) end
         if on then
             hint=if id==-3 then "Versions, profiles and configuration" elseif item then item[4] elseif id==-1 then "Answers about driving with RydeME."
@@ -341,8 +403,13 @@ local function changeSetting(direction:number)
         return
     end
     if id==-2 then
-        if not restoring then restoring=true return end
+        if not restoring then
+            restoring=true
+            Guard.begin("defaults")
+            return
+        end
         restoring=false
+        if not Guard.consume("defaults") then return end
         id=0
     end
     if not Pref.configure(id,direction) then Journal.notify("Settings unavailable","Session only",true) end
@@ -1350,6 +1417,7 @@ local function toolSheet(a:number)
         end
     end
     local cancel=Dev.choice>n
+    if reset and not cancel then Guard.markChoice("simulation",a) end
     Dev.box(46,1099,598,66,if cancel then Dev.selected else Dev.button,a)
     toolCenter(1132,"Cancel / Back",if cancel then soft else WHITE,a)
 end
@@ -1574,6 +1642,7 @@ local function drawProfiles(a:number)
     else
         row(1,"Keep profile","Cancel")
         row(2,if mode=="delete" then "Confirm deletion" else "Confirm reset","Permanent")
+        if focus==2 then Guard.markChoice(mode,a) end
         label(LEFT,595,"Clears totals, rating and booking preferences.",25,610,WHITE,a)
         label(LEFT,660,"Hides this profile's history across all saves.",25,610,WHITE,a)
         label(LEFT,725,"Game money and normal suspensions stay.",25,610,WHITE,a)
@@ -1613,7 +1682,9 @@ local function chooseTool()
         elseif not locked() then
             local id=devRows[Dev.tab][focus-1]
             Dev.sheet=id
-            if id==13 then Dev.choice=2 -- Cancel by default.
+            if id==13 then
+                Dev.choice=2 -- Cancel by default.
+                Guard.begin("simulation")
             elseif id==0 then Dev.choice=1
             else Dev.choice=table.find(Profiles.tools[id][2],Profiles.value(id)) or 1 end
         end
@@ -1621,8 +1692,11 @@ local function chooseTool()
     end
     local id,choice,n=Dev.sheet,Dev.choice,optionCount()
     Dev.sheet=-1
-    if choice>n or locked() then return end
-    if id==13 then activate(3,"reset") return end
+    if choice>n or locked() then Guard.pending=nil return end
+    if id==13 then
+        if Guard.consume("simulation") then activate(3,"reset") end
+        return
+    end
     if id==0 then Profiles.preset(choice)
     else
         Profiles.choose(id,choice)
@@ -1650,9 +1724,15 @@ local function chooseProfile()
             settingsOpen=true
             Help.open(true)
         elseif focus==profileCount() then leaveProfiles()
-        else profilePage(if focus==2 then "reset" else "delete") end
-    elseif focus==1 then leaveProfiles()
-    else activate(if mode=="delete" then 1 else Profiles.id,mode) end
+        else
+            profilePage(if focus==2 then "reset" else "delete")
+            Guard.begin(mode)
+        end
+    elseif focus==1 then Guard.pending=nil leaveProfiles()
+    elseif Guard.consume(mode) then
+        focus=1
+        activate(if mode=="delete" then 1 else Profiles.id,mode)
+    else notice="Open the confirmation again." end
 end
 
 local function detailHeader(title:string,subtitle:string,a:number)
@@ -2179,6 +2259,7 @@ end
 
 function M.back(): boolean
     if not view.open then return false end
+    Guard.pending=nil
     if firstGuide and not welcome and not shown and not settingsOpen then
         skipGuide,confirmSkip=not skipGuide,false
     elseif Dev.stopping then Dev.stopping,Dev.stopYes=false,false
@@ -2367,6 +2448,7 @@ local function navigate()
         elseif configRow>0 then
             if dy~=0 then
                 restoring=false
+                Guard.pending=nil
                 configRow=(configRow-1+dy)%configurationCount()+1
             elseif dx~=0 and configRow<configurationCount() then changeSetting(dx) end
         else settingIndex=(settingIndex-1+dy)%#settingsOrder+1 end
@@ -2517,9 +2599,23 @@ function M.tick()
     hold_navigation()
     navigate()
     local me = H.player_ped()
-    rendered = me ~= nil and Phone.frame(me, paint) == true
-    if not rendered then
+    local c=Guard.pending
+    if c then c.painted,c.armed=false,false end
+    if not me then
+        rendered=false
         Phone.detach()
+    else
+        rendered=Phone.frame(me,paint)==true
+    end
+    if c and Guard.pending==c then
+        if not Guard.valid(c,true) then Guard.invalidate() return end
+        -- The opening Select cannot confirm, even with repeated queue messages.
+        -- Require a neutral frame on the destructive row before a fresh press.
+        local input=vise.input :: any
+        if c.painted and not c.first and input.is_down and input.pad_is_down then
+            c.armed=input.is_down(13)==false and input.pad_is_down("A")==false
+        end
+        c.first=false
     end
 end
 
@@ -2529,6 +2625,7 @@ function M.canPage(): boolean
 end
 
 function M.unload()
+    Guard.invalidate()
     Phone.detach()
     Phone.game_release(true)
 end

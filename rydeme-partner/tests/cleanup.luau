@@ -129,6 +129,79 @@ do
     end
     H.entity_coords,vise.native.call,vise.native.handle_valid=coords,host,valid
 end
+-- An exit request never changes the fake seat. Keep identity, host errors
+-- and vehicle motion independent of the worker's clock and retry budget.
+do
+    local saved,host=U.clock,vise.native.call
+    local ped,empty=string.rep("x",16),string.rep("\0",16)
+    local Fare=loaders["rydeme/passengers/fare"]()
+    local Exit=loaders["rydeme/passengers/exit"]()
+    local where,hash,mission,alive,speed,fail="cab","human",true,true,0,nil
+    local times,probes,writes={},0,0
+    vise.native.call=function(name,sig,a,b,...)
+        if name==fail then error("unknown") end
+        if name=="ENTITY::GET_ENTITY_SPEED" then return speed end
+        if name=="ENTITY::DOES_ENTITY_EXIST" then return a=="cab" or alive end
+        if name=="ENTITY::GET_ENTITY_MODEL" and a==ped then return hash end
+        if name=="ENTITY::IS_ENTITY_A_MISSION_ENTITY" then return mission end
+        if name=="PED::IS_PED_IN_ANY_VEHICLE" then return where~=empty end
+        if name=="PED::GET_VEHICLE_PED_IS_USING" then return where end
+        if name=="PED::IS_PED_IN_VEHICLE" then probes+=1 return where==b end
+        if name=="VEHICLE::GET_PED_IN_VEHICLE_SEAT" then return if b==2 and where=="cab" then ped else empty end
+        if name=="TASK::TASK_LEAVE_VEHICLE" then table.insert(times,U.clock) return end
+        if name:find("TASK::TASK_") or name:find("::SET_") or name:find("::DELETE_") or name:find("::CLEAR_") then writes+=1 end
+        return host(name,sig,a,b,...)
+    end
+    local function tick(n)
+        for _=1,n do U.clock+=.1 Fare.tick(.1) end
+    end
+    local function claim(paid)
+        C.claim(ped,"cab","human",{id=1})
+        check(C.reserve(ped,"cab",2),"seat retained")
+        if paid then C.paid(ped,1,1) end
+        Exit.start(ped,"cab",nil,nil)
+        Fare.release(ped,"cab",nil,nil,nil,nil,where==empty)
+    end
+    for _,paid in {false,true} do
+        times,probes,writes={},0,0
+        claim(paid)
+        tick(6600)
+        check(#times==3 and times[2]-times[1]>=3 and times[3]-times[2]>=3,"three spaced requests including foreground")
+        check(probes<300 and writes==0 and C.guard(ped).compact and not C.reserve("other","cab",2),"bounded pending exit protects seat")
+        hash="replacement"
+        tick(42)
+        check(not C.guard(ped) and Fare.on_foot()==0 and writes==0,"identity loss releases bookkeeping only")
+        hash="human"
+    end
+    times,probes,writes={},0,0
+    fail="PED::IS_PED_IN_VEHICLE"
+    claim(true)
+    tick(30)
+    fail=nil speed=3 tick(30)
+    speed=0 where="other" tick(30)
+    check(#times==0 and writes==0 and Fare.on_foot()==1,"unknown, moving cab and other vehicle permit observation only")
+    where="cab" mission=false tick(10)
+    check(not C.guard(ped) and #times==0 and writes==0,"same model without mission ownership")
+    mission=true alive=false claim(false) tick(5)
+    check(not C.guard(ped) and writes==0,"disappeared rider detached")
+    alive=true fail="VEHICLE::GET_PED_IN_VEHICLE_SEAT" claim(false)
+    tick(10) Fare.let_all_go()
+    check(not C.guard(ped) and writes==0 and #times==0,"unload cannot release on unreadable seat")
+    fail=nil speed=3 claim(true)
+    C.reset() tick(5)
+    check(Fare.on_foot()==0 and writes==0 and #times==0,"world change discards queue authority")
+    -- Exit proven once, then the passenger re-enters before disposition.
+    where=empty speed=0 claim(false) tick(1)
+    check(C.guard(ped) and C.guard(ped).exited,"on-foot worker started")
+    where="cab" writes=0 tick(70)
+    check(writes==0 and #times==0 and Fare.on_foot()==1,"reentry pauses worker and never reissues leave")
+    Fare.let_all_go()
+    check(writes==0 and #times==0,"seated reentry survives unload untouched")
+    for i=1,12 do C.claim("queued"..i,"cab","human",{id=i}) end
+    check(C.full() and C.guard("queued1") and C.guard("queued12"),"capacity blocks acquisition without eviction")
+    U.clock,vise.native.call=saved,host
+    C.reset()
+end
 local far={x=310,y=0,z=0}
 local guard=nil
 local exists=true

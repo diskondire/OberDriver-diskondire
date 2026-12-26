@@ -39,7 +39,7 @@ local PCF_DONT_CLOSE_VEHICLE_DOOR = 546
 
 local function candidate(j: Job, ped: string, born: Point): boolean
     return ped~=j.source and ped~=j.first and ped~=j.third and ped~=j.sibling and not Donor.holds(ped)
-        and Peds.ours(ped,j.model :: string,born)
+        and not Cleanup.guard(ped) and Peds.ours(ped,j.model :: string,born)
 end
 
 -- nil means ownership became uncertain, so even failed dressing cannot authorize deletion.
@@ -102,7 +102,6 @@ local function befriend(ped: string)
 end
 
 local function take_fare(j: Job, ped: string, how: string)
-    Cleanup.forget(ped)
     Peds.served(ped,j.model)
     j.fare = ped
     call("ENTITY::SET_ENTITY_AS_MISSION_ENTITY", "h,b,b->", ped, true, true)
@@ -124,6 +123,7 @@ local function take_fare(j: Job, ped: string, how: string)
         Journal.passenger(j)
     end
     local model = model_of(ped)
+    Cleanup.claim(ped,j.cab,model,j.ticket)
     local fp = position(ped)
     log(string.format("fare %s (model %s, %s, %.0f m from the spot), waits: %s", how, tostring(model),
         Peds.describe(ped), if fp ~= nil and spot ~= nil then distance(fp, spot) else -1, how_wait))
@@ -165,6 +165,7 @@ local function prepare_spawn(j: Job): Point
 end
 
 function M.make_fare(j: Job): boolean
+    if Cleanup.full() then log("Passenger exits pending / acquisition deferred") return false end
     if Pilot.begin(j, prepare_spawn, street_heading) then return true end
     -- A generic street donor cannot prove a match to the preferred outfit.
     if Pilot.strict() then
@@ -437,7 +438,7 @@ function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, 
         Board.forget(first)
         Walk.forget(first)
         Exit.forget(first)
-        if exists(first) then
+        if Cleanup.guard(first) or exists(first) then
             Fare.release(first,if exists(j.cab) then j.cab else nil,j.door_after,j.yard_after,j.home_after,j.no_way_after,j.phase~="leave")
         else
             Fare.lost(first)
@@ -446,7 +447,7 @@ function M.release(j: Job, failed: boolean?, fled: boolean?, dragged: boolean?, 
     if j.first then releaseCompanion(j.first) j.first=nil end
     if j.third then releaseCompanion(j.third) j.third=nil end
     if j.fare and Pilot.dismiss(j.fare,j) then return end
-    if failed and not fled and j.fare ~= nil then
+    if failed and not fled and j.fare ~= nil and Cleanup.matches(j.fare,j.cab,j.ticket) then
         Conversation.cancel(j.fare, angry)
     end
     if j.fare ~= nil then

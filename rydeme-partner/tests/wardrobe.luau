@@ -305,6 +305,7 @@ do
             "no suitable style sends this booking straight to ordinary passenger selection")
         manager.find_spawn(unmatched)
         check(unmatched.phase=="wait" and not isolated.tracked(unmatched.fare),"ordinary fallback passenger ready")
+        cleanup.handoff(unmatched.fare,false)
         table.clear(roster)
         clean()
     end
@@ -321,6 +322,7 @@ do
     check(j.phase=="pickup" and manager.make_fare(j) and j.source=="donor","one bounded attempt then donor")
     manager.find_spawn(j)
     check(j.phase=="wait" and j.fare=="A" and not isolated.tracked(j.fare),"existing provider retained")
+    cleanup.handoff(j.fare,false)
     table.clear(roster)
     clean()
 end
@@ -427,6 +429,7 @@ do
                 provider.dismiss(one.fare)
             else
                 check(submitted==0 and one.source=="donor","ordinary creation preserved")
+                cleanup.handoff(one.fare,false)
                 table.clear(roster)
             end
             clean()

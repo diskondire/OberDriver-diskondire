@@ -106,7 +106,7 @@ local CALM_SECONDS, CALM_DISTANCE = 120, 25
 -- Farther than this from the player and no longer shown by the game, a fare on the way is gone.
 local SIGHT = 150
 type Goal = { p: Point, spot: Drops.Spot?, hand: boolean?, looked: boolean?, beside: boolean? }
-type Leaving = { ped: string, cab: string?, t: number, out_at: number?, door: Point?, phase: string,
+type Leaving = { guard: any?, ped: string, cab: string?, t: number, out_at: number?, door: Point?, phase: string,
     cands: { Point }, ci: number, ask: number?, ask_t: number, target: Point?, entering: Enter?, hidden: number,
     why: string?, base: Point?, nx: number, ny: number, near_end: Point?, goals: { Goal }?, goal: Goal?,
     spot: Drops.Spot?, csides: { number }?, coned: boolean?, pre: boolean?, from: Point?, ahead: boolean?, way: number?,
@@ -139,7 +139,22 @@ local function forget_state(ped: string)
     Mind.forget(ped)
 end
 
+local function outside(ped: string): boolean
+    local r=Cleanup.guard(ped)
+    return not r or Cleanup.location(ped,r.cab)=="outside"
+end
+
+-- If authority becomes uncertain between a worker sample and its last
+-- command, retry only the handoff, never a stale destination or deletion.
+local deferred: { [string]: any } = {}
+local function can_finish(ped: string): boolean
+    if outside(ped) then return true end
+    deferred[ped]=Cleanup.guard(ped)
+    return false
+end
+
 local function let_go(ped: string)
+    if not can_finish(ped) then return end
     Cleanup.handoff(ped, false)
     Mind.loose(ped)
     forget_state(ped)
@@ -147,6 +162,7 @@ local function let_go(ped: string)
 end
 
 local function gone_in(e: Leaving)
+    if not can_finish(e.ped) then return end
     forget_state(e.ped)
     Nav.drop(e.ask)
     Inside.drop(e.inside)
@@ -388,24 +404,25 @@ end
 
 function M.release(fare: string, cab: string?, door: Point?, yard: Drops.Yard?, home: boolean?, no_way_in: boolean?,
     stranded: boolean?)
-    if not exists(fare) then
+    local guard=Cleanup.guard(fare)
+    if guard then
+        if guard.closing then return end
+        guard.closing=true
+        cab=guard.cab
+        Cleanup.request(guard)
+    elseif cab~=nil or not exists(fare) then
         M.detach(fare)
         return
     end
     if stranded then
         Scen.ahead(fare, Scen.PHONE)
     end
-    if cab ~= nil then
-        local oks, seated = call("PED::IS_PED_SITTING_IN_VEHICLE", "h,h->b", fare, cab)
-        if oks and seated then
-            call("TASK::TASK_LEAVE_VEHICLE", "h,h,i32,u64,u64,u64,i32->", fare, cab, 0, 0, 0, 0, 0)
-        end
-    end
     local ahead, at = leaving_of(fare)
     if ahead ~= nil then
         local a = ahead :: Leaving
         if a.pre and (door ~= nil or yard ~= nil) and (if door ~= nil then a.door ~= nil
             and distance(a.door :: Point, door :: Point) < 0.5 else a.door == nil) then
+            a.guard=guard
             a.pre, a.cab, a.t, a.no_way_in = nil, cab, 0, no_way_in
             log("walk planned ahead: " .. a.phase)
             return
@@ -414,6 +431,7 @@ function M.release(fare: string, cab: string?, door: Point?, yard: Drops.Yard?, 
         remove_plan(a, at)
     end
     local e = new_leaving(fare, cab, door, yard, position(fare), home)
+    e.guard=guard
     e.no_way_in, e.stranded = no_way_in, stranded
     table.insert(leaving, e)
 end
@@ -1119,19 +1137,21 @@ function M.danger(p: Point, player: string?): string?
 end
 
 function M.flee(ped: string)
+    if not outside(ped) then M.release(ped,nil,nil,nil,nil,nil,true) return end
     remove_plan(leaving_of(ped))
     call("TASK::CLEAR_PED_TASKS", "h,b->", ped, false)
     let_go(ped)
 end
 
 function M.own(ped: string)
+    if not outside(ped) then M.release(ped,nil,nil,nil,nil,nil,true) return end
     remove_plan(leaving_of(ped))
     let_go(ped)
 end
 
 -- Kept as ours, a body lies there for good.
 function M.lost(ped: string)
-    if exists(ped) then
+    if Cleanup.guard(ped) or exists(ped) then
         M.own(ped)
     else
         M.detach(ped)
@@ -1139,7 +1159,8 @@ function M.lost(ped: string)
 end
 
 function M.dragged(ped: string, cab: string?)
-    if not exists(ped) then
+    local r=Cleanup.guard(ped)
+    if not r then
         M.detach(ped)
         return
     end
@@ -1147,6 +1168,7 @@ function M.dragged(ped: string, cab: string?)
     Walk.forget(ped)
     unwaiting[ped] = nil
     local e = new_leaving(ped, cab, nil, nil, nil, false)
+    e.guard,r.closing=r,true
     e.phase, e.why, e.stranded = "dragged", nil, true
     table.insert(leaving, e)
 end
@@ -1308,6 +1330,14 @@ local function confront_tick(e: Leaving, fp: Point?, here: Point?, dt: number): 
 end
 
 function M.tick(dt: number)
+    for ped,r in deferred do
+        deferred[ped]=nil
+        if Cleanup.guard(ped)==r and not leaving_of(ped) then
+            local pending=new_leaving(ped,r.cab,nil,nil,nil,false)
+            pending.guard,r.closing,r.finish=r,true,true
+            table.insert(leaving,pending)
+        end
+    end
     local player = if #leaving>0 then H.player_ped() else nil
     local here = if player ~= nil then position(player) else nil
     Cleanup.tick()
@@ -1327,7 +1357,41 @@ function M.tick(dt: number)
         previous=nil
         local current: Crowd? = nil
         e.t += dt
-        if not exists(e.ped) then
+        local r=e.guard
+        if r then
+            if Cleanup.guard(e.ped)~=r then
+                remove_plan(e,i)
+                continue
+            end
+            if U.clock<(r.nextProbe or 0) then continue end
+            local state=Cleanup.location(e.ped,r.cab)
+            if state=="lost" then
+                detach(e.ped,e,i)
+                continue
+            elseif state~="outside" then
+                r.blocked=r.blocked or U.clock
+                local age=U.clock-r.blocked
+                r.nextProbe=U.clock+(if age>=60 then 4 elseif age>=15 then 1 else 0.25)
+                if state=="occupied" and not r.exited and (e.phase~="dragged" or e.t>DRAGGED_LIMIT) then
+                    Cleanup.request(r)
+                end
+                if age>=60 and not r.compact then
+                    Nav.drop(e.ask)
+                    Inside.drop(e.inside)
+                    local pending=new_leaving(e.ped,r.cab,nil,nil,nil,false)
+                    pending.guard,pending.stranded=r,true
+                    leaving[i]=pending
+                    r.compact=true
+                end
+                continue
+            end
+            r.seat,r.slide,r.blocked,r.exited=nil,nil,nil,true
+            if r.finish then
+                let_go(e.ped)
+                table.remove(leaving,i)
+                continue
+            end
+        elseif not exists(e.ped) then
             detach(e.ped, e, i)
             continue
         end
@@ -1348,13 +1412,8 @@ function M.tick(dt: number)
             table.remove(leaving, i)
             continue
         end
-        -- a task given during the exit animation would cut it off
-        local inside = false
-        if e.cab ~= nil and exists(e.cab) then
-            local oki, s = call("PED::IS_PED_IN_VEHICLE", "h,h,b,b,b->b", e.ped, e.cab :: string, false, false, false)
-            inside = oki and s == true
-        end
-        if not inside and e.out_at == nil then
+        -- The ordinary guard requires positive outside evidence above.
+        if e.out_at == nil then
             e.out_at = e.t
             Mind.loose(e.ped)
             if e.cab ~= nil and exists(e.cab) then
@@ -1371,11 +1430,6 @@ function M.tick(dt: number)
             elseif e.phase == "no_way" then
                 linger(e, e.why or "no walk to the door")
             end
-        end
-        if e.phase == "dragged" and e.out_at == nil and e.t > DRAGGED_LIMIT and not e.told_out and e.cab ~= nil then
-            e.told_out = true
-            log(string.format("dragged, but still in the cab after %d s: told to get out", DRAGGED_LIMIT))
-            call("TASK::TASK_LEAVE_VEHICLE", "h,h,i32,u64,u64,u64,i32->", e.ped, e.cab :: string, 0, 0, 0, 0, 0)
         end
         local theirs = e.phase == "dragged" or e.phase == "car"
         -- Only share a successful position within this rider's read-only
@@ -1610,6 +1664,7 @@ end
 
 -- Save load invalidates world identifiers. Do not send release commands into the new world.
 function M.forget_world()
+    table.clear(deferred)
     Nav.forget_world()
     for _, e in leaving do Inside.drop(e.inside) end
     table.clear(leaving)
@@ -1627,8 +1682,9 @@ function M.let_all_go()
         Walk.forget(e.ped)
         Nav.drop(e.ask)
         Inside.drop(e.inside)
-        pcall(let_go, e.ped)
+        if not e.guard or Cleanup.guard(e.ped)==e.guard then pcall(let_go, e.ped) end
     end
+    table.clear(deferred)
     leaving = {}
     watched = {}
     Cleanup.reset()

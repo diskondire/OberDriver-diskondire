@@ -52,6 +52,7 @@ local function on_mission(): boolean
 end
 
 local function refusal(preview:boolean?): string?
+    if Stats.blocked() then return "Payment records unavailable" end
     local hold=Career.status()
     if hold then return hold end
     if on_mission() then return if preview then "Mission in progress" else Text.get(Text.UNAVAILABLE_NOW) end
@@ -112,6 +113,13 @@ local function go_offline(why: string, text: string?, failed: boolean?)
     elseif text ~= nil then
         Line.note(text)
     end
+end
+
+local function wanted_offline()
+    local trip=Ride.trip()
+    if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
+    go_offline("Wanted level",if trip then Ride.offline_text() else nil)
+    Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
 end
 
 local function seat_tick(dt: number)
@@ -387,10 +395,7 @@ vise.on_tick(function(dt)
     if not held then
         local change=Career.poll(ready,false,player)
         if change=="wanted" then
-            local trip=Ride.trip()
-            if trip and trip.record and not trip.record.closed then trip.record.reason="Wanted level" end
-            go_offline("Wanted level",if trip then Ride.offline_text() else nil)
-            Journal.notify("Dispatch suspended","Lose your wanted level",true,nil,"wanted")
+            wanted_offline()
         elseif change=="cooldown" then
             local status=Career.status() or "Dispatch suspended"
             Journal.notify("Dispatch suspended",status,true,nil,"cooldown",status:match("(%d+:%d+)$"))
@@ -420,7 +425,9 @@ vise.on_tick(function(dt)
     Ride.ride_tick(dt)
     local ride=if measure then vise.time.clock() else 0
     local dismissed = Ride.dismissal()
-    if dismissed ~= nil then
+    if dismissed=="Wanted level" then
+        wanted_offline()
+    elseif dismissed ~= nil then
         go_offline(dismissed, Text.get(Text.SIGNED_OUT), true)
     end
     Doors.tick(dt)

@@ -79,7 +79,8 @@ check(spawned and seated and credits==0,"spawn and board")
 for i=200,2100,100 do x=i frame() end
 helper.player_ped=playerRead
 print("3E control player helpers pickup/driving",pickupReads,playerReads)
-check(pickupReads<=18 and playerReads<=62,"avoid eager player lookup outside danger and jacking checks")
+-- Final settlement revalidates the active cab and samples wanted status again.
+check(pickupReads<=18 and playerReads<=64,"bounded player reads including two final settlement checks")
 local paid=require("rydeme/notifications/journal").messages[1]
 check(paid.title=="Ride complete" and paid.body=="+$"..money.." / Payment confirmed","actual payment wording")
 check(Ride.doing()=="ride: leave" and credits==1 and money==52+require("rydeme/notifications/journal").read(1).tip and not seated,"paid and exit")

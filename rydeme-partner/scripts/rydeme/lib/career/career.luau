@@ -182,8 +182,8 @@ end
 -- Sign-in is a read-only eligibility check. Unknown heat cannot authorize dispatch.
 local function stars(ped)
     if not H.get_wanted_level or not ped then return nil end
-    local valid,level=H.get_wanted_level(ped)
-    if valid and type(level)=="number" and level>=0 and level<=6 then return level end
+    local ok,valid,level=pcall(H.get_wanted_level,ped)
+    if ok and valid==true and type(level)=="number" and level>=0 and level<=6 then return level end
     return nil
 end
 
@@ -191,6 +191,24 @@ function M.canSignIn(ped)
     local level=stars(ped)
     if level==nil then return nil end
     return level==0
+end
+
+local function suspend()
+    wanted=true
+    M.flush()
+end
+
+-- Fresh sample immediately before settlement, independent of the background timer.
+function M.paymentGate()
+    if wanted then return "Wanted level" end
+    local ok,ped=pcall(H.player_ped)
+    local level=if ok then stars(ped) else nil
+    if level==nil then return "Wanted status unavailable" end
+    if level>0 then
+        suspend()
+        return "Wanted level"
+    end
+    return nil
 end
 
 -- A signed-out driver can finish a previously incurred hold, never start one.
@@ -201,8 +219,7 @@ function M.poll(active,force,ped)
     if active or wanted then
         local level=stars(if force then H.player_ped() else ped)
         if level and level>0 and active and not wanted then
-            wanted=true
-            M.flush()
+            suspend()
             return "wanted"
         elseif level==0 and wanted then
             wanted=false

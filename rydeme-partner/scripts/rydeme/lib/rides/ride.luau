@@ -237,7 +237,7 @@ local function end_job(text: string?, failed: boolean?, fled: boolean?, dragged:
     Voice.stopAmbient()
     local currentWorld = j.ticket.generation == Stats.generation()
     if currentWorld then
-        if Pilot.safe(j.fare) then Behaviour.phone_off(j) end
+        if j.phone_out and Pilot.safe(j.fare) and Cleanup.matches(j.fare,j.cab,j.ticket) then Behaviour.phone_off(j) end
         Party.close(j)
     end
     Services.stop(true)
@@ -930,6 +930,21 @@ local function shared_failure(j: Job,why: string)
     Marks.clear()
 end
 
+-- Re-read every seat at the boundary. A prior poll cannot authorize a
+-- different booking, a recycled passenger or two riders in the same seat.
+local function finalRoster(j)
+    if j~=job or j.record.closed or j.ticket.generation~=Stats.generation() or not j.fare then return false end
+    local seats={}
+    for _,ped in {j.fare,j.first,j.third} do
+        if not Pilot.safe(ped) or not Cleanup.matches(ped,j.cab,j.ticket) then return false end
+        local seat=Group.confirmed(j.cab,ped)
+        if seat==nil or seats[seat] then return false end
+        seats[seat]=true
+        seats[ped]=seat
+    end
+    return true,seats
+end
+
 -- Keep the exiting handle in j.first until its exit is confirmed so every
 -- cancellation path still owns and releases all passengers exactly once.
 local function advanceStop(j,at,velocity,inCab)
@@ -939,16 +954,19 @@ local function advanceStop(j,at,velocity,inCab)
     if U.clock<(j.nextExitProbe or 0) then return end
     j.nextExitProbe=U.clock+0.15
     local ped=j.exiting
-    if not exists(ped) then group_abort(j,"Rider lost at stop") return end
+    if j~=job or j.record.closed or j.ticket.generation~=Stats.generation() or j.first~=ped then return end
+    if velocity>=STOPPED or not inCab or current_cab()~=j.cab then return end
+    local state=Cleanup.location(ped,j.cab,j.exitSeat)
+    if state=="lost" then group_abort(j,"Rider lost at stop") return end
+    if state~="outside" or not Pilot.outside(ped) then return end
     local ok,dead=call("PED::IS_PED_DEAD_OR_DYING","h,b->b",ped,true)
-    if not ok or dead~=false then group_abort(j,"Rider unavailable at stop") return end
-    local inside,aboard=call("PED::IS_PED_IN_VEHICLE","h,h,b->b",ped,j.cab,false)
-    if not inside or aboard~=false or velocity>=STOPPED or not inCab then return end
-    if Group.seat(j.cab,ped)~=nil or not Pilot.outside(ped) then return end
-    if current_cab()~=j.cab then return end
+    if not ok or type(dead)~="boolean" then return end
+    if dead then group_abort(j,"Rider unavailable at stop") return end
     local remaining=Group.confirmed(j.cab,j.fare)
     local other=if j.third then Group.confirmed(j.cab,j.third) else nil
-    if remaining==nil or (j.third and (other==nil or other==remaining)) then
+    if remaining~=j.remainingSeat or other~=j.otherSeat or (other and other==remaining)
+        or not Cleanup.matches(j.fare,j.cab,j.ticket)
+        or (j.third and not Cleanup.matches(j.third,j.cab,j.ticket)) then
         group_abort(j,"Remaining rider missing") return
     end
     local dest=j.dest
@@ -1697,20 +1715,35 @@ local function step(j: Job, dt: number)
                 if not j.first then group_abort(j,"Missing stop assignment") return end
                 -- Group companion 2 or Pool pickup 1 leaves first. The primary
                 -- fare remains owned through settlement. No mid-trip payment.
+                local confirmed,seats=finalRoster(j)
+                if not confirmed then group_abort(j,"Unconfirmed stop roster") return end
+                j.exitSeat,j.remainingSeat,j.otherSeat=seats[j.first],seats[fare],seats[j.third]
                 j.exiting=j.first
                 j.exitAt=U.clock
                 j.tracker="Drop "..j.stopIndex.."/"..#j.chain.." / Rider exiting"
-                Marks.end_route()
                 Exit.start(j.exiting,cab,nil,dest.traffic)
                 return
             end
-            local result = Pay.finish(j.ticket, cab, Text.area_label(dest),j.record,ready==true,if shift then shift.streak+1 else 0)
-            if not result then
-                Journal.finish(j.record,"Unconfirmed","Check the payment log",nil,nil,Stats.rating())
-                end_job("Payment unconfirmed. Check log.", true)
+            local result,interruption = Pay.finish(j.ticket,cab,Text.area_label(dest),j.record,ready==true,
+                if shift then shift.streak+1 else 0,function()
+                    return job==j and shift~=nil and not dismissed and current_cab()==cab
+                        and not j.exiting and (not j.chain or j.stopIndex==#j.chain) and finalRoster(j)
+                end)
+            if interruption then
+                j.record.reason=interruption
+                dismissed=interruption
                 return
             end
-            Journal.finish(j.record,"Completed",j.record.late>0 and "Late pickup" or "Trip complete",result,nil,Stats.rating())
+            if not result then
+                Journal.finish(j.record,"Unconfirmed","Check payment records",nil,nil,Stats.rating())
+                end_job("Payment unconfirmed. Check log.", true)
+                if Stats.blocked() then dismissed="Payment unconfirmed" end
+                return
+            end
+            if Journal.finish(j.record,"Completed",j.record.late>0 and "Late pickup" or "Trip complete",result,nil,Stats.rating())==false then
+                dismissed="Payment records unavailable"
+                return
+            end
             local group = j.info and j.info.kind == "Group"
             Cleanup.paid(fare, j.ticket.id, if group then 1 else j.record.row.riders or 1)
             if j.first then Cleanup.paid(j.first, j.ticket.id, if not group then j.stopIndex or 1 elseif j.stopIndex==2 then 3 else 2) end

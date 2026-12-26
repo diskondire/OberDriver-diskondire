@@ -2,17 +2,134 @@ local P=require("rydeme/career/profiles")
 local J=require("rydeme/notifications/journal")
 local C=require("rydeme/career/career")
 local Pref=require("rydeme/storage/preferences")
+-- Keep the cheap text recorder, but use the real surface and binding protocol.
+local surface=loaders["rydeme/ui/phone"]()
+surface.load()
+phoneDraw.frame,phoneDraw.detach,phoneDraw.binding=surface.frame,surface.detach,surface.binding
+local handset,target,linkFault,links="phone-a",7,nil,0
+local heldKey,heldPad=false,false
+vise.input.is_down=function(k) return k==13 and heldKey end
+vise.input.pad_is_down=function(k) return k=="A" and heldPad end
+vise.native.handle_valid=function(p) return p~=nil and p~=0 end
+local previousCall=vise.native.call
+vise.native.call=function(n,sig,a,b,c,...)
+    if n=="MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED" then return 42 end
+    if n=="ENTITY::_GET_ENTITY_ATTACHED_TO_PED_RIGHT_HAND" then return handset end
+    if n=="ENTITY::GET_ENTITY_MODEL" and a==handset then return 42 end
+    if n=="GRAPHICS::_ALLOCATE_RENDER_TARGET" then return 5 end
+    if n=="HUD::_GET_ENTITY_RENDER_TARGET_ID" then return target end
+    if n=="GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY" then
+        if c==5 then
+            links+=1
+            if linkFault=="throw" then error("bind failure") end
+            if linkFault=="wrong" then return 1 end
+        end
+        target=c
+        return 1
+    end
+    return previousCall(n,sig,a,b,c,...)
+end
 local function profiles()
     tabs(-1)
     for i=1,6 do move(40) end
     selectRow()
     check(lines["Select Driver"] and lines["Continue"] and (lines["Manage active profile"] or lines["Return to Home"]),"shared driver cards in Career")
 end
+do
+    -- The update native can throw or report constant success without linking.
+    for _,fault in {"throw","wrong"} do
+        linkFault,links=fault,0
+        for i=1,12 do
+            U.clock+=.3
+            check(not surface.frame("player",noop) and not surface.binding("player"),"no visible frame on "..fault)
+        end
+        check(links==3 and target==7,"bounded bind retries, original display retained")
+        surface.detach()
+    end
+    linkFault=nil
+    check(not surface.frame("player",noop) and not surface.frame("player",noop),"two warm-up frames")
+    check(surface.frame("player",noop) and surface.binding("player"),"third frame independently verified")
+    surface.detach()
+    check(target==7 and not surface.binding("player"),"close restores original display")
+end
 frame()
 Stats.add(500,123,0,5)
 local main=Stats.now
 local count=writes
-open() profiles()
+local function reviewLucia()
+    profiles()
+    for i=1,4 do move(40) end
+    selectRow() move(40)
+end
+open()
+do
+    local rev=P.revision(1)
+    local function safe(reason)
+        check(Stats.now==main and main.money==123 and P.revision(1)==rev and writes==count,reason)
+        close() open()
+    end
+    reviewLucia()
+    local drawLine=phoneDraw.line
+    local failures=0
+    phoneDraw.line=function() failures+=1 error("lost paint") end
+    frame(.3) selectRow() move(40) selectRow()
+    phoneDraw.line=drawLine
+    check(failures==4,"four failed paints reached the phone")
+    safe("no blind reset")
+    for _,key in {40,"DPAD_DOWN"} do
+        reviewLucia()
+        heldKey,heldPad=key==40,key=="DPAD_DOWN"
+        selectRow() move(key) selectRow()
+        heldKey,heldPad=false,false
+        safe("held Select cannot confirm "..tostring(key))
+    end
+    reviewLucia() selectRow() move(40)
+    target=9
+    selectRow()
+    safe("wrong target between paint and Select")
+    check(target==9,"detach respects a replacement target")
+    reviewLucia() selectRow() move(40)
+    handset="phone-b"
+    selectRow()
+    safe("replaced phone rejects the old confirmation")
+    reviewLucia() selectRow() move(40)
+    local original=gen
+    gen=false frame(.25) gen=original
+    frame(.25) selectRow()
+    safe("transient unreadable generation disarms the dialog")
+    reviewLucia() selectRow() move(40)
+    P.select(P.id)
+    selectRow()
+    safe("same driver in a new profile epoch requires a new choice")
+    reviewLucia() selectRow() move(40)
+    local revision=P.revision
+    P.revision=function(i) return revision(i)+1 end
+    selectRow()
+    P.revision=revision
+    safe("a changed history revision invalidates consent")
+    reviewLucia() selectRow() move(40)
+    local get=vise.gameui.save_get
+    vise.gameui.save_get=function() return false end
+    selectRow()
+    vise.gameui.save_get=get
+    safe("generation lost immediately before Select")
+    reviewLucia() selectRow() move(40)
+    local previous=Stats.blocked
+    Stats.blocked=yes
+    selectRow()
+    Stats.blocked=previous
+    safe("unresolved settlement blocks confirmation")
+    reviewLucia() selectRow() move(40)
+    phone=false frame(.25) phone=true frame(.25) selectRow()
+    safe("lost close cannot leave a live confirmation")
+    reviewLucia() selectRow() move(40)
+    phoneDraw.line=function() error("dropped confirmation frame") end
+    frame(.25)
+    phoneDraw.line=drawLine
+    frame(.25) selectRow()
+    safe("repainting cannot re-arm invalid consent")
+end
+profiles()
 move(40) selectRow()
 check(P.id==1 and lines["Continue as Jason"],"focus alone does not switch")
 back()
@@ -188,4 +305,14 @@ failedWrites=true
 check(not Stats.activate(1,"reset") and P.revision(1)==oldrev and Stats.now==main,"Main reset refuses failed save")
 failedWrites=false
 check(Stats.activate(1,"reset") and Stats.now.money==0 and C.status(),"reset keeps normal hold")
+close() open()
+Stats.add(500,123,0,5)
+reviewLucia() selectRow() move(40)
+local revision,saves=P.revision(1),writes
+blobs["Ober Pro Stats"]=blobs["Ober Pro Stats"]:gsub('"money":123','"money":456')
+gen+=1
+frame(.3) selectRow()
+check(Stats.now.money==456 and P.revision(1)==revision and writes==saves,"old dialog cannot clear newly loaded save")
+close() open() reviewLucia() selectRow() move("DPAD_DOWN") selectRow()
+check(Stats.now.money==0 and P.revision(1)==revision+1 and writes==saves+1,"fresh visible reset commits once")
 print("Profile checks",checks)
