@@ -26,6 +26,19 @@ phoneUI.line=function(x,y,text,...)
     words[text]=true
     return drawLine(x,y,text,...)
 end
+local rowDraw={}
+local rect,menu=phoneUI.round_rect,phoneUI.menu
+phoneUI.round_rect=function(x,y,w,h,...)
+    local result=rect(x,y,w,h,...)
+    if w==610 and h==78 then rowDraw.outer=count rowDraw.y=y end
+    if w==606 and h==74 then rowDraw.inner=count end
+    return result
+end
+phoneUI.menu=function(name,...)
+    local result=menu(name,...)
+    if name=="crown" or name=="chevron" then rowDraw[name]=count end
+    return result
+end
 local screen=require("rydeme/ui/screen")
 local function step(key)
     U.clock+=.5
@@ -33,6 +46,7 @@ local function step(key)
     elseif key=="back" then check(screen.back(),"Back consumed")
     elseif key then keys[key]=true end
     table.clear(words)
+    table.clear(rowDraw)
     count=0
     screen.tick()
     table.clear(keys)
@@ -134,6 +148,13 @@ for _,rides in {0,10,30,75,150,999999} do
     step()
     for i=1,9 do
         down(1) step("select") see("Benefit details","Simulation only  /  Read-only")
+        if i==1 then
+            see("Protected cancellations","Compare memberships")
+            check(rowDraw.outer<rowDraw.inner and rowDraw.inner<=rowDraw.crown
+                and rowDraw.crown<rowDraw.chevron and rowDraw.chevron<180,"complete comparison control drawn early")
+            check(rowDraw.y==(if rides==0 then 855 else 935),"comparison control below cards")
+            print("Protected details",rides,count,rowDraw.chevron)
+        end
         step("back")
     end
     for i=1,9 do step(38) end

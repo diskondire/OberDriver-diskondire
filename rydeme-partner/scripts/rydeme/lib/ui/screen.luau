@@ -719,8 +719,9 @@ function Benefits.draw(a:number)
         y=245
     end
 
+    local function boxHeight(lines) return 81+40*#lines end
     local function box(name,lines)
-        local h=81+40*#lines
+        local h=boxHeight(lines)
         if not Phone.menu("rowOff",LEFT,y,610,h,{20,22,32},a) then Phone.rect(LEFT,y,610,h,INK,a) end
         label(68,y+40,name,26,554,WHITE,a)
         for i,line in lines do label(68,y+46+40*i,line,22,554,GREY,a) end
@@ -841,16 +842,28 @@ function Benefits.draw(a:number)
     y+=67
     local sub=status(id)
     if id==1 then
-        if t.daily==0 then box("Unlock at Silver",{"Complete "..b.level(2).minimum.." bookings to earn protection."})
-        elseif not balance then box("Balance unavailable",{"Protection is paused until usage can be verified."})
+        -- Submit the complete focus control before the text-heavy cards.
+        -- The cards do not overlap it. Use the same height calculation as box.
+        local title,lines
+        if t.daily==0 then
+            title,lines="Unlock at Silver",{"Complete "..b.level(2).minimum.." bookings."}
+        elseif not balance then
+            title,lines="Balance unavailable",{"Protection paused until usage is verified."}
         else
-            box(if balance.weekly==0 then "Weekly limit reached" elseif balance.daily==0 then "Daily limit reached" else "Remaining protection",{
-                "Today    "..balance.daily.." / "..t.daily.."      This week    "..balance.weekly.." / "..t.weekly,
-                "Daily reset    Midnight","Weekly reset    Monday 00:00"})
+            title=if balance.weekly==0 then "Weekly limit reached" elseif balance.daily==0 then "Daily limit reached" else "Remaining protection"
+            lines={"Today    "..balance.daily.." / "..t.daily.."      This week    "..balance.weekly.." / "..t.weekly,
+                "Daily reset    Midnight","Weekly reset    Monday 00:00"}
         end
-        box("Before pickup",{"Before arrival, deadline, boarding or meter start.","Uses one daily and one weekly credit.",
-            "No review or count. Streak ends. No earnings."})
-        box("At either limit",{"Cancellation counts. No money deducted.",Stats.cancelStars(false).." stars before boarding, "..Stats.cancelStars(true).." after. Streak ends."})
+        local eligible={"Before arrival, deadline, boarding or meter start.",
+            "Uses 1 daily + 1 weekly. No review.","No count or pay. Streak ends."}
+        local exhausted={"Counts. No charge. Streak ends.",
+            tostring(Stats.cancelStars(false)).." stars before boarding / "..Stats.cancelStars(true).." after"}
+        local buttonY=y+boxHeight(lines)+boxHeight(eligible)+boxHeight(exhausted)+60
+        b.rowCard(buttonY,78,true,"crown","Compare memberships",nil,nil,nil,a)
+        box(title,lines)
+        box("Before pickup",eligible)
+        box("At either limit",exhausted)
+        return
     elseif id==2 then
         box("Grace period",{sub,"One review and a rounded rating of at least "..minimum,"give "..Config.pickup.grace.." extra seconds at every tier.","Current rating    "..Stats.rating()})
     elseif id==3 then
