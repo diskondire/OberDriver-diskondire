@@ -18,7 +18,7 @@ The owner approved the revised [release families and milestone names](../../ryde
 
 ## v0.5.6 integration architecture
 
-The [owner decision record](0.5.6-owner-review.md) governs v0.5.6 scope. Items 01 and 03–12 are approved. Item 02 remains open pending clarification of exhausted cancellation budgets. No charge against BuckMe or wallet funds is authorized. Diamond retains the approved two per day within five per week and a separate manual protected decline per day.
+All 12 [v0.5.6 design decisions](0.5.6-owner-review.md) are approved. From Bronze through Diamond, daily cancellation limits are 0/1/1/2/2 within weekly budgets of 0/1/2/3/5. A protected cancellation uses one of each. When either runs out, show the ordinary cancellation consequences before confirmation. Never debit BuckMe or wallet funds. Diamond also gets one separate, manually protected decline per game day.
 
 Use the [shared calculation and renderer](0.5.6-perks-integration.md) for Career and the isolated read-only Developer preview. Keep immediate Developer tier selection. Review mockups before production UI work. Implementation requires a separate go-ahead after v0.5.5 UAT. Release approval remains separate.
 
